@@ -56,7 +56,7 @@
 #define MP3V2_STATE_BYTES_BUDGET 10240u   /* the expected state size (plan 2.3: 9.7-10.5 KB) */
 #define MP3V2_STATE_BYTES_CAP 14336u      /* the hard gate (plan 2.3: arena at most 14 KB) */
 #define MP3V2_STACK_BYTES_MAX 1536u       /* worst stack of one decode call (plan gate; Helix peak 1,672 B) */
-#define MP3V2_PREROLL_MAX_FRAMES 16u      /* cap of mp3v2_preroll_frames() (M-603) */
+#define MP3V2_PREROLL_MAX_FRAMES 24u      /* cap of mp3v2_preroll_frames() (M-603) */
 
 /* ---------------------------------------------------------------- status of a frame call (M-301..M-312) */
 typedef enum {
