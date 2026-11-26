@@ -12,6 +12,8 @@
 
 Plain-language summary; each has a recommendation. Everything else in this contract follows from decided items (D-C01..D-C04) or from the code.
 
+**DECIDED 2026-11-26 (owner, D-C08): O1 to O5 are accepted as recommended in this table.** The SHOULD rules M-508, M-604 and M-704 and the rules for O4 and O5 become MUST at implementation; the 15 discrepancies of section 11 are corrected in the plan (see the plan's 2026-11-26 note).
+
 | # | Question | Recommendation and why |
 |---|---|---|
 | O1 | **ReplayGain mode changed in Settings in the middle of a track.** With the pre-gain (D-C04) part of the ReplayGain is baked into the audio already in the ring (about 1.1 s). Today a mode change takes effect at once through the hardware gain stage. | **Keep the track's pre-gain until the next track or seek; recompute only the hardware stage at once.** The total gain is then right immediately whenever the new setting attenuates as much or more; when it attenuates less (e.g. ReplayGain switched off) the stage would need to boost, which it may not (boost depends on `R_GAIN_CTRL` bit 30), so the track stays slightly quieter until the next track or seek. Mode changes are rare Settings actions; the alternative (flush and re-seek) makes an audible gap. Rule M-508. |
