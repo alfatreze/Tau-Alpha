@@ -120,6 +120,8 @@ test-host:
 	$(PYTHON) sim/test_mp3v2_ref_backend.py
 	$(PYTHON) sim/test_mp3v2_stream_builder.py
 	$(PYTHON) sim/test_mp3v2_api_header.py
+	$(PYTHON) sim/test_mp3_driver_edge.py
+
 	$(PYTHON) sim/test_mp3v2_fixed_model.py
 	$(PYTHON) sim/test_mp3v2_imdct.py
 	$(PYTHON) sim/test_chladni_core.py
