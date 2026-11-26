@@ -118,6 +118,8 @@ test-host:
 	$(PYTHON) sim/test_mp3_v2_profiler.py
 	$(PYTHON) sim/test_mp3v2_tables.py
 	$(PYTHON) sim/test_mp3v2_ref_backend.py
+	$(PYTHON) sim/test_mp3v2_stream_builder.py
+	$(PYTHON) sim/test_mp3v2_api_header.py
 	$(PYTHON) sim/test_chladni_core.py
 	$(PYTHON) sim/test_vu_master.py
 	$(PYTHON) sim/test_pcm_push.py
