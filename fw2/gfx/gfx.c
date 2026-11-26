@@ -208,7 +208,9 @@ uint32_t gfx_front_buf(void) { return caps_dbuf ? (REG_RD(R_DBUF_DISP) & 1u) : 0
 void gfx_set_target(uint32_t buf)
 {
     if (!caps_dbuf) return;
-    buf &= 1u; wait_fifo();
+    buf &= 1u;
+    if (buf != cpu_buf) fence_why(3u);                 /* the engine takes the drawing buffer per row, when a command EXECUTES: whatever is queued must run against the old buffer first (D-T25, Talos v2 contract C-DBUF-4); counted with the bases */
+    wait_fifo();
     REG_WR(R_DBUF_CPU, buf); cpu_buf = (uint8_t)buf;
 }
 /* After a pack tick was cut off by the watchdog (platform.c wd_run): the engine finishes whatever commands it had accepted (each R_FB_GO write is atomic, there is no way to flush it), so wait for it to go idle, then make

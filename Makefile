@@ -129,6 +129,7 @@ test-host:
 	$(PYTHON) sim/test_p2_counters.py
 	$(PYTHON) sim/test_p2_aout.py
 	$(PYTHON) sim/test_p2_aout_rate.py
+	$(PYTHON) sim/test_p2_gfx_fence.py
 	$(PYTHON) sim/test_p2_monoclock.py
 	$(PYTHON) sim/test_p2_rtc.py
 	$(PYTHON) sim/test_p2_save_probe.py
