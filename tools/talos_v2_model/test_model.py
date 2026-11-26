@@ -485,7 +485,10 @@ def test_host_table():
 # =====================================================================================================================
 def parse_row(line):
     cells = [c.strip().strip("*") for c in line.strip().strip("|").split("|")]
-    return [int(c.strip("*")) for c in cells[1:] if c.strip("*").isdigit()]
+    out = [int(c.strip("*")) for c in cells[1:] if c.strip("*").isdigit()]
+    if not out and len(cells) > 1 and all(w.isdigit() for w in cells[1].replace("*", "").split()):   # v0.2 doc rows: one cell, 16 numbers
+        out = [int(w) for w in cells[1].replace("*", "").split()]
+    return out
 
 
 def test_weights():
@@ -493,16 +496,18 @@ def test_weights():
     doc = open(os.path.join(ROOT, "docs", "features", "TEXT_WEIGHTS_REDO_2026-11-25.md")).read().splitlines()
     con = open(os.path.join(ROOT, "docs", "features", "TALOS_ENGINE_V2_CONTRACT.md")).read().splitlines()
     row = lambda lines, prefix: next(parse_row(l) for l in lines if l.startswith(prefix) and len(parse_row(l)) == 16)
-    check(S, "contract dark = doc 'new (derived)'", tuple(row(con, "| `TEXT_W_DARK`")) == tuple(row(doc, "| **new (derived)**"))
+    check(S, "contract dark = doc 'v0.2 (refit)'", tuple(row(con, "| `TEXT_W_DARK`")) == tuple(row(doc, "| **dark, v0.2 (refit)**"))
           == M.TEXT_W_DARK_DERIVED)
-    check(S, "doc 'current (inherited)' = model shipped dark", tuple(row(doc, "| current (inherited)")) == M.TEXT_W_DARK_SHIPPED)
-    lights = [parse_row(l) for l in con if l.startswith("| `TEXT_W_LIGHT`") and len(parse_row(l)) == 16]
-    check(S, "contract light tables = model", tuple(lights[0]) == M.TEXT_W_LIGHT_IN_USE and tuple(lights[1]) == M.TEXT_W_LIGHT_DERIVED)
-    check(S, "C-CHAR-4: dark differs from shipped at c = 5, 9, 12, 14 by one step",
-          [c for c in range(16) if M.TEXT_W_DARK_DERIVED[c] != M.TEXT_W_DARK_SHIPPED[c]] == [5, 9, 12, 14]
-          and all(M.TEXT_W_DARK_SHIPPED[c] - M.TEXT_W_DARK_DERIVED[c] == 1 for c in (5, 9, 12, 14)))
-    check(S, "Q2: derived light differs at c = 8..13", [c for c in range(16) if M.TEXT_W_LIGHT_IN_USE[c] != M.TEXT_W_LIGHT_DERIVED[c]]
-          == list(range(8, 14)))
+    check(S, "doc 'in the shipped engine' = model shipped dark", tuple(row(doc, "| dark, in the shipped engine")) == M.TEXT_W_DARK_SHIPPED)
+    check(S, "contract light = doc 'v0.2 (refit)' = model", tuple(row(con, "| `TEXT_W_LIGHT`")) == tuple(row(doc, "| **light, v0.2 (refit)**"))
+          == M.TEXT_W_LIGHT_DERIVED)
+    check(S, "doc light 'in the shipped engine' = model in-use light", tuple(row(doc, "| light, in the shipped engine")) == M.TEXT_W_LIGHT_IN_USE)
+    check(S, "C-CHAR-4: dark differs from shipped at c = 5 only, by one step",
+          [c for c in range(16) if M.TEXT_W_DARK_DERIVED[c] != M.TEXT_W_DARK_SHIPPED[c]] == [5]
+          and M.TEXT_W_DARK_SHIPPED[5] - M.TEXT_W_DARK_DERIVED[5] == 1)
+    check(S, "C-CHAR-7: light differs from in-use at c = 1, 4, 7..13, one step lower each",
+          [c for c in range(16) if M.TEXT_W_LIGHT_IN_USE[c] != M.TEXT_W_LIGHT_DERIVED[c]] == [1, 4, 7, 8, 9, 10, 11, 12, 13]
+          and all(M.TEXT_W_LIGHT_IN_USE[c] - M.TEXT_W_LIGHT_DERIVED[c] == 1 for c in (1, 4, 7, 8, 9, 10, 11, 12, 13)))
     for t in (M.TEXT_W_DARK_DERIVED, M.TEXT_W_LIGHT_IN_USE, M.TEXT_W_LIGHT_DERIVED):
         check(S, "ends fixed and non-decreasing %s" % (t,), t[0] == 0 and t[15] == 16 and all(t[i] <= t[i + 1] for i in range(15)))
     # the derivation tool's model of the engine vs C-CHAR-3 (finding if they differ)
@@ -519,10 +524,11 @@ def test_weights():
                     tool = d.pack565(d.blend565(bg8, fg8, wt)) >> shift & mx
                     eng = (f * wt + b * (16 - wt)) // 16
                     tot += 1; diff += tool != eng
-    FINDINGS.append("derive_text_weights.py models the engine as an 8-bit mix of bit-replicated channels truncated to "
+    if diff:
+      FINDINGS.append("derive_text_weights.py models the engine as an 8-bit mix of bit-replicated channels truncated to "
                     "RGB565; C-CHAR-3 mixes the 5/6-bit fields directly: %d of %d (channel value, weight) cases differ "
                     "(%.1f %%), so the table was fitted against an arithmetic that is not the contract's" % (diff, tot, 100.0 * diff / tot))
-    check(S, "tool arithmetic compared with C-CHAR-3 (finding recorded)", True)
+    check(S, "tool arithmetic equals C-CHAR-3 (v0.2 fixed the tool)", diff == 0, "%d of %d differ" % (diff, tot))
 
 
 def test_dsb_taps():

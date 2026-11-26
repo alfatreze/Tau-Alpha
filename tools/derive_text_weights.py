@@ -5,8 +5,12 @@ Written new on 2026-11-25 for the Talos v2 rewrite (decision D-T20: the inherite
 Nothing here reads, copies or adapts any earlier table-fitting tool.
 
 THE PROBLEM. A glyph pixel carries a 4-bit coverage c in 0..15: the fraction a = c/15 of the pixel the letter covers.
-The engine blends in gamma-encoded RGB565 with an integer weight w in 0..16 (weight = w/16 of the foreground):
-    out = bg + (fg - bg) * w / 16          (per channel, in encoded values)
+The engine blends in gamma-encoded RGB565 with an integer weight w in 0..16 (weight = w/16 of the foreground), exactly
+as Talos v2 contract rule C-CHAR-3 states, on the 5/6/5 FIELDS themselves (not on 8-bit expansions of them):
+    out_field = floor((fg_field * w + bg_field * (16 - w)) / 16)     for R (5 bits), G (6 bits), B (5 bits)
+(Correction 2026-11-26, D-T25 item 1: the first version of this tool expanded the fields to 8 bits by bit replication,
+mixed, and truncated back to 565; that differs from the engine in 31,620 of 104,448 (field pair, weight) cases, so its
+"derived" tables optimised an arithmetic the engine does not have. engine_mix565() below is the engine's arithmetic.)
 THE PHYSICS. A pixel that is covered by a fraction a emits that fraction of the foreground's LIGHT: the mix is linear
 in linear light, not in encoded values:
     out_linear = a * fg_linear + (1 - a) * bg_linear ,   out = encode(out_linear)
@@ -17,6 +21,10 @@ THE FIT. One table must serve every text colour on every background of the real 
 w in 0..16 that minimises the weighted sum over all (fg, bg) pairs of the squared error in CIE L* between the ideal
 pixel and the pixel the engine would produce (quantised to RGB565). Constraints: w(0) = 0 and w(15) = 16 (an untouched
 pixel IS the background, a solid pixel IS the foreground), and the table is non-decreasing.
+THE METRIC (report()). For a table T and the weighted pairs (fg, bg, wt) of one polarity, over the interior coverages
+c = 1..14: e(c, pair) = |L*(engine pixel) - L*(ideal pixel)|, the engine pixel being engine_mix565(bg, fg, T[c]) shown
+as the panel shows it (565 expanded to 8 bits by bit replication), the ideal pixel the linear-light mix at a = c/15
+rounded to 8 bits. Mean = sum(wt * e) / sum(wt) over all (c, pair) (each interior c counts equally); worst = max e.
 
 Usage:
   python3 tools/derive_text_weights.py                       # the table for the dark themes, with the error report
@@ -74,12 +82,30 @@ def unpack565(p):
     return ((r << 3) | (r >> 2), (g << 2) | (g >> 4), (b << 3) | (b >> 2))
 
 
+def engine_mix565(bg565, fg565, w):
+    """The engine's text pixel (contract rule C-CHAR-3) on two RGB565 words: each field mixed on its own 5/6/5 value."""
+    out = 0
+    for shift, mask in ((11, 31), (5, 63), (0, 31)):
+        f, b = (fg565 >> shift) & mask, (bg565 >> shift) & mask
+        out |= ((f * w + b * (LEVELS - w)) // LEVELS) << shift
+    return out
+
+
 def blend565(bg, fg, w):
-    """What the engine produces: a per-channel weighted mix in encoded values, truncated into RGB565 fields."""
-    r = (bg[0] * (LEVELS - w) + fg[0] * w) // LEVELS
-    g = (bg[1] * (LEVELS - w) + fg[1] * w) // LEVELS
-    b = (bg[2] * (LEVELS - w) + fg[2] * w) // LEVELS
-    return unpack565(pack565((r, g, b)))
+    """What the engine produces for 8-bit colours that are exact 565 expansions (as parse_color returns them):
+    pack to 565, mix with engine_mix565 (C-CHAR-3), show as the panel does (bit replication)."""
+    return unpack565(engine_mix565(pack565(bg), pack565(fg), w))
+
+
+# The tables compared in the v0.2 correction (TEXT_WEIGHTS_REDO_2026-11-25.md, contract C-CHAR-4).
+TABLES = {
+    "dark_shipped": (0, 4, 6, 7, 8, 10, 10, 11, 12, 13, 13, 14, 15, 15, 16, 16),   # in the shipped engine (inherited)
+    "dark_v01":     (0, 4, 6, 7, 8, 9, 10, 11, 12, 12, 13, 14, 14, 15, 15, 16),    # contract v0.1 (wrong arithmetic)
+    "dark_refit":   (0, 4, 6, 7, 8, 9, 10, 11, 12, 13, 13, 14, 15, 15, 16, 16),    # contract v0.2 (this tool, corrected)
+    "light_in_use": (0, 1, 1, 2, 3, 3, 4, 5, 6, 7, 8, 9, 10, 12, 13, 16),          # in the shipped engine (B-316 fit)
+    "light_v01":    (0, 1, 1, 2, 3, 3, 4, 5, 5, 6, 7, 8, 9, 11, 13, 16),           # contract v0.1 Q2 alternative
+    "light_refit":  (0, 0, 1, 2, 2, 3, 4, 4, 5, 6, 7, 8, 9, 11, 13, 16),           # contract v0.2 (this tool, corrected)
+}
 
 
 def ideal_pixel(bg, fg, a):
@@ -193,6 +219,7 @@ def main():
     ap.add_argument("--verilog", action="store_true")
     ap.add_argument("--preview", metavar="PNG")
     ap.add_argument("--compare", metavar="N,N,...", help="a 16-number table to report against (for example the current one)")
+    ap.add_argument("--all", action="store_true", help="also report the shipped, v0.1 and refit tables of this polarity")
     a = ap.parse_args()
     pairs = theme_pairs(a.polarity)
     if not pairs:
@@ -203,6 +230,8 @@ def main():
     tables = [("derived (new)", table), ("linear alpha", linear_table())]
     if a.compare:
         tables.insert(1, ("current (old)", [int(x) for x in a.compare.split(",")]))
+    if a.all:
+        tables[1:1] = [(k, list(v)) for k, v in TABLES.items() if k.startswith(a.polarity)]
     for name, t in tables:
         mean, worst = report(t, pairs)
         print(f"  {name:14} mean |dL*| {mean:5.2f}   worst |dL*| {worst:5.2f}   {t}")

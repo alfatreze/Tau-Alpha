@@ -43,16 +43,16 @@ FONT_ROM_WORDS = 3_040              # 2.5 font ROM (95 glyphs x 32 words)
 # RGB565 result over the theme text-on-ground pairs; ends fixed (0, 16), never decreasing
 # (text_weights/TEXT_WEIGHTS_REDO_2026-11-25.md). The model takes the 16 numbers as data; it does not re-run the fit
 # (the themes are not in this package, GAP-24).
-TEXT_W_DARK_DERIVED = (0, 4, 6, 7, 8, 9, 10, 11, 12, 12, 13, 14, 14, 15, 15, 16)      # v0.1 default (C-CHAR-4 CHANGE)
+TEXT_W_DARK_DERIVED = (0, 4, 6, 7, 8, 9, 10, 11, 12, 13, 13, 14, 15, 15, 16, 16)      # v0.2 default (C-CHAR-4 CHANGE; refit on the engine's arithmetic)
 TEXT_W_DARK_SHIPPED = (0, 4, 6, 7, 8, 10, 10, 11, 12, 13, 13, 14, 15, 15, 16, 16)     # "current (inherited)", for the IMP-TEXT-DARK class
 TEXT_W_LIGHT_IN_USE = (0, 1, 1, 2, 3, 3, 4, 5, 6, 7, 8, 9, 10, 12, 13, 16)            # v0.1 default (Q2 open)
-TEXT_W_LIGHT_DERIVED = (0, 1, 1, 2, 3, 3, 4, 5, 5, 6, 7, 8, 9, 11, 13, 16)            # Q2 alternative
+TEXT_W_LIGHT_DERIVED = (0, 0, 1, 2, 2, 3, 4, 4, 5, 6, 7, 8, 9, 11, 13, 16)            # v0.2 default (C-CHAR-7 CHANGE; refit on the engine's arithmetic)
 
 # ---- build parameters (section 1.3) ---------------------------------------------------------------------------------
 DEFAULT_PARAMS = {
     "BLIT_BLEND_ENABLE": 0, "DBUF_ENABLE": 0, "FONT_RAM_ENABLE": 0, "FILL_WORDS": 400, "CBLIT_BURST": 1,
     "FEAT_CORNERS": 0, "FEAT_DSBLIT": 0, "FEAT_ESC": 0, "VIEW_ENABLE": 0, "VIEW_DBL_EN": 0, "VIEW_LINE_WORDS": 1200,
-    "TEXT_W_DARK": TEXT_W_DARK_DERIVED, "TEXT_W_LIGHT": TEXT_W_LIGHT_IN_USE,
+    "TEXT_W_DARK": TEXT_W_DARK_DERIVED, "TEXT_W_LIGHT": TEXT_W_LIGHT_DERIVED,
     # SoC-side facts the engine contract refers to (not engine parameters; GAP-03, GAP-04):
     "SOC_VID40": None,          # TAU_VID40 present; None = follow VIEW_ENABLE
     "SOC_DECODE_BITS": None,    # MMIO offset bits decoded; None = 10 with VIEW_ENABLE, else 9 (2.2, C-IF-5)
