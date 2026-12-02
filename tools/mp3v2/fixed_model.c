@@ -21,6 +21,18 @@
 #include <math.h>
 #include "tables.h"
 #include "spectrum.h"   /* the interface formats: the model's defaults are taken from it */
+/* WP-17: the chain with the REAL back end in place of this model's direct forms (fw2/decode/mp3v2/imdct.c and dct32.c, linked as separate objects):
+ * MERA_REAL_BACKEND = both, or MERA_REAL_IMDCT (alias reduction + IMDCT + overlap + inversion) and MERA_REAL_DCT32 one at a time */
+#ifdef MERA_REAL_BACKEND
+#define MERA_REAL_IMDCT
+#define MERA_REAL_DCT32
+#endif
+#ifdef MERA_REAL_IMDCT
+#include "imdct.h"
+#endif
+#ifdef MERA_REAL_DCT32
+#include "dct32.h"
+#endif
 
 typedef __int128 i128;
 #define I32MAX 2147483647LL
@@ -32,7 +44,8 @@ static int TQ = MP3V2_POW43_Q;/* fractional bits of the pow43 table */
 static int INTERP = 3;        /* escape interpolation order: 3 cubic (the decision), 2 central quadratic (the narrower alternative) */
 static int CQ = 28;           /* IMDCT (cos x window) coefficient format Q CQ: 28 makes the direct int64 accumulation wrap-free for every Q4.28 input (31: finer, can wrap) */
 static int DQ = 26;           /* DCT32 cos coefficient format Q DQ: 26 makes the direct int64 accumulation wrap-free for every Q5.27 input (30: finer, can wrap) */
-static int MULH = 0;          /* 0: 32x32->64 products, 64-bit accumulation, one rounding; 1: mulh (truncating high word) products, 32-bit accumulation */
+static int MULH = 0;
+static long PREGAIN = -1;      /* random: -1 = the path without a pre-gain (band_scale_nogain); else the Q15 pre-gain folded into the band scale (D-C04) */          /* 0: 32x32->64 products, 64-bit accumulation, one rounding; 1: mulh (truncating high word) products, 32-bit accumulation */
 
 enum { S_REQ, S_MS, S_IS, S_IN, S_ALIAS, S_IMDCT, S_OVL, S_INV, S_WORD, W_ACC64_IMDCT, W_ACC64_DCT, W_ACC32_MULH, NCNT };
 static const char *CNAME[NCNT] = { "sat_requant", "sat_stereo_ms", "sat_stereo_is", "sat_input", "sat_alias", "sat_imdct", "sat_overlap", "sat_inversion", "sat_word",
@@ -315,6 +328,10 @@ static void dct_d(double sub[32][18], double words[18][32]) {
     }
 }
 static void dct_f(int32_t sub[32][18], int32_t words[18][32]) {
+#ifdef MERA_REAL_DCT32
+    for (int t = 0; t < 18; t++) { int32_t sl[32]; for (int k = 0; k < 32; k++) sl[k] = sub[k][t]; CNT[S_WORD] += mp3v2_dct32(sl, words[t]); }
+    return;
+#endif
     for (int t = 0; t < 18; t++) for (int P = 0; P < 32; P++) {
         int m = MORDER[P]; i128 acc = 0;
         for (int k = 0; k < 32; k++) acc += (i128)sub[k][t] * CD[m][k];
@@ -337,6 +354,20 @@ typedef struct {
 } stats_t;
 static stats_t ST;
 
+#ifdef MERA_REAL_IMDCT
+static mp3v2_imdct_state_t RS[2], RSI[2];
+/* the real WP-16 stage (alias reduction included): interface-order Q4.28 input (copied: the stage consumes it), output transposed to this model's [sb][slot] */
+static void real_imdct(int ch, int bt, int nl, int ovz, const int32_t *xr, mp3v2_imdct_state_t *st, int32_t sub[32][18]) {
+    int32_t x[576]; int nz = 0; static int32_t t[18][32];
+    (void)ch;
+    for (int i = 0; i < 576; i++) { x[i] = xr[i]; if (x[i]) nz = i + 1; }
+    mp3v2_gr_meta_t m = { (uint8_t)bt, (uint8_t)((ovz ? MP3V2_GRF_RESET : 0) | (bt == 2 && nl ? MP3V2_GRF_MIXED : 0)), (uint8_t)nl, 0, (uint16_t)nz, 0 };
+    uint32_t s0 = st->sat;
+    mp3v2_imdct_channel(st, x, &m, t);
+    CNT[S_IMDCT] += st->sat - s0;
+    for (int sb = 0; sb < 32; sb++) for (int i = 0; i < 18; i++) sub[sb][i] = t[i][sb];
+}
+#endif
 /* one granule-channel through all paths. xr_d: the input spectrum in interface order (standard scale, double); xr_f: the fixed input (Q F) */
 static dstate_t DS[2], DSI[2]; static fstate_t FS[2], FSI[2];
 static FILE *fsub, *fwords, *fxr;
@@ -353,13 +384,22 @@ static void granule_channel(int ch, int bt, int nl, int ovz, const double *xr_d,
     /* stage isolation, alias: the fixed stage against the double stage fed with the SAME (dequantised) input */
     { double t[576]; for (int i = 0; i < 576; i++) t[i] = dq(xr_f[i]); alias_d(t, nb); for (int i = 0; i < 576; i++) eacc(&ST.st_alias, dq(a_f[i]) - t[i]); }
     double s_d[32][18]; int32_t s_f[32][18];
+#ifdef MERA_REAL_IMDCT
+    imdct_d(a_d, bt, nl, &DS[ch], s_d); real_imdct(ch, bt, nl, ovz, xr_f, &RS[ch], s_f);
+#else
     imdct_d(a_d, bt, nl, &DS[ch], s_d); imdct_f(a_f, bt, nl, &FS[ch], s_f);
+#endif
     /* stage isolation, IMDCT + window + overlap + inversion: fixed fed with Q(double alias output), double fed with its dequantised value; own states */
     {
         int32_t qi[576]; double di[576]; int32_t so[32][18]; double sd[32][18];
         long long keep[NCNT]; memcpy(keep, CNT, sizeof keep);
+#ifdef MERA_REAL_IMDCT                                /* the real stage includes the alias reduction: fed with the requantised input, double with its dequantised value */
+        for (int i = 0; i < 576; i++) { qi[i] = xr_f[i]; di[i] = dq(qi[i]); }
+        alias_d(di, nb); real_imdct(ch, bt, nl, ovz, qi, &RSI[ch], so); imdct_d(di, bt, nl, &DSI[ch], sd);
+#else
         for (int i = 0; i < 576; i++) { qi[i] = qf(a_d[i], S_IN); di[i] = dq(qi[i]); }
         imdct_f(qi, bt, nl, &FSI[ch], so); imdct_d(di, bt, nl, &DSI[ch], sd);
+#endif
         memcpy(CNT, keep, sizeof keep);                 /* isolation runs do not count saturations twice */
         for (int sb = 0; sb < 32; sb++) for (int i = 0; i < 18; i++) eacc(&ST.st_imdct, dqs(so[sb][i]) - sd[sb][i]);
     }
@@ -450,8 +490,8 @@ static int cmd_random(long long seed, int ngr, double peak) {
             for (int b = 0; b < 48; b++) {                                            /* 48 groups of 12 lines, one E4 each */
                 int boost = rng() % 5 < 3 ? (int)(rng() % 3) : (int)(rng() % 18);     /* finer step: larger q (escapes up to 8206) */
                 int E4 = (int)floor(4 * log2(A)) - 4 * boost - (int)(rng() % 4);
-                bsc_t s = band_scale_nogain(E4 - 2 * ms);
-                double sc = exp2(E4 / 4.0);
+                bsc_t s = PREGAIN < 0 ? band_scale_nogain(E4 - 2 * ms) : band_scale(E4 - 2 * ms, (uint32_t)PREGAIN);
+                double sc = exp2(E4 / 4.0), gs = PREGAIN < 0 ? 1.0 : PREGAIN / 32768.0;
                 for (int i = 12 * b; i < 12 * b + 12; i++) {
                     double r = rngu(); r = r * r * r;
                     double tgt = A * r / sc;
@@ -460,7 +500,7 @@ static int cmd_random(long long seed, int ngr, double peak) {
                     if (i >= nz) q = 0;
                     while (q && pow(q, 4.0 / 3.0) * sc > peak * 1.0001) q--;
                     int sg = rng() & 1 ? -1 : 1;
-                    M[c][i] = sg * pow(q, 4.0 / 3.0) * sc;
+                    M[c][i] = sg * pow(q, 4.0 / 3.0) * sc * gs;
                     Mf[c][i] = sg * requant(q, s, NULL);
                 }
             }
@@ -494,11 +534,13 @@ int main(int argc, char **argv) {
         else if (!strcmp(argv[i], "--seed") && i + 1 < argc) seed = atoll(argv[++i]);
         else if (!strcmp(argv[i], "--granules") && i + 1 < argc) ngr = atoi(argv[++i]);
         else if (!strcmp(argv[i], "--peak") && i + 1 < argc) peak = atof(argv[++i]);
+        else if (!strcmp(argv[i], "--pregain") && i + 1 < argc) PREGAIN = atol(argv[++i]);
         else if (!strcmp(argv[i], "--sub-out") && i + 1 < argc) fsub = fopen(argv[++i], "wb");
         else if (!strcmp(argv[i], "--words-out") && i + 1 < argc) fwords = fopen(argv[++i], "wb");
         else if (!strcmp(argv[i], "--xr-out") && i + 1 < argc) fxr = fopen(argv[++i], "wb");
         else { fprintf(stderr, "unknown option %s\n", argv[i]); return 2; }
     }
+    if (PREGAIN > 32768) { fprintf(stderr, "pre-gain above unity\n"); return 2; }
     if (F < 8 || F > 30 || SF < 8 || SF > 30 || CQ < 16 || CQ > 31 || DQ < 16 || DQ > 30 || TQ < 8 || TQ > 22 || (INTERP != 2 && INTERP != 3)) { fprintf(stderr, "bad format parameters\n"); return 2; }
     init_tables();
     int r;
