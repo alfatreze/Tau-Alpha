@@ -51,4 +51,24 @@ _Static_assert(sizeof(mp3v2_granule_t) == 2 * 576 * 4 + 2 * 8 + 4, "mp3v2_granul
 /* Index of short line k of window w in subband sb (interface order) */
 #define MP3V2_SHORT_INDEX(sb, k, w)  (18 * (sb) + 3 * (k) + (w))
 
+/* Size-optimised code (WP-20 step 2, docs/features/MP3_V2_WP20_NOTES.md): functions marked MP3V2_SMALL are compiled -Os in every rv32 build (the firmware's and the
+ * counting harnesses', so the instruction counts are the shipped code's), -O2 elsewhere. Chosen by measurement: rare paths and per-granule bookkeeping where -Os costs
+ * (almost) no instructions per frame. Integer code only, so the results are bit-identical (the golden hashes do not move). no-tree-loop-distribute-patterns keeps -Os
+ * from turning a clearing loop into a memset call (the decoder calls no libc, M-101). Not a placement: the code stays in hot RAM. */
+#if defined(__riscv)
+#define MP3V2_SMALL __attribute__((optimize("Os", "no-tree-loop-distribute-patterns")))
+#else
+#define MP3V2_SMALL
+#endif
+
+/* I$ layout of the hot loops (WP-20 step 3; plan 3.3 rules 1 and 4): the functions called from one hot loop get a section .text.mp3v2_hot.<key>; the links
+ * (fw2/platform/link.ld, tools/mp3v2/model_link.ld) place those sections first, sorted by key, so each loop's code is ONE contiguous run under 4 KiB and no two of
+ * its functions share an I$ index (sim/test_p2_mp3v2_build.py checks it on the firmware ELF). Keys: d* the DCT32/unit slot loop (unit_glue.c, dct32.c, poly_hw.c),
+ * i* the IMDCT subband loop (imdct.c). rv32 builds only (a host object format may not take the name). */
+#if defined(__riscv)
+#define MP3V2_HOT(key) __attribute__((section(".text.mp3v2_hot." key)))
+#else
+#define MP3V2_HOT(key)
+#endif
+
 #endif /* FW2_DECODE_MP3V2_SPECTRUM_H */

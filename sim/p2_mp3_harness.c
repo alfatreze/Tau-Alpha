@@ -4,6 +4,10 @@
 #include <stdlib.h>
 #include <string.h>
 #include "mp3_frames_core.h"
+#if P2_MP3V2
+#include "fw/mp3_poly_hw.h"
+extern long mera_unit_gos, mera_unit_ign;        /* sim/mp3v2_unit_regs.c */
+#endif
 static uint32_t lcg(uint32_t *x) { *x = *x * 1664525u + 1013904223u; return *x >> 8; }
 int main(int argc, char **argv)
 {
@@ -16,7 +20,12 @@ int main(int argc, char **argv)
     uint32_t cap = (uint32_t)atoi(argv[3]), seed = (uint32_t)atoi(argv[4]), lat = (uint32_t)atoi(argv[5]), jit = (uint32_t)atoi(argv[6]);
     static uint8_t ring[65536]; static stream_t s; static mp3d_t d; uint32_t rng = seed * 2654435761u + 1u;
     stream_init(&s, cap, 0x7FFFFFFFu); stream_open(&s, 0, fsz, 0);
+#if P2_MP3V2
+    tau_poly_hw_enable = 1;                                              /* the unit is present (the model): the self-test of every init and reset passes */
+    if (!mp3d_open(&d, mp3d_dec_new())) return 3;
+#else
     if (!mp3d_open(&d, MP3InitDecoder())) return 3;
+#endif
     d.file_size = fsz;
     struct { int busy; io_req_t r; uint64_t done_at; } card = {0};
     uint64_t t = 0; int status = 0; uint32_t blocks = 0, need = 0;
@@ -49,5 +58,10 @@ int main(int argc, char **argv)
     fclose(o);
     printf("plan_ok=%d\nplan_off=%u\nplan_frame=%u\nstatus=%d\nblocks=%u\nneed=%u\npairs_out=%u\npairs_total=%u\nch=%u\nrate=%u\nspf=%u\ntrimmed=%d\nerrors=%u\nresyncs=%u\nskipped=%u\ntag=%u\nframes=%u\nxing=%u\ndelay=%u\npad=%u\nstarved=%u\n",
            plan_ok, pl.byte_off, pl.frame_idx, status, blocks, need, d.pairs_out, d.pairs_total, d.ch, d.rate, d.spf, d.trimmed, d.errors, d.resyncs, d.skipped_bytes, d.tag_bytes, d.frame_idx, d.xing_frames, d.delay, d.pad, s.starved);
+#if P2_MP3V2
+    printf("warm=%u\nconcealed=%u\ndropped=%u\nwarmups=%u\nunit_on=%d\nunit_mismatch=%u\nunit_timeout=%u\nunit_silent=%u\nunit_ign=%ld\nst_ok=%u\nst_tag=%u\nst_restarts=%u\nst_sat=%u\n",
+           d.warm, d.concealed, d.dropped, d.warmups, tau_poly_hw_enable, tau_poly_stat_mismatch, tau_poly_stat_timeout, tau_poly_stat_silent, mera_unit_ign,
+           d.dec->stats.ok, d.dec->stats.tag_frames, d.dec->stats.restarts, d.dec->stats.sat_requant + d.dec->stats.sat_imdct + d.dec->stats.sat_word);
+#endif
     return 0;
 }

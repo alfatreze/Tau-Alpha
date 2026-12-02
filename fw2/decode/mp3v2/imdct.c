@@ -87,7 +87,7 @@ void mp3v2_imdct_reset(mp3v2_imdct_state_t *st)
 }
 
 /* ---- section 1: alias reduction over nb subband boundaries, Q4.28 in place */
-__attribute__((noinline)) static void alias(int32_t *x, int nb, uint32_t *sat)
+MP3V2_SMALL __attribute__((noinline)) static void alias(int32_t *x, int nb, uint32_t *sat)
 {
     for (int b = 0; b < nb; b++) {
         int32_t *lo = x + 18 * b + 17, *up = x + 18 * b + 18;
@@ -140,7 +140,7 @@ static inline void dft9(int32_t *re, int32_t *im, int exact)
 }
 
 /* the zero subband: the IMDCT output is 0, so the subband emits its overlap tail and stores zeros */
-__attribute__((noinline)) static void zero_sb(mp3v2_imdct_state_t *st, int sb, int32_t sub[18][32])
+MP3V2_HOT("i3") __attribute__((noinline)) static void zero_sb(mp3v2_imdct_state_t *st, int sb, int32_t sub[18][32])
 {
     int32_t *pv = st->prev[sb];
     int32_t m = (sb & 1) ? -1 : 0;
@@ -166,7 +166,7 @@ __attribute__((noinline)) static void zero_sb(mp3v2_imdct_state_t *st, int sb, i
 
 /* ---- the hot path: one long subband with s = 0 and a narrow overlap state (sections 3.3 and 5.2). The 9-point DFT is evaluated column by column
  * (pre-twiddle + first 3-point DFTs + inner twiddles per m1, then second 3-point DFTs + post stage per p2) so few values are live at once. */
-__attribute__((noinline)) static void long_fast(mp3v2_imdct_state_t *st, const int32_t *x, int t, int sb, int32_t sub[18][32])
+MP3V2_HOT("i1") __attribute__((noinline)) static void long_fast(mp3v2_imdct_state_t *st, const int32_t *x, int t, int sb, int32_t sub[18][32])
 {
     int32_t br[9], bi[9];                                            /* B[m1][p2] at 3 p2 + m1 */
     const int32_t *pt = mp3v2_pre18;
@@ -213,7 +213,7 @@ static inline int32_t addsat32(int32_t a, int32_t b, uint32_t *sat)
     return r;
 }
 
-__attribute__((noinline)) static void finish(mp3v2_imdct_state_t *st, const int32_t *z, int s, int sb, int32_t sub[18][32])
+MP3V2_SMALL __attribute__((noinline)) static void finish(mp3v2_imdct_state_t *st, const int32_t *z, int s, int sb, int32_t sub[18][32])
 {
     uint32_t *sat = &st->sat;
     int32_t *pv = st->prev[sb], *col = &sub[0][sb];
@@ -229,7 +229,7 @@ __attribute__((noinline)) static void finish(mp3v2_imdct_state_t *st, const int3
 
 /* ---- sections 3 and 4: one long subband (18 lines, window type index t = 0, 1, 2 for block types 0, 1, 3), block scale s (section 5.1); the rare path:
  * exact sums (rh2) in both builds */
-__attribute__((noinline)) static void long_sb(mp3v2_imdct_state_t *st, const int32_t *x, int t, int s, int sb, int32_t sub[18][32])
+MP3V2_SMALL __attribute__((noinline)) static void long_sb(mp3v2_imdct_state_t *st, const int32_t *x, int t, int s, int sb, int32_t sub[18][32])
 {
     int32_t re[9], im[9];
     const int32_t *pt = mp3v2_pre18;
@@ -264,7 +264,7 @@ __attribute__((noinline)) static void long_sb(mp3v2_imdct_state_t *st, const int
 }
 
 /* ---- section 4.3: one short subband: three 12-point IMDCTs (6-point DCT-IV each), windowed, placed at 6 + 6 w and summed; the rare path: exact sums */
-__attribute__((noinline)) static void short_sb(mp3v2_imdct_state_t *st, const int32_t *x, int s, int sb, int32_t sub[18][32])
+MP3V2_SMALL __attribute__((noinline)) static void short_sb(mp3v2_imdct_state_t *st, const int32_t *x, int s, int sb, int32_t sub[18][32])
 {
     int32_t z[36];
     for (int j = 0; j < 36; j++) z[j] = 0;
@@ -307,7 +307,7 @@ __attribute__((noinline)) static void short_sb(mp3v2_imdct_state_t *st, const in
 
 /* ---- the short-block hot path: s = 0 and a narrow overlap state (sections 4.3 and 5.2); the same arithmetic as short_sb, unrolled, the three windows
  * combined in registers: out 0..5 = prev, 6..11 = w0[0..5], 12..17 = w0[6..11] + w1[0..5]; stored 0..5 = w1[6..11] + w2[0..5], 6..11 = w2[6..11], 12..17 = 0 */
-__attribute__((noinline)) static void short_fast(mp3v2_imdct_state_t *st, const int32_t *x, int sb, int32_t sub[18][32])
+MP3V2_HOT("i4") __attribute__((noinline)) static void short_fast(mp3v2_imdct_state_t *st, const int32_t *x, int sb, int32_t sub[18][32])
 {
     int32_t o[3][12];
 #pragma GCC unroll 3
@@ -343,7 +343,7 @@ __attribute__((noinline)) static void short_fast(mp3v2_imdct_state_t *st, const 
     st->wide &= ~(1u << sb);
 }
 
-void mp3v2_imdct_channel(mp3v2_imdct_state_t *st, int32_t xr[576], const mp3v2_gr_meta_t *meta, int32_t sub[18][32])
+MP3V2_HOT("i2") void mp3v2_imdct_channel(mp3v2_imdct_state_t *st, int32_t xr[576], const mp3v2_gr_meta_t *meta, int32_t sub[18][32])
 {
     if (meta->flags & MP3V2_GRF_RESET) mp3v2_imdct_reset(st);
     int bt = meta->block_type & 3;

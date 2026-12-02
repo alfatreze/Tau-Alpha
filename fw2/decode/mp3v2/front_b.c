@@ -79,7 +79,7 @@ static uint32_t fb_mag_lo(uint32_t B, const fb_bq_t *s, uint32_t *sat)
 }
 
 /* |q| >= 129 (escape values only): cubic Newton interpolation on the pow43 table, then the exponent thirds; WP-12's method, see the formats doc 3.2 */
-static uint32_t fb_mag_esc(uint32_t q, const fb_bq_t *bq, uint32_t *sat)
+MP3V2_SMALL static uint32_t fb_mag_esc(uint32_t q, const fb_bq_t *bq, uint32_t *sat)
 {
     uint32_t s, j, b, S;
     int64_t T0, D1, D2, D3, tn, A, C, N;

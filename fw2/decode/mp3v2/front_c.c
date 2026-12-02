@@ -22,7 +22,7 @@ static const uint32_t fc_frac_ms_q30[4] = { 1518500250u, 1276901417u, 1073741824
 
 /* ------------------------------------------------------------------------------------------------------------------------------------------------ arithmetic */
 
-void mp3v2_fc_butterfly(int32_t *l, int32_t *r, uint32_t n, uint32_t *sat_l, uint32_t *sat_r)
+MP3V2_SMALL void mp3v2_fc_butterfly(int32_t *l, int32_t *r, uint32_t n, uint32_t *sat_l, uint32_t *sat_r)
 {
     uint32_t k, sl = 0, sr = 0;
     for (k = 0; k < n; k++) {
@@ -164,7 +164,7 @@ MP3V2_FC_COLD static void fc_intensity(int32_t *l, int32_t *r, const mp3v2_fc_in
 
 static uint16_t fc_sat16(uint32_t v) { return (uint16_t)(v > 65535u ? 65535u : v); }
 
-mp3v2_conceal_t mp3v2_fc_finish(mp3v2_granule_t *g, const mp3v2_fc_in_t *in, int32_t *scratch)
+MP3V2_SMALL mp3v2_conceal_t mp3v2_fc_finish(mp3v2_granule_t *g, const mp3v2_fc_in_t *in, int32_t *scratch)
 {
     uint32_t nch = in->hdr->ch, c;
     uint32_t nz[2] = { 0, 0 }, sat[2] = { 0, 0 };

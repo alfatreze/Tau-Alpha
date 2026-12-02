@@ -29,6 +29,8 @@ static inline int32_t mp3v2_dct_rn(int32_t a, uint32_t c)
     return (int32_t)(p >> 32) + (int32_t)((uint32_t)p >> 31);
 }
 
+/* the slot loop's I$ group (spectrum.h MP3V2_HOT): the generated core gets its section from this declaration */
+static int __attribute__((noinline)) mp3v2_dct32_core(const int32_t *x, int32_t *w, int sh, int32_t rnd, const uint32_t *k) MP3V2_HOT("d3");
 #include "dct32_core.h"
 
 static uint32_t __attribute__((noinline)) dct32_scaled(const int32_t *s, int32_t *w, const uint32_t *k)
@@ -59,7 +61,7 @@ static uint32_t __attribute__((noinline)) dct32_scaled(const int32_t *s, int32_t
     return sat;
 }
 
-uint32_t mp3v2_dct32(const int32_t s[32], int32_t w[32])
+MP3V2_HOT("d2") uint32_t mp3v2_dct32(const int32_t s[32], int32_t w[32])
 {
     const uint32_t *k = mp3v2_dct32_k;
     __asm__("" : "+r"(k));                                                   /* coefficients are loaded (one lw each), not rebuilt as 32-bit immediates */

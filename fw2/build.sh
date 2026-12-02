@@ -20,9 +20,20 @@ LDFLAGS=()
 # PACKS=1: loadable meters (a pack in the MPKB section of tau-assets.bin replaces a built-in meter; the built-in stays as the fallback). Reserves a 4 KB scratch under the tag zone (fw2/platform/link.ld).
 if [ "${PACKS:-0}" = "1" ]; then TAUMM="$(python3 "$ROOT/tools/tau_mm.py")" || exit 1; DEFS+=(-DP2_PACKS=1 -DMTR_TAU_MM=${TAUMM}u);      # MTR_TAU_MM: the firmware's own major.minor for the meters' tau_min, from core.json (tools/tau_mm.py)
    LDFLAGS+=(-Wl,--defsym=_packs=1); SRCS+=("$FW2/art/mpreset_host.c"); fi
+# MP3V2=1 (default 0): the MP3 decoder is Mera (fw2/decode/mp3v2/, docs/features/MP3_DECODER_V2_PLAN_2026-11-25.md WP-19) behind the same frame driver
+# (fw2/cores/mp3_frames_core.h with P2_MP3V2) instead of Helix; it needs the window unit driver (POLY=1). MP3V2=0 builds the Helix image byte-identically to the
+# build before the flag existed (sim/test_p2_mp3v2_build.py compares the hashes).
+MP3V2="${MP3V2:-0}"
+if [ "$MP3V2" = "1" ]; then
+    [ "${POLY:-1}" = "1" ] || { echo "*** MP3V2=1 needs POLY=1 (Mera has no software window) ***" >&2; exit 1; }
+    M="$FW2/decode/mp3v2"
+    SRCS+=("$M/mp3v2_decode.c" "$M/front_a.c" "$M/front_b.c" "$M/front_c.c" "$M/imdct.c" "$M/dct32.c" "$M/unit_glue.c")
+    INCS+=(-I "$FW2/cores"); DEFS+=(-DP2_MP3V2=1 -DMP3V2_COLD_SECTION)      # MP3V2_COLD_SECTION: intensity stereo, init/reset/self-test in the cold image
+else
 H="$(python3 "$ROOT/tools/helix_tree.py")"      # pristine third_party/libhelix-mp3 + tau.patch + Tau files (tools/helix_tree.py)
 SRCS+=("$H/mp3dec.c" "$H/mp3tabs.c" "$H"/real/{bitstream,buffers,dct32,dequant,dqchan,huffman,hufftabs,imdct,polyphase,scalfact,stproc,subband,trigtabs}.c)
 INCS+=(-I "$H/pub" -I "$H/real" -I "$FW2/cores")
+fi
 if [ "${POLY:-1}" = "1" ]; then DEFS+=(-DTAU_POLY_FW=1 -DTAU_POLY_REQUIRED=1); INCS+=(-I "$ROOT/fw"); SRCS+=("$FW2/decode/poly_hw.c"); fi
 if [ "${FLAC:-1}" = "1" ]; then
     DEFS+=(-DP2_FLAC=1 -DP2_FLAC2=1); SRCS+=("$FW2/decode/flac2_unit.c")

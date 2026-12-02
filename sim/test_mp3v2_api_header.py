@@ -182,7 +182,14 @@ def main():
                     pass
     mk = (ROOT / "Makefile").read_text()
     if "mp3v2_api.h" in mk: hits.append("Makefile")
-    check("no build file, firmware source or tool includes mp3v2_api.h yet", not hits, hits[:5])
+    # WP-19 (integration): the frame driver includes it, and only in its MP3V2=1 branch (the MP3V2=0 build sees Helix's mp3dec.h, unchanged)
+    drv = "fw2/cores/mp3_frames_core.h"
+    if drv in hits:
+        dt = (ROOT / drv).read_text()
+        m = re.search(r"#if P2_MP3V2\n(.*?)#else\n#include \"mp3dec.h\"\n#endif", dt, re.S)
+        if m and '#include "../decode/mp3v2/mp3v2_api.h"' in m.group(1) and dt.count('#include "../decode/mp3v2/mp3v2_api.h"') == 1:
+            hits.remove(drv)
+    check("no build file, firmware source or tool includes mp3v2_api.h except the frame driver's MP3V2=1 branch (WP-19)", not hits, hits[:5])
 
     # the header's static asserts are live: mutants that must FAIL to compile
     mutants = {
