@@ -1,0 +1,63 @@
+#!/usr/bin/env python3
+"""Mera WP-20: the cycle model and the cold-path measurement (tools/mp3v2/cycle_model.py; HOST MODEL ONLY).
+
+  * rvprof's cold image: an I$ miss in --cold-text costs --cold-imiss cycles and a load in --cold-data costs --cold-load cycles in all; without the options the model
+    is unchanged (the WP-05 numbers stay reproducible). Exact: total cycles with the options minus without = fills x (253 - 12) + cold loads x (32 - 1 - D$ effect 0).
+  * the exact IMDCT paths (long_sb, short_sb) are rare on the library (< 1 call per frame on average) and their worst case in the cold image would be far above the
+    plan's 3.2 rule (worst-case cold cost < 5 % of the frame): so they stay in hot RAM (decision recorded in docs/features/MP3_V2_WP20_NOTES.md).
+Library runs skip silently when the owner's library is absent."""
+import re, subprocess, sys
+from pathlib import Path
+ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT / "tools/mp3v2"))
+import cycle_model as CM, decode_check as D
+fails = 0
+def check(name, ok, extra=""):
+    global fails
+    print(("ok   " if ok else "FAIL ") + name + ("" if ok else "  " + str(extra)), flush=True)
+    if not ok: fails += 1
+
+
+def rvprof_totals(elf, data, extra):
+    import tempfile
+    with tempfile.TemporaryDirectory() as td:
+        inp = Path(td) / "in"; inp.write_bytes(data)
+        r = subprocess.run([str(CM.rvprof_bin()), str(elf), str(inp), str(Path(td) / "p"), "--cache", *extra], capture_output=True, text=True)
+    m = re.search(r"cycles\(model\) (\d+) .*imiss (\d+) dmiss (\d+)", r.stderr); c = re.search(r"cold fills (\d+) cold loads (\d+)", r.stderr)
+    return r.returncode, int(m.group(1)), int(m.group(2)), int(m.group(3)), (int(c.group(1)), int(c.group(2))) if c else None
+
+
+elf = CM.mera_elf()
+_, marks = CM.symbols(elf)
+check("model link: a cold text range and a cold data range exist", marks["_cold_text_hi"] > marks["_cold_text_lo"] and marks["_cold_data_hi"] > marks["_cold_data_lo"], marks)
+stream = sorted(D.CORPUS.glob("*.l3"))[0].read_bytes()
+rc0, cyc0, im0, dm0, c0 = rvprof_totals(elf, stream, [])
+cold = ["--cold-text", hex(marks["_cold_text_lo"]), hex(marks["_cold_text_hi"]), "--cold-data", hex(marks["_cold_data_lo"]), hex(marks["_cold_data_hi"])]
+rc1, cyc1, im1, dm1, c1 = rvprof_totals(elf, stream, cold)
+check("rvprof accepts the cold options and reports cold fills and loads", rc1 == 0 and c1 is not None, (rc1, c1))
+check("without the options nothing is reported as cold (old model unchanged)", c0 is None)
+if c1:
+    fills, loads = c1
+    check("init and the unit self-test run from the cold image (fills > 0, loads > 0)", fills > 0 and loads > 0, c1)
+    # cold loads leave the D$ alone, so the hot D$ misses may differ: account exactly for them
+    want = cyc0 + fills * (CM.COLD_IMISS - CM.IMISS) + loads * (CM.COLD_LOAD - 1) + (dm1 - dm0) * CM.DMISS
+    check("cycles with cold = without + fills x (253 - 12) + loads x 31 + the D$ difference x 12", cyc1 == want, (cyc1, want, im0, im1, dm0, dm1))
+
+if not D.LIB.is_dir():
+    print("library absent: the library checks are skipped")
+else:
+    files = D.library_files()[:6] + [f for f in D.library_files() if "tone A" in f.name]
+    r = CM.paths(files, 60, elf)
+    pf = r["per_frame"]
+    ex = pf.get("long_sb", {}).get("calls", 0) + pf.get("short_sb", {}).get("calls", 0)
+    check("exact IMDCT paths are rare on the library (< 1 call per frame)", ex < 1.0, ex)
+    check("the fast paths carry the work (long_fast calls per frame > 20)", pf.get("long_fast", {}).get("calls", 0) > 20, pf)
+    c = CM.coldpaths(files[:3], 40)
+    worst = c["forced"]["delta_max"] / (CM.CLK * 1152 / 44100)
+    check("forced worst case in the cold image is above the plan's 3.2 rule (5 %% of a frame): measured %.1f %%" % (100 * worst), worst > 0.05, worst)
+    # the decision follows from the rule: long_sb and short_sb are not in .cold_text in the firmware source
+    src = (ROOT / "fw2/decode/mp3v2/imdct.c").read_text()
+    check("long_sb and short_sb stay in hot RAM (no cold attribute in imdct.c)", not re.search(r"(cold|COLD)[^\n]*(long_sb|short_sb)\(", src))
+
+print("FAILED %d" % fails if fails else "all ok")
+sys.exit(1 if fails else 0)

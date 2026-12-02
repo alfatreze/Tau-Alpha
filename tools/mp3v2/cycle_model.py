@@ -1,0 +1,267 @@
+#!/usr/bin/env python3
+"""Mera WP-20: the dec_pct cycle model (own code, Tau Alpha). HOST MODEL ONLY: nothing here ran on a Pocket.
+
+What is modelled. The whole decoder (tools/mp3v2/decode_rv32.c: one mp3v2_decode_frame call per frame, the window unit stubbed with RAM registers as in WP-17)
+built for rv32im -O2 as fw2/build.sh builds it, with MP3V2_COLD_SECTION, linked by tools/mp3v2/model_link.ld so the cold image is a separate range; run on
+tools/mp3_v2_measure/rvprof.c with:
+  * the review's VexRiscv-like instruction cycle model (load-use, mul latency, branches, jumps);
+  * the CPU's 4 KiB direct-mapped I$ and D$ (32 B lines, write-through, no write-allocate), miss penalty 12 cycles (the review's 10-15);
+  * the cold image's PSRAM cost: an I$ miss in .cold_text costs 253 cycles (a line fill, B-047's RTL measurement, 31.6 cycles per instruction word), a load from
+    .cold_data 32 cycles (uncached data window, KB-040).
+Calibration (not invented here; plan section 2.1, the expert review's MEASURED ratio against B-591): Pocket cycles = cache-model cycles x 1.15, or cacheless-model
+cycles x 1.3, each +/-10 %. dec_pct = Pocket cycles per frame / cycles per frame period (CLK 66.67 MHz x spf / rate) x 100; 1 % = 17.4 k cycles at 44.1 kHz.
+The same simulator and factors applied to Helix as Player 2 ships it (tools/mp3_v2_measure/measure.py, mode p2, the shipped stub) on the same files give Helix's
+modelled dec_pct, which must land near the plan's "about 24 %": that is the check that the calibration transfers. A third estimate scales the plan's Helix 24 %
+by the Mera/Helix ratio of the cache-model cycles on the same files (the ratio method: the factor cancels).
+Not modelled (stated): the unit's own latency (the stub never reports busy; Helix's measurement has the same stub), cache pollution by the main loop, audio ISR and
+UI between frames (inside the review's x1.15 factor), PSRAM contention with the data window.
+
+  cycle_model.py report [--frames N] [--files K] [--json OUT]     Mera on the library + Helix and Mera on the review's five files; dec_pct vs the 20 % gate
+  cycle_model.py paths  [--frames N] [--files K]                  per-frame calls of the IMDCT paths (long_sb, short_sb, long_fast, short_fast, zero_sb)
+  cycle_model.py coldpaths [--frames N] [--files K]               cost of long_sb/short_sb in the cold image: library as is, and forced worst case
+Library: mera_elf(), run_mera(elf, path, frames) -> dict, helix(files, frames) -> dict."""
+import bisect, hashlib, json, re, subprocess, sys, tempfile
+from pathlib import Path
+import numpy as np
+HERE = Path(__file__).resolve().parent
+ROOT = HERE.parents[1]
+for d in ("tools", "tools/mp3_v2", "tools/mp3v2", "tools/mp3_v2_measure"):
+    if str(ROOT / d) not in sys.path: sys.path.insert(0, str(ROOT / d))
+import decode_check as D
+import toolchain
+NM = str(toolchain.riscv_bin() / "riscv-none-elf-nm")
+CLK = 66.67e6
+F_CACHE, F_NOCACHE = 1.15, 1.30          # plan 2.1: model to Pocket, MEASURED vs B-591 (+/-10 %)
+IMISS = DMISS = 12
+COLD_IMISS, COLD_LOAD = 253, 32
+HELIX_PLAN_PCT = 24.0                    # plan section 1: Helix about 24 % modelled for stereo
+GATE_PCT = 20.0
+PATHS = ("long_sb", "short_sb", "long_fast", "short_fast", "zero_sb", "alias", "finish", "fc_intensity")
+
+
+def rvprof_bin():
+    src = ROOT / "tools/mp3_v2_measure/rvprof.c"
+    exe = D.OUT / ("rvprof_" + hashlib.sha256(src.read_bytes()).hexdigest()[:12])
+    if not exe.exists():
+        D.OUT.mkdir(parents=True, exist_ok=True)
+        subprocess.run(["cc", *D._sdk(), "-O2", "-o", str(exe), str(src)], check=True, capture_output=True)
+    return exe
+
+
+def mera_elf(src_dir=None, defines=()):
+    return D.rv32_build(defines=["MP3V2_COLD_SECTION", *defines], src_dir=src_dir, link=HERE / "model_link.ld", profile=False)
+
+
+def symbols(elf):
+    syms, marks = [], {}
+    for l in subprocess.run([NM, "-S", "-n", str(elf)], capture_output=True, text=True, check=True).stdout.splitlines():
+        p = l.split()
+        if len(p) == 4 and p[2] in "tTwW": syms.append((int(p[0], 16), int(p[1], 16), re.sub(r"\.(constprop|isra|part)\.\d+", "", p[3])))
+        elif len(p) == 3: marks[p[2]] = int(p[0], 16)
+    return sorted(syms), marks
+
+
+def file_rate(path):
+    import stream_builder as SB
+    d = Path(path).read_bytes(); a, b = SB.skip_container(d)
+    for p in range(a, min(b, a + 65536) - 4):
+        h = SB.parse_header(d[p:p + 4])
+        if h: return SB.RATES[h["ri"]]
+    return 44100
+
+
+def run_mera(elf, path, frames=150, cache=True, data=None):
+    """-> {'rows': [(instr, cycles, status, ch, spf)], 'per': {fn: {n, c, calls, im, dm}}, 'tot': {...}, 'rate'}"""
+    syms, marks = symbols(elf); starts = [s[0] for s in syms]
+    data = data if data is not None else D.truncate_frames(path, frames)
+    cold = ["--cold-text", hex(marks["_cold_text_lo"]), hex(marks["_cold_text_hi"]), "--cold-data", hex(marks["_cold_data_lo"]), hex(marks["_cold_data_hi"]),
+            "--cold-imiss", str(COLD_IMISS), "--cold-load", str(COLD_LOAD)]
+    with tempfile.TemporaryDirectory() as td:
+        inp = Path(td) / "in.bin"; inp.write_bytes(data); prof = Path(td) / "prof.txt"
+        cmd = [str(rvprof_bin()), str(elf), str(inp), str(prof)] + (["--cache", "--imiss", str(IMISS), "--dmiss", str(DMISS)] if cache else []) + cold
+        r = subprocess.run(cmd, capture_output=True, text=True)
+        if r.returncode: raise RuntimeError("rvprof: " + r.stderr[-400:])
+        per = {}
+        for l in prof.read_text().splitlines():
+            f = l.split(); pc = int(f[0], 16); n, c, im, dm = int(f[2]), int(f[3]), int(f[5]), int(f[6])
+            i = bisect.bisect_right(starts, pc) - 1
+            name = syms[i][2] if i >= 0 and pc < syms[i][0] + max(syms[i][1], 4) else "?"
+            e = per.setdefault(name, dict(n=0, c=0, calls=0, im=0, dm=0, cold=pc >= marks["_cold_text_lo"]))
+            e["n"] += n; e["c"] += c; e["im"] += im; e["dm"] += dm
+            if i >= 0 and pc == syms[i][0]: e["calls"] += n
+    o = {}
+    for tok in r.stdout.split():
+        if "=" in tok:
+            k, v = tok.split("=", 1); o[k] = [int(x) for x in v.split(",") if x]
+    m = re.search(r"imiss (\d+) dmiss (\d+)", r.stderr); mc = re.search(r"cold fills (\d+) cold loads (\d+)", r.stderr)
+    tot = dict(imiss=int(m.group(1)), dmiss=int(m.group(2)), cold_fills=int(mc.group(1)) if mc else 0, cold_loads=int(mc.group(2)) if mc else 0)
+    rows = list(zip(o["T"], o["K"], [s - 8 for s in o["S"]], o["C"], o["P"]))
+    return dict(rows=rows, per=per, tot=tot, rate=file_rate(path) if path else 44100)
+
+
+def pct(cyc, rate, spf, factor):
+    return 100.0 * cyc * factor / (CLK * spf / rate)
+
+
+def summarise(runs):
+    """runs: list of (run_mera result with cache, cacheless result) -> stereo / mono statistics of the OK MPEG-1 frames"""
+    out = {}
+    for key, nch in (("stereo", 2), ("mono", 1)):
+        ins, cyc, cyc0, pc, pc0 = [], [], [], [], []
+        for rc, r0 in runs:
+            for (t, k, s, c, p), (_, k0, _, _, _) in zip(rc["rows"], r0["rows"]):
+                if s == 0 and c == nch and p == 1152:
+                    ins.append(t); cyc.append(k); cyc0.append(k0)
+                    pc.append(pct(k, rc["rate"], p, F_CACHE)); pc0.append(pct(k0, rc["rate"], p, F_NOCACHE))
+        if not ins: out[key] = None; continue
+        A = lambda v: np.array(v, dtype=np.float64)
+        ins, cyc, cyc0, pc, pc0 = map(A, (ins, cyc, cyc0, pc, pc0))
+        out[key] = dict(frames=int(len(ins)), instr_mean=ins.mean(), cyc_mean=cyc.mean(), cyc_p99=float(np.percentile(cyc, 99)), cyc_max=cyc.max(),
+                        cyc_nocache_mean=cyc0.mean(), pct_cache_mean=pc.mean(), pct_cache_p99=float(np.percentile(pc, 99)), pct_cache_max=pc.max(),
+                        pct_nocache_mean=pc0.mean(), pct_nocache_p99=float(np.percentile(pc0, 99)))
+    return out
+
+
+def misses(runs, nch):
+    """I$/D$ misses and cold fills per OK frame of one channel count (whole run totals divided by the run's frames: init and the first cold frame included)"""
+    im = dm = cf = fr = 0
+    for rc, _ in runs:
+        n = sum(1 for (_, _, s, c, p) in rc["rows"] if c == nch)
+        if not n or n < len(rc["rows"]) // 2: continue
+        im += rc["tot"]["imiss"]; dm += rc["tot"]["dmiss"]; cf += rc["tot"]["cold_fills"] + rc["tot"]["cold_loads"]; fr += len(rc["rows"])
+    return dict(imiss=im / fr, dmiss=dm / fr, cold=cf / fr) if fr else None
+
+
+def helix(files, frames):
+    """Helix as Player 2 ships it (measure.py mode p2, the shipped stub) on the same files: per file {instr, cyc (cache), cyc0 (cacheless), imiss, dmiss, rate, ch}"""
+    import measure as MS
+    out_dir = D.OUT / "helix_model"
+    elf = MS.build(out_dir, frames, "p2", "shipped")
+    res = {}
+    for f in files:
+        r = MS.run(out_dir, elf, f, True, IMISS, DMISS)
+        nf = r["frames"]
+        res[str(f)] = dict(instr=r["instr"] / nf, cyc=r["cycles"] / nf, cyc0=(r["cycles"] - IMISS * r["imiss"] - DMISS * r["dmiss"]) / nf, imiss=r["imiss"] / nf,
+                           dmiss=r["dmiss"] / nf, rate=file_rate(f), info=r["info"])
+    return res
+
+
+def review_files():
+    import measure as MS
+    return [(row[0], MS.library_file(row[1])) for row in MS.REVIEW_ROWS]
+
+
+def paths(files, frames, elf=None):
+    """per OK frame: calls of the IMDCT paths and their instructions, stereo and mono, plus the worst frame's long_sb + short_sb instructions"""
+    elf = elf or mera_elf()
+    agg = {}; worst = 0; nfr = 0; frames_with = 0
+    for f in files:
+        data = D.truncate_frames(f, frames)
+        # per-frame worst case: run frame by frame would be slow; instead the run's totals per frame and, for the worst case, the per-frame cycle list of a build
+        r = run_mera(elf, f, frames, cache=False, data=data)
+        nfr += len(r["rows"])
+        for fn in PATHS:
+            e = r["per"].get(fn)
+            if e:
+                a = agg.setdefault(fn, dict(calls=0, n=0)); a["calls"] += e["calls"]; a["n"] += e["n"]
+    return dict(frames=nfr, per_frame={fn: dict(calls=a["calls"] / nfr, instr=a["n"] / nfr) for fn, a in agg.items()})
+
+
+FAST_CALLS = ("if (s == 0 && !((st->wide >> sb) & 1)) long_fast", "else if (s == 0 && !((st->wide >> sb) & 1)) short_fast")
+
+
+def variant(cold_fns=(), force_exact=False):
+    """a scratch tree whose imdct.c puts cold_fns in .cold_text and, with force_exact, sends EVERY nonzero subband to long_sb/short_sb (a timing model of a loud
+    master where every block scale is s > 0: the output differs, the cost is the worst case of the exact paths)"""
+    td = Path(tempfile.mkdtemp(prefix="mera_wp20_")); D.tree(td)
+    p = td / "fw2/decode/mp3v2/imdct.c"; s = p.read_text()
+    for fn in cold_fns:
+        a = "__attribute__((noinline)) static void %s(" % fn
+        assert a in s, fn
+        s = s.replace(a, "__attribute__((noinline, section(\".cold_text\"))) static void %s(" % fn)
+    if force_exact:
+        for c in FAST_CALLS:
+            assert c in s
+            s = s.replace(c, c.split("(s == 0")[0] + "(0) " + c.split(") ")[-1])
+    p.write_text(s)
+    return td
+
+
+def coldpaths(files, frames=150):
+    """the cost of moving long_sb and short_sb to the cold image: per-frame cycle difference (cache model) cold minus hot, on the library as it is and with every
+    nonzero subband forced through the exact paths (the worst case)"""
+    out = {}
+    for force in (False, True):
+        hot, cold = mera_elf(src_dir=variant((), force)), mera_elf(src_dir=variant(("long_sb", "short_sb"), force))
+        d, calls, nfr = [], 0, 0
+        for f in files:
+            a, b = run_mera(hot, f, frames, True), run_mera(cold, f, frames, True)
+            d += [kb - ka for (_, ka, *_), (_, kb, *_) in list(zip(a["rows"], b["rows"]))[1:]]
+            calls += sum(b["per"].get(fn, {}).get("calls", 0) for fn in ("long_sb", "short_sb")); nfr += len(b["rows"])
+        d = np.array(d, dtype=np.float64)
+        out["forced" if force else "library"] = dict(frames=int(len(d)), calls_per_frame=calls / max(1, nfr), delta_mean=d.mean(), delta_p99=float(np.percentile(d, 99)),
+                                                     delta_max=d.max(), frames_over_1k=int((d > 1000).sum()))
+    return out
+
+
+def report(frames=150, nfiles=None, js=None):
+    elf = mera_elf()
+    lib = D.library_files(nfiles)
+    runs = [(run_mera(elf, f, frames, True), run_mera(elf, f, frames, False)) for f in lib]
+    S = summarise(runs)
+    rev = review_files()
+    H = helix([f for _, f in rev if f], frames)
+    rows = []
+    for label, f in rev:
+        if not f: continue
+        rc, r0 = run_mera(elf, f, frames, True), run_mera(elf, f, frames, False)
+        ok = [(t, k, k0) for (t, k, s, c, p), (_, k0, _, _, _) in zip(rc["rows"], r0["rows"]) if s == 0 and p == 1152]
+        m = dict(instr=np.mean([x[0] for x in ok]), cyc=np.mean([x[1] for x in ok]), cyc0=np.mean([x[2] for x in ok]), imiss=rc["tot"]["imiss"] / len(rc["rows"]),
+                 dmiss=rc["tot"]["dmiss"] / len(rc["rows"]))
+        h = H[str(f)]; rate = rc["rate"]
+        rows.append(dict(label=label, rate=rate, mera=m, helix=h,
+                         mera_pct=pct(m["cyc"], rate, 1152, F_CACHE), mera_pct0=pct(m["cyc0"], rate, 1152, F_NOCACHE),
+                         helix_pct=pct(h["cyc"], rate, 1152, F_CACHE), helix_pct0=pct(h["cyc0"], rate, 1152, F_NOCACHE),
+                         ratio=m["cyc"] / h["cyc"], ratio_pct=HELIX_PLAN_PCT * m["cyc"] / h["cyc"]))
+    res = dict(library=S, misses=dict(stereo=misses(runs, 2), mono=misses(runs, 1)), review=rows, files=len(lib), frames=frames)
+    if js: Path(js).write_text(json.dumps(res, indent=1, default=float))
+    return res
+
+
+def main(argv):
+    kw = {}
+    for k in ("--frames", "--files"):
+        if k in argv: kw[k[2:]] = int(argv[argv.index(k) + 1])
+    if not D.LIB.is_dir(): print("library folder absent: skipped"); return 0
+    if argv and argv[0] == "paths":
+        r = paths(D.library_files(kw.get("files")), kw.get("frames", 150))
+        print("frames %d" % r["frames"])
+        for fn, v in sorted(r["per_frame"].items()): print("  %-14s calls/frame %8.3f  instr/frame %9.1f" % (fn, v["calls"], v["instr"]))
+        return 0
+    if argv and argv[0] == "coldpaths":
+        for k, v in coldpaths(D.library_files(kw.get("files")), kw.get("frames", 150)).items():
+            print("%-8s frames %5d  exact-path calls/frame %7.3f  cold-minus-hot cycles/frame: mean %8.0f p99 %8.0f max %8.0f (%.1f %% of a 44.1 kHz frame)  frames > 1k: %d" % (
+                k, v["frames"], v["calls_per_frame"], v["delta_mean"], v["delta_p99"], v["delta_max"], 100 * v["delta_max"] / (CLK * 1152 / 44100), v["frames_over_1k"]))
+        return 0
+    js = argv[argv.index("--json") + 1] if "--json" in argv else None
+    r = report(kw.get("frames", 150), kw.get("files"), js)
+    for key in ("stereo", "mono"):
+        s = r["library"][key]
+        if not s: continue
+        print("Mera library %-6s frames %5d  instr %7.0f  cycles(cache) mean %7.0f p99 %7.0f max %7.0f  cacheless %7.0f  dec_pct cache x%.2f: mean %5.1f p99 %5.1f max %5.1f | "
+              "cacheless x%.2f: mean %5.1f p99 %5.1f" % (key, s["frames"], s["instr_mean"], s["cyc_mean"], s["cyc_p99"], s["cyc_max"], s["cyc_nocache_mean"], F_CACHE,
+                                                         s["pct_cache_mean"], s["pct_cache_p99"], s["pct_cache_max"], F_NOCACHE, s["pct_nocache_mean"], s["pct_nocache_p99"]))
+        mm = r["misses"][key]
+        if mm: print("   per frame: I$ miss %.0f  D$ miss %.0f  cold fills+loads %.2f" % (mm["imiss"], mm["dmiss"], mm["cold"]))
+    print("%-34s %8s %8s %8s %8s %6s %6s | %8s %8s %8s %8s %6s %6s | %6s %6s" % ("review file", "M instr", "M cyc", "M cyc0", "M I$/D$", "M %", "M %0", "H instr", "H cyc", "H cyc0", "H I$/D$",
+                                                                                 "H %", "H %0", "ratio", "r x24"))
+    for x in r["review"]:
+        m, h = x["mera"], x["helix"]
+        print("%-34s %8.0f %8.0f %8.0f %4.0f/%-4.0f %6.1f %6.1f | %8.0f %8.0f %8.0f %4.0f/%-4.0f %6.1f %6.1f | %6.3f %6.1f" % (
+            x["label"][:34], m["instr"], m["cyc"], m["cyc0"], m["imiss"], m["dmiss"], x["mera_pct"], x["mera_pct0"], h["instr"], h["cyc"], h["cyc0"], h["imiss"], h["dmiss"],
+            x["helix_pct"], x["helix_pct0"], x["ratio"], x["ratio_pct"]))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

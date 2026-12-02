@@ -10,7 +10,11 @@
  * Instruction fetch: a miss when the line is not the one in its slot; the line is then allocated. Load: the same (read-allocate). Store: WRITE-THROUGH and NO WRITE-ALLOCATE:
  * a store never allocates and never stalls beyond its 1 cycle (a write buffer is assumed; a store to a line that is present updates it, which changes nothing here).
  * Each miss adds a penalty (default 12 cycles, the review's 10-15; --imiss / --dmiss) to the instruction's cycles. Without --cache the model is the old cacheless one.
- * Addresses of the MMIO window (0xF0000000 and up) are never cached. Instruction counts do not depend on the cache model. */
+ * Addresses of the MMIO window (0xF0000000 and up) are never cached. Instruction counts do not depend on the cache model.
+ * COLD IMAGE (Mera WP-20; both off by default, so every earlier use is unchanged): --cold-text LO HI marks [LO, HI) as code fetched from PSRAM through the I$ (Player 2's
+ * .cold_text, docs/features/PHASE_G_SPEC.md B-047: a line fill about 253 cycles, 31.6 per instruction word measured in RTL simulation): an I$ miss there costs
+ * --cold-imiss N (default 253) instead of --imiss. --cold-data LO HI marks [LO, HI) as the UNCACHED PSRAM data window (.cold_data at 0xA4800000: 32 cycles per read,
+ * KB-040): a load there costs --cold-load N cycles in all (default 32) and never touches the D$. Cold fills and cold loads are counted separately. */
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -27,7 +31,8 @@ static uint32_t rd32(uint32_t a) { uint32_t v; memcpy(&v, mem + a, 4); return v;
 /* cache model */
 static int CACHE = 0, P_IMISS = 12, P_DMISS = 12; static uint32_t ICACHE_BYTES = 4096, DCACHE_BYTES = 4096;
 static uint32_t *itag, *dtag; static uint32_t inl, dnl;
-static uint64_t n_imiss, n_dmiss, n_loads, n_stores;
+static uint64_t n_imiss, n_dmiss, n_loads, n_stores, n_cimiss, n_cload;
+static uint32_t CT_LO = 1, CT_HI = 0, CD_LO = 1, CD_HI = 0; static int P_CIMISS = 253, P_CLOAD = 32;
 static int P_LOADUSE = 1, P_MUL1 = 2, P_MUL2 = 1, P_DIV = 34, P_BR = 2, P_JAL = 1, P_JALR = 2;
 static int uses(uint32_t ins, int r)
 {
@@ -48,6 +53,10 @@ int main(int argc, char **argv)
         else if (!strcmp(argv[i], "--dmiss") && i + 1 < argc) P_DMISS = atoi(argv[++i]);
         else if (!strcmp(argv[i], "--icache-bytes") && i + 1 < argc) ICACHE_BYTES = (uint32_t)atoi(argv[++i]);
         else if (!strcmp(argv[i], "--dcache-bytes") && i + 1 < argc) DCACHE_BYTES = (uint32_t)atoi(argv[++i]);
+        else if (!strcmp(argv[i], "--cold-text") && i + 2 < argc) { CT_LO = (uint32_t)strtoul(argv[i + 1], 0, 0); CT_HI = (uint32_t)strtoul(argv[i + 2], 0, 0); i += 2; }
+        else if (!strcmp(argv[i], "--cold-data") && i + 2 < argc) { CD_LO = (uint32_t)strtoul(argv[i + 1], 0, 0); CD_HI = (uint32_t)strtoul(argv[i + 2], 0, 0); i += 2; }
+        else if (!strcmp(argv[i], "--cold-imiss") && i + 1 < argc) P_CIMISS = atoi(argv[++i]);
+        else if (!strcmp(argv[i], "--cold-load") && i + 1 < argc) P_CLOAD = atoi(argv[++i]);
         else { fprintf(stderr, "bad option %s\n", argv[i]); return 2; }
     }
     inl = ICACHE_BYTES / 32; dnl = DCACHE_BYTES / 32;
@@ -72,7 +81,8 @@ int main(int argc, char **argv)
         uint32_t ins = rd32(pc), op = ins & 0x7f, rd = (ins >> 7) & 31, f3 = (ins >> 12) & 7, rs1 = (ins >> 15) & 31, rs2 = (ins >> 20) & 31, npc = pc + 4;
         uint32_t a = reg[rs1], b = reg[rs2]; int32_t sa = (int32_t)a, sb = (int32_t)b; uint32_t v = 0; int c = 1, taken = 0, wr = 0, nl = 0, nm = 0;
         int im = 0, dm = 0;
-        if (CACHE) { uint32_t ln = pc >> 5, ix = ln & (inl - 1); if (itag[ix] != ln) { itag[ix] = ln; c += P_IMISS; im = 1; n_imiss++; } }
+        if (CACHE) { uint32_t ln = pc >> 5, ix = ln & (inl - 1); if (itag[ix] != ln) { itag[ix] = ln; im = 1; n_imiss++;
+            if (pc >= CT_LO && pc < CT_HI) { c += P_CIMISS; n_cimiss++; } else c += P_IMISS; } }
         if (uses(ins, pl)) c += P_LOADUSE;
         if (uses(ins, pm)) c += P_MUL1; else if (uses(ins, pm2)) c += P_MUL2;
         switch (op) {
@@ -110,7 +120,8 @@ int main(int argc, char **argv)
             else if (ad + 4 > MEMSZ) { fprintf(stderr, "oob ld %x pc %x\n", ad, pc); return 3; }
             else {
                 n_loads++;
-                if (CACHE) { uint32_t ln = ad >> 5, ix = ln & (dnl - 1); if (dtag[ix] != ln) { dtag[ix] = ln; c += P_DMISS; dm = 1; n_dmiss++; } }
+                if (ad >= CD_LO && ad < CD_HI) { c += P_CLOAD - 1; n_cload++; dm = 1; }
+                else if (CACHE) { uint32_t ln = ad >> 5, ix = ln & (dnl - 1); if (dtag[ix] != ln) { dtag[ix] = ln; c += P_DMISS; dm = 1; n_dmiss++; } }
                 switch (f3) {
                 case 0: v = (uint32_t)(int8_t)mem[ad]; break;
                 case 1: { int16_t h; memcpy(&h, mem + ad, 2); v = (uint32_t)(int32_t)h; break; }
@@ -154,5 +165,6 @@ int main(int argc, char **argv)
     fclose(o);
     fprintf(stderr, "[instr %llu cycles(model) %llu exit %u imiss %llu dmiss %llu loads %llu stores %llu cache %d]\n", (unsigned long long)ninstr, (unsigned long long)ncyc, code,
             (unsigned long long)n_imiss, (unsigned long long)n_dmiss, (unsigned long long)n_loads, (unsigned long long)n_stores, CACHE);
+    if (CT_LO < CT_HI || CD_LO < CD_HI) fprintf(stderr, "[cold fills %llu cold loads %llu]\n", (unsigned long long)n_cimiss, (unsigned long long)n_cload);
     return code ? 1 : 0;
 }

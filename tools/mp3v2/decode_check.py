@@ -227,19 +227,21 @@ def golden_all(exe=None):
 
 
 # ------------------------------------------------------------------ rv32 instruction counts (M-207, the plan's gates)
-def rv32_build(defines=(), src_dir=None, checksum=False):
+def rv32_build(defines=(), src_dir=None, checksum=False, link=None, profile=True):
+    """link: a linker script (default tools/mp3_v2_measure/link.ld); profile=False leaves out MP3V2_DEC_PROFILE (no back-end timer calls: the cycle model's build)"""
     tc = subprocess.check_output([sys.executable, str(ROOT / "tools/toolchain.py"), "bin"], text=True).strip().splitlines()[-1]
     M = ROOT / "tools/mp3_v2_measure"
     t = tree(src_dir); d = t / "fw2/decode/mp3v2"
     OUT.mkdir(parents=True, exist_ok=True)
-    defs = list(defines) + ["MP3V2_DEC_PROFILE"] + (["MERA_RV32_CHECKSUM"] if checksum else [])
+    defs = list(defines) + (["MP3V2_DEC_PROFILE"] if profile else []) + (["MERA_RV32_CHECKSUM"] if checksum else [])
+    ld = Path(link) if link else M / "link.ld"
     srcs = [RV32] + [d / n for n in STAGES] + [POLY_HW, M / "crt0.S"]
-    key = hashlib.sha256(b"".join(p.read_bytes() for p in srcs + [d / n for n in HEADERS] + [WALK, RV32_REGS]) + " ".join(defs).encode() + str(src_dir).encode()).hexdigest()[:12]
+    key = hashlib.sha256(b"".join(p.read_bytes() for p in srcs + [d / n for n in HEADERS] + [WALK, RV32_REGS, ld]) + " ".join(defs).encode() + str(src_dir).encode()).hexdigest()[:12]
     elf = OUT / ("decode_rv32_" + key + ".elf")
     if not elf.exists():
         r = subprocess.run([str(Path(tc) / "riscv-none-elf-gcc"), "-march=rv32im", "-mabi=ilp32", "-mno-relax", "-O2", "-std=c11", "-Wall", "-Wextra", "-Werror",
                             "-Wno-unused-function", "-ffreestanding", "-nostartfiles", "-nostdlib", "-ffunction-sections", "-fdata-sections", *["-D" + x for x in defs],
-                            "-DP2_HOST", "-DP2_MP3V2=1", "-include", str(RV32_REGS), "-I", str(t), "-I", str(d), "-I", str(HERE), "-Wl,--gc-sections", "-T", str(M / "link.ld"),
+                            "-DP2_HOST", "-DP2_MP3V2=1", "-include", str(RV32_REGS), "-I", str(t), "-I", str(d), "-I", str(HERE), "-Wl,--gc-sections", "-T", str(ld),
                             "-o", str(elf), *map(str, srcs), "-lgcc"], capture_output=True, text=True)
         if r.returncode:
             raise RuntimeError("rv32 build failed: " + r.stderr[-2000:])
@@ -249,7 +251,7 @@ def rv32_build(defines=(), src_dir=None, checksum=False):
 def rv32_run(elf, data):
     import backend_check as B
     o = B.rv32_run(elf, data)
-    for k in ("T", "B", "S", "C", "P"):
+    for k in ("T", "B", "S", "C", "P", "K"):
         o[k] = [int(x) for x in o.get(k, "").split(",") if x]
     o["S"] = [s - 8 for s in o["S"]]
     for k in ("X", "H", "Z", "Y"):
