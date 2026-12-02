@@ -106,7 +106,8 @@ SECTIONS {
 	_cold_img_size = ALIGN(SIZEOF(.cold_data), 32) + SIZEOF(.cold_text);
 	ASSERT(_cold_img_size <= 0x100000, "the cold image does not fit its 1 MiB region")
 	.psram_state (NOLOAD) : { __psram_state_start = .; *(.psram_state .psram_state.*) . = ALIGN(4); __psram_state_end = .; } > psram_state
-	.text   : { KEEP(*(.text._start)) *(.text .text.*) } > ram
+	/* .text.mp3v2_hot.*: the MP3 decoder's hot loops (MP3V2=1 only; fw2/decode/mp3v2/spectrum.h MP3V2_HOT), sorted by key so each loop is one contiguous run in the I$ */
+	.text   : { KEEP(*(.text._start)) *(SORT_BY_NAME(.text.mp3v2_hot.*)) *(.text .text.*) } > ram
 	.rodata : { *(.rodata .rodata.*) *(.srodata .srodata.*) } > ram
 	.data   : { *(.data .data.*) *(.sdata .sdata.*) } > ram
 	.bss    : { __bss_start = .; *(.bss .bss.*) *(.sbss .sbss.*) *(COMMON) __bss_end = .; } > ram

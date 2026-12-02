@@ -61,4 +61,14 @@ _Static_assert(sizeof(mp3v2_granule_t) == 2 * 576 * 4 + 2 * 8 + 4, "mp3v2_granul
 #define MP3V2_SMALL
 #endif
 
+/* I$ layout of the hot loops (WP-20 step 3; plan 3.3 rules 1 and 4): the functions called from one hot loop get a section .text.mp3v2_hot.<key>; the links
+ * (fw2/platform/link.ld, tools/mp3v2/model_link.ld) place those sections first, sorted by key, so each loop's code is ONE contiguous run under 4 KiB and no two of
+ * its functions share an I$ index (sim/test_p2_mp3v2_build.py checks it on the firmware ELF). Keys: d* the DCT32/unit slot loop (unit_glue.c, dct32.c, poly_hw.c),
+ * i* the IMDCT subband loop (imdct.c). rv32 builds only (a host object format may not take the name). */
+#if defined(__riscv)
+#define MP3V2_HOT(key) __attribute__((section(".text.mp3v2_hot." key)))
+#else
+#define MP3V2_HOT(key)
+#endif
+
 #endif /* FW2_DECODE_MP3V2_SPECTRUM_H */

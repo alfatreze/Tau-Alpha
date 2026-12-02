@@ -4,7 +4,7 @@
 ENTRY(_start)
 SECTIONS {
 	. = 0;
-	.text : { *(.text._start) *(.text .text.*) }
+	.text : { *(.text._start) *(SORT_BY_NAME(.text.mp3v2_hot.*)) *(.text .text.*) }
 	.rodata : { *(.rodata .rodata.* .srodata .srodata.*) }
 	.data : { *(.data .data.* .sdata .sdata.*) }
 	__bss_start = .;

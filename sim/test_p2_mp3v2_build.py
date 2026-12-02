@@ -27,7 +27,8 @@ def check(name, ok, extra=""):
 NM = str(toolchain.riscv_bin() / "riscv-none-elf-nm")
 BASE = "ec0f403b"                       # main before WP-19 (Merge Mera WP-18)
 WP19_FILES = {"fw2/build.sh", "fw2/cores/mp3_frames_core.h", "fw2/transport/mp3play.c", "fw2/platform/libc_min.c", "fw2/decode/poly_hw.c", "fw/mp3_poly_hw.h",
-              "fw2/decode/mp3v2/unit_glue.c", "fw2/decode/mp3v2/unit_glue.h", "fw2/decode/mp3v2/mp3v2_decode.c"}
+              "fw2/decode/mp3v2/unit_glue.c", "fw2/decode/mp3v2/unit_glue.h", "fw2/decode/mp3v2/mp3v2_decode.c",
+              "fw2/platform/link.ld"}                # WP-20: the .text.mp3v2_hot.* rule (matches nothing in the Helix build; the pinned comparison proves it)
 BUILD_INPUTS = ["fw2", "fw", "third_party", "tools/helix_tree.py", "tools/pack_cold.py", "tools/toolchain.py", "tools/tau_mm.py"]
 OUTS = ("tau.rom", "tau-cold.bin", "fw2.elf")
 DIRECTIVE = re.compile(r"^[ \t]*#[ \t]*(if|elif|ifdef|ifndef)\b[^\n]*\bP2_MP3V2\b", re.M)
@@ -50,6 +51,27 @@ def syms(elf):
         p = l.split()
         if len(p) == 4: out[p[3]] = (int(p[0], 16), int(p[1], 16))
         elif len(p) == 3: out[p[2]] = (int(p[0], 16), 0)
+    return out
+
+
+LOOPS = (("DCT32 slot loop, stereo", ("mp3v2_dct32", "mp3v2_dct32_core", "finish_slot", "mp3v2_unit_granule", "tau_poly_hw_start", "tau_poly_hw_finish")),
+         ("DCT32 slot loop, mono", ("mp3v2_dct32", "mp3v2_dct32_core", "finish_slot", "mp3v2_unit_granule", "tau_poly_hw_start", "tau_poly_hw_finish_left")),
+         ("IMDCT subband loop, long blocks", ("mp3v2_imdct_channel", "long_fast", "zero_sb")),
+         ("IMDCT subband loop, short blocks", ("mp3v2_imdct_channel", "short_fast", "zero_sb")))
+
+
+def alias_pairs(s, names, sets=128, line=32):
+    """[(f, g, conflicting sets)] for the functions of one loop with two DIFFERENT code lines in one I$ set (set = address bits 11:5); two functions sharing one
+    line (one ends where the next starts) do not conflict"""
+    occ = {}
+    for n in names:
+        a, z = s.get(n, (0, 0))
+        occ[n] = {x // line for x in range(a - a % line, a + max(z, 1), line)}
+    out = []
+    for i, f in enumerate(names):
+        for g in names[i + 1:]:
+            k = sum(1 for lf in occ[f] for lg in occ[g] if lf != lg and lf % sets == lg % sets)
+            if k: out.append((f, g, k))
     return out
 
 
@@ -120,6 +142,18 @@ with tempfile.TemporaryDirectory() as td:
         for label, names in (("DCT32 phase, stereo", st), ("DCT32 phase, mono", mo), ("IMDCT", im)):
             sz = sum(s1.get(n, (0, 0))[1] for n in names)
             check(f"DIAG={dg}: {label} hot code {sz} B <= 4096 (4 KiB I$, plan 3.3)", sz <= 4096 and all(n in s1 for n in names), {n: s1.get(n) for n in names})
+        # ---- the I$-alias test (WP-20; plan 3.3 rule 1): no two functions called from the same hot loop share a set of the 4 KiB direct-mapped I$
+        for label, names in LOOPS:
+            bad = alias_pairs(s1, names)
+            check(f"DIAG={dg}: I$ alias, {label}: no two of {len(names)} functions share an I$ set", not bad and all(n in s1 for n in names), bad[:6])
+
+    # red for the alias test: the link without the .text.mp3v2_hot.* rule (the layout before WP-20) has aliasing hot loops
+    A = T / "alias_red"; copy_tree(A)
+    ld = A / "fw2/platform/link.ld"; t = ld.read_text(); assert "*(SORT_BY_NAME(.text.mp3v2_hot.*)) " in t
+    ld.write_text(t.replace("*(SORT_BY_NAME(.text.mp3v2_hot.*)) ", ""))
+    _, ea = build(A, T / "alias_red_out", 0, 1)
+    sa = syms(ea); red = {label: alias_pairs(sa, names) for label, names in LOOPS}
+    check("red: without the hot-section rule the alias test fails (%s)" % "; ".join("%s: %s" % (k, v[:2]) for k, v in red.items() if v), any(red.values()))
 
     # ---- heap gap (rule 6)
     base = json.loads(HG.BASELINE.read_text())

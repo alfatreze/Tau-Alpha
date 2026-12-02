@@ -29,6 +29,12 @@ void tau_poly_hw_clear(void)
  * only built with the Mera decoder, so the MP3V2=0 (Helix) image is unchanged. The read stores each 32-bit OUT word whole when pcm is word-aligned: on this
  * little-endian CPU (and the host) the word w = L | R << 16 IS the pair pcm[2k], pcm[2k+1]. */
 typedef uint32_t __attribute__((may_alias)) poly_u32a_t;
+/* the slot loop's I$ group (WP-20, fw2/decode/mp3v2/spectrum.h MP3V2_HOT): with the DCT32 and the glue, one contiguous run under 4 KiB (fw2/platform/link.ld) */
+#if defined(__riscv)
+#define POLY_HOT(key) __attribute__((section(".text.mp3v2_hot." key)))
+#else
+#define POLY_HOT(key)
+#endif
 static inline void poly_push32(const int *w)
 {
     for (const int *e = w + 32; w != e; w += 8) {
@@ -36,7 +42,7 @@ static inline void poly_push32(const int *w)
         REG_WR(R_POLY_PUSH, (uint32_t)w[4]); REG_WR(R_POLY_PUSH, (uint32_t)w[5]); REG_WR(R_POLY_PUSH, (uint32_t)w[6]); REG_WR(R_POLY_PUSH, (uint32_t)w[7]);
     }
 }
-int tau_poly_hw_start(const int *w0, const int *w1)
+POLY_HOT("d6") int tau_poly_hw_start(const int *w0, const int *w1)
 {
     if (!tau_poly_hw_enable) return 0;
     poly_push32(w0);
@@ -56,7 +62,7 @@ static __attribute__((noinline, cold)) void poly_read_unaligned(short *pcm)     
 {
     for (uint32_t k = 0; k < 32u; k++) { uint32_t w = POLY_RD(k); pcm[2 * k] = (short)(w & 0xFFFFu); pcm[2 * k + 1] = (short)((w >> 16) & 0xFFFFu); }
 }
-int tau_poly_hw_finish(short *pcm)
+POLY_HOT("d7") int tau_poly_hw_finish(short *pcm)
 {
     if (!poly_wait()) return 0;
     if (!((uintptr_t)pcm & 3u)) {
@@ -67,7 +73,7 @@ int tau_poly_hw_finish(short *pcm)
     return 1;
 }
 /* mono through the unit (B-1172, D-C06): the channel was pushed as both, so only the left half of each word is read, straight into one value per sample */
-int tau_poly_hw_finish_left(short *pcm)
+POLY_HOT("d1") int tau_poly_hw_finish_left(short *pcm)
 {
     if (!poly_wait()) return 0;
     for (uint32_t k = 0; k < 32u; k += 4u, pcm += 4) {

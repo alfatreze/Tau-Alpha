@@ -4,6 +4,7 @@
 #include "unit_glue.h"
 #include "dct32.h"
 #include "mp3v2_api.h"
+#include "spectrum.h"
 #include "../../../fw/mp3_poly_hw.h"
 
 /* a slot that cannot come from the unit: silence, counted (M-208); out of line and cold (WP-19: kept out of the DCT32 phase's hot code) */
@@ -17,7 +18,7 @@ static __attribute__((noinline, cold)) uint32_t silent_slot(int16_t *pcm, int n,
 
 /* read the slot in flight into its place in pcm: stereo straight into the interleaved output, mono the left half (B-1172: the right half is a copy), read
  * straight into place by poly_hw.c's tau_poly_hw_finish_left (WP-19: no 64-value copy; the P2_MP3V2 build of poly_hw.c, which also unrolls the push and read) */
-static uint32_t finish_slot(int16_t *pcm, int t, int nch, mp3v2_unit_cnt_t *cnt)
+MP3V2_HOT("d4") static uint32_t finish_slot(int16_t *pcm, int t, int nch, mp3v2_unit_cnt_t *cnt)
 {
     if (nch == 2) {
         if (tau_poly_hw_finish(pcm + 64 * t)) return 0;
@@ -27,7 +28,7 @@ static uint32_t finish_slot(int16_t *pcm, int t, int nch, mp3v2_unit_cnt_t *cnt)
     return silent_slot(pcm + 32 * t, 32, cnt);
 }
 
-uint32_t mp3v2_unit_granule(const int32_t *sub0, const int32_t *sub1, int nch, int32_t *work, int16_t *pcm, mp3v2_unit_cnt_t *cnt)
+MP3V2_HOT("d5") uint32_t mp3v2_unit_granule(const int32_t *sub0, const int32_t *sub1, int nch, int32_t *work, int16_t *pcm, mp3v2_unit_cnt_t *cnt)
 {
     uint32_t fl = 0, sat = 0;
     int pending = 0;
