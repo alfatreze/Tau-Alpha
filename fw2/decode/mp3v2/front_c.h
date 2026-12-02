@@ -33,8 +33,9 @@
  *      set exactly when it is 0), sat = the saturations of front end B plus those of this stage.
  *   Mono (one channel) and dual/plain stereo frames: no stereo processing, steps 3 and 4 only.
  *
- * KNOWN LIMITS (docs/features/MP3_V2_FRONT_C_NOTES.md): (a) the intensity bound of a pure short block looks at the fixed-point lines of the right channel (a line that is nonzero in the
- * stream but rounds to 0 in Q4.28 does not count); the bound of long and mixed blocks uses front end B's exact nz_coded. (b) MPEG-2.5 8 kHz mixed blocks: the band row of WP-09 does not
+ * KNOWN LIMITS (docs/features/MP3_V2_FRONT_C_NOTES.md): (a) RESOLVED in WP-18: the per-window intensity bound of a pure short block comes from front end B's exact nz_ent[] (the
+ * decoded integers) whenever front end B computed it (nz_ent_ok) and both channels share the band layout; otherwise (hand-built results, different block types) the right channel's
+ * Q4.28 lines are scanned as before (a line that is nonzero in the stream but rounds to 0 does not count); the bound of long and mixed blocks uses front end B's exact nz_coded. (b) MPEG-2.5 8 kHz mixed blocks: the band row of WP-09 does not
  * match n_long_sb 4 (front A notes, finding 5); the reorder starts at line 72 like minimp3's, stops at the first band that would not fit below line 576 (the rest stays as coded) and
  * reports nz_lines 576 there; nothing in the corpus has such a block. (c) channels with different block types in an intensity frame use the left channel's band layout for both.
  * ------------------------------------------------------------------------------------------------------------------------------------------------------------------- */

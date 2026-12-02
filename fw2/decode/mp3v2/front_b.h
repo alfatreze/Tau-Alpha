@@ -60,6 +60,9 @@ typedef struct {
     uint16_t lines_dec;   /* lines that were decoded from the stream (big_end, or the end of the count1 area), the rest is rzero */
     uint16_t bits_left;   /* end_bit - the final bit position (0 on OVERRUN) */
     uint32_t end_pos;     /* the final bit position (main_data bit offset) */
+    int8_t   nz_ent[3];   /* pure short blocks (nz_ent_ok): per window w, the highest band entry (3 b + w) holding a nonzero q, -1 when none (WP-18 follow-up of the WP-15 notes,
+                             finding 1: exact intensity bounds per window, from the decoded integers instead of the Q4.28 lines) */
+    uint8_t  nz_ent_ok;   /* 1: nz_ent is set (a pure short block decoded by mp3v2_fb_decode); 0: not computed (other block types, hand-built results): front C scans */
 } mp3v2_fb_result_t;
 
 /* Band scale: value = |q|^(4/3) * m * 2^(e - 30) in units of the standard's scale (formats doc 3.2): m in [2^30, 2^31]. */
