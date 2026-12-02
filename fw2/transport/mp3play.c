@@ -178,7 +178,11 @@ SMALL static int begin_track(void)
 #if !P2_FLAC2
     stream_open(&lp_stream, 0, lp.expect, 0);
 #endif
+#if P2_MP3V2
+    if (dec_live && DEC.dec) { mp3d_dec_free(DEC.dec); DEC.dec = 0; }  /* the arena holds exactly one decoder (Mera's state or FLAC's buffer): a skip must free the old one first */
+#else
     if (dec_live && DEC.dec) { MP3FreeDecoder(DEC.dec); DEC.dec = 0; }  /* the 24 KB arena holds exactly one decoder: a skip must free the old one first */
+#endif
 #if P2_FLAC2
     dec_live = 0;
 #endif
@@ -190,7 +194,11 @@ SMALL static int begin_track(void)
     else { lp_stream.chunk = 0; stream_open(&lp_stream, 0, lp.expect, 0);
 #endif
     {
+#if P2_MP3V2
+    if (!mp3d_open(&DEC, mp3d_dec_new())) { mp.init_fail++; return 0; }   /* Mera: init (unit self-test, M-209) per track (M-203); pre-gain unity until D-C04's Pocket check (M-506) */
+#else
     if (!mp3d_open(&DEC, MP3InitDecoder())) { mp.init_fail++; return 0; }
+#endif
 #if P2_FLAC2
     dec_live = 1;
 #endif
@@ -327,7 +335,11 @@ SMALL static void track_ended(void)
 {
     if (seg_open_) { if (tl_close(&mp_tl)) mp.acct_bad++; seg_open_ = 0; }
     mp.ended++;
+#if P2_MP3V2
+    if (dec_live && DEC.dec) { mp3d_dec_free(DEC.dec); DEC.dec = 0; }
+#else
     if (dec_live && DEC.dec) { MP3FreeDecoder(DEC.dec); DEC.dec = 0; }
+#endif
 #if P2_FLAC2
     dec_live = 0;
 #endif

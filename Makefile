@@ -129,6 +129,8 @@ test-host:
 	$(PYTHON) sim/test_mp3v2_imdct.py
 	$(PYTHON) sim/test_mp3v2_backend_unit.py
 	$(PYTHON) sim/test_mp3v2_decode.py
+	$(PYTHON) sim/test_p2_mp3v2.py
+	$(PYTHON) sim/test_p2_mp3v2_build.py
 	$(PYTHON) sim/test_chladni_core.py
 	$(PYTHON) sim/test_vu_master.py
 	$(PYTHON) sim/test_pcm_push.py

@@ -2,7 +2,7 @@
  * side information, bit reservoir, scale factors), front end B (Huffman + requantisation), front end C (stereo, reorder, metadata), then the back end (IMDCT,
  * DCT32, window-unit glue) to int16 PCM; the statuses, flags, counters, restarts and the concealment of docs/features/MP3_V2_CONTRACT.md (M-1xx..M-4xx, M-6xx).
  * Integer C for rv32im (no float, no libm, no heap); all state is the caller's mp3v2_state_t (M-101). Own code (Tau Alpha, MIT): the flow is written from the
- * contract; no upstream decoder's frame loop was adapted. Not linked into any firmware image yet (WP-19). Design notes and numbers:
+ * contract; no upstream decoder's frame loop was adapted. Linked by `fw2/build.sh MP3V2=1` (WP-19). Design notes and numbers:
  * docs/features/MP3_V2_GRANULE_LOOP_NOTES.md.
  *
  * Rules implemented here (beyond the stages'):
@@ -63,7 +63,7 @@ static void zero_bytes(void *p, uint32_t n)
 }
 
 /* the restart of M-204 (also the state change of a header change, M-311): stats and pre-gain are kept */
-static void restart(mp3v2_state_t *st)
+MP3V2_COLD static void restart(mp3v2_state_t *st)
 {
     /* the overlap of each channel is zeroed by the back end at its next granule (MP3V2_GRF_RESET from reset_pending, the stage's own reset rule); a channel that
      * is not used until the next restart (mono after stereo) keeps its bit pending */
@@ -76,7 +76,7 @@ static void restart(mp3v2_state_t *st)
     st->stats.restarts++;
 }
 
-mp3v2_status_t mp3v2_init(mp3v2_state_t *st)
+MP3V2_COLD mp3v2_status_t mp3v2_init(mp3v2_state_t *st)
 {
     if (!st) return MP3V2_ST_BAD_ARG;
     zero_bytes(st, sizeof *st);
@@ -87,7 +87,7 @@ mp3v2_status_t mp3v2_init(mp3v2_state_t *st)
     return MP3V2_ST_OK;
 }
 
-void mp3v2_reset(mp3v2_state_t *st)
+MP3V2_COLD void mp3v2_reset(mp3v2_state_t *st)
 {
     if (!st || st->magic != MP3V2_MAGIC) return;
     restart(st);
@@ -99,7 +99,7 @@ void mp3v2_set_pregain(mp3v2_state_t *st, uint32_t q15)
     st->pregain_q15 = (uint16_t)(q15 > MP3V2_PREGAIN_UNITY ? MP3V2_PREGAIN_UNITY : q15);   /* no boost (M-504) */
 }
 
-uint32_t mp3v2_preroll_frames(const mp3v2_hdr_t *h, int vbr)
+MP3V2_COLD uint32_t mp3v2_preroll_frames(const mp3v2_hdr_t *h, int vbr)
 {
     if (!h || !h->rate_hz) return 0;
     uint32_t lsf = h->version != MP3V2_VER_MPEG1, kbps = vbr ? (lsf ? 8u : 32u) : h->kbps;

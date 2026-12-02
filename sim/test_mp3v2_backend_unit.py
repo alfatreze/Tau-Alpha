@@ -214,7 +214,9 @@ MUTANTS = [
     ("scaled path: inputs rounded half up", "dct32.c", "q += (r > half || (r == half && (q & 1)));", "q += (r >= half);"),
     ("scaled path: word shift off by one", "dct32.c", "mp3v2_dct32_core(t, w, 4 - sc,", "mp3v2_dct32_core(t, w, 5 - sc,"),
     ("s = 5: no saturation (wraps)", "dct32.c", "if (v > MP3V2_QMAX / 2) { w[i] = MP3V2_QMAX; sat++; }", "if (0) { w[i] = MP3V2_QMAX; sat++; }"),
-    ("mono: second channel from stale words, right half read", "unit_glue.c", "int32_t *w1 = nch == 2 ? work + 32 : work;", "int32_t *w1 = work + 32;"),
+    # WP-19: mono reads the left half in place with poly_hw.c's tau_poly_hw_finish_left, so "second channel from stale words" alone is now an equivalent mutant
+    # (the right half is never read); the read itself is mutated instead
+    ("mono: the slot read as a stereo slot (interleaved, 64 values)", "unit_glue.c", "if (tau_poly_hw_finish_left(pcm + 32 * t)) return 0;", "if (tau_poly_hw_finish(pcm + 32 * t)) return 0;"),
     ("silent slot not zeroed", "unit_glue.c", "for (int i = 0; i < n; i++) pcm[i] = 0;", ""),
     ("silent slot not counted", "unit_glue.c", "    cnt->silent_slots++;\n", ""),
     ("no pipelining discipline: start before the previous finish", "unit_glue.c",
@@ -241,8 +243,6 @@ def make_mutant(i, desc, fname, old, new):
     else:
         assert old in s, (desc, old)
         s = s.replace(old, new, 1)
-    if "right half read" in desc:
-        t = "o[j] = tmp[2 * j];"; assert t in s; s = s.replace(t, "o[j] = tmp[2 * j + 1];")
     p.write_text(s)
     return d
 
@@ -274,7 +274,7 @@ def main():
     txt = subprocess.run([sys.executable, str(ROOT / "tools/mp3_v2/window_abi_check.py"), "--selftest"], capture_output=True, text=True).stdout
     want = [[int(v) for v in re.findall(r"-?\d+", l.split(":", 1)[1])] for l in txt.splitlines() if l.startswith(("ch0:", "ch1:"))]
     src = (ROOT / "fw2/decode/mp3v2/unit_glue.c").read_text()
-    body = src.split("selftest_pcm[2][32] = {", 1)[1].split("};", 1)[0]
+    body = re.split(r"selftest_pcm\[2\]\[32\][^=]*= \{", src, maxsplit=1)[1].split("};", 1)[0]      # WP-19: the declaration carries MP3V2_COLD_DATA
     have = [int(v) for v in re.findall(r"-?\d+", body)]
     check("self-test table equals window_abi_check.py --selftest (64 values)", len(want) == 2 and have == want[0] + want[1], (len(have),))
     # ---- corpus through the unit
@@ -355,8 +355,10 @@ def main():
         check("rv32 pushes the same words as the host build (%s, checksum %s)" % (name, o.get("S")), str(host["push_checksum"]) == o.get("S"), (host["push_checksum"], o.get("S")))
     rows, o = B.rv32_counts(prep_stream(ROOT / "tools/mp3_v2/corpus/blocks_m1_44k_stereo.l3")[0], elf)
     print("     rv32: one DCT32 %s instructions (hot path), %s (scaled path); stereo granule DCT32 + glue %d" % (o["D0"], o["D1"], rows[0][1]))
-    hot = sum(sizes.get(n, 0) for n in B.HOT)
-    check("hot code (DCT32 core and entry, glue, the driver's start/finish) %d bytes <= 4096 (plan 3.3)" % hot, hot <= 4096, {n: sizes.get(n) for n in B.HOT})
+    for label, names in (("stereo", B.HOT), ("mono", B.HOT_MONO)):
+        hot = sum(sizes.get(n, 0) for n in names)
+        check("hot code, %s path (DCT32 core and entry, glue, the driver's start/finish) %d bytes <= 4096 (plan 3.3)" % (label, hot), hot <= 4096 and all(sizes.get(n) for n in names),
+              {n: sizes.get(n) for n in names})
     if B.LIB.is_dir():
         c = B.rv32_library(frames=24)
         s, m = c["stereo"], c["mono"]

@@ -64,7 +64,7 @@ def build(src_dir=None, defines=(), sanitize=False, name="decode_harness", werro
                          + " ".join(FLAGS + list(defines) + extra).encode()).hexdigest()
     exe = OUT / (name + "_" + key[:12])
     if not exe.exists():
-        cmd = [os.environ.get("CC", "cc"), *_sdk(), *FLAGS, "-Wno-unused-function", *extra, *["-D" + x for x in defines], "-DP2_HOST", "-DMP3V2_DEC_TRACE",
+        cmd = [os.environ.get("CC", "cc"), *_sdk(), *FLAGS, "-Wno-unused-function", *extra, *["-D" + x for x in defines], "-DP2_HOST", "-DP2_MP3V2=1", "-DMP3V2_DEC_TRACE",
                "-include", str(REGS), '-DTABLES_H="tables.h"', "-I", str(pt), "-I", str(ROOT / "sim"), "-I", str(t), "-I", str(d), "-I", str(HERE),
                "-o", str(exe), *map(str, srcs)]
         r = subprocess.run(cmd, capture_output=True, text=True)
@@ -239,7 +239,7 @@ def rv32_build(defines=(), src_dir=None, checksum=False):
     if not elf.exists():
         r = subprocess.run([str(Path(tc) / "riscv-none-elf-gcc"), "-march=rv32im", "-mabi=ilp32", "-mno-relax", "-O2", "-std=c11", "-Wall", "-Wextra", "-Werror",
                             "-Wno-unused-function", "-ffreestanding", "-nostartfiles", "-nostdlib", "-ffunction-sections", "-fdata-sections", *["-D" + x for x in defs],
-                            "-DP2_HOST", "-include", str(RV32_REGS), "-I", str(t), "-I", str(d), "-I", str(HERE), "-Wl,--gc-sections", "-T", str(M / "link.ld"),
+                            "-DP2_HOST", "-DP2_MP3V2=1", "-include", str(RV32_REGS), "-I", str(t), "-I", str(d), "-I", str(HERE), "-Wl,--gc-sections", "-T", str(M / "link.ld"),
                             "-o", str(elf), *map(str, srcs), "-lgcc"], capture_output=True, text=True)
         if r.returncode:
             raise RuntimeError("rv32 build failed: " + r.stderr[-2000:])

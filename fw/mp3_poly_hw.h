@@ -31,4 +31,7 @@ int tau_poly_hw_slot(const int *w0, const int *w1, short *pcm);
 int tau_poly_hw_start(const int *w0, const int *w1);
 int tau_poly_hw_finish(short *pcm);
 
+/* Mera only (MP3V2=1 builds, fw2/decode/poly_hw.c with P2_MP3V2): a mono slot's read (pushed as both channels, B-1172): the left half of the 32 words into pcm[32]. */
+int tau_poly_hw_finish_left(short *pcm);
+
 #endif
