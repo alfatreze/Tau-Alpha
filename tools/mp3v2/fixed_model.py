@@ -24,20 +24,32 @@ FLAGS = ["-O2", "-std=c11", "-Wall", "-Wextra", "-Werror", "-Wno-unused-const-va
 LIB = next((p / "test music" for p in ROOT.parents if (p / "test music").is_dir()), ROOT.parent / "test music")   # the owner's library (a sibling of the checkout)
 
 
-def build():
+REAL_SRC = [TABLES.parent / n for n in ("imdct.c", "imdct.h", "imdct_tables.h", "dct32.c", "dct32.h", "dct32_core.h")]
+
+
+def build(real=False):
+    """real (WP-17): the chain's fixed back end is the REAL one instead of this model's direct forms: True (both), "imdct" (fw2/decode/mp3v2/imdct.c only) or
+    "dct32" (dct32.c only)"""
     import oracle
     OUT.mkdir(parents=True, exist_ok=True)
-    exe, stamp = OUT / "fixed_model", OUT / "fixed_model.stamp"
-    key = hashlib.sha256(SRC.read_bytes() + TABLES.read_bytes() + (TABLES.parent / "spectrum.h").read_bytes() + " ".join(FLAGS).encode()).hexdigest()
+    tag = {True: "real", "imdct": "real_imdct", "dct32": "real_dct32"}.get(real, "")
+    name = "fixed_model_" + tag if tag else "fixed_model"
+    exe, stamp = OUT / name, OUT / (name + ".stamp")
+    defs = os.environ.get("MERA_DEFINES", "").split() if real else []     # e.g. "MP3V2_IMDCT_EXACT=1 MP3V2_DCT32_EXACT=1": the exact builds of the real stages
+    if defs: name += "_" + hashlib.sha256(" ".join(defs).encode()).hexdigest()[:8]
+    extra = b"".join(p.read_bytes() for p in REAL_SRC) + tag.encode() + " ".join(defs).encode() if real else b""
+    key = hashlib.sha256(SRC.read_bytes() + TABLES.read_bytes() + (TABLES.parent / "spectrum.h").read_bytes() + extra + " ".join(FLAGS).encode()).hexdigest()
     if exe.exists() and stamp.exists() and stamp.read_text() == key:
         return exe
-    subprocess.run([os.environ.get("CC", "cc"), *oracle._sdk_args(), *FLAGS, "-I", str(TABLES.parent), "-o", str(exe), str(SRC), "-lm"], check=True)
+    define = {True: "MERA_REAL_BACKEND", "imdct": "MERA_REAL_IMDCT", "dct32": "MERA_REAL_DCT32"}.get(real)
+    srcs = [str(SRC)] + ([str(TABLES.parent / "imdct.c"), str(TABLES.parent / "dct32.c"), "-D" + define, "-Wno-unused-function", *["-D" + d for d in defs]] if real else [])   # clang warns about unused static inline helpers only in a main file
+    subprocess.run([os.environ.get("CC", "cc"), *oracle._sdk_args(), *FLAGS, "-I", str(TABLES.parent), "-o", str(exe), *srcs, "-lm"], check=True)
     stamp.write_text(key)
     return exe
 
 
-def run(*args):
-    r = subprocess.run([str(build()), *map(str, args)], capture_output=True, text=True)
+def run(*args, real=False):
+    r = subprocess.run([str(build(real)), *map(str, args)], capture_output=True, text=True)
     if r.returncode:
         raise RuntimeError("fixed_model %s failed: %s" % (" ".join(map(str, args)), r.stderr.strip()))
     return json.loads(r.stdout.strip().splitlines()[-1])
@@ -59,9 +71,11 @@ def requant(**kw):
     return run("requant", *_opts(**kw))
 
 
-def random_chain(granules=2000, seed=1, peak=1.6, **kw):
-    """the whole chain from (q, E4, MS) on random stress spectra (every line up to `peak` full scale, legal block sequences)"""
-    return run("random", "--granules", granules, "--seed", seed, "--peak", peak, *_opts(**kw))
+def random_chain(granules=2000, seed=1, peak=1.6, real=False, pregain=None, words_out=None, **kw):
+    """the whole chain from (q, E4, MS) on random stress spectra (every line up to `peak` full scale, legal block sequences); real: the WP-16/WP-17 back end;
+    pregain: Q15 pre-gain folded into the band scale (None: the path without a pre-gain)"""
+    extra = (["--pregain", pregain] if pregain is not None else []) + (["--words-out", words_out] if words_out else [])
+    return run("random", "--granules", granules, "--seed", seed, "--peak", peak, *extra, *_opts(**kw), real=real)
 
 
 # ------------------------------------------------------------------ synthetic streams (the WP-06 catalog, rebuilt here from synth_stream.py)
@@ -95,7 +109,7 @@ def catalog():
     }
 
 
-def stream_chain(mp3, frames_limit=None, domains=True, mode=None, frac=None, subfrac=None, imdct_q=None, dct_q=None):
+def stream_chain(mp3, frames_limit=None, domains=True, mode=None, frac=None, subfrac=None, imdct_q=None, dct_q=None, real=False):
     """oracle stage dump of one file -> fixed model chain (JSON) plus, when domains: the cross-check of the C double reference against ref_backend and the
     unit's wide/16-bit domains computed from the model's fixed words"""
     import oracle, ref_backend as R
@@ -105,7 +119,7 @@ def stream_chain(mp3, frames_limit=None, domains=True, mode=None, frac=None, sub
         info = oracle.decode(exe, mp3, stage=td / "s.stage", f32=td / "s.f32", frames=frames_limit)
         args = ["chain", td / "s.stage", *_opts(mode=mode, frac=frac, subfrac=subfrac, imdct_q=imdct_q, dct_q=dct_q)]
         if domains: args += ["--sub-out", td / "sub.f64", "--words-out", td / "w.i32"]
-        res = run(*args)
+        res = run(*args, real=real)
         res["info"] = info
         if not domains:
             return res
@@ -167,15 +181,15 @@ def total_saturation(d):
     return sum(d[k] for k in SAT_KEYS)
 
 
-def library(root=LIB, frames_limit=None, mode=None, verbose=True, domains=False, **fmt):
+def library(root=LIB, frames_limit=None, mode=None, verbose=True, domains=False, real=False, files=None, **fmt):
     """every .mp3 below root through oracle + model (chain only unless domains: then also the unit's wide and 16-bit domains, slower). -> aggregate"""
-    files = sorted(Path(root).rglob("*.mp3"))
+    files = sorted(Path(root).rglob("*.mp3"))[:files] if files else sorted(Path(root).rglob("*.mp3"))
     agg = dict(files=0, granule_channels=0, sat=0, worst_sub=0.0, worst_word=0.0, worst_imdct=0.0, worst_alias=0.0, worst_dct=0.0, max_xr=0.0, max_alias=0.0,
                max_sub=0.0, max_word=0.0, secs=0.0, types=[0, 0, 0, 0], mixed=0, rms_sub2=0.0, n_sub=0,
                wide_max=0.0, wide_ideal_max=0.0, wide_fix_vs_ideal=0.0, wide_rms2=0.0, n_pcm=0, s16_equal=0, s16_one=0, s16_more=0, xcheck=0.0)
     for f in files:
         t0 = time.time()
-        d = stream_chain(f, frames_limit=frames_limit, domains=domains, mode=mode, **fmt)
+        d = stream_chain(f, frames_limit=frames_limit, domains=domains, mode=mode, real=real, **fmt)
         if domains and "domains" in d:
             w, s = d["domains"]["wide"], d["domains"]["s16"]
             agg["wide_max"] = max(agg["wide_max"], w["max"]); agg["wide_ideal_max"] = max(agg["wide_ideal_max"], d["domains_ideal_words"]["wide"]["max"])
