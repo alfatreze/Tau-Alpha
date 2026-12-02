@@ -87,7 +87,7 @@ void mp3v2_imdct_reset(mp3v2_imdct_state_t *st)
 }
 
 /* ---- section 1: alias reduction over nb subband boundaries, Q4.28 in place */
-__attribute__((noinline)) static void alias(int32_t *x, int nb, uint32_t *sat)
+MP3V2_SMALL __attribute__((noinline)) static void alias(int32_t *x, int nb, uint32_t *sat)
 {
     for (int b = 0; b < nb; b++) {
         int32_t *lo = x + 18 * b + 17, *up = x + 18 * b + 18;
@@ -213,7 +213,7 @@ static inline int32_t addsat32(int32_t a, int32_t b, uint32_t *sat)
     return r;
 }
 
-__attribute__((noinline)) static void finish(mp3v2_imdct_state_t *st, const int32_t *z, int s, int sb, int32_t sub[18][32])
+MP3V2_SMALL __attribute__((noinline)) static void finish(mp3v2_imdct_state_t *st, const int32_t *z, int s, int sb, int32_t sub[18][32])
 {
     uint32_t *sat = &st->sat;
     int32_t *pv = st->prev[sb], *col = &sub[0][sb];
@@ -229,7 +229,7 @@ __attribute__((noinline)) static void finish(mp3v2_imdct_state_t *st, const int3
 
 /* ---- sections 3 and 4: one long subband (18 lines, window type index t = 0, 1, 2 for block types 0, 1, 3), block scale s (section 5.1); the rare path:
  * exact sums (rh2) in both builds */
-__attribute__((noinline)) static void long_sb(mp3v2_imdct_state_t *st, const int32_t *x, int t, int s, int sb, int32_t sub[18][32])
+MP3V2_SMALL __attribute__((noinline)) static void long_sb(mp3v2_imdct_state_t *st, const int32_t *x, int t, int s, int sb, int32_t sub[18][32])
 {
     int32_t re[9], im[9];
     const int32_t *pt = mp3v2_pre18;
@@ -264,7 +264,7 @@ __attribute__((noinline)) static void long_sb(mp3v2_imdct_state_t *st, const int
 }
 
 /* ---- section 4.3: one short subband: three 12-point IMDCTs (6-point DCT-IV each), windowed, placed at 6 + 6 w and summed; the rare path: exact sums */
-__attribute__((noinline)) static void short_sb(mp3v2_imdct_state_t *st, const int32_t *x, int s, int sb, int32_t sub[18][32])
+MP3V2_SMALL __attribute__((noinline)) static void short_sb(mp3v2_imdct_state_t *st, const int32_t *x, int s, int sb, int32_t sub[18][32])
 {
     int32_t z[36];
     for (int j = 0; j < 36; j++) z[j] = 0;

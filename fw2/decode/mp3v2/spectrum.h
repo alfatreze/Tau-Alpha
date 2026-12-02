@@ -51,4 +51,14 @@ _Static_assert(sizeof(mp3v2_granule_t) == 2 * 576 * 4 + 2 * 8 + 4, "mp3v2_granul
 /* Index of short line k of window w in subband sb (interface order) */
 #define MP3V2_SHORT_INDEX(sb, k, w)  (18 * (sb) + 3 * (k) + (w))
 
+/* Size-optimised code (WP-20 step 2, docs/features/MP3_V2_WP20_NOTES.md): functions marked MP3V2_SMALL are compiled -Os in every rv32 build (the firmware's and the
+ * counting harnesses', so the instruction counts are the shipped code's), -O2 elsewhere. Chosen by measurement: rare paths and per-granule bookkeeping where -Os costs
+ * (almost) no instructions per frame. Integer code only, so the results are bit-identical (the golden hashes do not move). no-tree-loop-distribute-patterns keeps -Os
+ * from turning a clearing loop into a memset call (the decoder calls no libc, M-101). Not a placement: the code stays in hot RAM. */
+#if defined(__riscv)
+#define MP3V2_SMALL __attribute__((optimize("Os", "no-tree-loop-distribute-patterns")))
+#else
+#define MP3V2_SMALL
+#endif
+
 #endif /* FW2_DECODE_MP3V2_SPECTRUM_H */

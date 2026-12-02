@@ -62,6 +62,15 @@ static void zero_bytes(void *p, uint32_t n)
     while (n--) *b++ = 0;
 }
 
+/* a header copy that -Os cannot turn into a memcpy call (the decoder calls no libc, M-101; mp3v2_decode_frame is MP3V2_SMALL) */
+static inline void copy_hdr(mp3v2_hdr_t *d, const mp3v2_hdr_t *s)
+{
+    d->rate_hz = s->rate_hz; d->kbps = s->kbps; d->frame_bytes = s->frame_bytes; d->spf = s->spf; d->side_bytes = s->side_bytes;
+    d->version = s->version; d->layer = s->layer; d->ch = s->ch; d->mode = s->mode; d->mode_ext = s->mode_ext; d->crc = s->crc; d->padding = s->padding;
+    d->emphasis = s->emphasis;
+}
+_Static_assert(sizeof(mp3v2_hdr_t) == 20, "copy_hdr copies every field of mp3v2_hdr_t");
+
 /* the restart of M-204 (also the state change of a header change, M-311): stats and pre-gain are kept */
 MP3V2_COLD static void restart(mp3v2_state_t *st)
 {
@@ -110,7 +119,7 @@ MP3V2_COLD uint32_t mp3v2_preroll_frames(const mp3v2_hdr_t *h, int vbr)
 }
 
 /* ---- front end of one granule (both channels) into the spec region; returns the concealment reason of the first failing stage */
-static mp3v2_conceal_t front_granule(mp3v2_state_t *st, const mp3v2_hdr_t *h, uint32_t g, uint32_t *bitpos, uint32_t total, uint32_t pregain)
+MP3V2_SMALL static mp3v2_conceal_t front_granule(mp3v2_state_t *st, const mp3v2_hdr_t *h, uint32_t g, uint32_t *bitpos, uint32_t total, uint32_t pregain)
 {
     mp3v2_fe_scratch_t *fe = st_fe(st);
     mp3v2_granule_t *gr = st_gr(st);
@@ -145,7 +154,7 @@ static mp3v2_conceal_t front_granule(mp3v2_state_t *st, const mp3v2_hdr_t *h, ui
 }
 
 /* ---- back end of the granule in the spec region (decoded or marked zero): IMDCT of each channel, then 18 slots of DCT32 through the unit into pcm */
-static uint32_t back_end(mp3v2_state_t *st, uint32_t nch, int16_t *pcm, mp3v2_unit_cnt_t *cnt)
+MP3V2_SMALL static uint32_t back_end(mp3v2_state_t *st, uint32_t nch, int16_t *pcm, mp3v2_unit_cnt_t *cnt)
 {
     PROF_START;
     mp3v2_granule_t *gr = st_gr(st);
@@ -163,7 +172,7 @@ static uint32_t back_end(mp3v2_state_t *st, uint32_t nch, int16_t *pcm, mp3v2_un
 }
 
 /* front end only, every granule (the DROPPED pre-check of M-308); writes the spec region and the scale factors, nothing else */
-static mp3v2_conceal_t front_only(mp3v2_state_t *st, const mp3v2_hdr_t *h, uint32_t ngr, uint32_t start_bit, uint32_t total)
+MP3V2_COLD static mp3v2_conceal_t front_only(mp3v2_state_t *st, const mp3v2_hdr_t *h, uint32_t ngr, uint32_t start_bit, uint32_t total)
 {
     uint8_t scf[MP3V2_MAX_CH][MP3V2_SCF_BYTES];
     mp3v2_stats_t keep = st->stats;
@@ -181,7 +190,7 @@ static void fill_info(mp3v2_frame_info_t *fi, const mp3v2_hdr_t *h)
     fi->rate_hz = h->rate_hz; fi->kbps = h->kbps; fi->ch = h->ch; fi->version = h->version; fi->mode = h->mode;
 }
 
-mp3v2_status_t mp3v2_decode_frame(mp3v2_state_t *st, const uint8_t *in, uint32_t avail, uint32_t in_flags, int16_t *pcm, mp3v2_frame_info_t *fi)
+MP3V2_SMALL mp3v2_status_t mp3v2_decode_frame(mp3v2_state_t *st, const uint8_t *in, uint32_t avail, uint32_t in_flags, int16_t *pcm, mp3v2_frame_info_t *fi)
 {
     mp3v2_hdr_t h;
     mp3v2_status_t s;
@@ -210,7 +219,7 @@ mp3v2_status_t mp3v2_decode_frame(mp3v2_state_t *st, const uint8_t *in, uint32_t
     if (pregain != st->pregain_last) flags |= MP3V2_F_PREGAIN_CHANGED;
     st->pregain_last = (uint16_t)pregain;
     if (pregain < MP3V2_PREGAIN_UNITY) st->stats.pregain_frames++;
-    st->hdr = h;
+    copy_hdr(&st->hdr, &h);
     ngr = h.version == MP3V2_VER_MPEG1 ? 2u : 1u;
     nch = h.ch;
     sat0 = st->stats.sat_requant + st->stats.sat_imdct;
@@ -283,7 +292,7 @@ reservoir:
         fi->conceal = (uint8_t)conceal;
     } else
         mp3v2_fa_reservoir_commit(st->main_data, &st->res_bytes, &st->since_restart, total, pbytes, &h);
-    st->prev_hdr = h;
+    copy_hdr(&st->prev_hdr, &h);
     st->have_prev = 1;
 
 done:

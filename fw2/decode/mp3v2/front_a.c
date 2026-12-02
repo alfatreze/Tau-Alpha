@@ -46,7 +46,7 @@ void mp3v2_bs_skip(mp3v2_bs_t *bs, uint32_t n)
 }
 
 /* ------------------------------------------------------------------------------------------------------------------ header (minimp3: hdr_valid, hdr_compare, hdr_bitrate_kbps, hdr_sample_rate_hz, hdr_frame_samples, hdr_frame_bytes, hdr_padding) */
-mp3v2_status_t mp3v2_hdr_parse(const uint8_t *p, mp3v2_hdr_t *h)
+MP3V2_SMALL mp3v2_status_t mp3v2_hdr_parse(const uint8_t *p, mp3v2_hdr_t *h)
 {
     uint32_t b1 = p[1], b2 = p[2], b3 = p[3], vcode, lcode, bi, ri, ver, kbps, rate, num;
     if (p[0] != 0xFFu) return MP3V2_ST_SYNC_BAD;
@@ -94,7 +94,7 @@ uint32_t mp3v2_fa_rate_idx(const mp3v2_hdr_t *h)
 }
 
 /* ------------------------------------------------------------------------------------------------------------------ side information (minimp3: L3_read_side_info) */
-mp3v2_conceal_t mp3v2_fa_read_side_info(const uint8_t *si, const mp3v2_hdr_t *h, mp3v2_side_info_t *out)
+MP3V2_SMALL mp3v2_conceal_t mp3v2_fa_read_side_info(const uint8_t *si, const mp3v2_hdr_t *h, mp3v2_side_info_t *out)
 {
     mp3v2_bs_t bs;
     uint32_t mpeg1 = (h->version == MP3V2_VER_MPEG1), nch = h->ch, ngr = mpeg1 ? 2u : 1u, gr, ch, b, k;
@@ -147,7 +147,7 @@ int32_t mp3v2_fa_main_data_assemble(uint8_t *main_data, uint16_t res_bytes, uint
     return 0;
 }
 
-mp3v2_conceal_t mp3v2_fa_main_data_check(const mp3v2_side_info_t *si, const mp3v2_hdr_t *h, uint32_t start_bit, uint32_t total_bytes)
+MP3V2_SMALL mp3v2_conceal_t mp3v2_fa_main_data_check(const mp3v2_side_info_t *si, const mp3v2_hdr_t *h, uint32_t start_bit, uint32_t total_bytes)
 {
     uint32_t ngr = h->version == MP3V2_VER_MPEG1 ? 2u : 1u, g, c, sum = 0;
     for (g = 0; g < ngr; g++) for (c = 0; c < h->ch; c++) sum += si->gr[g][c].part2_3_length;
@@ -268,7 +268,7 @@ mp3v2_conceal_t mp3v2_fa_read_scalefactors(mp3v2_bs_t *bs, const mp3v2_hdr_t *h,
 }
 
 /* ------------------------------------------------------------------------------------------------------------------ band layout and exponents (minimp3: the tail of L3_decode_scalefactors, in integer form) */
-void mp3v2_fa_bands(const mp3v2_gr_info_t *gi, const mp3v2_fa_gr_t *p, const uint8_t *scf, mp3v2_fa_bands_t *b)
+MP3V2_SMALL void mp3v2_fa_bands(const mp3v2_gr_info_t *gi, const mp3v2_fa_gr_t *p, const uint8_t *scf, mp3v2_fa_bands_t *b)
 {
     uint32_t n = (uint32_t)p->n_long + p->n_short, kind = kind_of(p), i, sh = gi->scalefac_scale ? 2u : 1u;
     int32_t base = (int32_t)gi->global_gain - 210;

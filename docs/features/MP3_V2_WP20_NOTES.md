@@ -22,3 +22,18 @@ Moving both to `.cold_text` (cache model, cold minus hot, per frame):
 
 **Decision: not moved.** They are rare on average, but the plan's rule 3.2 admits cold code only when its worst case costs under 5 % of the frame; the measured worst case is 46.9 %, which on a loud master would starve the audio FIFO. (`sim/test_mp3v2_cycle_model.py` holds the rule.) The 4,736 B are attacked in step 2 instead (size-optimised in hot RAM).
 **Finding (layout):** the library mean got 21 k cycles per frame *cheaper* when the two functions left hot RAM. They are never called, so this is purely the hot code's I$ layout (conflicts between `long_fast`, `alias`, the DCT32 and the front end moved). The layout is worth about 21 k model cycles per frame (about 1.4 % of the CPU); step 3 measures it on the firmware's own layout.
+
+## 2. Size: attribution and reduction
+Tool: `tools/mp3v2/size_attrib.py <player2-out>` (new): every byte of the decoder objects as the linker kept it (`nm -S` of `fw2.elf` joined with each object's symbols). Before (WP-19, DIAG=0): **hot 41,432 B, cold 2,512 B** (incl. the unit driver `poly_hw.o`, 836 B). Largest: `mp3v2_fb_decode` 5,340, `mp3v2_huff_tab` 4,106, `long_sb` 3,604, `mp3v2_dct32_core` 2,896, `long_fast` 2,756, `mp3v2_decode_frame` 2,712, `short_fast` 2,496, `fb_mag_esc` 1,364, `short_sb` 1,132, `mp3v2_fa_read_side_info` 1,016, `front_granule` 1,004, `mp3v2_imdct_channel` 964, `mp3v2_fa_read_scalefactors` 952, `mp3v2_fc_finish` 936, `mp3v2_post18` 864.
+
+Each candidate was measured alone (size with fw2's flags; instructions per stereo frame on 12 library files x 150 frames). Rejected (cost per frame too high for the bytes): -Os on `mp3v2_fb_decode` (-864 B, +1.6 k mean / +7.3 k max instructions), `short_fast` (-184 B, +7.2 k max), `mp3v2_fa_read_scalefactors` (-112 B, +1.1 k), `mp3v2_imdct_channel` (-64 B, +0.6 k), `mp3v2_fa_plan_granule` (-92 B, +0.5 k). Kept (`MP3V2_SMALL` = `optimize("Os", "no-tree-loop-distribute-patterns")`, rv32 builds only, `spectrum.h`): `long_sb`, `short_sb`, `finish`, `alias` and `mp3v2_fc_butterfly` (these two are *faster* at -Os: -0.9 k together), `fb_mag_esc`, `front_granule`, `back_end`, `mp3v2_fa_read_side_info`, `mp3v2_hdr_parse`, `mp3v2_fa_main_data_check`, `mp3v2_fa_bands`, `mp3v2_fc_finish`, `mp3v2_decode_frame`. `front_only` (the end-of-stream pre-pass, once per track) moved to the cold image. The two header struct copies became a field copy (`copy_hdr`), since -Os would otherwise call `memcpy` and the decoder calls no libc (M-101).
+
+| | before | after |
+|---|---|---|
+| decoder hot / cold (DIAG=0) | 41,432 / 2,512 B | **38,440 / 2,920 B** (-2,992 hot) |
+| heap gap DIAG=0 / DIAG=1 | 18,992 / 16,016 B | **21,920 / 18,960 B** (+2,928 / +2,944) |
+| stereo instructions per frame (library, 59 x 150): mean / p99 / max | 268.6 k / 323.9 k / 383.2 k | 268.2 k / 324.3 k / 386.4 k |
+| back end p99 / max | 192.2 k / 195.0 k | 190.3 k / 193.4 k |
+| mono mean | 157.9 k | 157.8 k |
+
+The golden hashes are unchanged (`sim/test_mp3v2_decode.py` M-1006, 27 streams). Not done: the tables duplicated by the generated `tables.h` statics (`mp3v2_sfb_short` 117 B in fronts A and B, `mp3v2_expfrac_q30` 16 B in fronts B and C) and moving the mixed-block table (`mp3v2_sfb_mixed`, 369 B, never used by the library) to `.cold_data`. Both need a change to the generator `tools/extract_mp3v2_tables.py` (about 0.5 KB in all).
