@@ -5,12 +5,15 @@
  * Arithmetic (WP-12, docs/features/MP3_V2_FIXED_POINT_FORMATS.md 3.6; derivation section 6):
  *   - every int32 intermediate is proven wrap-free (section 5) or saturated symmetrically at +-(2^31-1) and counted;
  *   - single products are exact 32x32->64 products rounded once (rh1);
- *   - sums of two products on the hot path (alias butterflies, long pre-twiddle, inner twiddles, long post-twiddle x window) are, by default,
- *     two truncating high words plus a bias compensation of +1 LSB per pair (the floor of each product loses 1/2 LSB on average), which WP-12 3.6
- *     allows when the stage error is shown (it is, sim/test_mp3v2_imdct.py); MP3V2_IMDCT_EXACT=1 forms every such sum exactly in 64 bits and rounds
- *     once instead (2.5 times the instructions; measured in the derivation note, section 7);
- *   - the rare paths (short blocks, loud subbands with block scale s > 0, saturation) always use exact 64-bit sums rounded once.
- * A zero subband or a zero alias pair is always taken by the zero path (the bias would otherwise turn 0 into +-1 LSB): zero in, zero out, exactly.
+ *   - sums of two products on the hot path (alias butterflies, pre-twiddles, inner twiddles, post-twiddle x window) are, by default, the floor of
+ *     one product minus the floor of the other product negated, i.e. floor + ceiling: the two roundings cancel on average (mean error 0, |error| < 1 LSB),
+ *     two zero products give exactly 0 and one zero product leaves a lone floor or ceiling (D-C11 follow-up, derivation section 6: the earlier "two
+ *     floors + 1" turned zero lines into a bias that is the same in every subband, which the DCT32 sums in phase, and missed the PCM wide gate);
+ *     WP-12 3.6 allows a compensated truncation when the stage error is shown (it is, sim/test_mp3v2_imdct.py); MP3V2_IMDCT_EXACT=1 forms every such
+ *     sum exactly in 64 bits and rounds once instead (measured in the derivation note, section 8);
+ *   - the rare paths (long_sb and short_sb: a block scale s > 0, where every error is multiplied by 2^s, or a wide overlap state; the exact alias pair;
+ *     saturation) use exact 64-bit sums rounded once in both builds (long_fast and short_fast, s = 0, use the default pair).
+ * A zero subband or a zero alias pair is taken by the zero path (a shortcut: both arithmetics give exactly zero for a zero input anyway).
  * Test-only switch: MP3V2_IMDCT_NO_SKIP=1 ignores nz_lines and the ZERO flag's shortcut (every subband and boundary is computed) so the test can compare the
  * skipping path with the full one bit for bit. */
 #include "imdct.h"
@@ -44,11 +47,12 @@ static inline int32_t rh2(int32_t a, int32_t b, int32_t c, int32_t d)
 static inline int32_t mulh(int32_t a, int32_t b) { return (int32_t)(((int64_t)a * b) >> 32); }
 static inline int32_t mulhsu(int32_t a, uint32_t b) { return (int32_t)(((int64_t)a * (int64_t)b) >> 32); }
 
-/* (a b + c d) / 2^32 on the hot path: exact-rounded, or two floors + 1 (error in (-1, +1] LSB, mean 0; section 6) */
+/* (a b + c d) / 2^32 on the hot path: exact-rounded, or floor(a b) - floor(-c d) = floor + ceiling (error in (-1, +1) LSB, mean 0, exactly 0 when both
+ * products are 0; section 6). Callers pass c as a value whose negation cannot overflow (every hot-path operand is below 2^31 in magnitude, section 5). */
 #if MP3V2_IMDCT_EXACT
 #define PAIR(a, b, c, d) rh2((a), (b), (c), (d))
 #else
-#define PAIR(a, b, c, d) ((int32_t)((uint32_t)mulh((a), (b)) + (uint32_t)mulh((c), (d)) + 1u))
+#define PAIR(a, b, c, d) ((int32_t)((uint32_t)mulh((a), (b)) - (uint32_t)mulh(-(c), (d))))
 #endif
 
 /* round(v / 2^sh), saturated symmetrically to int32 (counted) */
@@ -92,9 +96,10 @@ __attribute__((noinline)) static void alias(int32_t *x, int nb, uint32_t *sat)
             if ((l | u) == 0) continue;                               /* zero pair: zero out (section 6) */
 #if !MP3V2_IMDCT_EXACT
             if ((((uint32_t)l + 0x40000000u) | ((uint32_t)u + 0x40000000u)) < 0x80000000u) {
-                /* |l|, |u| < 2^30: lo' = l cs + u |ca| (+1: two floors), up' = u cs - l |ca| (floor minus floor: no bias); |out| < 1.52 x 2^30 (5.4) */
+                /* |l|, |u| < 2^30: lo' = l cs + u |ca| = floor(l cs) - floor(-u |ca|), up' = u cs - l |ca| (floor minus floor): no bias, a zero line exact;
+                 * |out| < 1.52 x 2^30 (5.4) */
                 uint32_t cs = mp3v2_aa_cs_u32[i], ca = mp3v2_aa_ca_u32[i];
-                lo[-i] = (int32_t)((uint32_t)mulhsu(l, cs) + (uint32_t)mulhsu(u, ca) + 1u);
+                lo[-i] = (int32_t)((uint32_t)mulhsu(l, cs) - (uint32_t)mulhsu(-u, ca));
                 up[i] = (int32_t)((uint32_t)mulhsu(u, cs) - (uint32_t)mulhsu(l, ca));
                 continue;
             }
@@ -117,19 +122,20 @@ static inline void dft3(int32_t *re, int32_t *im, int a, int b, int c)
     re[c] = mr - ki; im[c] = mi + kr;
 }
 
-/* B = A exp(-2 pi i k / 9) for the table entry j (k = 1, 2, 4 for j = 0, 1, 2), output in the same format: products of 2A at 2^32 */
-static inline void twiddle(int32_t *re, int32_t *im, int idx, int j)
+/* B = A exp(-2 pi i k / 9) for the table entry j (k = 1, 2, 4 for j = 0, 1, 2), output in the same format: products of 2A at 2^32;
+ * exact (a constant after inlining): the rare path's exact sums */
+static inline void twiddle(int32_t *re, int32_t *im, int idx, int j, int exact)
 {
     int32_t c = mp3v2_tw9[2 * j], s = mp3v2_tw9[2 * j + 1], ar = 2 * re[idx], ai = 2 * im[idx];
-    re[idx] = PAIR(ar, c, ai, s);
-    im[idx] = PAIR(ai, c, -ar, s);
+    re[idx] = exact ? rh2(ar, c, ai, s) : PAIR(ar, c, ai, s);
+    im[idx] = exact ? rh2(ai, c, -ar, s) : PAIR(ai, c, -ar, s);
 }
 
 /* ---- section 3.2: 9-point complex DFT in place, index m = m1 + 3 m2 in, U[p] at 3 (p mod 3) + p / 3 out */
-static inline void dft9(int32_t *re, int32_t *im)
+static inline void dft9(int32_t *re, int32_t *im, int exact)
 {
     dft3(re, im, 0, 3, 6); dft3(re, im, 1, 4, 7); dft3(re, im, 2, 5, 8);
-    twiddle(re, im, 4, 0); twiddle(re, im, 7, 1); twiddle(re, im, 5, 1); twiddle(re, im, 8, 2);
+    twiddle(re, im, 4, 0, exact); twiddle(re, im, 7, 1, exact); twiddle(re, im, 5, 1, exact); twiddle(re, im, 8, 2, exact);
     dft3(re, im, 0, 1, 2); dft3(re, im, 3, 4, 5); dft3(re, im, 6, 7, 8);
 }
 
@@ -147,14 +153,15 @@ __attribute__((noinline)) static void zero_sb(mp3v2_imdct_state_t *st, int sb, i
 }
 
 /* one p of the unscaled post stage (section 4.2): (ur, ui) = U[p] -> outputs q, 17-q (overlap-added into sub) and 18+q, 35-q (stored), q = Q[p];
- * of q and 17-q the odd one is inverted (frequency inversion: odd samples of odd subbands; nm = -1 there, 0 elsewhere) */
+ * of q and 17-q the odd one is inverted (frequency inversion: odd samples of odd subbands; nm = -1 there, 0 elsewhere). The table holds (A, -B), so
+ * ur A + ui B = PAIR(ur, A, -ui, -B) and the fast form needs no negation (floor(ur A) - floor(ui (-B))). */
 #define POST_FAST(p, ur_, ui_) do {                                                                       \
         const int32_t *c_ = pc + 8 * (p);                                                                \
         const int q_ = mp3v2_q18[p];                                                                     \
-        int32_t o0_ = PAIR(ur_, c_[0], ui_, c_[1]) + pv[q_], o1_ = PAIR(ur_, c_[2], ui_, c_[3]) + pv[17 - q_]; \
+        int32_t o0_ = PAIR(ur_, c_[0], -ui_, c_[1]) + pv[q_], o1_ = PAIR(ur_, c_[2], -ui_, c_[3]) + pv[17 - q_]; \
         if (q_ & 1) o0_ = (o0_ ^ nm) - nm; else o1_ = (o1_ ^ nm) - nm;                                      \
         col[32 * q_] = o0_; col[32 * (17 - q_)] = o1_;                                                    \
-        pv[q_] = PAIR(ur_, c_[4], ui_, c_[5]); pv[17 - q_] = PAIR(ur_, c_[6], ui_, c_[7]);                \
+        pv[q_] = PAIR(ur_, c_[4], -ui_, c_[5]); pv[17 - q_] = PAIR(ur_, c_[6], -ui_, c_[7]);                \
     } while (0)
 
 /* ---- the hot path: one long subband with s = 0 and a narrow overlap state (sections 3.3 and 5.2). The 9-point DFT is evaluated column by column
@@ -174,8 +181,8 @@ __attribute__((noinline)) static void long_fast(mp3v2_imdct_state_t *st, const i
             i3[n2] = PAIR(b, c, -a, sn);
         }
         dft3(r, i3, 0, 1, 2);
-        if (m1 == 1) { twiddle(r, i3, 1, 0); twiddle(r, i3, 2, 1); }          /* W9^1, W9^2 */
-        if (m1 == 2) { twiddle(r, i3, 1, 1); twiddle(r, i3, 2, 2); }          /* W9^2, W9^4 */
+        if (m1 == 1) { twiddle(r, i3, 1, 0, 0); twiddle(r, i3, 2, 1, 0); }    /* W9^1, W9^2 */
+        if (m1 == 2) { twiddle(r, i3, 1, 1, 0); twiddle(r, i3, 2, 2, 0); }    /* W9^2, W9^4 */
         for (int p2 = 0; p2 < 3; p2++) { br[3 * p2 + m1] = r[p2]; bi[3 * p2 + m1] = i3[p2]; }
     }
     int32_t *pv = st->prev[sb], *col = &sub[0][sb];
@@ -220,7 +227,8 @@ __attribute__((noinline)) static void finish(mp3v2_imdct_state_t *st, const int3
     if (s) st->wide |= 1u << sb; else st->wide &= ~(1u << sb);
 }
 
-/* ---- sections 3 and 4: one long subband (18 lines, window type index t = 0, 1, 2 for block types 0, 1, 3), block scale s (section 5.1) */
+/* ---- sections 3 and 4: one long subband (18 lines, window type index t = 0, 1, 2 for block types 0, 1, 3), block scale s (section 5.1); the rare path:
+ * exact sums (rh2) in both builds */
 __attribute__((noinline)) static void long_sb(mp3v2_imdct_state_t *st, const int32_t *x, int t, int s, int sb, int32_t sub[18][32])
 {
     int32_t re[9], im[9];
@@ -229,33 +237,33 @@ __attribute__((noinline)) static void long_sb(mp3v2_imdct_state_t *st, const int
 #pragma GCC unroll 9
         for (int m = 0; m < 9; m++) {                               /* u = (x[2m] + i x[17-2m]) exp(-i pi (m + 1/8)/18), Q28 from 2x (Q29) */
             int32_t a = 2 * x[2 * m], b = 2 * x[17 - 2 * m], c = pt[2 * m], sn = pt[2 * m + 1];
-            re[m] = PAIR(a, c, b, sn);
-            im[m] = PAIR(b, c, -a, sn);
+            re[m] = rh2(a, c, b, sn);
+            im[m] = rh2(b, c, -a, sn);
         }
     } else {
         int sc = s - 1;                                             /* x / 2^s: coefficients scaled by 2^(1-s) (rounded), x used as is (section 5.1) */
         int32_t rb = sc ? 1 << (sc - 1) : 0;
         for (int m = 0; m < 9; m++) {
             int32_t a = x[2 * m], b = x[17 - 2 * m], c = (pt[2 * m] + rb) >> sc, sn = (pt[2 * m + 1] + rb) >> sc;
-            re[m] = PAIR(a, c, b, sn);
-            im[m] = PAIR(b, c, -a, sn);
+            re[m] = rh2(a, c, b, sn);
+            im[m] = rh2(b, c, -a, sn);
         }
     }
-    dft9(re, im);
+    dft9(re, im, 1);
     const int32_t *pc = mp3v2_post18 + 72 * t;
     {
         int32_t z[36];
         for (int p = 0; p < 9; p++, pc += 8) {
             int k = 3 * (p % 3) + p / 3, q = mp3v2_q18[p];
             int32_t ur = re[k], ui = im[k];
-            z[q] = PAIR(ur, pc[0], ui, pc[1]); z[17 - q] = PAIR(ur, pc[2], ui, pc[3]);
-            z[18 + q] = PAIR(ur, pc[4], ui, pc[5]); z[35 - q] = PAIR(ur, pc[6], ui, pc[7]);
+            z[q] = rh2(ur, pc[0], -ui, pc[1]); z[17 - q] = rh2(ur, pc[2], -ui, pc[3]);          /* table (A, -B): see POST_FAST */
+            z[18 + q] = rh2(ur, pc[4], -ui, pc[5]); z[35 - q] = rh2(ur, pc[6], -ui, pc[7]);
         }
         finish(st, z, s, sb, sub);
     }
 }
 
-/* ---- section 4.3: one short subband: three 12-point IMDCTs (6-point DCT-IV each), windowed, placed at 6 + 6 w and summed */
+/* ---- section 4.3: one short subband: three 12-point IMDCTs (6-point DCT-IV each), windowed, placed at 6 + 6 w and summed; the rare path: exact sums */
 __attribute__((noinline)) static void short_sb(mp3v2_imdct_state_t *st, const int32_t *x, int s, int sb, int32_t sub[18][32])
 {
     int32_t z[36];
@@ -266,14 +274,14 @@ __attribute__((noinline)) static void short_sb(mp3v2_imdct_state_t *st, const in
             int32_t c = mp3v2_pre6[2 * m], sn = mp3v2_pre6[2 * m + 1];
             if (s == 0) {
                 int32_t a = 2 * x[3 * (2 * m) + w], b = 2 * x[3 * (5 - 2 * m) + w];
-                re[m] = PAIR(a, c, b, sn);
-                im[m] = PAIR(b, c, -a, sn);
+                re[m] = rh2(a, c, b, sn);
+                im[m] = rh2(b, c, -a, sn);
             } else {
                 int sc = s - 1;
                 int32_t rb = sc ? 1 << (sc - 1) : 0, a = x[3 * (2 * m) + w], b = x[3 * (5 - 2 * m) + w];
                 c = (c + rb) >> sc; sn = (sn + rb) >> sc;
-                re[m] = PAIR(a, c, b, sn);
-                im[m] = PAIR(b, c, -a, sn);
+                re[m] = rh2(a, c, b, sn);
+                im[m] = rh2(b, c, -a, sn);
             }
         }
         dft3(re, im, 0, 1, 2);
@@ -281,7 +289,7 @@ __attribute__((noinline)) static void short_sb(mp3v2_imdct_state_t *st, const in
         const int32_t *pc = mp3v2_post6;
         for (int i = 0; i < 12; i++, pc += 2) {
             int p = mp3v2_p6[i];
-            zw[i] += PAIR(re[p], pc[0], im[p], pc[1]);              /* two windows overlap at 12..23: |sum| < 2^30 (section 5.2) */
+            zw[i] += rh2(re[p], pc[0], im[p], pc[1]);              /* two windows overlap at 12..23: |sum| < 2^30 (section 5.2) */
         }
     }
     if (s == 0 && !((st->wide >> sb) & 1)) {

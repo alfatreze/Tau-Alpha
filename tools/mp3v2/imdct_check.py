@@ -158,6 +158,25 @@ def dense_records(seed=7, granules=300, amp=0.3):
     return out
 
 
+def sparse_records(seed=8, granules=600, amp=0.3, zero_frac=0.6):
+    """sparse spectra (the library's case, D-C11 follow-up): each line zero with probability zero_frac, every subband keeps a nonzero line (a zero subband is
+    exact and would dilute the mean); long blocks of all three windows and short blocks, where every third short subband has one window all zero"""
+    rng = np.random.default_rng(seed)
+    out = []
+    for g in range(granules):
+        bt = (0, 1, 3, 2)[g % 4] if g % 8 < 4 else 0
+        x = (rng.random(576) * 2 - 1) * amp
+        x[x == 0] = 1e-3
+        x[rng.random(576) < zero_frac] = 0.0
+        for sb in range(32):
+            if not np.any(x[18 * sb:18 * sb + 18]): x[18 * sb + int(rng.integers(18))] = amp / 2
+            if bt == 2 and sb % 3 == 0:
+                w = int(rng.integers(3)); x[18 * sb + w:18 * sb + 18:3] = 0.0
+                if not np.any(x[18 * sb:18 * sb + 18]): x[18 * sb + (w + 1) % 3] = amp / 2
+        out.append((0, bt, C_RESET if g == 0 else 0, 0 if bt == 2 else 32, 576, q28(x)))
+    return out
+
+
 C_RESET = GRF_RESET
 
 

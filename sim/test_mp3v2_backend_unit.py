@@ -12,9 +12,8 @@ Checks:
   * the whole back end on the 27 WP-08 corpus streams: PCM in the wide domain within the WP-12 gate 2^-21 = 0.0156 LSB of the float64 reference, 16-bit
     output never more than 1 LSB from the rounded reference, the 16-bit output is the unit's rounding of the wide value, no protocol slip, every sample
     written, mono through the unit with the right half equal to the left (B-1172); the loud synthetic stream (peaks 10 full scale) clips exactly;
-  * the owner's library (a sample; skipped when `test music/` is absent): 16-bit never more than 1 LSB; the wide domain with the default build (D-C11's
-    bias-compensated IMDCT) is REPORTED against the gate (it misses it: see the audit entry), and the exact-IMDCT build must meet it (so the DCT32 and glue meet
-    their share);
+  * the owner's library (a sample; skipped when `test music/` is absent): 16-bit never more than 1 LSB; the wide domain within the gate for the default
+    build (the fast IMDCT with floor + ceiling pairs, D-C11 follow-up) and for the exact-IMDCT build;
   * timing never changes the PCM (M-1004: random unit busy times); the failure rule (M-208): an absent unit, a unit that never finishes a slot, a clear that
     never finishes -> counted silence, nothing else; the self-test (M-209): a good unit passes and changes nothing, a faulty unit is caught, counted and
     disabled; the self-test table equals tools/mp3_v2/window_abi_check.py --selftest;
@@ -291,11 +290,9 @@ def main():
     with tempfile.TemporaryDirectory() as td:
         loud = Path(td) / "loud.mp3"; loud.write_bytes(F.catalog()["mpeg1 loud (gain 200), all block types"])
         r = run_stream(exe, loud)
-        ok, why = stream_ok(r, wide=False)
-        check("loud synthetic stream, default build (output peak %.1f full scale): clips exactly as the reference, 16-bit more 0, words not saturated"
-              " (wide %.4f LSB reported, not gated: the D-C11 fast IMDCT)" % (r["peak_ref"], r["domains"]["wide"]["max"]), ok and r["peak_ref"] > 2, why)
-        if r["domains"]["wide"]["max"] > WIDE_GATE:
-            print("     NOTE (D-C11): default build misses the wide gate on the loud stream: %.4f > %.4f LSB" % (r["domains"]["wide"]["max"], WIDE_GATE))
+        ok, why = stream_ok(r)
+        check("loud synthetic stream, default build (output peak %.1f full scale): clips exactly as the reference, 16-bit more 0, words not saturated,"
+              " wide %.4f LSB <= %.4f" % (r["peak_ref"], r["domains"]["wide"]["max"], WIDE_GATE), ok and r["peak_ref"] > 2, why)
         r = run_stream(B.build(defines=("MP3V2_IMDCT_EXACT=1",)), loud)
         ok, why = stream_ok(r)
         check("loud synthetic stream, exact-IMDCT build: wide %.4f LSB <= %.4f, 16-bit more 0" % (r["domains"]["wide"]["max"], WIDE_GATE), ok, why)
@@ -324,9 +321,8 @@ def main():
         check("library sample, exact-IMDCT build: wide domain %.4f LSB <= the WP-12 gate %.4f (the DCT32 and glue meet their share)" % (out["exact IMDCT"]["wide"], WIDE_GATE),
               out["exact IMDCT"]["wide"] <= WIDE_GATE, out["exact IMDCT"])
         w = out["default"]["wide"]
-        print(("     NOTE  " if w <= WIDE_GATE else "     KNOWN (D-C11) ") + "library sample, default build (bias-compensated IMDCT): wide domain %.4f LSB against the gate %.4f (worst: %s)"
-              % (w, WIDE_GATE, out["default"]["worst"]))
-        check("library sample, default build: wide domain below the recorded ceiling 0.035 LSB (no silent growth; the gate miss is D-C11's, reported)", w <= 0.035, w)
+        check("library sample, default build (fast IMDCT, floor + ceiling pairs, D-C11 follow-up): wide domain %.4f LSB <= the WP-12 gate %.4f (worst: %s)"
+              % (w, WIDE_GATE, out["default"]["worst"]), w <= WIDE_GATE, out["default"])
     else:
         print("     library folder absent: library checks skipped")
     # ---- WP-12 chain with the real back end; pre-gain

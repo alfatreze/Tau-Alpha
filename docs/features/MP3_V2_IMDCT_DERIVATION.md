@@ -1,6 +1,6 @@
 # Mera WP-16: alias reduction, IMDCT, windowing, overlap-add and frequency inversion in fixed point: derivation, formats, error bound (2026-11-26)
 
-**Status: work package WP-16 of `docs/features/MP3_DECODER_V2_PLAN_2026-11-25.md` (row in 5.3), host only.** No firmware image includes this code (`fw2/build.sh` untouched); no RTL, card, VM or fit; nothing ran on a Pocket. **Evidence labels:** **[MEASURED]** run in this session on the host or on the project's RV32IM simulator (`tools/mp3_v2_measure/rvprof.c`); **[DERIVED]** arithmetic from the formulas and stated numbers, checkable by hand; **[READ]** read in the named file; **[INFERENCE]** a judgement not proven by a measurement.
+**Status: work package WP-16 of `docs/features/MP3_DECODER_V2_PLAN_2026-11-25.md` (row in 5.3), host only. Revised 2026-12-02 (D-C11 follow-up, section 11): the default pair is now floor + ceiling instead of two floors + 1, and the rare paths are exact; sections 4.5, 6, 7, 8 and 9 give the revised figures, the WP-16 figures are kept where marked.** No firmware image includes this code (`fw2/build.sh` untouched); no RTL, card, VM or fit; nothing ran on a Pocket. **Evidence labels:** **[MEASURED]** run in this session on the host or on the project's RV32IM simulator (`tools/mp3_v2_measure/rvprof.c`); **[DERIVED]** arithmetic from the formulas and stated numbers, checkable by hand; **[READ]** read in the named file; **[INFERENCE]** a judgement not proven by a measurement.
 
 **Provenance (D-C01).** Everything below is derived from the formulas of ISO/IEC 11172-3 Layer III as they are written out in our own float64 model `tools/mp3v2/ref_backend.py` (WP-06, header docstring) and in the WP-12 formats document. The factorisation (sections 2 and 3) is the textbook reduction of an IMDCT to a DCT-IV and of a DCT-IV to a half-length complex DFT, derived here step by step. No existing decoder's back end (Helix, minimp3's `L3_imdct*` / `L3_dct3_9` / `L3_antialias`, or any GPL code) was read. Tables are generated from the formulas by `tools/mp3v2/gen_imdct_tables.py`; the alias coefficients are cross-checked against WP-09's `tables.h` (equal).
 
@@ -89,7 +89,7 @@ out_i = z_i + prev_i (i = 0..17), then prev_i = z_{18+i}; in every odd subband e
 
 ### 4.5 Zero-band skipping, and why it is exact
 
-`nz_lines` is an upper bound (spectrum.h). With sbz = ceil(nz_lines / 18) subbands holding lines below the bound, a boundary b < nb is a no-op unless subband b holds a nonzero line (b < sbz), so nb := min(nb, sbz); the boundary nb-1 can carry energy into subband nb, so the IMDCT runs on subbands < lim = max(sbz, nb + 1 if nb > 0); every subband from lim up is all zero after alias reduction. **A subband whose 18 inputs are all zero is always routed to the zero path** (emit prev, store zeros), in both builds, and so is a zero alias pair. On a zero input the full computation gives z = 0 exactly in the exact arithmetic; in the default arithmetic the +1 bias compensation (section 6) would turn 0 into 1 LSB, which is why the zero routing is part of the algorithm and not an optimisation. Then skipping a subband or a boundary above the bound is the same operation as computing it: **the test compares the skipping build with `MP3V2_IMDCT_NO_SKIP=1` (no nz_lines limit, ZERO flag computed as an explicit zero spectrum) bit for bit** on all corpus streams and 6,000 random granule-channels with loose bounds, ZERO granules carrying garbage in `xr`, and RESET granules: equal, for both arithmetics [MEASURED].
+`nz_lines` is an upper bound (spectrum.h). With sbz = ceil(nz_lines / 18) subbands holding lines below the bound, a boundary b < nb is a no-op unless subband b holds a nonzero line (b < sbz), so nb := min(nb, sbz); the boundary nb-1 can carry energy into subband nb, so the IMDCT runs on subbands < lim = max(sbz, nb + 1 if nb > 0); every subband from lim up is all zero after alias reduction. **A subband whose 18 inputs are all zero is always routed to the zero path** (emit prev, store zeros), in both builds, and so is a zero alias pair. On a zero input the full computation gives z = 0 exactly in both arithmetics (since 2026-12-02: the floor + ceiling pair of section 6 maps two zero products to 0; the WP-16 "two floors + 1" turned 0 into 1 LSB, which made the routing necessary then); the routing is now a shortcut. Then skipping a subband or a boundary above the bound is the same operation as computing it: **the test compares the skipping build with `MP3V2_IMDCT_NO_SKIP=1` (no nz_lines limit, ZERO flag computed as an explicit zero spectrum) bit for bit** on all corpus streams and 6,000 random granule-channels with loose bounds, ZERO granules carrying garbage in `xr`, and RESET granules: equal, for both arithmetics [MEASURED].
 
 ## 5. Number formats and the no-wrap proofs
 
@@ -127,12 +127,13 @@ Every exact sum is of at most two 32 x 32 products: |a b + c d| < 2^63 for any i
 ## 6. Arithmetic: two products per value, rounded or bias-compensated
 
 - **Single products** (the 3-point DFT's k-products): exact 64-bit product, rounded once at bit 32 (`mul`, `mulh`, take bit 31 of the low word: 4 instructions).
-- **Sums of two products on the hot path** (alias butterflies, long and short pre-twiddles, inner twiddles, post-twiddle x window), selected at build time:
-  - **default (fast):** two truncating high words plus 1: floor(ab/2^32) + floor(cd/2^32) + 1. Each floor loses [0, 1) LSB, mean 1/2 when the low bits are spread, so the sum's error lies in (-1, +1] LSB with mean 0: **this is WP-12's "mulh with the bias added back"** (formats document 3.6), not the forbidden uncompensated truncation. The alias `up'` is a difference of two floors: no constant needed. 4 instructions per pair.
+- **Sums of two products on the hot path** (`long_fast`, `short_fast` and the fast alias pair: pre-twiddles, inner twiddles, post-twiddle x window, alias butterflies), selected at build time:
+  - **default (fast), since 2026-12-02: floor + ceiling.** ab + cd is formed as floor(ab/2^32) - floor((-c)d/2^32) = floor(ab/2^32) + ceil(cd/2^32): `mulh`, `mulh`, `sub`. The floor loses [0, 1) LSB and the ceiling gains (0, 1] when the low bits are spread, so the error lies in (-1, +1) LSB with mean 0, **and two zero products give exactly 0** (one zero product leaves a lone floor or ceiling, -1/2 or +1/2 LSB on average depending on which operand is zero). The negation is free: the second operand is either a constant folded by the compiler, a value already negated in the formula (`-a` in `im = b c - a s`), or a table entry stored negated (the post table holds (A, -B), section 4.2 and the generator). The alias `lo'` is floor(l cs) - floor(-u |ca|), `up'` a difference of two floors as before. 3 instructions per pair.
+  - **WP-16 default (replaced):** two truncating high words plus 1: floor(ab/2^32) + floor(cd/2^32) + 1 (WP-12's "mulh with the bias added back", formats document 3.6). Unbiased only when both products are nonzero: **a pair with one zero operand got +1/2 LSB and a pair with two got +1 LSB**, and zero lines are common inside nonzero subbands (sparse spectra, the nz bound inside a subband). That bias has the same pattern in every subband, so the DCT32 adds it in phase across the 32 subbands: the PCM wide-domain miss of WP-17 (section 11).
   - **`MP3V2_IMDCT_EXACT=1`:** both products exact, summed in 64 bits, rounded once (10 instructions per pair).
 - **The halving in the 3-point DFT** is (b + c + 1) >> 1 (round half up, 1/2 LSB).
-- **Rare paths** (s > 0 finish, the exact alias pair, saturation) use exact sums and symmetric saturation in both builds.
-- **Bias measured [MEASURED]:** mean error before the frequency inversion (so a bias cannot cancel between inverted and plain samples) on dense spectra (every line nonzero, 300 granules): **+1.70e-9 = 2^-29.1** default, +8.9e-10 exact; removing the +1 (a mutant) gives -1.08e-8 and fails the gate of 2^-28. 1.7e-9 of full scale is 6e-5 of a 16-bit LSB.
+- **Rare paths** (`long_sb` and `short_sb`: block scale s > 0, where every error is multiplied by 2^s, or a wide overlap state; the exact alias pair; saturation) use exact sums and symmetric saturation **in both builds** (since 2026-12-02; WP-16 ran `long_sb` and `short_sb` with the fast pair although this list called them exact).
+- **Bias measured [MEASURED]:** mean error before the frequency inversion (so a bias cannot cancel between inverted and plain samples) on dense spectra (every line nonzero, 300 granules): **+8.7e-10** default (WP-16: +1.70e-9), +8.9e-10 exact; two plain floors (a mutant) give -1.08e-8 and fail the gate of 2^-28. **Coherent bias** (added 2026-12-02): per output slot, the mean error before the inversion over granules and subbands, times 32 (what the DCT32 can add in phase); on sparse spectra (60 % zero lines, every subband nonzero, all block types, a zero short window in every third short subband: `imdct_check.sparse_records`) **2^-23.10 default, 2^-23.09 exact, 2^-20.64 with the WP-16 pair** (the gate is 2^-22; the WP-16 form, kept as the mutant `floors_plus_1`, fails it); dense spectra 2^-22.92 in all three (a common term, not the pair).
 
 **Analytic worst-case bound, s = 0, default arithmetic [DERIVED, loose: every error at its extreme and aligned]:** pre-twiddle 1 LSB28; first 3-point DFT outputs <= 6.5 LSB28 (sum of three, halving 1/2, k x 4 + 1/2); inner twiddles <= 1.41 x 6.5 + 1 = 10.2; second 3-point DFT <= 35.4 LSB28; post stage (|A| + |B| <= 1, Q28 to Q27) <= 17.7 + 1 = 18.7 LSB27 = 1.39e-7 per z; overlap sum of two: **<= 2.8e-7 = 2^-21.8**, and 2^s times that for scaled subbands. The exact arithmetic halves most terms. The measured maxima (section 7) are 8 to 30 times below this bound; the gate is on the measurements.
 
@@ -140,33 +141,35 @@ Every exact sum is of at most two 32 x 32 products: |a b + c d| < 2^63 for any i
 
 Stage = alias reduction + IMDCT + window + overlap-add + frequency inversion, the fixed code against the float64 direct form of section 2 (O(n^2), the standard's windows, own overlap state) fed with the same Q4.28 input. The direct form equals `ref_backend.py` to below 1e-12 on 8 corpus streams (all granules). Full scale = 1.0 (the standard's scale).
 
-| Data | default: max (rms) | exact: max | sat |
-|---|---|---|---|
-| WP-08 corpus, 27 streams (MPEG-1/2/2.5, mono/stereo/joint, all block types, mixed) | **2^-24.14** | 2^-25.19 | 0 |
-| Random stress, 3 x 2,000 granule-channels (lines up to 1.6 FS, log-weighted loudness, legal switching, mixed 2 and 4, RESET, ZERO) | **2^-22.86** (1.2e-8) | 2^-23.10 | 0 |
-| Dense spectra (every line nonzero, long types 0/1/3) | 2^-24.58 | 2^-25.06 | 0 |
-| **The owner's library, 59 files x 150 frames (35,100 granule-channels: 33,554 normal, 403 start, 723 short, 420 stop)** | **2^-23.83** (8.1e-9) | 2^-24.32 (5.2e-9) | 0 |
+| Data | default 2026-12-02: max (rms) | WP-16 default: max (rms) | exact: max | sat |
+|---|---|---|---|---|
+| WP-08 corpus, 27 streams (MPEG-1/2/2.5, mono/stereo/joint, all block types, mixed) | **2^-24.58** | 2^-24.14 | 2^-25.19 | 0 |
+| Random stress, 3 x 2,000 granule-channels (lines up to 1.6 FS, log-weighted loudness, legal switching, mixed 2 and 4, RESET, ZERO) | **2^-23.01** (8.7e-9) | 2^-22.86 (1.2e-8) | 2^-23.10 (7.9e-9) | 0 |
+| Dense spectra (every line nonzero, long types 0/1/3) | 2^-24.63 | 2^-24.58 | 2^-25.06 | 0 |
+| **The owner's library, 59 files x 150 frames (35,100 granule-channels: 33,554 normal, 403 start, 723 short, 420 stop)** | not re-run | **2^-23.83** (8.1e-9) | 2^-24.32 (5.2e-9) | 0 |
 
-**Gate 2^-22: met everywhere**, by 0.86 bit on the stress spectra (where loud subbands take s = 1 or 2 and the error scales by 2^s) and by 1.8 to 2.1 bits on the library and corpus.
+**Gate 2^-22: met everywhere**, by 1.0 bit on the stress spectra and by 2.6 bits on the corpus. The stage maximum moves little; what the revision removes is the coherent part (section 6), which the stage maximum does not see and the PCM does (section 11).
 
 ## 8. Cost on rv32im [MEASURED: `riscv-none-elf-gcc` 15.2, `-march=rv32im -mabi=ilp32 -O2`, the firmware's flags; instructions retired per `mp3v2_imdct_channel` call, rdinstret]
 
-| Case | default | exact |
-|---|---|---|
-| one full-band long granule-channel (32 nonzero subbands) | 33,909 | 57,734 |
-| one full-band short granule-channel | 24,428 | 39,500 |
-| one full-band loud long granule-channel (every subband s = 2) | 60,564 | |
-| all-zero granule-channel (32 tails) | 4,042 | |
-| **library, stereo frame (4 calls; 8,700 frames)** | **mean 106,956, p99 132,452, max 135,300** | mean 177,760, p99 223,293, max 235,584 |
-| **library, mono frame (2 calls; 1 file, 150 frames)** | **mean 58,765, max 67,386** | mean 102,634 |
+| Case | default 2026-12-02 | WP-16 default | exact |
+|---|---|---|---|
+| one full-band long granule-channel (32 nonzero subbands) | 32,085 | 33,909 | 57,734 |
+| one full-band short granule-channel | 22,924 | 24,428 | 39,500 |
+| one full-band loud long granule-channel (every subband s = 2; the rare path, now exact) | 73,972 | 60,564 | 80,293 |
+| all-zero granule-channel (32 tails) | 4,042 | 4,042 | |
+| **library, stereo frame (4 calls; 8,700 frames)** | **mean 101,407, p99 125,243, max 128,034** | mean 106,956, p99 132,452, max 135,300 | mean 177,570, p99 223,909, max 231,271 |
+| **library, mono frame (2 calls; 1 file, 150 frames)** | **mean 55,558, max 63,758** | mean 58,765, max 67,386 | mean 98,106 |
+
+The revised pair is cheaper (`sub` replaces `add` + `addi`, and the post table's stored -B removes a negation per p). The rare path costs 22 % more on synthetic all-loud data; on the library it is taken once in 91,548 nonzero subbands, so the library figures do not move (+29 instructions per stereo frame on the mean).
 
 Per active long subband the hot path costs about 830 instructions (136 `mulh`, 159 loads of which 98 coefficients, 59 stores, about 240 adds/shifts) plus the 72-instruction scan; alias reduction about 27 per butterfly (16 per boundary); the library averages 24.3 subbands below the nz bound per granule-channel.
 **Budget share for WP-17 [DERIVED]:** the plan's back-end gate is stereo <= 200 k and mono <= 150 k instructions per frame; this stage takes **107 k (stereo mean; 132 k at p99)** and **59 k (mono)**, leaving **about 93 k stereo / 91 k mono on average (68 k stereo at p99)** for the DCT32, the unit glue and the pushes. The review's estimate for this stage was about 62 k per stereo frame (Helix as shipped: 70 k model cycles): this implementation is **1.7 times that estimate**.
-**Code and tables [MEASURED]:** 12,261 bytes of `.text` + `.rodata` for the whole file; the hot path (`long_fast` 2,984 + `mp3v2_imdct_channel` 948 + `zero_sb` 116 bytes) is **4,064 bytes, inside the 4 KiB I$ by 32 bytes** (plan 3.3 rule 1; the test fails above 4,096); `alias` 608 B; hot tables 1,016 B (post 864, pre 72, twiddles 24, alias 64). The rare paths (`long_sb`, `short_sb`, `finish`, 3.7 KB) are candidates for the cold image (plan 3.2). Whether two hot functions share an I$ index depends on the final link order (P4; `sim/test_p2_icache.py` method) and is not checked here.
+**Code and tables [MEASURED]:** WP-16: 12,261 bytes of `.text` + `.rodata` for the whole file; the hot path (`long_fast` 2,984 + `mp3v2_imdct_channel` 948 + `zero_sb` 116 bytes) was 4,064 bytes; **2026-12-02: `long_fast` 2,756 + 964 + 116 = 3,836 bytes, 260 bytes inside the 4 KiB I$** (plan 3.3 rule 1; the test fails above 4,096); `alias` 608 B; hot tables 1,016 B (post 864, pre 72, twiddles 24, alias 64). The rare paths (`long_sb`, `short_sb`, `finish`, 3.7 KB) are candidates for the cold image (plan 3.2). Whether two hot functions share an I$ index depends on the final link order (P4; `sim/test_p2_icache.py` method) and is not checked here.
 
 ## 9. Where this deviates from WP-12, with the evidence
 
-1. **"Every product 32x32->64, accumulated in 64 bits, rounded once" (the brief's reading of WP-12):** the default build does this only for single products and the rare paths; **sums of two products on the hot path use two high words plus a +1 bias compensation**, which WP-12's own text (formats document 3.6) allows when the stage error is shown in a harness. Reason [MEASURED]: the fully exact form costs **177.8 k instructions per stereo frame for this stage alone** (library mean; 223 k at p99), which leaves **22 k** for the DCT32 and glue under the 200 k gate, i.e. it cannot meet the plan's gate; the bias-compensated form costs 107 k. Cost of the choice: 1.0 to 1.1 bits of stage accuracy (library 2^-23.83 against 2^-24.32; stress 2^-22.86 against 2^-23.10) and a bias of 2^-29.1. **Owner/coordinator decision needed** (the exact build stays available as `MP3V2_IMDCT_EXACT=1`, tested by the same gates).
+1. **"Every product 32x32->64, accumulated in 64 bits, rounded once" (the brief's reading of WP-12):** the default build does this only for single products and the rare paths; **sums of two products on the hot path use two high words with a compensation (WP-16: two floors + 1; since 2026-12-02: floor + ceiling, section 6)**, which WP-12's own text (formats document 3.6) allows when the stage error is shown in a harness. Reason [MEASURED]: the fully exact form costs **177.8 k instructions per stereo frame for this stage alone** (library mean; 223 k at p99), which leaves **22 k** for the DCT32 and glue under the 200 k gate, i.e. it cannot meet the plan's gate; the bias-compensated form costs 107 k. Cost of the choice: 1.0 to 1.1 bits of stage accuracy (library 2^-23.83 against 2^-24.32; stress 2^-22.86 against 2^-23.10) and a bias of 2^-29.1. **Owner/coordinator decision needed** (the exact build stays available as `MP3V2_IMDCT_EXACT=1`, tested by the same gates).
 2. **WP-12's per-stage budget (formats document section 5: alias 2^-26 + IMDCT/window/overlap/inversion 2^-24)** is **not met** by either arithmetic on the stress spectra (2^-22.86 / 2^-23.10) and **not met by the default arithmetic on the library (2^-23.83, 0.17 bit over)**; the exact one meets it on the library (2^-24.32) and the corpus. WP-12's figures came from a direct form with 648 exact products per subband (2^-26.53 on the library), which costs about 4,000 instructions per subband [DERIVED]. **The brief's gate for this package, 2^-22, is met.** [INFERENCE, not measured] For WP-12's whole-chain gate (requantiser output to subband samples <= 2^-22): on the library the chain was 2^-25.05 with the direct form, so with this stage it should stay near 2^-23.5; on WP-12's stress chain (2^-22.77 with the direct form, the requantiser dominating) adding this stage's 2^-22.86 worst case could reach about 2^-21.8 if the two worst cases coincide. This needs WP-12's `fixed_model random` chain re-run with this IMDCT plugged in (not done here: WP-12's tool is not modified by this package).
 3. **IMDCT coefficients "Q28, wrap-free" (the direct form's rule):** the factorisation uses **Q31 coefficients** with int32 intermediates; wrap-freedom comes from the block scale s (section 5) instead of from coefficient headroom, and is proven per intermediate (section 5.2) and exercised with UBSan at the format's limit.
 4. **Subband samples Q5.27, saturation points, the interface:** unchanged. The output layout is [slot][subband] (plan 3.2), where WP-12's model used [subband][slot] internally.
@@ -174,18 +177,63 @@ Per active long subband the hot path costs about 830 instructions (136 `mulh`, 1
 ## 10. Not done, open
 
 - Nothing ran on a Pocket; no firmware build includes this code; no cycle counts with the cache model per frame (the rv32 harness's own copies and checksum pollute the cache figures; WP-05's profiler A/B of the layout is still owed by P3).
-- WP-12's chain re-run with this stage (section 9.2) and the PCM wide-domain figure through the unit model: WP-17.
+- WP-12's chain re-run with this stage (section 9.2) and the PCM wide-domain figure through the unit model: done in WP-17 and section 11.
 - The rare paths' cost on loud material is measured only on synthetic data (60.6 k per full-band s = 2 granule-channel); the library sample exercises them once in 91,548 nonzero subbands.
 - Mixed blocks next to start/stop blocks: covered by the random stress data against the float64 direct form only (the oracle is not a safe reference there, WP-06).
 - Further speed: the hot path is compiler output from C; the floor of this factorisation is about 500 instructions per subband [DERIVED: 136 products + about 100 adds + 98 coefficient loads + 72 loads/stores of data and state], so up to 1.6x is left for hand scheduling or a factorisation with fewer coefficient loads, if WP-17 runs short.
 
-## 11. How to run
+## 11. D-C11 follow-up (2026-12-02): where the PCM wide-domain error came from, and the fix
+
+WP-17 measured the whole back end (this stage, the DCT32, the window unit) in the PCM wide domain (the unit's sum before its rounding, against float64, in 16-bit LSB; gate 2^-21 of full scale = 0.0156 LSB): **0.0262 LSB with the WP-16 default pair, 0.0101 with `MP3V2_IMDCT_EXACT=1`** (library, 59 files x 60 frames), although the stage maxima of the two builds differ by only 0.5 bit (section 7). The rms barely differs (0.00215 against 0.00184): the excess is a coherent error, not noise.
+
+**Attribution [MEASURED: library sample, every third file x 24 frames, wide max in LSB; one stage switched at a time in a scratch copy of `imdct.c`]:**
+
+| Variant | wide max |
+|---|---|
+| WP-16 default | 0.0262 |
+| exact alias pair only / exact inner twiddles only / exact long post stage only / exact short pre and post only | 0.0269 / 0.0265 / 0.0263 / 0.0262 |
+| exact long pre-twiddle only | 0.0199 |
+| exact sums in every long stage, short fast | 0.0183 |
+| **pairs with a zero product rounded exactly, all else fast:** long pre-twiddle / + short pre-twiddle / + short post | 0.0199 / 0.0172 / **0.0124** |
+| everything exact (`MP3V2_IMDCT_EXACT=1`) | 0.0083 |
+
+So no stage dominates as such: the error is **the +1 applied to pairs that contain a zero product** (a zero line inside a nonzero subband, or a zero short window), above all in the pre-twiddles, where it puts +1/2 or +1 LSB28 on u_m. That offset has the same pattern in every subband of a granule, survives the DCT-IV as a fixed per-slot pattern, and the DCT32 adds it in phase across the subbands. The stage maximum (per sample) does not show it; the per-slot mean before the inversion (section 6, coherent bias) does: 2^-20.64 on sparse spectra against 2^-23.09 for the exact build.
+
+**Options measured [library 59 x 60 / sample 20 x 24, wide max LSB; stereo back-end mean instructions per frame, library 150 frames]:**
+
+| Option | wide | cost | verdict |
+|---|---|---|---|
+| zero-aware +1: k = (a != 0) & (b != 0) per pre-twiddle pair, short post k per p | 0.0137 / 0.0130 | 184.8 k, hot path 4,168 B (over 4 KiB) | meets the gate, costs instructions and the I$ budget |
+| the same with k = 1 when a or b is nonzero (sample 0.0141); k alternating between the two rules by m (0.0133 / 0.0124); exact rounding when one operand is 0 (0.0145 / 0.0124) | see left | about the same; the last needs 5,252 B of hot code | no better |
+| **floor + ceiling pair everywhere (adopted)** | **0.0125 / 0.0103** | **176.5 k, hot path 3,836 B** | meets the gate and is cheaper |
+| exact IMDCT | 0.0101 / 0.0083 | 252.7 k | over the 200 k gate |
+
+**Adopted:** the floor + ceiling pair (section 6) in `long_fast`, `short_fast` and the fast alias pair, the post table stored as (A, -B) so the form needs no negation, and exact sums in the rare paths `long_sb` and `short_sb` (block scale s > 0 multiplies every error by 2^s; making them exact moved WP-12's stress chain from 2^-22.12 to 2^-22.57 on seed 1, and costs nothing on the library).
+
+**Results [MEASURED, 2026-12-02; host and the RV32IM simulator; nothing on a Pocket]:**
+
+| What | WP-16 default | revised default | exact IMDCT |
+|---|---|---|---|
+| PCM wide, library 59 files x 60 frames | 0.0262 | **0.0125** | 0.0101 |
+| PCM wide, library sample (test: every third file x 24 frames) | 0.0262 | **0.0103** | 0.0083 |
+| PCM wide, WP-08 corpus (27 streams) | 0.0093 | 0.0070 | |
+| PCM wide, loud synthetic stream (peaks 10 FS) | 0.0184 | **0.0129** (now gated) | 0.0111 |
+| 16-bit, library sample: samples 1 LSB off (of 1,078,272), more than 1 | 1,350, 0 | 1,325, 0 | 1,110, 0 |
+| WP-12 chain, stress seeds 1 / 2 / 3 (gate 2^-22) | 2^-22.36 / -22.50 / -22.47 | 2^-22.57 / -22.69 / -22.62 | |
+| WP-12 chain, library 59 x 24 | 2^-23.80 | 2^-24.32 | |
+| back end, stereo, library 150 frames: mean / p99 / max | 182,072 / 207,566 / 210,414 | **176,493 / 200,327 / 203,118** | 252,656 / 298,993 / 306,355 |
+| back end, mono: mean / max | 113,813 / 122,434 | **110,586 / 118,786** | 153,134 / 169,934 |
+| this stage alone, stereo: mean / p99 / max | 106,986 / 132,482 / 135,330 | 101,407 / 125,243 / 128,034 | |
+
+The gate 2^-21 (0.0156 LSB) is met by the default build on the library, the corpus and the loud stream, with 0.0031 LSB of margin on the worst file of the full library. The stereo p99 is 200.3 k, still 0.3 k over 200 k on the loudest 1 % of frames (the gate is on the mean).
+
+## 12. How to run
 
 ```
 python3 tools/mp3v2/gen_imdct_tables.py [--check]          the coefficient header from the formulas
 python3 tools/mp3v2/imdct_check.py corpus                  stage error per WP-08 corpus stream
 python3 tools/mp3v2/imdct_check.py random [--seed S] [--granules N] [--peak A]
 python3 tools/mp3v2/imdct_check.py library [--granules FRAMES] [--exact]   the owner's library (read-only; skipped if absent): error and rv32 counts per frame
-python3 sim/test_mp3v2_imdct.py                            the gates, the rv32 counts and 15 mutants (about 35 s; in make test-host)
+python3 sim/test_mp3v2_imdct.py                            the gates (with the coherent bias on sparse spectra), the rv32 counts and 17 mutants (about 25 s; in make test-host)
 ```
 Host C needs `SDKROOT=/Library/Developer/CommandLineTools/SDKs/MacOSX26.5.sdk` (taken automatically, as `tools/mp3_v2/oracle.py` does).

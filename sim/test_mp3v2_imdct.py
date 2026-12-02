@@ -9,6 +9,8 @@ Checks:
   * stage error <= 2^-22 of full scale on the 27 WP-08 corpus streams (all block types, mixed, MPEG-1/2/2.5) and on random
     stress spectra (legal window-switching sequences, mixed blocks with 2 and 4 long subbands, RESET, ZERO with garbage in xr, loose nz_lines), for the
     default arithmetic and for MP3V2_IMDCT_EXACT=1; the bias (mean error before the frequency inversion, on dense spectra) |mean| <= 2^-28;
+    the coherent bias (per output slot, the mean over granules and subbands before the inversion, x 32: what the DCT32 adds in phase) <= 2^-22 on
+    sparse spectra (zero lines inside nonzero subbands, the library's case: D-C11 follow-up) and on dense spectra;
   * the skipping path equals the full path (MP3V2_IMDCT_NO_SKIP=1) bit for bit, both arithmetics;
   * overlap state: carried across granules (a ZERO granule emits the previous tail), cleared by RESET, a RESET makes the output independent of history;
   * no undefined behaviour (UBSan, trapping) on stress spectra up to the format's limit (8 full scale), where saturation is counted and symmetric;
@@ -30,6 +32,7 @@ def check(name, ok, detail=""):
 
 BOUND = 2.0 ** -22
 BIAS = 2.0 ** -28
+SLOT_BIAS = 2.0 ** -22
 TD = Path(tempfile.mkdtemp(prefix="mp3v2_imdct_"))
 
 
@@ -52,6 +55,19 @@ CORPUS = C.corpus_records()
 RAND = [C.random_records(seed=s, granules=1000) for s in (1, 2, 3)]
 LOUD = C.random_records(seed=9, granules=300, peak=8.0)
 DENSE = C.dense_records()
+SPARSE = C.sparse_records()
+
+
+def slot_bias(exe, recs, name="sb"):
+    """max over the 18 output slots of |mean error before the frequency inversion| (over granules and subbands) x 32: the part of the stage error that the
+    DCT32 sums in phase across the subbands (a per-sample bias that is the same in every subband; the random part averages out)"""
+    p = TD / (name + ".rec"); p.write_bytes(C.pack(recs))
+    so, ro = TD / (name + ".sub"), TD / (name + ".ref")
+    C.run(exe, p, sub_out=so, ref_out=ro)
+    s = np.fromfile(so, dtype="<i4").reshape(-1, 18, 32) / 2.0 ** 27
+    r = np.fromfile(ro, dtype="<f8").reshape(-1, 18, 32)
+    sign = np.ones((18, 32)); sign[1::2, 1::2] = -1
+    return float(np.max(np.abs(((s - r) * sign).mean(axis=(0, 2))))) * 32
 
 
 def gates(exe, exe_full, corpus, rand, label):
@@ -72,6 +88,9 @@ def gates(exe, exe_full, corpus, rand, label):
     r = run_recs(exe, DENSE, "d")
     if abs(r["mean_err_uninverted"]) > BIAS: bad.append("%s bias %.2e (dense spectra, before inversion)" % (label, r["mean_err_uninverted"]))
     if r["max_err"] > BOUND: bad.append("%s dense error 2^%.2f" % (label, r["log2_max_err"]))
+    for dn, recs in (("sparse", SPARSE), ("dense", DENSE)):
+        b = slot_bias(exe, recs)
+        if b > SLOT_BIAS: bad.append("%s coherent bias 2^%.2f (%s spectra, per slot x 32)" % (label, math.log2(b), dn))
     return bad
 
 
@@ -153,10 +172,12 @@ def main():
         worst_c = max(run_recs(e, recs, "c")["log2_max_err"] for _, recs, _ in CORPUS)
         rr = [run_recs(e, recs, "r") for recs in RAND]
         rd = run_recs(e, DENSE, "d")
-        print("     %s arithmetic: corpus max error 2^%.2f; random stress max 2^%.2f, rms %.2e; dense max 2^%.2f, bias (before inversion) %.2e" % (
-            label, worst_c, max(x["log2_max_err"] for x in rr), max(x["rms_err"] for x in rr), rd["log2_max_err"], rd["mean_err_uninverted"]))
+        print("     %s arithmetic: corpus max error 2^%.2f; random stress max 2^%.2f, rms %.2e; dense max 2^%.2f, bias (before inversion) %.2e;"
+              " coherent bias sparse 2^%.2f, dense 2^%.2f" % (label, worst_c, max(x["log2_max_err"] for x in rr), max(x["rms_err"] for x in rr), rd["log2_max_err"],
+                                                             rd["mean_err_uninverted"], math.log2(slot_bias(e, SPARSE)), math.log2(slot_bias(e, DENSE))))
         bad = gates(e, f, CORPUS, RAND, label)
-        check("%s arithmetic: stage error <= 2^-22, |bias| <= 2^-28 (dense spectra), no saturation, skip == full (27 streams, 3 x 2000 random granule-channels)" % label, not bad, bad[:4])
+        check("%s arithmetic: stage error <= 2^-22, |bias| <= 2^-28 (dense spectra), coherent bias <= 2^-22 (sparse and dense), no saturation, skip == full"
+              " (27 streams, 3 x 2000 random granule-channels)" % label, not bad, bad[:4])
     types = run_recs(exe, sum(RAND, []), "all")["types"]
     corpus_types = [sum(run_recs(exe, recs, "c")["types"][k] for _, recs, _ in CORPUS) for k in range(5)]
     check("coverage: normal, start, short, stop and mixed granule-channels in both data sets", min(types) > 50 and min(corpus_types) > 5, (types, corpus_types))
@@ -232,14 +253,16 @@ MUTANTS = [
     ("alias_bounds", "imdct.c", "int nb = bt != MP3V2_BT_SHORT ? 31 :", "int nb = bt != MP3V2_BT_SHORT ? 30 :"),
     ("pre_twiddle", "imdct.c", "r[n2] = PAIR(a, c, b, sn);", "r[n2] = PAIR(a, sn, b, c);"),
     ("dft3_sign", "imdct.c", "re[b] = mr + ki; im[b] = mi - kr;", "re[b] = mr - ki; im[b] = mi - kr;"),
-    ("twiddle_idx", "imdct.c", "if (m1 == 2) { twiddle(r, i3, 1, 1); twiddle(r, i3, 2, 2); }", "if (m1 == 2) { twiddle(r, i3, 1, 0); twiddle(r, i3, 2, 2); }"),
+    ("twiddle_idx", "imdct.c", "if (m1 == 2) { twiddle(r, i3, 1, 1, 0); twiddle(r, i3, 2, 2, 0); }", "if (m1 == 2) { twiddle(r, i3, 1, 0, 0); twiddle(r, i3, 2, 2, 0); }"),
     ("inversion", "imdct.c", "    int32_t nm = (sb & 1) ? -1 : 0;\n    const int32_t *pc = mp3v2_post18", "    int32_t nm = (sb & 1) ? 0 : -1;\n    const int32_t *pc = mp3v2_post18"),
-    ("overlap_swap", "imdct.c", "pv[q_] = PAIR(ur_, c_[4], ui_, c_[5]); pv[17 - q_] = PAIR(ur_, c_[6], ui_, c_[7]);", "pv[17 - q_] = PAIR(ur_, c_[4], ui_, c_[5]); pv[q_] = PAIR(ur_, c_[6], ui_, c_[7]);"),
+    ("overlap_swap", "imdct.c", "pv[q_] = PAIR(ur_, c_[4], -ui_, c_[5]); pv[17 - q_] = PAIR(ur_, c_[6], -ui_, c_[7]);", "pv[17 - q_] = PAIR(ur_, c_[4], -ui_, c_[5]); pv[q_] = PAIR(ur_, c_[6], -ui_, c_[7]);"),
     ("window_type", "imdct.c", "int t = bt == MP3V2_BT_START ? 1 : bt == MP3V2_BT_STOP ? 2 : 0;", "int t = bt == MP3V2_BT_START ? 2 : bt == MP3V2_BT_STOP ? 1 : 0;"),
     ("mixed_edge", "imdct.c", "        if (sb < nl) {", "        if (sb <= nl) {"),
     ("skip_limit", "imdct.c", "int lim = nb > 0 && nb + 1 > sbz ? nb + 1 : sbz;", "int lim = sbz;"),
     ("reset_ignored", "imdct.c", "if (meta->flags & MP3V2_GRF_RESET) mp3v2_imdct_reset(st);", "if (0) mp3v2_imdct_reset(st);"),
-    ("no_bias", "imdct.c", "(uint32_t)mulh((c), (d)) + 1u))", "(uint32_t)mulh((c), (d)) + 0u))"),
+    ("no_bias", "imdct.c", "(uint32_t)mulh((a), (b)) - (uint32_t)mulh(-(c), (d))))", "(uint32_t)mulh((a), (b)) + (uint32_t)mulh((c), (d))))"),
+    ("floors_plus_1", "imdct.c", "(uint32_t)mulh((a), (b)) - (uint32_t)mulh(-(c), (d))))", "(uint32_t)mulh((a), (b)) + (uint32_t)mulh((c), (d)) + 1u))"),
+    ("post_b_sign", "imdct.c", "int32_t o0_ = PAIR(ur_, c_[0], -ui_, c_[1])", "int32_t o0_ = PAIR(ur_, c_[0], ui_, c_[1])"),
     ("short_order", "imdct.c", "int32_t a = 2 * x[3 * (2 * m) + w], b = 2 * x[3 * (5 - 2 * m) + w];", "int32_t a = 2 * x[3 * (2 * m) + (w + 1) % 3], b = 2 * x[3 * (5 - 2 * m) + (w + 1) % 3];"),
     ("short_window", "imdct_tables.h", "static const int32_t mp3v2_post6[24] = {\n    155727927,", "static const int32_t mp3v2_post6[24] = {\n    -155727927,"),
     ("block_scale", "imdct.c", "#define T0BITS 27", "#define T0BITS 29"),

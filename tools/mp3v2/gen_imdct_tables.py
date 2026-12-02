@@ -90,7 +90,7 @@ def tables():
             q = Q[p]
             for i in (q, 17 - q, 18 + q, 35 - q):
                 assert pc[i][0] == p, (t, p, i)
-                post18 += [q31(pc[i][1]), q31(pc[i][2])]
+                post18 += [q31(pc[i][1]), -q31(pc[i][2])]          # (A, -B): the fast pair forms floor(U_r A) - floor(U_i (-B)) (section 6)
     T["mp3v2_post18"] = post18
     T["mp3v2_q18"] = Q
     # short blocks: per output i = 0..11 of one window: (A_i, B_i); source p in mp3v2_p6
@@ -115,7 +115,7 @@ def render():
         "mp3v2_pre6": "short DCT-IV pre-twiddle, m = 0..2: cos, sin of pi (m + 1/8) / 6",
         "mp3v2_tw9": "9-point DFT inner twiddles W9^k, k = 1, 2, 4: cos, sin of 2 pi k / 9 (section 3.2)",
         "mp3v2_k3": "sqrt(3)/2 of the 3-point DFT",
-        "mp3v2_post18": "long post-twiddle x window x sign, [type 0,1,3][p 0..8][outputs q, 17-q, 18+q, 35-q][A, B] (section 4)",
+        "mp3v2_post18": "long post-twiddle x window x sign, [type 0,1,3][p 0..8][outputs q, 17-q, 18+q, 35-q][A, -B] (section 4; B stored negated, section 6)",
         "mp3v2_q18": "long blocks: output position q of each p (section 4)",
         "mp3v2_post6": "short post-twiddle x window x sign, [i 0..11][A, B]",
         "mp3v2_p6": "short blocks: the p each output i = 0..11 reads",
