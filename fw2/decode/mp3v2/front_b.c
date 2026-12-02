@@ -251,6 +251,8 @@ mp3v2_conceal_t mp3v2_fb_decode(const uint8_t *main_data, uint32_t main_bytes, c
     fb_rd_t rd;
     uint32_t sat = 0u, nzc = 0u, ln = 0u, flags = 0u, end_bit = p->end_bit, big_end = p->big_end, nent = b->n, ei = 0u, i, edges[4], reg;
     uint32_t ended = 0u, stop = 0u, unity = pregain_q15 >= 32768u, nbytes;
+    uint32_t pshort = p->block_type == MP3V2_BT_SHORT && p->n_long == 0u, wi = 0u;   /* pure short: entry ei is window ei mod 3 (wi), the per-window bounds below */
+    int8_t nze[3] = { -1, -1, -1 };
     int32_t left = 0;
 
     if (nent > MP3V2_FA_MAX_BANDS) nent = MP3V2_FA_MAX_BANDS;
@@ -292,9 +294,13 @@ mp3v2_conceal_t mp3v2_fb_decode(const uint8_t *main_data, uint32_t main_bytes, c
             if (ended) { flags |= MP3V2_FB_F_BANDS_END; stop = 1u; break; }
             lines = (uint32_t)left < bnd - ln ? (uint32_t)left : bnd - ln;
             np = (lines + 1u) >> 1;
-            if (fb_pairs(&rd, sel, &sc[ei], np, ln, xr, end_bit, &sat, &nzc)) goto overrun;
+            {
+                uint32_t nz0 = nzc;
+                if (fb_pairs(&rd, sel, &sc[ei], np, ln, xr, end_bit, &sat, &nzc)) goto overrun;
+                if (nzc != nz0 && pshort) nze[wi] = (int8_t)ei;  /* the run lies in entry ei (short widths are even, so no pair straddles two entries) */
+            }
             ln += 2u * np; left -= (int32_t)(2u * np);
-            while (left <= 0 && !ended) { ei++; if (ei >= nent) ended = 1u; else left += (int32_t)b->width[ei]; }
+            while (left <= 0 && !ended) { ei++; if (++wi == 3u) wi = 0u; if (ei >= nent) ended = 1u; else left += (int32_t)b->width[ei]; }
         }
     }
 
@@ -323,8 +329,9 @@ mp3v2_conceal_t mp3v2_fb_decode(const uint8_t *main_data, uint32_t main_bytes, c
                         xr[ln + j] = neg ? -(int32_t)one : (int32_t)one;
                         FB_TRACE(ln + j, neg ? -1 : 1);
                         nzc = ln + j + 1u;
+                        if (pshort) nze[wi] = (int8_t)ei;
                     } else xr[ln + j] = 0;
-                    if (--left <= 0 && !ended) { ei++; if (ei >= nent) { ended = 1u; ei = nent - 1u; } else left += (int32_t)b->width[ei]; }
+                    if (--left <= 0 && !ended) { ei++; if (++wi == 3u) wi = 0u; if (ei >= nent) { ended = 1u; ei = nent - 1u; } else left += (int32_t)b->width[ei]; }
                 }
                 ln += 4u;
             }
@@ -343,6 +350,7 @@ mp3v2_conceal_t mp3v2_fb_decode(const uint8_t *main_data, uint32_t main_bytes, c
     r->nz_lines = (uint16_t)fb_nz_interface(p, b, nzc);
     r->sat = (uint16_t)(sat > 0xFFFFu ? 0xFFFFu : sat);
     r->flags = (uint16_t)flags;
+    r->nz_ent[0] = nze[0]; r->nz_ent[1] = nze[1]; r->nz_ent[2] = nze[2]; r->nz_ent_ok = (uint8_t)pshort;
     return MP3V2_CONCEAL_NONE;
 
 overrun:
@@ -351,5 +359,6 @@ overrun:
     for (i = 0; i < 576u; i++) mp3v2_fb_trace_q[i] = 0;
 #endif
     r->nz_coded = 0u; r->nz_lines = 0u; r->sat = 0u; r->flags = (uint16_t)(flags | MP3V2_FB_F_OVERRUN); r->lines_dec = 0u; r->bits_left = 0u; r->end_pos = end_bit;
+    r->nz_ent[0] = r->nz_ent[1] = r->nz_ent[2] = -1; r->nz_ent_ok = 0u;
     return MP3V2_CONCEAL_HUFFMAN;
 }

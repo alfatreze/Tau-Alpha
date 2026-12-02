@@ -7,6 +7,7 @@
 
 #define FC_QMAX 0x7FFFFFFF
 
+#if MP3V2_INTENSITY                /* the intensity tables (a build with the tool compiled out has none: -Wunused-const-variable) */
 /* sqrt 2 x the pan factors, Q30 (MS + intensity: the left value carries the folded 1/sqrt 2, so the factors are multiplied by sqrt 2); is_pos 0..6, (left, right); from the formula
  * round(2^30 sqrt 2 tan(p pi/12)/(1+tan)) etc. (checked by the host test) */
 static const uint32_t fc_pan_ms_q30[14] = {
@@ -14,6 +15,7 @@ static const uint32_t fc_pan_ms_q30[14] = {
 };
 /* LSF: sqrt 2 x 2^(-r/4), r = 0..3, Q30 (the non-MS factors are mp3v2_expfrac_q30) */
 static const uint32_t fc_frac_ms_q30[4] = { 1518500250u, 1276901417u, 1073741824u, 902905651u };
+#endif
 
 #define FC_ONE_Q30   1073741824u   /* 1.0 */
 #define FC_SQRT2_Q30 1518500250u   /* sqrt 2 */
@@ -101,10 +103,16 @@ MP3V2_FC_COLD static void fc_intensity(int32_t *l, int32_t *r, const mp3v2_fc_in
             maxb[0] = maxb[1] = maxb[2] = (int32_t)e;
         } else {
             uint32_t j;
-            maxb[e % 3u] = (int32_t)e;
+            const mp3v2_fb_result_t *f1 = in->fr[1];
+            uint32_t e3 = e - 3u * ((e * 171u) >> 9);                  /* e mod 3 without a division (exact for e <= 38) */
+            maxb[e3] = (int32_t)e;
             for (j = 1; j < 3u; j++) {                                 /* the other two windows: the highest entry below e of that window with a nonzero line */
-                uint32_t jj = (e + j) % 3u;
+                uint32_t jj = e3 + j >= 3u ? e3 + j - 3u : e3 + j;
                 int32_t c = (int32_t)e - (int32_t)(3u - j);            /* the largest entry below e congruent to jj (mod 3) */
+                if (f1->nz_ent_ok && in->gp[1]->n_long == 0u && in->bd[1]->n == n) {   /* front B's exact per-window entry of the right channel (WP-18; limit (a) gone) */
+                    maxb[jj] = f1->nz_ent[jj] < (int32_t)e ? f1->nz_ent[jj] : -1;
+                    continue;
+                }
                 for (; c >= 0; c -= 3) {
                     uint32_t k;
                     for (k = st[c]; k < st[c + 1]; k++) if (r[k] != 0) break;

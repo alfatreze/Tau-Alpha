@@ -1,7 +1,8 @@
-/* fw2/decode/mp3v2/mp3v2_api.h -- MP3 decoder v2 ("Mera"): the decoder interface. SPECIFICATION ONLY (work package WP-10).
+/* fw2/decode/mp3v2/mp3v2_api.h -- MP3 decoder v2 ("Mera"): the decoder interface (work package WP-10; state layout version 2 from WP-18).
  *
  * The behaviour behind every declaration is docs/features/MP3_V2_CONTRACT.md (rules M-xxx); a field or function whose comment cites a rule means that rule.
- * Nothing implements this header yet and no build includes it (sim/test_mp3v2_api_header.py checks both). It must compile standalone with -std=c11 on the
+ * Implemented by fw2/decode/mp3v2/mp3v2_decode.c (WP-18) with the stages front_a/b/c.c, imdct.c, dct32.c and unit_glue.c; no firmware build includes it yet
+ * (WP-19; sim/test_mp3v2_api_header.py checks that nothing outside Mera's own sources does). It must compile standalone with -std=c11 on the
  * host and on rv32 (riscv-none-elf-gcc -march=rv32im -mabi=ilp32); it includes nothing but <stdint.h> and <stddef.h>, and it holds no definitions.
  * Changing a type, a constant or an enum value here is a contract change: bump MP3V2_API_VERSION and record it in docs/AUDIT_TRAIL.md.
  *
@@ -12,7 +13,7 @@
 #include <stdint.h>
 #include <stddef.h>
 
-#define MP3V2_API_VERSION 1u
+#define MP3V2_API_VERSION 2u          /* 2 (WP-18, 2026-12-02): the state regions of the real back end (full-storage overlap, out-of-place subband buffer), stats.mixed8k */
 
 /* ---------------------------------------------------------------- compile-time feature flags (D-C02 D2). 1 = built; the shipped default follows D2. */
 #ifndef MP3V2_LSF
@@ -48,7 +49,9 @@
 #define MP3V2_RESERVOIR_MPEG1 511u        /* main_data_begin is 9 bits */
 #define MP3V2_RESERVOIR_LSF 255u          /* 8 bits */
 #define MP3V2_MAIN_DATA_BYTES 1932u       /* max over versions of reservoir + payload (MPEG-1 mono: 511 + 1420 = 1931), rounded up to 4 */
-#define MP3V2_OVERLAP_WORDS 288u          /* IMDCT overlap per channel, half storage (32 subbands x 9) */
+#define MP3V2_GRANULE_WORDS 1157u         /* spectrum.h mp3v2_granule_t: xr[2][576], meta[2] (8 B each), nch and padding = 4,628 B */
+#define MP3V2_IMDCT_STATE_WORDS 578u      /* imdct.h mp3v2_imdct_state_t per channel: prev[32][18] (FULL storage, WP-16), wide, sat = 2,312 B */
+#define MP3V2_SUB_WORDS 576u              /* channel 0's subband samples [18][32] (the WP-16 IMDCT writes out of place); the front end's scratch before that */
 #define MP3V2_WORK_WORDS 64u              /* one slot's 32 window-unit words for each of the two channels */
 #define MP3V2_SCF_BYTES 64u               /* per channel: long scale factors [22] and short [13][3] (61 used) */
 #define MP3V2_DECODER_DELAY 529u          /* the standard filterbank's delay; mp3_trim.h relies on it (M-401) */
@@ -146,6 +149,7 @@ typedef struct {
     uint32_t pregain_frames;    /* frames decoded with a pre-gain below unity */
     uint32_t warmup_run_max;    /* longest run of consecutive WARMUP frames */
     uint32_t last_conceal;      /* mp3v2_conceal_t of the latest CONCEALED or DROPPED frame */
+    uint32_t mixed8k;           /* granules with an MPEG-2.5 8 kHz mixed block, decoded safely but not exactly (warning, M-314, D-C12); never concealed */
 } mp3v2_stats_t;
 
 /* ---------------------------------------------------------------- side information as the standard defines it (M-102) */
@@ -163,24 +167,31 @@ typedef struct {
 } mp3v2_side_info_t;
 
 /* ---------------------------------------------------------------- the decoder state: one object, no heap, no pointer inside (M-101..M-106).
- * The region shapes are the budget of plan section 2.3; the numeric format inside spec[] and overlap[] is fixed by WP-12, the in-place layout by WP-16. */
+ * Version 2 (WP-18): the regions of the back end as WP-16/WP-17 built it. spec, overlap and sub are typed by the stage headers (spectrum.h, imdct.h), which this
+ * header may not include; mp3v2_decode.c maps them with static asserts on size and alignment, and only the decoder touches them (one type per region).
+ * The budget of plan 2.3 (10,240 B) assumed a half-storage overlap and an in-place back end; the built back end needs 4,624 B of overlap and a 2,304-B subband
+ * buffer, so the state is over that budget and under the cap (docs/features/MP3_V2_GRANULE_LOOP_NOTES.md, an owner decision). */
 typedef struct {
-    int32_t  spec[MP3V2_MAX_CH][MP3V2_GRANULE_SAMPLES];  /* 4,608 B: requantised spectrum of the current granule, then the back end in place */
-    int32_t  overlap[MP3V2_MAX_CH][MP3V2_OVERLAP_WORDS]; /* 2,304 B */
+    int32_t  spec[MP3V2_GRANULE_WORDS];                  /* 4,628 B: mp3v2_granule_t: the current granule's spectrum and metadata; the IMDCT consumes it in place */
+    int32_t  overlap[MP3V2_MAX_CH][MP3V2_IMDCT_STATE_WORDS]; /* 4,624 B: mp3v2_imdct_state_t per channel */
+    int32_t  sub[MP3V2_SUB_WORDS];                       /* 2,304 B: channel 0's subband samples (channel 1's go into spec's xr[0], consumed by then); the front end's
+                                                            scratch (front C's reorder buffer, the per-channel geometry, bands and results) before the back end runs */
     int32_t  work[MP3V2_WORK_WORDS];                     /*   256 B: the words of one slot for the window unit (both channels) */
-    uint8_t  main_data[MP3V2_MAIN_DATA_BYTES];           /* 1,932 B: reservoir + this frame's payload */
+    uint8_t  main_data[MP3V2_MAIN_DATA_BYTES];           /* 1,932 B: reservoir (at the START, res_bytes long) + this frame's payload after it */
     uint8_t  scf[MP3V2_MAX_CH][MP3V2_SCF_BYTES];         /*   128 B: scale factors (granule 1 reuses granule 0 through scfsi) */
     mp3v2_side_info_t side;
     mp3v2_hdr_t hdr, prev_hdr;
     mp3v2_stats_t stats;
-    uint16_t res_bytes;          /* valid reservoir bytes at the end of main_data (<= 511 / 255) */
+    uint16_t res_bytes;          /* valid reservoir bytes at the start of main_data (<= 511 / 255) */
     uint16_t since_restart;      /* payload bytes appended since the last restart, saturating at 511 (WARMUP rule M-304) */
     uint16_t pregain_q15;        /* applied from the next frame (M-503) */
     uint16_t pregain_last;       /* the value applied to the previous frame */
     uint8_t  have_prev;          /* prev_hdr is valid */
     uint8_t  discont_pending;    /* the next frame carries MP3V2_F_DISCONT */
-    uint8_t  unit_ok;            /* the window unit passed its clear (and self-test, WP-17) */
+    uint8_t  unit_ok;            /* the window unit passed its self-test at the last init or reset (M-209) */
     uint8_t  magic;              /* MP3V2_MAGIC after mp3v2_init (BAD_ARG otherwise) */
+    uint8_t  reset_pending;      /* bit c: the next granule of channel c carries MP3V2_GRF_RESET (init, reset, header change) */
+    uint8_t  reserved8[3];
     uint32_t warmup_run;
 } mp3v2_state_t;
 #define MP3V2_MAGIC 0xA5u
@@ -210,14 +221,16 @@ _Static_assert(MP3V2_MAX_PAYLOAD_BYTES == MP3V2_MAX_FRAME_BYTES - MP3V2_HDR_BYTE
 _Static_assert(MP3V2_MAIN_DATA_BYTES >= MP3V2_RESERVOIR_MPEG1 + (MP3V2_MAX_FRAME_BYTES - MP3V2_HDR_BYTES - MP3V2_SIDE_MPEG1_MONO), "main data: MPEG-1 reservoir + largest MPEG-1 payload");
 _Static_assert(MP3V2_MAIN_DATA_BYTES >= MP3V2_RESERVOIR_LSF + MP3V2_MAX_PAYLOAD_BYTES, "main data: LSF reservoir + largest LSF payload");
 _Static_assert(MP3V2_MAIN_DATA_BYTES % 4u == 0u, "word-aligned regions");
-_Static_assert(MP3V2_OVERLAP_WORDS * 2u == MP3V2_GRANULE_SAMPLES, "half-storage overlap");
+_Static_assert(MP3V2_GRANULE_WORDS * 4u == 2u * MP3V2_GRANULE_SAMPLES * 4u + 2u * 8u + 4u, "granule region = spectrum.h mp3v2_granule_t");
+_Static_assert(MP3V2_IMDCT_STATE_WORDS == MP3V2_SUBBANDS * MP3V2_SLOTS_PER_GRANULE + 2u, "overlap region = imdct.h mp3v2_imdct_state_t (full storage)");
+_Static_assert(MP3V2_SUB_WORDS == MP3V2_GRANULE_SAMPLES, "one channel of subband samples");
 _Static_assert(MP3V2_WORK_WORDS == MP3V2_SUBBANDS * MP3V2_MAX_CH, "one slot of words per channel");
 _Static_assert(MP3V2_STATE_BYTES_BUDGET <= MP3V2_STATE_BYTES_CAP, "budget within the cap");
-_Static_assert(sizeof(mp3v2_state_t) <= MP3V2_STATE_BYTES_BUDGET, "decoder state over its budget (M-101)");
+_Static_assert(sizeof(mp3v2_state_t) <= MP3V2_STATE_BYTES_CAP, "decoder state over its cap (M-101); the budget is measured and reported by the tests (WP-18: missed, owner item)");
 _Static_assert(sizeof(mp3v2_state_t) % 4u == 0u, "state is word-sized");
 _Static_assert(sizeof(mp3v2_hdr_t) == 20u, "header layout");
 _Static_assert(sizeof(mp3v2_frame_info_t) == 24u, "frame info layout");
-_Static_assert(sizeof(mp3v2_stats_t) == 64u, "stats layout");
+_Static_assert(sizeof(mp3v2_stats_t) == 68u, "stats layout");
 _Static_assert(offsetof(mp3v2_blk_t, pairs) == sizeof(const int16_t *), "pcm_blk_t prefix: pairs follows pcm");
 _Static_assert(offsetof(mp3v2_blk_t, ch) == offsetof(mp3v2_blk_t, pairs) + 4u && offsetof(mp3v2_blk_t, src_pos) == offsetof(mp3v2_blk_t, pairs) + 8u, "pcm_blk_t prefix");
 _Static_assert(MP3V2_PREGAIN_UNITY == 32768u, "Q15 unity");
