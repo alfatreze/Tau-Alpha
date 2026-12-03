@@ -174,7 +174,7 @@ def main():
             rel = p.relative_to(ROOT).as_posix()
             # Mera's own sources and tools (and its tests) include the header; the check is that no OTHER
             # build file or firmware source does yet (integration is WP-19..21).
-            own = rel.startswith(("fw2/decode/mp3v2/", "tools/mp3v2/", "tools/mp3_v2/")) or "mp3v2" in p.name or "mp3_v2" in p.name
+            own = rel.startswith(("fw2/decode/mp3v2/", "tools/mp3v2/", "tools/mp3_v2/")) or "mp3v2" in p.name or "mp3_v2" in p.name or rel in ("tools/check_deps.py", "sim/test_check_deps.py")   # the dependency checker names the one recorded exception (D-C14)
             if p.is_file() and not own and p.suffix in (".c", ".h", ".sh", ".py", ".mk", ".ld", ".json") and p != HDR and p.name != Path(__file__).name:
                 try:
                     if "mp3v2_api.h" in p.read_text(errors="ignore"): hits.append(str(p.relative_to(ROOT)))
