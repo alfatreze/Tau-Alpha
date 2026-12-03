@@ -3,12 +3,13 @@
 // Prints "CLEAR_CLOCKS <n>" (busy clocks of one clear), "SLOT_CLOCKS <n>" (busy clocks of each slot, one line per slot: the same every time) and "DONE".
 `timescale 1ns/1ps
 module window_abi_tb;
+    parameter integer SEQ = 1;                   // tau_mp3_poly sequencer (B-1200): 0 original, 1 pipelined (default), 2 two multipliers
     reg clk = 0; always #7.5 clk = ~clk;
     reg rst = 1, clear = 0, push_we = 0, go = 0, out_idx_we = 0;
     reg [31:0] push_data = 0;
     reg [4:0] out_idx = 0;
     wire busy; wire [31:0] rd_data; wire [15:0] slots_done;
-    tau_mp3_poly dut (.clk(clk), .rst(rst), .clear(clear), .push_we(push_we), .push_data(push_data), .go(go), .busy(busy),
+    tau_mp3_poly #(.SEQ(SEQ)) dut (.clk(clk), .rst(rst), .clear(clear), .push_we(push_we), .push_data(push_data), .go(go), .busy(busy),
                       .out_idx_we(out_idx_we), .out_idx(out_idx), .rd_data(rd_data), .slots_done(slots_done));
     reg [31:0] vec [0:64*4096-1];
     reg [1023:0] wpath, opath;

@@ -148,14 +148,14 @@ def run_model(exe, slots, td, mono=False):
     return [list(struct.unpack_from("<64h", raw, 128 * i)) for i in range(len(slots))]
 
 
-def run_rtl(slots, td, mono=False):
-    """-> (list of 64-int pcm lists, clear_clocks, slot_clocks list) or None when iverilog is missing"""
+def run_rtl(slots, td, mono=False, seq=None):
+    """-> (list of 64-int pcm lists, clear_clocks, slot_clocks list) or None when iverilog is missing. seq: the unit's SEQ parameter (None = its default)"""
     iv, vvp = shutil.which("iverilog"), shutil.which("vvp")
     if not iv or not vvp: return None
     td = Path(td)
     (td / "w.hex").write_text("".join("%08x\n" % (w & MASK32) for s in slots for w in s))
     sim = td / "abi_tb.vvp"
-    subprocess.run([iv, "-g2012", "-I", str(ROOT / "src/fpga/core"), "-o", str(sim), str(ROOT / "tools/mp3_v2/window_abi_tb.v"), str(ROOT / "src/fpga/core/tau_mp3_poly.sv")], check=True)
+    subprocess.run([iv, "-g2012", "-I", str(ROOT / "src/fpga/core")] + ([] if seq is None else [f"-Pwindow_abi_tb.SEQ={seq}"]) + ["-o", str(sim), str(ROOT / "tools/mp3_v2/window_abi_tb.v"), str(ROOT / "src/fpga/core/tau_mp3_poly.sv")], check=True)
     args = [vvp, str(sim), f"+words={td / 'w.hex'}", f"+n={len(slots)}", f"+out={td / 'o.hex'}"] + (["+mono"] if mono else [])
     r = subprocess.run(args, capture_output=True, text=True, check=True)
     clr = int(next(l for l in r.stdout.splitlines() if l.startswith("CLEAR_CLOCKS")).split()[1])
@@ -367,7 +367,13 @@ def run_checks(mutation=None, with_rtl=True, report=None):
                 got, clr, sc = r
                 check(f"RTL tau_mp3_poly.sv == integer model on {len(sub)} slots (random/extreme/ABI words), every PCM word", got == want,
                       str(next(((i, [k for k in range(64) if got[i][k] != want[i][k]][:3]) for i in range(len(want)) if got[i] != want[i]), "")))
-                check("RTL: every slot takes the same number of clocks, 4,691 busy states derived from the sequencer (2 x 2,345 + 1), 4,692 as the bench counts them", len(set(sc)) == 1 and 4690 <= sc[0] <= 4694, f"{sorted(set(sc))}")
+                # B-1200: the default sequencer is the pipelined one (SEQ 1): 1,008 multiply-accumulates issued one per clock + the pipeline depth
+                check("RTL (default sequencer SEQ 1): every slot takes the same number of clocks, 1,015 busy states (1,008 MACs + 7 pipeline/done), 1,016 as this bench counts them",
+                      len(set(sc)) == 1 and 1014 <= sc[0] <= 1018, f"{sorted(set(sc))}")
+                if mutation is None:
+                    r0 = run_rtl(sub, td, seq=0)
+                    check("RTL original sequencer (SEQ 0) == integer model on the same slots; 4,691 busy states (2 x 2,345 + 1), 4,692 as the bench counts them",
+                          r0 is not None and r0[0] == want and len(set(r0[2])) == 1 and 4690 <= r0[2][0] <= 4694, "" if r0 is None else f"{sorted(set(r0[2]))}")
                 check("RTL: a clear takes 1,024 + a few clocks", 1024 <= clr <= 1032, str(clr))
                 say("RTL clocks per slot", sorted(set(sc)), "clear", clr)
                 if mutation is None:

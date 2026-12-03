@@ -83,6 +83,9 @@ module tau_soc #(
     parameter STATS_ENABLE = 0,          // audio statistics block (tau_audio_stats.sv): rms and stereo correlation sums for the meters
     // MP3 synthesis-window unit (B-292): tau_mp3_poly.sv, registers 0x100-0x110. Inert (reads 0) when 0.
     parameter POLY_ENABLE = 0,
+    // B-1200: the window unit's sequencer (tau_mp3_poly SEQ): 0 original (4,691 clocks per stereo slot), 1 pipelined (1,015), 2 pipelined with two multipliers (535).
+    // R_POLY_ST bit 2 reads 1 for a pipelined sequencer (a capability bit; the firmware needs no change, its poll bounds are upper limits only).
+    parameter POLY_SEQ = 1,
     // Helios H2 (B-340): double buffering via base-pointer swap in mp3_fb.sv. Registers 0x118-0x11C.
     // Inert (reads 0, writes ignored) when 0.
     parameter DBUF_ENABLE = 0,
@@ -1243,7 +1246,7 @@ module tau_soc #(
     wire [15:0] poly_slots;
     generate
         if (POLY_ENABLE != 0) begin : g_poly
-            tau_mp3_poly u_poly (
+            tau_mp3_poly #(.SEQ(POLY_SEQ)) u_poly (
                 .clk(clk), .rst(rst), .clear(poly_clear), .push_we(poly_push_we), .push_data(poly_push_d), .go(poly_go), .busy(poly_busy),
                 .out_idx_we(poly_idx_we), .out_idx(poly_idx_d), .rd_data(poly_rd), .slots_done(poly_slots));
         end else begin : g_nopoly
@@ -1632,7 +1635,7 @@ module tau_soc #(
             9'h114:    mmio_rdata = {1'b1, 30'd0, text_light_r};                       // text weight table select: bit 31 present (0 on a bitstream without it), bit 0 light
             9'h118:    mmio_rdata = (DBUF_ENABLE != 0) ? {1'b1, 30'd0, dbuf_cpu_buf_r} : 32'd0;                                    // bit 31 present, bit 0 echo
             9'h11C:    mmio_rdata = (DBUF_ENABLE != 0) ? {1'b1, 29'd0, dbuf_flip_pending, dbuf_disp_buf} : 32'd0;                  // bit 31 present, bit 1 flip pending, bit 0 currently displayed
-            9'h110:    mmio_rdata = (POLY_ENABLE != 0) ? {poly_slots, 14'd0, poly_busy, 1'b1} : 32'd0;   // bit 0 present, bit 1 busy, 31:16 slots computed
+            9'h110:    mmio_rdata = (POLY_ENABLE != 0) ? {poly_slots, 13'd0, (POLY_SEQ != 0) ? 1'b1 : 1'b0, poly_busy, 1'b1} : 32'd0;   // bit 0 present, bit 1 busy, bit 2 pipelined sequencer (B-1200), 31:16 slots computed
             8'hF4:     mmio_rdata = wave_rd;                                            // scope column {min, max} at WAVE_IDX (B-283)
             8'hF8:     mmio_rdata = {wave_pk_r, wave_pk_l};                             // level meters: max |R|, max |L| since cleared
             8'hFC:     mmio_rdata = wave_status;                                        // bit 0 present, bit 1 capturing, bit 2 trigger timeout, 15:8 capture number

@@ -16,10 +16,23 @@
 // per channel per slot: roughly 4,400 clocks (73 us at 60 MHz) per stereo slot, 36 slots per MP3 frame = about 10 percent of hardware time.
 //
 // MMIO-facing protocol (tau_soc.v wires the registers): push_we with push_data, 64 times (channel 0's 32 words, then channel 1's); then go; poll busy;
-// then out_idx_we / rd_data for the 32 PCM words ({R sample, L sample}). STEREO ONLY: a mono stream is left to the software path.
+// then out_idx_we / rd_data for the 32 PCM words ({R sample, L sample}). Mono: the one channel's words are pushed as both channels (ABI doc section 8).
+//
+// SEQUENCERS (parameter SEQ; B-1200, docs/features/MP3_WINDOW_UNIT_PIPELINE_NOTES.md). The latency figures above describe SEQ = 0.
+//   SEQ = 0  the original one-operation-per-clock machine: 4,691 busy clocks per stereo slot, one 32x32 multiplier.
+//   SEQ = 1  (default) a pipelined sequencer with the SAME multiplier: one multiply-accumulate issued every clock, 1,008 per stereo slot
+//            (504 per channel: group 0 = 16, group 16 = 8, 15 groups x 32), 1,015 busy clocks. No extra DSP or M10K.
+//   SEQ = 2  the same pipeline with two multipliers (acc1 and acc2 lanes in parallel): 528 issues, 535 busy clocks. One more 32x32 multiplier.
+// The pipelined sequencers keep the timing style: every stage registered, the multiplier has its own input and product registers, the 64-bit add is
+// alone in its stage. Stages: I counters -> 1 tap/coefficient ROM -> 2 RAM address + coefficient select/negate -> 3 M10K read -> 4 multiplier inputs
+// -> 5 product -> 6 accumulate -> 7 clip16 into the result buffer. 64-bit two's-complement addition is associative, so the different order of the
+// products inside one sum gives the identical bits (proved on the benches against SEQ = 0 and the integer model).
 // =============================================================================
 module tau_mp3_poly #(
-    parameter integer BUG = 0        // mutation hooks for the testbench: 1 no rounding constant, 2 +c2 instead of -c2, 3 age off by one, 4 no clip
+    parameter integer SEQ = 1,       // 0 original sequencer, 1 pipelined one multiplier, 2 pipelined two multipliers
+    parameter integer BUG = 0        // mutation hooks for the testbench: 1 no rounding constant, 2 +c2 instead of -c2, 3 age off by one, 4 no clip;
+                                     // pipelined sequencers only: 5 acc2 not reloaded at a group start, 6 last product of a group dropped,
+                                     // 7 channel 1 reads channel 0's words, 8 clear accepted while busy
 )(
     input  wire        clk,
     input  wire        rst,
@@ -62,9 +75,10 @@ module tau_mp3_poly #(
     (* ramstyle = "logic" *) reg [15:0] outbuf1 [0:31];
     always @(posedge clk) if (out_idx_we) rd_data <= {outbuf1[out_idx], outbuf0[out_idx]};
 
+
     // ---- the sequencer ----
     localparam [3:0] S_IDLE = 0, S_TAPS = 1, S_RAM_LO = 2, S_LATCH_LO = 3, S_RAM_HI = 4, S_LATCH_HI = 5, S_MAC_A = 6, S_MAC_B = 7, S_MAC_C = 8,
-                     S_NEXT = 9, S_STORE = 10, S_DONE = 11, S_CLR = 12;
+                     S_NEXT = 9, S_STORE = 10, S_DONE = 11, S_CLR = 12, S_RUN = 13, S_DRAIN = 14;
     reg [3:0]  st;
     assign busy = busy_r;
     reg        ch;                                  // channel being computed
@@ -113,21 +127,119 @@ module tau_mp3_poly #(
     wire        to_acc2  = (!g0 && !g16) && (m == 2'd1 || m == 2'd3);
     wire signed [31:0] coef_sel = use_c2 ? c2 : c1;
 
+    // ---- pipelined sequencer (SEQ 1 and 2) ----------------------------------------------------------------------------------------------------
+    // One operation per clock. An operation is one RAM word times one coefficient (SEQ 1) or one word times two coefficients (SEQ 2, both lanes).
+    // Lane 0 feeds acc1 with c1 (lo word) or -c2 (hi word); lane 1 feeds acc2 with c2 (lo) or c1 (hi): exactly the four MACs of the original macro.
+    // Operation index op inside a group (SEQ 1): group 0 = {hi, x} (16, lane 0 only), group 16 = x (8, lo only), other groups = {hi, x, lane} (32).
+    // SEQ 2: group 0 and the other groups = {hi, x} (16), group 16 = x (8).
+    localparam integer LANES = (SEQ == 2) ? 2 : 1;
+    reg        ich;                                 // issue counters: channel, group, operation
+    reg [4:0]  igrp;
+    reg [4:0]  iop;
+    wire       ig0  = (igrp == 5'd0);
+    wire       ig16 = (igrp == 5'd1);
+    wire       ipair = !ig0 && !ig16;               // groups that produce two samples (acc1 and acc2)
+    wire [3:0] iirow = igrp[3:0] - 4'd1;
+    wire [4:0] irow_i = ig0 ? 5'd0 : (ig16 ? 5'd16 : (igrp - 5'd1));
+    wire [8:0] icbase = ig0 ? 9'd0 : (ig16 ? 9'd256 : (9'd16 + {1'b0, iirow - 4'd1, 4'b0000}));
+    wire       ilane = (LANES == 1) && ipair && iop[0];
+    wire [2:0] ix    = (LANES == 1 && ipair) ? iop[3:1] : iop[2:0];
+    wire       ihi   = ig16 ? 1'b0 : ((LANES == 1 && ipair) ? iop[4] : iop[3]);
+    wire       ilast = ig16 ? (iop == 5'd7) : ((LANES == 1 && ipair) ? (iop == 5'd31) : (iop == 5'd15));
+    wire       ifirst = (LANES == 1 && ipair) ? (iop[4:1] == 4'd0) : (iop == 5'd0);    // first operation of this lane in the group
+    wire       ifin  = ilast && (igrp == 5'd16) && ich;
+    wire       issue = (SEQ != 0) && (st == S_RUN);
+    // stage flags: {fin, last, first, lane, pair, ch, row[4:0]}
+    localparam integer FW = 11;
+    reg  [FW-1:0] f1, f2, f3, f4, f5, f6;
+    reg           v1, v2, v3, v4, v5, v6;
+    reg           hi1;
+    reg  [8:0]    tap1;                             // {age, P}
+    reg  signed [31:0] k1, k2;                      // c1, c2 of the operation (stage 1)
+    reg  signed [31:0] ca2, cb2, ca3, cb3, bb_r;    // lane coefficients (stage 2, 3), lane-1 multiplier input (stage 4, SEQ 2)
+    reg  signed [63:0] prodb;
+    wire signed [31:0] negk2 = (BUG == 2) ? k2 : -k2;
+    wire          f1_ch = f1[5];
+    wire [3:0]    h1 = f1_ch ? head1 : head0;
+    wire          drop5 = (BUG == 6) && f5[9];      // mutation: lose the last product of every group
+    wire          f5_first = f5[8], f5_lane = f5[7];
+    wire          f6_fin = f6[10], f6_last = f6[9], f6_pair = f6[6], f6_ch = f6[5];
+    wire [4:0]    f6_row = f6[4:0];
+
     always @(posedge clk) begin
         if (rst) begin
             st <= S_IDLE; busy_r <= 1'b0; head0 <= 4'd0; head1 <= 4'd0; pc <= 7'd0; slots_done <= 16'd0;
             ch <= 1'b0; grp <= 5'd0; x <= 3'd0; m <= 2'd0; zeroing <= 1'b0; zaddr <= 10'd0;
+            ich <= 1'b0; igrp <= 5'd0; iop <= 5'd0;
+            v1 <= 1'b0; v2 <= 1'b0; v3 <= 1'b0; v4 <= 1'b0; v5 <= 1'b0; v6 <= 1'b0;
         end else begin
             if (push_ok) begin
                 if (pp == 5'd0) begin if (pch) head1 <= hnext; else head0 <= hnext; end
                 pc <= pc + 7'd1;
             end
+            // ---- pipelined sequencer: stages 1..7 (they advance every clock; only S_RUN issues) ----
+            if (SEQ != 0) begin
+                // stage 1: tap map and coefficients (registered ROM lookups)
+                v1 <= issue;
+                tap1 <= poly_tap({irow_i, 4'd0} + {5'd0, ihi, ix});
+                k1 <= ig16 ? poly_coef(9'd256 + {6'd0, ix}) : poly_coef(icbase + {5'd0, ix, 1'b0});
+                k2 <= ig16 ? 32'sd0 : poly_coef(icbase + {5'd0, ix, 1'b1});
+                hi1 <= ihi;
+                f1 <= {ifin, ilast, ifirst, ilane, ipair, ich, irow_i};
+                // stage 2: RAM address; lane coefficients (Helix's MADD64(sum, vHi, -c2))
+                v2 <= v1; f2 <= f1;
+                if (v1) raddr <= raddr_of(f1_ch && BUG != 7, h1, tap1[8:5], tap1[4:0]);
+                if (LANES == 1) ca2 <= f1[7] ? (hi1 ? k1 : k2) : (hi1 ? negk2 : k1);
+                else begin ca2 <= hi1 ? negk2 : k1; cb2 <= !f1[6] ? 32'sd0 : (hi1 ? k1 : k2); end
+                // stage 3: the M10K read (rd <= ring[raddr] below)
+                v3 <= v2; f3 <= f2; ca3 <= ca2; cb3 <= cb2;
+                // stage 4: multiplier input registers
+                v4 <= v3; f4 <= f3; a_r <= $signed(rd); b_r <= ca3; bb_r <= cb3;
+                // stage 5: products
+                v5 <= v4; f5 <= f4; prod <= a_r * b_r;
+                if (LANES == 2) prodb <= a_r * bb_r;
+                // stage 6: accumulate (a group's first operation reloads the rounding constant)
+                v6 <= v5; f6 <= f5;
+                if (v5 && !drop5) begin
+                    if (LANES == 1) begin
+                        if (f5_lane) acc2 <= ((f5_first && BUG != 5) ? RND : acc2) + prod;
+                        else         acc1 <= (f5_first ? RND : acc1) + prod;
+                    end else begin
+                        acc1 <= (f5_first ? RND : acc1) + prod;
+                        acc2 <= ((f5_first && BUG != 5) ? RND : acc2) + prodb;
+                    end
+                end
+                // stage 7: clip16 into the result buffer after a group's last operation
+                if (v6 && f6_last) begin
+                    if (f6_ch) begin outbuf1[f6_row] <= clip16(acc1); if (f6_pair) outbuf1[5'd0 - f6_row] <= clip16(acc2); end
+                    else       begin outbuf0[f6_row] <= clip16(acc1); if (f6_pair) outbuf0[5'd0 - f6_row] <= clip16(acc2); end
+                    if (f6_fin) st <= S_DONE;
+                end
+            end
             case (st)
             S_IDLE: if (clear) begin
                 head0 <= 4'd0; head1 <= 4'd0; pc <= 7'd0; zeroing <= 1'b1; zaddr <= 10'd0; busy_r <= 1'b1; st <= S_CLR;
             end else if (go && pc == 7'd64) begin
-                busy_r <= 1'b1; ch <= 1'b0; grp <= 5'd0; x <= 3'd0; m <= 2'd0; st <= S_TAPS;
-                acc1 <= RND; acc2 <= RND;
+                busy_r <= 1'b1;
+                if (SEQ == 0) begin
+                    ch <= 1'b0; grp <= 5'd0; x <= 3'd0; m <= 2'd0; st <= S_TAPS;
+                    acc1 <= RND; acc2 <= RND;
+                end else begin
+                    ich <= 1'b0; igrp <= 5'd0; iop <= 5'd0; st <= S_RUN;
+                end
+            end
+            S_RUN, S_DRAIN: begin
+                if (BUG == 8 && clear) begin                   // mutation: a clear while busy is honoured (the real unit ignores it)
+                    head0 <= 4'd0; head1 <= 4'd0; pc <= 7'd0; zeroing <= 1'b1; zaddr <= 10'd0; st <= S_CLR;
+                end else if (st == S_RUN) begin
+                    if (ilast) begin
+                        iop <= 5'd0;
+                        if (igrp == 5'd16) begin
+                            igrp <= 5'd0;
+                            if (ich) st <= S_DRAIN; else ich <= 1'b1;
+                        end else igrp <= igrp + 5'd1;
+                    end else iop <= iop + 5'd1;
+                end
             end
             S_TAPS: begin                                      // registered ROM lookups for this macro
                 {age_lo, p_lo} <= poly_tap({row, 4'd0} + {6'd0, x});
