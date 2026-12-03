@@ -4,13 +4,14 @@
 `timescale 1ns/1ps
 module tb_tau_mp3_poly;
     parameter integer BUG = 0;
+    parameter integer SEQ = 1;          // sequencer under test (tau_mp3_poly SEQ: 0 original, 1 pipelined, 2 pipelined two multipliers)
     parameter integer NSLOT = 170;
     reg clk = 0; always #8.333 clk = ~clk;
     reg rst = 1, clear = 0, push_we = 0, go = 0, out_idx_we = 0;
     reg [31:0] push_data = 0;
     reg [4:0] out_idx = 0;
     wire busy; wire [31:0] rd_data; wire [15:0] slots_done;
-    tau_mp3_poly #(.BUG(BUG)) dut (.clk(clk), .rst(rst), .clear(clear), .push_we(push_we), .push_data(push_data), .go(go), .busy(busy),
+    tau_mp3_poly #(.SEQ(SEQ), .BUG(BUG)) dut (.clk(clk), .rst(rst), .clear(clear), .push_we(push_we), .push_data(push_data), .go(go), .busy(busy),
                                   .out_idx_we(out_idx_we), .out_idx(out_idx), .rd_data(rd_data), .slots_done(slots_done));
     reg [31:0] vec [0:NSLOT*96-1];
     integer s, k, fails, wrong_slots, cyc;

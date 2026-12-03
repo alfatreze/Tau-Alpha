@@ -53,7 +53,7 @@ Red cases (the test fails if the ABI is changed, `sim/test_mp3_v2_window_abi.py`
 
 ## 6. Protocol and registers (what the firmware must do) [READ, MEASURED in RTL]
 
-Registers (`src/fpga/core/tau_soc.v`, `fw2/decode/poly_hw.c`): `0x80000100` CTL (bit 0 clear, bit 1 go), `0x80000104` PUSH, `0x80000108` IDX, `0x8000010C` OUT `{R, L}` 16 bits each, `0x80000110` ST (bit 0 built in, bit 1 busy, bits 31:16 slots computed).
+Registers (`src/fpga/core/tau_soc.v`, `fw2/decode/poly_hw.c`): `0x80000100` CTL (bit 0 clear, bit 1 go), `0x80000104` PUSH, `0x80000108` IDX, `0x8000010C` OUT `{R, L}` 16 bits each, `0x80000110` ST (bit 0 built in, bit 1 busy, **bit 2 pipelined sequencer** (B-1200: 1 when the bitstream's `POLY_SEQ` is 1 or 2, 0 on older bitstreams and with `POLY_SEQ = 0`), bits 31:16 slots computed).
 1. **clear** (new track, seek discontinuity, rate or channel change): zeroes the whole history (both channels, 16 slots each), busy 1,024 + 1 clocks (measured 1,025; 15 us). A pending partial push is discarded. The standard's synthesis starts from V = 0, so a decoder that clears sees what the standard sees.
 2. **push**: exactly 64 words per slot: channel 0's P0..P31, then channel 1's. Pushes while busy and a 65th push are ignored (no error). The head of a channel's ring advances at that channel's first word.
 3. **go**: accepted only when 64 words are pending and the unit is idle; otherwise ignored (the poll then times out). Busy until done.
@@ -62,6 +62,8 @@ Registers (`src/fpga/core/tau_soc.v`, `fw2/decode/poly_hw.c`): `0x80000100` CTL 
 6. Words are never "carry-over": the unit holds the last 16 slots per channel (age 0 = newest), exactly what the standard's V vector needs (1,024 = 16 x 64 entries, of which only 32 unique words per slot are kept).
 
 ## 7. Latency [DERIVED from the sequencer, MEASURED in iverilog]
+
+**Update 2026-12-03 (B-1200, SIM-ONLY, no fit yet): the default sequencer is now the pipelined one (`tau_mp3_poly` parameter `SEQ = 1`, `tau_soc` `POLY_SEQ = 1`): 1,015 busy clocks per stereo or mono slot (1,008 multiply-accumulates, one per clock, plus 7 pipeline and done clocks; this section's bench counts 1,016), 15.2 us at 66.67 MHz, 0.55 ms per 36-slot frame (2.1 % of real time). `SEQ = 2` (two multipliers) takes 535; `SEQ = 0` keeps the 4,691 below. Outputs are bit-identical for all three. Firmware can tell from ST bit 2; it needs no change (the poll bounds are upper limits). Design and evidence: `docs/features/MP3_WINDOW_UNIT_PIPELINE_NOTES.md`. The paragraph below describes `SEQ = 0`.**
 
 Per stereo slot the sequencer is busy 4,691 clocks (two channels x 2,345 + 1: group 0 = 97, group 16 = 73, 15 groups x 145); the bench counts 4,692. At the 66.67 MHz of the shipped link that is 70.4 us per slot, 2.53 ms for the 36 slots of a 44.1 kHz frame (9.7 % of real time, 26.1 ms per frame). The file header's "about 4,400 clocks" is an underestimate by 6.6 %. The unit is stereo regardless of the stream: mono costs the same unit time. The 64 MMIO pushes and 32 reads per slot are CPU work in both cases.
 
@@ -91,7 +93,7 @@ Sensitivity [MEASURED]: no value is clipped, so every tap contributes; an error 
 6. Single-word arithmetic and engineered ties (round up).
 7. Mono: right equals left, and left equals the stereo run.
 8. Self-test vector: equals the integer model; detects the ROM and tap-map errors above.
-9. RTL (iverilog; skipped with a note if iverilog is missing): equals the integer model on 84 slots; 4,691 busy states per slot; clear 1,025 clocks; mono right equals left.
+9. RTL (iverilog; skipped with a note if iverilog is missing): equals the integer model on 84 slots; 1,015 busy states per slot for the default sequencer (SEQ 1) and, on the same slots, SEQ 0 equal to the model with 4,691 (B-1200); clear 1,025 clocks; mono right equals left.
 10. Red mutants: scale 2^22 and 2^24, natural order, sign flip of P17..P31, history one slot late: each must fail check 3.
 Unchanged by this work: `sim/test_mp3_poly_*.py`, `test-rtl-mp3-poly` (the RTL and the ROM are not touched).
 
@@ -107,7 +109,7 @@ Unchanged by this work: `sim/test_mp3_poly_*.py`, `test-rtl-mp3-poly` (the RTL a
 | Mono: push the channel twice, read the L half; R equals L | **confirmed** (the change is merged; section 8) |
 | Test: float64 matrixing and textbook synthesis vs the unit model: at most 1 LSB difference, exact except near a rounding boundary of 2^-10 LSB | **corrected**: the boundary is 0.0053 LSB, not 2^-10 LSB = 0.001, because the words are rounded integers; the measured result is within it |
 | Self-check redefinition: impulse slot, 32 words, 64 B constant | **refined**: an impulse after clear reads only age 0; the self-test uses 16 slots (all ages) and 64 PCM values (section 9) |
-| Latency not stated in the plan | **4,691 clocks per stereo slot** (the unit header says about 4,400) |
+| Latency not stated in the plan | **4,691 clocks per stereo slot** (the unit header says about 4,400); **1,015 with the pipelined default sequencer, B-1200** |
 | File name `MP3_POLY_UNIT_ABI_2026-xx.md`, test `sim/test_mp3_poly_abi.py` | renamed to this file and `sim/test_mp3_v2_window_abi.py` (work-package brief) |
 
 ## 12. Open points
