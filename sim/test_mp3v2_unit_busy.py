@@ -40,7 +40,7 @@ check("RTL sequencer: busy per slot = 2 x %d + 1 (S_DONE) = %d = cycle_model.UNI
 check("RTL: the MAC counts per group are those of the derivation (nmac_m1 = 1 / 0 / 3)", "nmac_m1 = g0 ? 4'd1 : (g16 ? 4'd0 : 4'd3)" in sv)
 soc = (ROOT / "src/fpga/core/tau_soc.v").read_text()
 check("tau_soc.v: the unit runs on the CPU's clock (u_poly .clk(clk), VexRiscv .clk (clk))",
-      re.search(r"tau_mp3_poly u_poly \(\s*\.clk\(clk\)", soc) is not None and re.search(r"VexRiscv cpu \([^;]*?\.clk\s*\(clk\)", soc, re.S) is not None)
+      re.search(r"tau_mp3_poly\s*(?:#\(.*?\)\s*)?u_poly \(\s*\.clk\(clk\)", soc) is not None and re.search(r"VexRiscv cpu \([^;]*?\.clk\s*\(clk\)", soc, re.S) is not None)
 check("busy in model cycles = 4,691 / factor (cache 1.15 -> %s, cacheless 1.3 -> %s)" % (CM.unit_busy(CM.F_CACHE) if hasattr(CM, "unit_busy") else "?",
       CM.unit_busy(CM.F_NOCACHE) if hasattr(CM, "unit_busy") else "?"), hasattr(CM, "unit_busy") and CM.unit_busy(CM.F_CACHE) == 4079 and CM.unit_busy(CM.F_NOCACHE) == 3608)
 
