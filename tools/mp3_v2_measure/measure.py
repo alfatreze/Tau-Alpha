@@ -118,11 +118,11 @@ def classify(ins):
     return "alu"
 
 
-def run(out, elf, path, cache=True, imiss=12, dmiss=12, rvprof=None):
+def run(out, elf, path, cache=True, imiss=12, dmiss=12, rvprof=None, extra=()):
     """run the profiler on one file -> {'info', 'frames', 'instr', 'cycles', 'imiss', 'dmiss', 'loads', 'stores', 'per': {function: {...}}, 'stage': {...}} (totals are whole run, divide by frames)"""
     rvprof = rvprof or build_rvprof(out)
     prof = out / "prof.txt"
-    cmd = [rvprof, elf, path, prof] + (["--cache", "--imiss", str(imiss), "--dmiss", str(dmiss)] if cache else [])
+    cmd = [rvprof, elf, path, prof] + (["--cache", "--imiss", str(imiss), "--dmiss", str(dmiss)] if cache else []) + list(extra)   # extra: e.g. rvprof's --unit-* options
     r = subprocess.run([str(c) for c in cmd], capture_output=True, text=True)
     info = r.stdout.strip(); tot = r.stderr.strip()
     m = re.search(r"\[instr (\d+) cycles\(model\) (\d+) exit (\d+) imiss (\d+) dmiss (\d+) loads (\d+) stores (\d+)", tot)
@@ -139,6 +139,8 @@ def run(out, elf, path, cache=True, imiss=12, dmiss=12, rvprof=None):
     mf = re.search(r"frames=(\d+)", info)
     res = {"info": info, "frames": int(mf.group(1)) if mf else 1, "instr": int(m.group(1)), "cycles": int(m.group(2)), "imiss": int(m.group(4)), "dmiss": int(m.group(5)), "loads": int(m.group(6)),
            "stores": int(m.group(7)), "per": per}
+    mu = re.search(r"\[unit gos (\d+) clears (\d+) wait (\d+) clear_wait (\d+) idle (\d+) busy_pushes (\d+)\]", tot)
+    if mu: res["unit"] = dict(zip(("gos", "clears", "wait", "clear_wait", "idle", "busy_pushes"), map(int, mu.groups())))
     stage = {}
     total_n = sum(x["n"] for x in per.values())
     for fn, d in per.items():

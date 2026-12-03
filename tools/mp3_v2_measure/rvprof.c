@@ -14,7 +14,14 @@
  * COLD IMAGE (Mera WP-20; both off by default, so every earlier use is unchanged): --cold-text LO HI marks [LO, HI) as code fetched from PSRAM through the I$ (Player 2's
  * .cold_text, docs/features/PHASE_G_SPEC.md B-047: a line fill about 253 cycles, 31.6 per instruction word measured in RTL simulation): an I$ miss there costs
  * --cold-imiss N (default 253) instead of --imiss. --cold-data LO HI marks [LO, HI) as the UNCACHED PSRAM data window (.cold_data at 0xA4800000: 32 cycles per read,
- * KB-040): a load there costs --cold-load N cycles in all (default 32) and never touches the D$. Cold fills and cold loads are counted separately. */
+ * KB-040): a load there costs --cold-load N cycles in all (default 32) and never touches the D$. Cold fills and cold loads are counted separately.
+ * WINDOW-UNIT BUSY TIME (Mera WP-20 follow-up; off by default, so every earlier use is unchanged): --unit-base A names the stub's RAM register array (CTL at A, PUSH A+4,
+ * ST A+16: the layout of both stubs, tools/mp3v2/backend_rv32_regs.h and tools/mp3_v2_measure/poly_stub.c). A store to CTL with bit 1 (go) makes the unit busy for
+ * --unit-busy N model cycles from the end of that store, bit 0 (clear) for --unit-clear N. A load of ST while busy STALLS the CPU until the unit is done (the firmware
+ * busy-waits on ST; the model charges the wait to the poll load and leaves out the spin instructions, an error of under one poll iteration per slot). The stub's ST
+ * always reads 0, so the program sees what it saw before: instructions and cache traffic are unchanged and cycles grow by exactly the wait. Reported: gos, clears,
+ * wait (cycles stalled after a go), clear_wait, idle (cycles the unit had finished before the CPU's first poll after a go) and busy_pushes (PUSH stores while busy,
+ * which the real unit ignores: must be 0). */
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -33,6 +40,8 @@ static int CACHE = 0, P_IMISS = 12, P_DMISS = 12; static uint32_t ICACHE_BYTES =
 static uint32_t *itag, *dtag; static uint32_t inl, dnl;
 static uint64_t n_imiss, n_dmiss, n_loads, n_stores, n_cimiss, n_cload;
 static uint32_t CT_LO = 1, CT_HI = 0, CD_LO = 1, CD_HI = 0; static int P_CIMISS = 253, P_CLOAD = 32;
+static uint32_t U_BASE = 0; static int U_ON = 0; static uint64_t U_BUSY = 0, U_CLEAR = 0, u_until = 0, u_gos, u_clears, u_wait, u_cwait, u_idle, u_bpush;
+static int u_pend = 0, u_isclear = 0;
 static int P_LOADUSE = 1, P_MUL1 = 2, P_MUL2 = 1, P_DIV = 34, P_BR = 2, P_JAL = 1, P_JALR = 2;
 static int uses(uint32_t ins, int r)
 {
@@ -57,6 +66,9 @@ int main(int argc, char **argv)
         else if (!strcmp(argv[i], "--cold-data") && i + 2 < argc) { CD_LO = (uint32_t)strtoul(argv[i + 1], 0, 0); CD_HI = (uint32_t)strtoul(argv[i + 2], 0, 0); i += 2; }
         else if (!strcmp(argv[i], "--cold-imiss") && i + 1 < argc) P_CIMISS = atoi(argv[++i]);
         else if (!strcmp(argv[i], "--cold-load") && i + 1 < argc) P_CLOAD = atoi(argv[++i]);
+        else if (!strcmp(argv[i], "--unit-base") && i + 1 < argc) { U_BASE = (uint32_t)strtoul(argv[++i], 0, 0); U_ON = 1; }
+        else if (!strcmp(argv[i], "--unit-busy") && i + 1 < argc) U_BUSY = (uint64_t)strtoull(argv[++i], 0, 0);
+        else if (!strcmp(argv[i], "--unit-clear") && i + 1 < argc) U_CLEAR = (uint64_t)strtoull(argv[++i], 0, 0);
         else { fprintf(stderr, "bad option %s\n", argv[i]); return 2; }
     }
     inl = ICACHE_BYTES / 32; dnl = DCACHE_BYTES / 32;
@@ -120,6 +132,12 @@ int main(int argc, char **argv)
             else if (ad + 4 > MEMSZ) { fprintf(stderr, "oob ld %x pc %x\n", ad, pc); return 3; }
             else {
                 n_loads++;
+                if (U_ON && ad == U_BASE + 16) {                   /* ST: stall while busy; account the first poll after a go or clear */
+                    uint64_t t = ncyc + (uint64_t)c;
+                    if (t < u_until) { uint64_t w = u_until - t; c += (int)w; if (u_isclear) u_cwait += w; else u_wait += w; }
+                    else if (u_pend && !u_isclear) u_idle += t - u_until;
+                    u_pend = 0;
+                }
                 if (ad >= CD_LO && ad < CD_HI) { c += P_CLOAD - 1; n_cload++; dm = 1; }
                 else if (CACHE) { uint32_t ln = ad >> 5, ix = ln & (dnl - 1); if (dtag[ix] != ln) { dtag[ix] = ln; c += P_DMISS; dm = 1; n_dmiss++; } }
                 switch (f3) {
@@ -138,7 +156,12 @@ int main(int argc, char **argv)
                 else if (o == 0x18) { uint32_t k = b; if (dma_src + k > fsize) k = fsize > dma_src ? fsize - dma_src : 0; memcpy(mem + dma_dst, file + dma_src, k); dma_len = k; }
                 else { fprintf(stderr, "bad mmio st\n"); return 3; }
             } else if (ad + 4 > MEMSZ) { fprintf(stderr, "oob st %x pc %x\n", ad, pc); return 3; }
-            else { if (f3 == 0) mem[ad] = b; else if (f3 == 1) memcpy(mem + ad, &b, 2); else memcpy(mem + ad, &b, 4); }
+            else {
+                if (U_ON && ad == U_BASE && (b & 3u)) {             /* CTL: go (bit 1) or clear (bit 0): busy from the end of this store */
+                    u_isclear = !(b & 2u); u_until = ncyc + (uint64_t)c + (u_isclear ? U_CLEAR : U_BUSY); u_pend = 1;
+                    if (u_isclear) u_clears++; else u_gos++;
+                } else if (U_ON && ad == U_BASE + 4 && ncyc < u_until) u_bpush++;
+                if (f3 == 0) mem[ad] = b; else if (f3 == 1) memcpy(mem + ad, &b, 2); else memcpy(mem + ad, &b, 4); }
             break; }
         case 0x63: {
             int t;
@@ -165,6 +188,8 @@ int main(int argc, char **argv)
     fclose(o);
     fprintf(stderr, "[instr %llu cycles(model) %llu exit %u imiss %llu dmiss %llu loads %llu stores %llu cache %d]\n", (unsigned long long)ninstr, (unsigned long long)ncyc, code,
             (unsigned long long)n_imiss, (unsigned long long)n_dmiss, (unsigned long long)n_loads, (unsigned long long)n_stores, CACHE);
+    if (U_ON) fprintf(stderr, "[unit gos %llu clears %llu wait %llu clear_wait %llu idle %llu busy_pushes %llu]\n", (unsigned long long)u_gos, (unsigned long long)u_clears,
+                      (unsigned long long)u_wait, (unsigned long long)u_cwait, (unsigned long long)u_idle, (unsigned long long)u_bpush);
     if (CT_LO < CT_HI || CD_LO < CD_HI) fprintf(stderr, "[cold fills %llu cold loads %llu]\n", (unsigned long long)n_cimiss, (unsigned long long)n_cload);
     return code ? 1 : 0;
 }

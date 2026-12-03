@@ -81,3 +81,27 @@ Without the end-of-stream pre-pass, the frame call needs 1,856 B, still over the
 `sim/test_mp3v2_stack.py` (new) records the bound as a ratchet and prints GATE MISSED. Its red cases: a variable-length array is reported; a 2 KB array in `back_end` moves the worst path through `back_end`; recursion is reported.
 
 The I$-alias test is in `sim/test_p2_mp3v2_build.py`. For each of the four hot loops, no two functions may hold different code lines in the same I$ set of the firmware ELF (DIAG=0 and 1). Red case: the same build without the link rule fails the test on all four loops (for example `mp3v2_imdct_channel` and `long_fast` share 31 sets).
+
+## 5. The window unit's busy time (follow-up, B-1199)
+Evidence: **HOST-ONLY MODEL** (rvprof, the same library 59 x 150 frames and the five review files; RTL read only; nothing on a Pocket). Section 3's numbers left the unit's compute time out (its stub never reports busy). An expert review inferred that Mera, whose CPU work per slot is smaller than Helix's, would wait for the unit and land near 29 % stereo / 22 % mono.
+
+**The figure.** `tau_mp3_poly.sv`'s sequencer is busy **4,691 clocks per slot** (per channel: group 0 = 8 x 12 + 1 = 97, group 16 = 8 x 9 + 1 = 73, 15 groups x (8 x 18 + 1) = 145; two channels + `S_DONE`), 1,025 after a clear (ABI doc sections 6-7; iverilog counted 4,691 busy states). It runs on the SoC `clk`, which is also the VexRiscv's clock (`tau_soc.v`: `u_poly .clk(clk)` and `cpu .clk(clk)`), so these are CPU clocks. The unit is stereo-only: **mono also pushes 64 words and costs 4,691 per slot**, and an MPEG-1 frame has 36 slots in both modes (2 granules x 18), not 18 for mono. `sim/test_mp3v2_unit_busy.py` re-derives 4,691 from the RTL and checks the clock wiring.
+
+**The model.** `rvprof --unit-base A --unit-busy N --unit-clear M`: a store of go (CTL bit 1) or clear (bit 0) to the stub's register array makes the unit busy for N model cycles; a load of ST while busy stalls the CPU until it is done (the firmware's busy-wait, without its spin instructions: under one poll iteration of error per slot). Both stubs (Mera's `backend_rv32_regs.h`, Helix's `poly_stub.c`) have the same register layout, so both decoders get the same model. **N is in model cycles: 4,691 / F** (4,079 with the cache model's x1.15, 3,608 for the cacheless x1.3), because the model's cycles are multiplied by F afterwards while the unit's clocks are real. Off by default: without the options every earlier number is reproduced exactly (tested). `cycle_model.py report --busy` uses it.
+
+| dec_pct (cache model x1.15) | no busy (section 3) | **with busy** | gate |
+|---|---|---|---|
+| Mera stereo, library: mean / p99 / max | 23.9 / 29.0 / 34.6 % | **29.4 / 34.7 / 40.1 %** | 20 %: MISSED |
+| Mera mono (Speech, 150 frames): mean / p99 / max | 14.3 / 16.1 / 16.4 % | **21.9 / 23.6 / 23.9 %** | 20 %: **now MISSED** |
+| Helix 02 MacCunn / Battle (stereo) | 24.6 / 26.8 % | **26.5 / 28.6 %** | (B-591: 27-30 %) |
+| Mera 02 MacCunn / 05 MacCunn 48k / Tank! / Battle | 23.0 / 26.9 / 21.6 / 25.2 % | **28.5 / 32.8 / 27.1 / 30.6 %** | |
+| Helix same files | 24.6 / 28.6 / 23.4 / 26.8 % | **26.5 / 30.6 / 25.3 / 28.6 %** | |
+| Speech mono: Mera / Helix | 14.3 / 16.1 % | **21.9 / 21.8 %** | |
+
+**Per-slot slack (Pocket clocks).** The unit is never idle before the CPU polls, in either decoder. Mera stereo waits **2,646 per slot** (CPU work between go and poll about 2,045: two DCT32s, the push, and the read of the previous slot), 95 k per frame (5.5 % of a 44.1 kHz frame); Mera mono waits 3,637 per slot (131 k per frame). Helix stereo waits about 895 per slot (32 k per frame), Helix mono 2,768 (100 k). **The review's inference holds**: Mera's cheaper DCT32 does not shorten the slot loop, which is bound by the unit (36 x 4,691 = 169 k clocks per frame, 9.7 %). Mera is now 7 % slower than Helix in stereo (ratio 1.07) and equal in mono. A cycle saved inside the slot loop now buys nothing until the wait is gone; the slot loop's floor is the unit's 169 k.
+
+**Calibration.** Busy modelling does not break it; it improves it. On Battle (1,000 frames), B-591's subband group `s` (FDCT32 + glue + `sub_hw`) was 12 % on the Pocket; the model gave 9.9 % (cacheless x1.3) / 10.4 % (cache x1.15) without the busy time and **12.1 % / 12.2 %** with it; `h` 4.2 %, `d` 3.7 %, `i` 6.9 % are unchanged (B-591: 4 / 4 / 7 %); total 27.6 % / 27.8 % (B-591: 27-30 %). The x1.15 / x1.3 factors stay; the review's "x1.5 for `s`" was mostly the missing unit wait. Still not modelled: MMIO access latency, the ISR/UI between frames (inside F).
+
+`sim/test_mp3v2_cycle_model.py`'s "Mera modelled below Helix" check runs without the busy model (the WP-20 comparison); with it, the opposite holds in stereo.
+
+**Consequence (owner item).** The 20 % gate now needs the slot loop to stop waiting, which no DCT32 or front-end saving can do. Options: a unit that computes faster (fewer states per MAC: an RTL change and a fit), overlapping more CPU work with the unit (for example the next channel's IMDCT or the next granule's front end between slots), or accepting the unit floor. Not decided here.
