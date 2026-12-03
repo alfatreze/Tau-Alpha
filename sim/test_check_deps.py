@@ -29,5 +29,11 @@ b = dict(base); b["ui/meter_x.c"] = '#include "meter.h"\n#include "../gfx/g.h"\n
 check("a meter using only gfx, cores, mmio and meter.h passes", rc(tree(b)) == 0)
 for bad in ("../transport/t.h", "../aout/a.h", "../platform/p.h", "../ui/u.h", "../stream/s.h"):
     b2 = dict(b); b2["ui/meter_x.c"] += '#include "%s"\n' % bad;  check("a meter including %s fails" % bad, rc(tree(b2)) == 1)
+# the single recorded exception: the MP3 frame driver includes the Mera API header, and nothing else may cross that way
+ex = dict(base); ex["cores/mp3_frames_core.h"] = '#include "../decode/mp3v2/mp3v2_api.h"\n'; ex["decode/mp3v2/mp3v2_api.h"] = '#include "../../cores/c.h"\n'
+check("the frame driver including the Mera API header passes (recorded exception)", rc(tree(ex)) == 0)
+b2 = dict(ex); b2["cores/other.h"] = '#include "../decode/mp3v2/mp3v2_api.h"\n';   check("another cores file including that header fails", rc(tree(b2)) == 1)
+b2 = dict(ex); b2["decode/mp3v2/front_a.h"] = ""; b2["cores/mp3_frames_core.h"] += '#include "../decode/mp3v2/front_a.h"\n'; check("the frame driver including another decode file fails", rc(tree(b2)) == 1)
+b2 = dict(ex); b2["cores/mp3_frames_core.h"] = '#include "../decode/d.h"\n';           check("the frame driver including a non-Mera decode header fails", rc(tree(b2)) == 1)
 check("the real fw2/ tree passes", subprocess.run([sys.executable, str(ROOT / "tools/check_deps.py")], capture_output=True).returncode == 0)
 print("PASSED" if not fails else f"{fails} FAILED"); sys.exit(1 if fails else 0)
