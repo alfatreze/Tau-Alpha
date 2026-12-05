@@ -169,7 +169,8 @@ module tau_mp3_poly #(
     always @(posedge clk) begin
         if (rst) begin
             st <= S_IDLE; busy_r <= 1'b0; head0 <= 4'd0; head1 <= 4'd0; pc <= 7'd0; slots_done <= 16'd0;
-            ch <= 1'b0; grp <= 5'd0; x <= 3'd0; m <= 2'd0; zeroing <= 1'b0; zaddr <= 10'd0;
+            if (SEQ == 0) begin ch <= 1'b0; grp <= 5'd0; x <= 3'd0; m <= 2'd0; end
+            zeroing <= 1'b0; zaddr <= 10'd0;
             ich <= 1'b0; igrp <= 5'd0; iop <= 5'd0;
             v1 <= 1'b0; v2 <= 1'b0; v3 <= 1'b0; v4 <= 1'b0; v5 <= 1'b0; v6 <= 1'b0;
         end else begin
@@ -241,6 +242,16 @@ module tau_mp3_poly #(
                     end else iop <= iop + 5'd1;
                 end
             end
+            S_CLR: begin                                       // zeroing writes ring[zaddr] this cycle
+                zaddr <= zaddr + 10'd1;
+                if (zaddr == 10'd1023) begin zeroing <= 1'b0; busy_r <= 1'b0; st <= S_IDLE; end
+            end
+            S_DONE: begin busy_r <= 1'b0; pc <= 7'd0; slots_done <= slots_done + 16'd1; st <= S_IDLE; end
+            default: if (SEQ != 0) st <= S_IDLE;                // SEQ 0 states are handled below
+            endcase
+            // the original sequencer (SEQ 0): its own case, so a build with SEQ != 0 carries none of its registers or logic (B-1204)
+            if (SEQ == 0) begin
+            case (st)
             S_TAPS: begin                                      // registered ROM lookups for this macro
                 {age_lo, p_lo} <= poly_tap({row, 4'd0} + {6'd0, x});
                 {age_hi, p_hi} <= poly_tap({row, 4'd0} + 9'd8 + {6'd0, x});
@@ -284,13 +295,9 @@ module tau_mp3_poly #(
                     if (ch) st <= S_DONE; else begin ch <= 1'b1; st <= S_TAPS; end
                 end else begin grp <= grp + 5'd1; st <= S_TAPS; end
             end
-            S_CLR: begin                                       // zeroing writes ring[zaddr] this cycle
-                zaddr <= zaddr + 10'd1;
-                if (zaddr == 10'd1023) begin zeroing <= 1'b0; busy_r <= 1'b0; st <= S_IDLE; end
-            end
-            S_DONE: begin busy_r <= 1'b0; pc <= 7'd0; slots_done <= slots_done + 16'd1; st <= S_IDLE; end
-            default: st <= S_IDLE;
+            default: ;
             endcase
+            end
         end
     end
 endmodule
