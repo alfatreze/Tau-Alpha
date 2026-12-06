@@ -26,6 +26,16 @@ VM = ["ssh", "-i", str(Path.home() / ".ssh/taualpha_vm_ed25519"), "-p", "2222", 
 SC_PATH = "/home/taualpha/intelFPGA_lite/25.1std/quartus/sopc_builder/bin:/home/taualpha/intelFPGA_lite/25.1std/quartus/bin"
 
 
+# The probes are 129 and 208 bits wide. Tcl's `format %x` keeps only the low 64 bits of a wider integer (B-1205: that hid busy cycles above bit 15,
+# slots and under-runs on the first Pocket run), so the value is printed as returned and parsed here (decimal or 0x hex, any width).
+PORT_READ_TCL = "puts \"PORT [dbg_read_port]\""
+WATCH_READ_TCL = "puts \"WATCH [dbg_read_watch]\""
+
+
+def parse_probe(tok):
+    return int(tok, 0)
+
+
 def pad_bits(names):
     v = 0
     for n in names:
@@ -150,20 +160,20 @@ def main(argv=None):
     elif a.cmd == "clear":
         run_tcl(tcl_for([f"dbg_write_port {pack_port_src(0, False, True)}", "after 5", f"dbg_write_port {pack_port_src(0, False, False)}"]), a.dry_run)
     elif a.cmd == "read":
-        out = run_tcl(tcl_for(["puts [format {PORT %x} [dbg_read_port]]"]), a.dry_run)
+        out = run_tcl(tcl_for([PORT_READ_TCL]), a.dry_run)
         if out:
             for l in out.splitlines():
                 if l.startswith("PORT "):
-                    d = decode_port_probe(int(l.split()[1], 16)); print(d, "window busy per slot us:", mp_dec_avg_us(d["busy_cycles"], d["slots"]))
+                    d = decode_port_probe(parse_probe(l.split()[1])); print(d, "window busy per slot us:", mp_dec_avg_us(d["busy_cycles"], d["slots"]))
     elif a.cmd == "measure":
         if a.seconds >= 60:
             raise SystemExit("the cycle counter wraps at ~64 s at 66.7 MHz: use under 60 s")
         out = run_tcl(tcl_for([f"dbg_write_port {pack_port_src(0, False, True)}", "after 5", f"dbg_write_port {pack_port_src(0, False, False)}",
-                               f"after {int(a.seconds * 1000)}", "puts [format {PORT %x} [dbg_read_port]]"]), a.dry_run)
+                               f"after {int(a.seconds * 1000)}", PORT_READ_TCL]), a.dry_run)
         if out:
             for l in out.splitlines():
                 if l.startswith("PORT "):
-                    d = decode_port_probe(int(l.split()[1], 16)); print(d, "window busy per slot us:", mp_dec_avg_us(d["busy_cycles"], d["slots"]),
+                    d = decode_port_probe(parse_probe(l.split()[1])); print(d, "window busy per slot us:", mp_dec_avg_us(d["busy_cycles"], d["slots"]),
                                                                          "busy share %:", 100.0 * d["busy_cycles"] / max(d["cycles"], 1))
     elif a.cmd == "watch":
         addrs = []
@@ -196,11 +206,11 @@ def main(argv=None):
             if "mp.poly_slots" in res:
                 print(f"  firmware window slots per second: {res['mp.poly_slots'][2] / (dt / 66_666_667):.0f}")
     elif a.cmd == "readwatch":
-        out = run_tcl(tcl_for(["puts [format {WATCH %x} [dbg_read_watch]]"]), a.dry_run)
+        out = run_tcl(tcl_for([WATCH_READ_TCL]), a.dry_run)
         if out:
             for l in out.splitlines():
                 if l.startswith("WATCH "):
-                    for i, s in enumerate(decode_watch_probe(int(l.split()[1], 16))):
+                    for i, s in enumerate(decode_watch_probe(parse_probe(l.split()[1]))):
                         print(f"slot {i}: value {s['value']:#010x} (bytes seen {s['vmask']:04b}) stores {s['count']}")
 
 
