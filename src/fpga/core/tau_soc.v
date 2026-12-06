@@ -83,9 +83,9 @@ module tau_soc #(
     parameter STATS_ENABLE = 0,          // audio statistics block (tau_audio_stats.sv): rms and stereo correlation sums for the meters
     // MP3 synthesis-window unit (B-292): tau_mp3_poly.sv, registers 0x100-0x110. Inert (reads 0) when 0.
     parameter POLY_ENABLE = 0,
-    // B-1200: the window unit's sequencer (tau_mp3_poly SEQ): 0 original (4,691 clocks per stereo slot), 1 pipelined (1,015), 2 pipelined with two multipliers (535).
+    // B-1200: the window unit's sequencer (tau_mp3_poly SEQ): 0 original (4,691 clocks per stereo slot), 1 pipelined (1,015), 2 pipelined with two multipliers (535). B-1203: the default is now 2 (two fits, B-1202: +95 ALMs, +3 DSP over SEQ 1, timing and hold positive); set 1 to go back.
     // R_POLY_ST bit 2 reads 1 for a pipelined sequencer (a capability bit; the firmware needs no change, its poll bounds are upper limits only).
-    parameter POLY_SEQ = 1,
+    parameter POLY_SEQ = 2,
     // Helios H2 (B-340): double buffering via base-pointer swap in mp3_fb.sv. Registers 0x118-0x11C.
     // Inert (reads 0, writes ignored) when 0.
     parameter DBUF_ENABLE = 0,
