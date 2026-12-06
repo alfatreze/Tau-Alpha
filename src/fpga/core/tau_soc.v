@@ -1257,6 +1257,15 @@ module tau_soc #(
         .sld_auto_instance_index("YES"), .sld_instance_index(0), .instance_id("DBGP"),
         .probe_width(129), .source_width(32), .source_initial_value("0"), .enable_metastability("NO")
     ) u_issp_dbg (.source_clk(clk), .probe(dbg_probe), .source(dbg_src));
+    // Watch-store capture (tau_dbg_watch.sv): the Mac names 4 word addresses (ISSP source: 4 x 30 address bits, then 4 enable bits), the probe returns 4 x {count, byte mask, last stored value}.
+    wire [123:0] dbg_wsrc;
+    wire [207:0] dbg_wprobe;
+    tau_dbg_watch #(.N(4)) u_dbg_watch (.clk(clk), .rst(rst), .clear(dbg_src[17]), .cyc(dCYC), .stb(dSTB), .we(dWE), .ack(dACK), .adr(dADR), .sel(dSEL), .dat(dDAT_MOSI),
+                                        .watch_adr(dbg_wsrc[119:0]), .watch_en(dbg_wsrc[123:120]), .probe(dbg_wprobe));
+    altsource_probe #(
+        .sld_auto_instance_index("YES"), .sld_instance_index(0), .instance_id("DBGW"),
+        .probe_width(208), .source_width(124), .source_initial_value("0"), .enable_metastability("NO")
+    ) u_issp_dbgw (.source_clk(clk), .probe(dbg_wprobe), .source(dbg_wsrc));
 `else
     assign key_eff = key_s1;
 `endif
