@@ -286,7 +286,7 @@ test-host:
 	$(PYTHON) sim/test_fit_manifest.py
 	$(PYTHON) tools/talos_v2_model/test_model.py --fast
 
-test-rtl: test-rtl-save-ram test-rtl-save-soc test-rtl-wdog test-rtl-wdog-soc test-rtl-i2s-diag-soc test-rtl-rtc-cdc test-rtl-rtc-soc test-rtl-sdr-stat-win test-rtl-sdr-stat-soc test-rtl-font-ram test-rtl-font-soc test-rtl-gain-boost test-rtl-gain-boost-mutation test-rtl-clut-wr test-rtl-clut-wr-mutation test-rtl-fb test-rtl-fb-mutation test-rtl-gfx-diff test-rtl-gfx-t3 test-rtl-gfx-cblit test-rtl-scanout-trace test-rtl-gfx-fill test-rtl-gfx-move test-rtl-gfx-status-soc test-rtl-helios-dbuf test-rtl-blit-reference test-rtl-talos-v2-diff test-rtl-tgt test-rtl-pcm test-rtl-pcm-prime test-rtl-pcm-under test-rtl-pcm-under-mutation test-rtl-sdram-decode test-rtl-sdram-wb-adapter test-rtl-sdram-bridge-mux test-rtl-sdram-phase2-path test-rtl-sdram-cpu-window-probe test-rtl-sdram-cpu-return-probe test-rtl-sdram-adapter-return-probe test-rtl-cdc-gray-ctr test-rtl-cdc-sync1 test-rtl-vs-counter test-rtl-spec-bank test-rtl-wave-meter test-rtl-audio-stats test-rtl-audio-stats-mutation test-rtl-stats-soc test-rtl-mp3-poly test-rtl-mp3-poly-mutation test-rtl-mp3-poly-pipeline test-rtl-flac-lpc test-rtl-flac-lpc-mutation test-rtl-cymo-resamp test-rtl-cymo-resamp-mutation test-rtl-cymo-feed test-rtl-cymo-feed-mutation test-rtl-pcm-ring test-rtl-pcm-ring-mutation test-rtl-gain-stage test-rtl-gain-stage-mutation test-rtl-halcyon test-rtl-halcyon-mutation test-rtl-halcyon-soc test-rtl-audio-pair test-rtl-gray-bus test-rtl-main-ram test-rtl-psram-idle test-rtl-psram-async test-rtl-psram-wb-return test-rtl-psram-mutation test-rtl-psram-probe test-rtl-psram-fw test-rtl-psram-ifetch
+test-rtl: test-rtl-save-ram test-rtl-save-soc test-rtl-wdog test-rtl-wdog-soc test-rtl-i2s-diag-soc test-rtl-rtc-cdc test-rtl-rtc-soc test-rtl-sdr-stat-win test-rtl-sdr-stat-soc test-rtl-font-ram test-rtl-font-soc test-rtl-gain-boost test-rtl-gain-boost-mutation test-rtl-clut-wr test-rtl-clut-wr-mutation test-rtl-fb test-rtl-fb-mutation test-rtl-gfx-diff test-rtl-gfx-t3 test-rtl-gfx-cblit test-rtl-scanout-trace test-rtl-gfx-fill test-rtl-gfx-move test-rtl-gfx-status-soc test-rtl-helios-dbuf test-rtl-blit-reference test-rtl-talos-v2-diff test-rtl-tgt test-rtl-pcm test-rtl-pcm-prime test-rtl-pcm-under test-rtl-pcm-under-mutation test-rtl-sdram-decode test-rtl-sdram-wb-adapter test-rtl-sdram-bridge-mux test-rtl-sdram-phase2-path test-rtl-sdram-cpu-window-probe test-rtl-sdram-cpu-return-probe test-rtl-sdram-adapter-return-probe test-rtl-cdc-gray-ctr test-rtl-cdc-sync1 test-rtl-vs-counter test-rtl-spec-bank test-rtl-wave-meter test-rtl-audio-stats test-rtl-audio-stats-mutation test-rtl-stats-soc test-rtl-mp3-poly test-rtl-mp3-poly-mutation test-rtl-mp3-poly-pipeline test-rtl-dbg-port test-rtl-flac-lpc test-rtl-flac-lpc-mutation test-rtl-cymo-resamp test-rtl-cymo-resamp-mutation test-rtl-cymo-feed test-rtl-cymo-feed-mutation test-rtl-pcm-ring test-rtl-pcm-ring-mutation test-rtl-gain-stage test-rtl-gain-stage-mutation test-rtl-halcyon test-rtl-halcyon-mutation test-rtl-halcyon-soc test-rtl-audio-pair test-rtl-gray-bus test-rtl-main-ram test-rtl-psram-idle test-rtl-psram-async test-rtl-psram-wb-return test-rtl-psram-mutation test-rtl-psram-probe test-rtl-psram-fw test-rtl-psram-ifetch
 
 $(RTL_BUILD_DIR):
 	mkdir -p $@
@@ -600,6 +600,15 @@ test-rtl-gfx-status-soc: $(RTL_BUILD_DIR)/tau_soc_sim.v
 	  if $(VVP) $(RTL_BUILD_DIR)/tb_gfx_status_soc_mut.vvp +ROM=$(RTL_BUILD_DIR)/fw_gfxstat.bin | grep -q "^FAIL"; then echo "mutant killed: fence/underflow swapped"; else echo "MUTANT SURVIVED: swapped inputs"; exit 1; fi
 
 # Pack watchdog (docs/features/PACK_WATCHDOG_PLAN.md, W1): tau_wdog.sv against its contract (directed cases + 200,000 random cycles vs a reference model); every mutant must be killed.
+DBG_PORT_MUTANTS = MUT_OVR_IGNORES_ENABLE MUT_OVR_REPLACES MUT_BUSY_COUNTS_ALWAYS MUT_UNDER_LEVEL
+# Debug port (pad override + counters for the automated Pocket tests, TAU_DBG_PORT only): directed + random against a model; every mutant must FAIL it.
+test-rtl-dbg-port:
+	@mkdir -p $(RTL_BUILD_DIR)
+	@set -e; $(IVERILOG) -g2012 -o $(RTL_BUILD_DIR)/tb_dbg_port.vvp sim/tb_dbg_port.sv src/fpga/core/tau_dbg_port.sv; \
+	  $(VVP) $(RTL_BUILD_DIR)/tb_dbg_port.vvp | tee $(RTL_BUILD_DIR)/dbg_port.log | tail -3; grep -q "^PASSED" $(RTL_BUILD_DIR)/dbg_port.log
+	@set -e; for m in $(DBG_PORT_MUTANTS); do $(IVERILOG) -g2012 -D$$m -o $(RTL_BUILD_DIR)/tb_dbg_port_mut.vvp sim/tb_dbg_port.sv src/fpga/core/tau_dbg_port.sv; \
+	  if $(VVP) $(RTL_BUILD_DIR)/tb_dbg_port_mut.vvp | grep -q "^FAIL"; then echo "mutant killed: $$m"; else echo "MUTANT SURVIVED: $$m"; exit 1; fi; done
+
 WDOG_MUTANTS = MUT_ACK_NOOP MUT_REARM_NOLOAD MUT_DISARM_KEEP MUT_DISARM_CLEARS_EXPIRED MUT_IRQ_PULSE MUT_ARM_LOSES_RACE
 test-rtl-wdog:
 	@mkdir -p $(RTL_BUILD_DIR)
@@ -950,6 +959,7 @@ test-rtl-sdr-stat-win: | $(RTL_BUILD_DIR)
 rtl-lint:
 	$(VERILATOR) $(VERILATOR_LINT_FLAGS) --top-module tau_scanout -Isrc/fpga/core src/fpga/core/tau_scanout.sv src/fpga/core/tau_cdc_gray_bus.sv src/fpga/core/tau_cdc_gray_ctr.sv
 	$(VERILATOR) $(VERILATOR_LINT_FLAGS) --top-module tau_gfx src/fpga/core/tau_gfx.sv src/fpga/core/tau_talos.sv src/fpga/core/tau_scanout.sv src/fpga/core/tau_cdc_gray_ctr.sv src/fpga/core/tau_cdc_gray_bus.sv src/fpga/core/font_rom.v src/fpga/core/font_ram.v
+	$(VERILATOR) $(VERILATOR_LINT_FLAGS) --top-module tau_dbg_port src/fpga/core/tau_dbg_port.sv
 	$(VERILATOR) $(VERILATOR_LINT_FLAGS) --top-module tau_save_ram -Isrc/fpga/core src/fpga/core/tau_save_ram.sv src/fpga/core/tau_cdc_gray_ctr.sv
 	$(VERILATOR) $(VERILATOR_LINT_FLAGS) --top-module tgt_cmd src/fpga/core/tgt_cmd.v
 	$(VERILATOR) $(VERILATOR_LINT_FLAGS) --top-module pcm_fifo src/fpga/core/pcm_fifo.v
