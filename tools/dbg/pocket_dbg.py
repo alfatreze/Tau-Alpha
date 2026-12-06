@@ -1,0 +1,138 @@
+#!/usr/bin/env python3
+"""Host side of the Tau debug port (docs/features/AUTOMATED_POCKET_TESTING_PLAN.md steps 4-6).
+
+Bit layouts (src/fpga/core/tau_dbg_port.sv and tau_dbg_watch.sv, both behind TAU_DBG_PORT; a build without the macro has no port):
+  port source (ISSP "DBGP", 32 bits): [15:0] pad bits, [16] override enable, [17] clear counters
+  port probe  (129 bits): [15:0] pad as the CPU sees it, [47:16] cycles, [79:48] busy cycles, [95:80] window slots, [127:96] under-runs, [128] override on
+  watch source (ISSP "DBGW", 124 bits): [30*i +: 30] word address of slot i (byte address >> 2), [120+i] enable of slot i
+  watch probe  (208 bits): slot i at [52*i +: 52] = {count[15:0], vmask[3:0], value[31:0]}
+
+STATUS: the bit packing and decoding are proven against the RTL (sim/test_dbg_tools.py). The system-console calls in dbg_port.tcl have NOT been run on a
+Pocket (no hardware yet); `--dry-run` prints the Tcl without touching anything.
+
+  pocket_dbg.py press A --hold 150 [--dry-run]       hold buttons (names below), then release
+  pocket_dbg.py clear [--dry-run]                    zero the counters (starts a measurement window)
+  pocket_dbg.py read [--dry-run]                     read the port counters
+  pocket_dbg.py watch NAME[,NAME2...] --elf tau.elf [--dry-run]   watch firmware variables by symbol (nm), clear, enable
+  pocket_dbg.py readwatch [--dry-run]                read the watched values
+"""
+import argparse, subprocess, sys, shlex
+from pathlib import Path
+
+BUTTONS = {"up": 0, "down": 1, "left": 2, "right": 3, "a": 4, "b": 5, "x": 6, "y": 7, "select": 14, "start": 15}
+N_WATCH = 4
+VM = ["ssh", "-i", str(Path.home() / ".ssh/taualpha_vm_ed25519"), "-p", "2222", "-o", "ConnectTimeout=10", "taualpha@127.0.0.1"]
+SC_PATH = "/home/taualpha/intelFPGA_lite/25.1std/quartus/sopc_builder/bin:/home/taualpha/intelFPGA_lite/25.1std/quartus/bin"
+
+
+def pad_bits(names):
+    v = 0
+    for n in names:
+        if n.lower() not in BUTTONS:
+            raise SystemExit(f"unknown button {n!r}; known: {', '.join(BUTTONS)}")
+        v |= 1 << BUTTONS[n.lower()]
+    return v
+
+
+def pack_port_src(pad=0, enable=False, clear=False):
+    if not 0 <= pad < 1 << 16:
+        raise ValueError("pad must be 16 bits")
+    return pad | (int(bool(enable)) << 16) | (int(bool(clear)) << 17)
+
+
+def decode_port_probe(v):
+    return {"keys": v & 0xFFFF, "cycles": (v >> 16) & 0xFFFFFFFF, "busy_cycles": (v >> 48) & 0xFFFFFFFF,
+            "slots": (v >> 80) & 0xFFFF, "underruns": (v >> 96) & 0xFFFFFFFF, "override": bool((v >> 128) & 1)}
+
+
+def pack_watch_src(byte_addrs):
+    """byte_addrs: up to 4 byte addresses (or None for a disabled slot); each must be word aligned"""
+    if len(byte_addrs) > N_WATCH:
+        raise ValueError(f"at most {N_WATCH} watch slots")
+    v = 0
+    for i, a in enumerate(byte_addrs):
+        if a is None:
+            continue
+        if a & 3:
+            raise ValueError(f"watch address {a:#x} is not word aligned; watch the word that holds the variable")
+        if not 0 <= a < 1 << 32:
+            raise ValueError("address out of range")
+        v |= (a >> 2) << (30 * i)
+        v |= 1 << (30 * N_WATCH + i)
+    return v
+
+
+def decode_watch_probe(v, n=N_WATCH):
+    out = []
+    for i in range(n):
+        f = (v >> (52 * i)) & ((1 << 52) - 1)
+        out.append({"value": f & 0xFFFFFFFF, "vmask": (f >> 32) & 0xF, "count": (f >> 36) & 0xFFFF})
+    return out
+
+
+def mp_dec_avg_us(busy_cycles, slots, clk_hz=66_666_667):
+    """window-unit busy time per slot in microseconds (hardware view; MP DEC AVG itself is the firmware's counter, read through the watch capture)"""
+    return None if slots == 0 else busy_cycles / slots / clk_hz * 1e6
+
+
+def symbol_addr(elf, name, nm="riscv-none-elf-nm"):
+    out = subprocess.run([nm, str(elf)], capture_output=True, text=True, check=True).stdout
+    hits = [l.split() for l in out.splitlines() if len(l.split()) == 3 and l.split()[2] == name]
+    if not hits:
+        raise SystemExit(f"symbol {name!r} not in {elf}")
+    if len(hits) > 1:
+        raise SystemExit(f"symbol {name!r} appears {len(hits)} times in {elf} (static in several files?); pass an address as 0x... instead")
+    return int(hits[0][0], 16)
+
+
+def tcl_for(cmd_lines):
+    lib = (Path(__file__).with_name("dbg_port.tcl")).read_text()
+    return lib + "\n" + "\n".join(cmd_lines) + "\n"
+
+
+def run_tcl(tcl, dry):
+    if dry:
+        print(tcl)
+        return None
+    r = subprocess.run(VM + [f"export PATH={SC_PATH}:$PATH; cat > /tmp/dbg_run.tcl; system-console --script=/tmp/dbg_run.tcl"],
+                       input=tcl, capture_output=True, text=True)
+    sys.stderr.write(r.stderr)
+    return r.stdout
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    sub = ap.add_subparsers(dest="cmd", required=True)
+    for n in ("press", "clear", "read", "watch", "readwatch"):
+        p = sub.add_parser(n); p.add_argument("--dry-run", action="store_true")
+        if n == "press": p.add_argument("buttons", nargs="+"); p.add_argument("--hold", type=int, default=150, help="ms")
+        if n == "watch": p.add_argument("names"); p.add_argument("--elf", required=True)
+    a = ap.parse_args(argv)
+    if a.cmd == "press":
+        v = pad_bits(a.buttons)
+        run_tcl(tcl_for([f"dbg_write_port {pack_port_src(v, True, False)}", f"after {a.hold}", f"dbg_write_port {pack_port_src(0, False, False)}"]), a.dry_run)
+    elif a.cmd == "clear":
+        run_tcl(tcl_for([f"dbg_write_port {pack_port_src(0, False, True)}", "after 5", f"dbg_write_port {pack_port_src(0, False, False)}"]), a.dry_run)
+    elif a.cmd == "read":
+        out = run_tcl(tcl_for(["puts [format {PORT %x} [dbg_read_port]]"]), a.dry_run)
+        if out:
+            for l in out.splitlines():
+                if l.startswith("PORT "):
+                    d = decode_port_probe(int(l.split()[1], 16)); print(d, "window busy per slot us:", mp_dec_avg_us(d["busy_cycles"], d["slots"]))
+    elif a.cmd == "watch":
+        addrs = []
+        for n in a.names.split(","):
+            addrs.append(int(n, 0) if n.lower().startswith("0x") else symbol_addr(a.elf, n))
+        print("watching:", [hex(x) for x in addrs])
+        run_tcl(tcl_for([f"dbg_write_watch {pack_watch_src(addrs)}", f"dbg_write_port {pack_port_src(0, False, True)}", "after 5", f"dbg_write_port {pack_port_src(0, False, False)}"]), a.dry_run)
+    elif a.cmd == "readwatch":
+        out = run_tcl(tcl_for(["puts [format {WATCH %x} [dbg_read_watch]]"]), a.dry_run)
+        if out:
+            for l in out.splitlines():
+                if l.startswith("WATCH "):
+                    for i, s in enumerate(decode_watch_probe(int(l.split()[1], 16))):
+                        print(f"slot {i}: value {s['value']:#010x} (bytes seen {s['vmask']:04b}) stores {s['count']}")
+
+
+if __name__ == "__main__":
+    main()
