@@ -31,6 +31,7 @@ The screen and buttons are not reachable over JTAG (`doc` section 3). The plan t
 Effort (`est`): steps 1-3 one session, 4 one session, 5 two sessions plus one fit (about 1h40 on the shared VM, state the finish time at launch), 6-8 two sessions. First useful result after step 6.
 
 ## 4. Draft inventory of pending tests (to be confirmed in step 1)
+The step-1 result is `docs/features/POCKET_TEST_INVENTORY_2026-12-06.md` (draft, owner to confirm); the table below is the earlier short version.
 Source: `docs/CURRENT_STATUS.md` (2026-11-26 update), audit B-1200 to B-1203, memory notes. Everything is "not yet run on a Pocket" unless stated.
 | Test | Cores / files | Decides on | Automatable after |
 |---|---|---|---|
