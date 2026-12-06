@@ -86,6 +86,37 @@ def symbol_addr(elf, name, nm="riscv-none-elf-nm"):
     return int(hits[0][0], 16)
 
 
+def struct_fields(header, struct_end="} mp_t;"):
+    """field names of the all-uint32 struct that ends with `struct_end` in a C header, in order (offset = 4 * index)"""
+    import re
+    txt = Path(header).read_text()
+    end = txt.index(struct_end)
+    start = txt.rindex("typedef struct {", 0, end)
+    body = re.sub(r"/\*.*?\*/", "", txt[start + len("typedef struct {"):end], flags=re.S)
+    names = []
+    for stmt in body.split(";"):
+        stmt = stmt.strip()
+        if not stmt:
+            continue
+        if not stmt.startswith("uint32_t"):
+            raise SystemExit(f"struct member {stmt[:40]!r} is not uint32_t: offsets cannot be derived by counting")
+        names += [n.strip() for n in stmt[len("uint32_t"):].split(",")]
+    return names
+
+
+def resolve_watch(spec, elf, header):
+    """0x... address, a symbol, or STRUCT.FIELD (only mp.<field> from fw2/transport/mp3play.h)"""
+    if spec.lower().startswith("0x"):
+        return int(spec, 0)
+    if spec.startswith("mp."):
+        names = struct_fields(header)
+        f = spec[3:]
+        if f not in names:
+            raise SystemExit(f"mp has no field {f!r}")
+        return symbol_addr(elf, "mp") + 4 * names.index(f)
+    return symbol_addr(elf, spec)
+
+
 def tcl_for(cmd_lines):
     lib = (Path(__file__).with_name("dbg_port.tcl")).read_text()
     return lib + "\n" + "\n".join(cmd_lines) + "\n"
@@ -104,10 +135,13 @@ def run_tcl(tcl, dry):
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="cmd", required=True)
-    for n in ("press", "clear", "read", "measure", "watch", "readwatch"):
+    for n in ("press", "clear", "read", "measure", "watch", "readwatch", "watchdelta"):
         p = sub.add_parser(n); p.add_argument("--dry-run", action="store_true")
         if n == "press": p.add_argument("buttons", nargs="+"); p.add_argument("--hold", type=int, default=150, help="ms")
         if n == "measure": p.add_argument("seconds", type=float)
+        if n == "watchdelta":
+            p.add_argument("names", help="comma list of 0x address, symbol or mp.FIELD (up to 4)"); p.add_argument("seconds", type=float); p.add_argument("--elf", required=True)
+            p.add_argument("--header", default=str(Path(__file__).resolve().parents[2] / "fw2/transport/mp3play.h"))
         if n == "watch": p.add_argument("names"); p.add_argument("--elf", required=True)
     a = ap.parse_args(argv)
     if a.cmd == "press":
@@ -137,6 +171,30 @@ def main(argv=None):
             addrs.append(int(n, 0) if n.lower().startswith("0x") else symbol_addr(a.elf, n))
         print("watching:", [hex(x) for x in addrs])
         run_tcl(tcl_for([f"dbg_write_watch {pack_watch_src(addrs)}", f"dbg_write_port {pack_port_src(0, False, True)}", "after 5", f"dbg_write_port {pack_port_src(0, False, False)}"]), a.dry_run)
+    elif a.cmd == "watchdelta":
+        specs = a.names.split(",")
+        addrs = [resolve_watch(x, a.elf, a.header) for x in specs]
+        print("watching:", dict(zip(specs, [hex(x) for x in addrs])))
+        out = run_tcl(tcl_for([f"dbg_write_watch {pack_watch_src(addrs)}", f"dbg_write_port {pack_port_src(0, False, True)}", "after 5", f"dbg_write_port {pack_port_src(0, False, False)}",
+                               "after 3000", "puts [format {W1 %x} [dbg_read_watch]]", "puts [format {P1 %x} [dbg_read_port]]",
+                               f"after {int(a.seconds * 1000)}", "puts [format {W2 %x} [dbg_read_watch]]", "puts [format {P2 %x} [dbg_read_port]]"]), a.dry_run)
+        if out:
+            got = {l.split()[0]: int(l.split()[1], 16) for l in out.splitlines() if l.split() and l.split()[0] in ("W1", "W2", "P1", "P2")}
+            w1, w2 = decode_watch_probe(got["W1"]), decode_watch_probe(got["W2"])
+            p1, p2 = decode_port_probe(got["P1"]), decode_port_probe(got["P2"])
+            dt = (p2["cycles"] - p1["cycles"]) & 0xFFFFFFFF
+            print(f"window {dt / 66_666_667:.2f} s ({dt} cycles)")
+            res = {}
+            for i, sp in enumerate(specs):
+                dv = (w2[i]["value"] - w1[i]["value"]) & 0xFFFFFFFF
+                dc = w2[i]["count"] - w1[i]["count"]
+                res[sp] = (w1[i]["value"], w2[i]["value"], dv, dc)
+                print(f"  {sp}: {w1[i]['value']} -> {w2[i]['value']} (delta {dv}), {dc} stores")
+                print(f"      raw slot {i}: before {w1[i]}, after {w2[i]}")
+            if "mp.dec_us" in res and "mp.dec_blocks" in res and res["mp.dec_blocks"][2]:
+                print(f"  window average decode time: {res['mp.dec_us'][2] / res['mp.dec_blocks'][2]:.0f} us per block (budget 26122 us at 44.1 kHz) = {100.0 * res['mp.dec_us'][2] / res['mp.dec_blocks'][2] / 26122:.1f} %")
+            if "mp.poly_slots" in res:
+                print(f"  firmware window slots per second: {res['mp.poly_slots'][2] / (dt / 66_666_667):.0f}")
     elif a.cmd == "readwatch":
         out = run_tcl(tcl_for(["puts [format {WATCH %x} [dbg_read_watch]]"]), a.dry_run)
         if out:
