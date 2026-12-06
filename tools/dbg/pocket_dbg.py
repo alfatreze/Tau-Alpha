@@ -13,6 +13,7 @@ Pocket (no hardware yet); `--dry-run` prints the Tcl without touching anything.
   pocket_dbg.py press A --hold 150 [--dry-run]       hold buttons (names below), then release
   pocket_dbg.py clear [--dry-run]                    zero the counters (starts a measurement window)
   pocket_dbg.py read [--dry-run]                     read the port counters
+  pocket_dbg.py measure SECONDS [--dry-run]          clear, wait SECONDS inside ONE system-console session (a call alone takes ~20 s), read; the cycle counter is 32 bits and wraps at ~64 s, so keep SECONDS under 60
   pocket_dbg.py watch NAME[,NAME2...] --elf tau.elf [--dry-run]   watch firmware variables by symbol (nm), clear, enable
   pocket_dbg.py readwatch [--dry-run]                read the watched values
 """
@@ -103,9 +104,10 @@ def run_tcl(tcl, dry):
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="cmd", required=True)
-    for n in ("press", "clear", "read", "watch", "readwatch"):
+    for n in ("press", "clear", "read", "measure", "watch", "readwatch"):
         p = sub.add_parser(n); p.add_argument("--dry-run", action="store_true")
         if n == "press": p.add_argument("buttons", nargs="+"); p.add_argument("--hold", type=int, default=150, help="ms")
+        if n == "measure": p.add_argument("seconds", type=float)
         if n == "watch": p.add_argument("names"); p.add_argument("--elf", required=True)
     a = ap.parse_args(argv)
     if a.cmd == "press":
@@ -119,6 +121,16 @@ def main(argv=None):
             for l in out.splitlines():
                 if l.startswith("PORT "):
                     d = decode_port_probe(int(l.split()[1], 16)); print(d, "window busy per slot us:", mp_dec_avg_us(d["busy_cycles"], d["slots"]))
+    elif a.cmd == "measure":
+        if a.seconds >= 60:
+            raise SystemExit("the cycle counter wraps at ~64 s at 66.7 MHz: use under 60 s")
+        out = run_tcl(tcl_for([f"dbg_write_port {pack_port_src(0, False, True)}", "after 5", f"dbg_write_port {pack_port_src(0, False, False)}",
+                               f"after {int(a.seconds * 1000)}", "puts [format {PORT %x} [dbg_read_port]]"]), a.dry_run)
+        if out:
+            for l in out.splitlines():
+                if l.startswith("PORT "):
+                    d = decode_port_probe(int(l.split()[1], 16)); print(d, "window busy per slot us:", mp_dec_avg_us(d["busy_cycles"], d["slots"]),
+                                                                         "busy share %:", 100.0 * d["busy_cycles"] / max(d["cycles"], 1))
     elif a.cmd == "watch":
         addrs = []
         for n in a.names.split(","):
