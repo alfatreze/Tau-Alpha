@@ -327,7 +327,7 @@ hang reproduced again with plain button presses only, no core reselect.
    as if it were valid data, no exception raised; `help issp_read_probe_data` gives the real
    signature if this drifts again).
 5. **Decode `$bits`** per the table in 6.2 -- confirmed (B-186) it comes back as a plain Tcl integer
-   (use `format {0x%05X} $bits` for a fixed-width hex view across repeated reads).
+   (use `format {0x%05X} $bits` for a fixed-width hex view across repeated reads, but ONLY for probes of 64 bits or less: Tcl's `format %x` keeps the low 64 bits of a wider integer, B-1205; for wider probes `puts $bits` and parse the printed integer on the host).
 
 ### 6.4 Open items
 

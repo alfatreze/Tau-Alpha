@@ -49,6 +49,21 @@ check(w[2]["value"] == 0x00AB0000 and w[2]["vmask"] == 0x4 and w[2]["count"] == 
 check(w[1] == {"value": 0, "vmask": 0, "count": 0} and w[3] == {"value": 0, "vmask": 0, "count": 0}, "disabled slots read zero")
 check(d.mp_dec_avg_us(66_666_667, 100) is not None and abs(d.mp_dec_avg_us(66_666_667, 1) - 1e6) < 1, "busy-per-slot conversion")
 
+# B-1205: the probe is wider than 64 bits and Tcl's `format %x` keeps only the low 64 (hardware: busy cycles read as their low 16 bits, slots 0, under-runs 0).
+# Run the generated read lines through a real Tcl with a stub that returns the RTL's 129-bit probe and the 208-bit watch probe; they must round-trip.
+import shutil
+if shutil.which("tclsh"):
+    def tcl_roundtrip(read_line, proc, value, base=0):
+        o = subprocess.run(["tclsh"], input=f"proc {proc} {{}} {{return {value}}}\n{read_line}\n", capture_output=True, text=True, check=True).stdout
+        return int(o.split()[1], base)
+    check(vals["PORT"] >> 64 != 0, "the RTL port probe really is wider than 64 bits (test is meaningful)")
+    check(tcl_roundtrip(d.PORT_READ_TCL, "dbg_read_port", vals["PORT"]) == vals["PORT"], "port probe survives the Tcl read line (129 bits)")
+    check(tcl_roundtrip(d.WATCH_READ_TCL, "dbg_read_watch", vals["WATCH"]) == vals["WATCH"], "watch probe survives the Tcl read line (208 bits)")
+    old = "puts [format {PORT %x} [dbg_read_port]]"
+    check(tcl_roundtrip(old, "dbg_read_port", vals["PORT"], 16) != vals["PORT"], "mutant: the old format %x line loses the upper bits (the hardware defect)")
+else:
+    print("skip  tclsh not found: Tcl read-line round trip not run")
+
 # the Tcl generator runs without hardware
 import io, contextlib
 b = io.StringIO()
