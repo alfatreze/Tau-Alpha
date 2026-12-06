@@ -186,10 +186,10 @@ def main(argv=None):
         addrs = [resolve_watch(x, a.elf, a.header) for x in specs]
         print("watching:", dict(zip(specs, [hex(x) for x in addrs])))
         out = run_tcl(tcl_for([f"dbg_write_watch {pack_watch_src(addrs)}", f"dbg_write_port {pack_port_src(0, False, True)}", "after 5", f"dbg_write_port {pack_port_src(0, False, False)}",
-                               "after 3000", "puts [format {W1 %x} [dbg_read_watch]]", "puts [format {P1 %x} [dbg_read_port]]",
-                               f"after {int(a.seconds * 1000)}", "puts [format {W2 %x} [dbg_read_watch]]", "puts [format {P2 %x} [dbg_read_port]]"]), a.dry_run)
+                               "after 3000", "puts \"W1 [dbg_read_watch]\"", "puts \"P1 [dbg_read_port]\"",
+                               f"after {int(a.seconds * 1000)}", "puts \"W2 [dbg_read_watch]\"", "puts \"P2 [dbg_read_port]\""]), a.dry_run)
         if out:
-            got = {l.split()[0]: int(l.split()[1], 16) for l in out.splitlines() if l.split() and l.split()[0] in ("W1", "W2", "P1", "P2")}
+            got = {l.split()[0]: parse_probe(l.split()[1]) for l in out.splitlines() if l.split() and l.split()[0] in ("W1", "W2", "P1", "P2")}
             w1, w2 = decode_watch_probe(got["W1"]), decode_watch_probe(got["W2"])
             p1, p2 = decode_port_probe(got["P1"]), decode_port_probe(got["P2"])
             dt = (p2["cycles"] - p1["cycles"]) & 0xFFFFFFFF
