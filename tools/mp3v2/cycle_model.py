@@ -26,6 +26,7 @@ the same model on the same register layout (Mera's backend_rv32_regs.h, Helix's 
 
   cycle_model.py paths  [--frames N] [--files K]                  per-frame calls of the IMDCT paths (long_sb, short_sb, long_fast, short_fast, zero_sb)
   cycle_model.py coldpaths [--frames N] [--files K]               cost of long_sb/short_sb in the cold image: library as is, and forced worst case
+  cycle_model.py slowpaths [--frames N] [--files K]               B-1215: DCT32 rescales and IMDCT exact-path subbands per frame and their cycles (--bus, miss 20)
 Library: mera_elf(), run_mera(elf, path, frames) -> dict, helix(files, frames) -> dict."""
 import bisect, hashlib, json, re, subprocess, sys, tempfile
 from pathlib import Path
@@ -139,7 +140,8 @@ def run_mera(elf, path, frames=150, cache=True, data=None, busy=False, extra=(),
             f = l.split(); pc = int(f[0], 16); n, c, im, dm = int(f[2]), int(f[3]), int(f[5]), int(f[6])
             i = bisect.bisect_right(starts, pc) - 1
             name = syms[i][2] if i >= 0 and pc < syms[i][0] + max(syms[i][1], 4) else "?"
-            e = per.setdefault(name, dict(n=0, c=0, calls=0, im=0, dm=0, cold=pc >= marks["_cold_text_lo"]))
+            e = per.setdefault(name, dict(n=0, c=0, calls=0, im=0, dm=0, cold=pc >= marks["_cold_text_lo"], pcs=[]))
+            e["pcs"].append((n, c))
             e["n"] += n; e["c"] += c; e["im"] += im; e["dm"] += dm
             if i >= 0 and pc == syms[i][0]: e["calls"] += n
     o = {}
@@ -308,6 +310,25 @@ def track(path, frames=300, bus=False, miss=None):
     return dict(mera=m, helix=h, rate=rate, mera_pct1=pct(m, rate, 1152, 1.0), helix_pct1=pct(h, rate, 1152, 1.0), mera_pct=pct(m, rate, 1152, F_CACHE), helix_pct=pct(h, rate, 1152, F_CACHE))
 
 
+def slowpaths(files, frames=4000, miss=20):
+    """B-1215: the loud-input slow paths per frame, cache model with the B-1213 bus costs (--bus, miss 20): DCT32 slots that rescale (dct32_scaled calls) and the
+    cycles of the core run that failed its range check before it (per PC: executions beyond one per mp3v2_dct32 call); IMDCT subbands on the exact paths
+    (long_sb + short_sb) against the fast ones, and their extra cycles over the fast path (calls x (exact - fast) per call, plus finish)"""
+    elf = mera_elf(); out = {}
+    for f in files:
+        r = run_mera(elf, f, frames, True, extra=bus_args(elf), miss=miss); p = r["per"]; nf = len(r["rows"])
+        g = lambda k, x: p.get(k, {}).get(x, 0)
+        per_call = lambda k: g(k, "c") / max(1, g(k, "calls"))
+        nd = g("mp3v2_dct32", "calls")
+        waste = sum(c * (n - nd) / n for n, c in p.get("mp3v2_dct32_core", {}).get("pcs", []) if n > nd)
+        ok = [k for (t, k, s, c, q) in r["rows"] if s == 0 and q == 1152]
+        extra = g("long_sb", "calls") * (per_call("long_sb") - per_call("long_fast")) + g("short_sb", "calls") * (per_call("short_sb") - per_call("short_fast")) + g("finish", "c")
+        out[str(f)] = dict(frames=nf, cyc=float(np.mean(ok)) if ok else 0.0, fp=CLK * 1152 / r["rate"], rescale=g("dct32_scaled", "calls") / nf, waste=waste / nf,
+                           scaled=g("dct32_scaled", "c") / nf, fast=(g("long_fast", "calls") + g("short_fast", "calls")) / nf,
+                           slow=(g("long_sb", "calls") + g("short_sb", "calls")) / nf, slow_extra=extra / nf)
+    return out
+
+
 def main(argv):
     kw = {}
     for k in ("--frames", "--files"):
@@ -322,6 +343,13 @@ def main(argv):
         r = paths(D.library_files(kw.get("files")), kw.get("frames", 150))
         print("frames %d" % r["frames"])
         for fn, v in sorted(r["per_frame"].items()): print("  %-14s calls/frame %8.3f  instr/frame %9.1f" % (fn, v["calls"], v["instr"]))
+        return 0
+    if argv and argv[0] == "slowpaths":
+        r = slowpaths(D.library_files(kw.get("files")), kw.get("frames", 4000))
+        print("%-42s %5s %7s %5s | %7s %7s %5s %7s | %6s %6s %7s %5s" % ("file", "fr", "cyc/fr", "%", "rescale", "wasted", "w %", "scaled", "fast", "exact", "x cyc", "x %"))
+        for f, v in sorted(r.items(), key=lambda kv: -(kv[1]["waste"] + kv[1]["slow_extra"])):
+            print("%-42s %5d %7.0f %5.1f | %7.2f %7.0f %5.2f %7.0f | %6.1f %6.2f %7.0f %5.2f" % (Path(f).name[:42], v["frames"], v["cyc"], 100 * v["cyc"] / v["fp"], v["rescale"],
+                  v["waste"], 100 * v["waste"] / v["fp"], v["scaled"], v["fast"], v["slow"], v["slow_extra"], 100 * v["slow_extra"] / v["fp"]))
         return 0
     if argv and argv[0] == "coldpaths":
         for k, v in coldpaths(D.library_files(kw.get("files")), kw.get("frames", 150)).items():
