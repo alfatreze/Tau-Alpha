@@ -363,7 +363,7 @@ def check_synthetic(exe):
     for pgv in (32767, 27554, 23170, 16384, 10362, 3277, 1, 0):
         r = dec1(pg=pgv); g = max(pgv, 1) / 32768.0
         want = np.array([exact_x(v, e4[0], 0, g) for v in qs]); errs.append(float(np.max(np.abs(r["xr"][:8] - want))) / 2.0 ** 28)
-    check("pre-gain below unity (-0.0003 dB .. the minimum, and 0 read as 1) within 2^-22.3 of the exact value (max 2^%.2f)" % math.log2(max(errs)), max(errs) <= TOL_EXACT, errs)
+    check("pre-gain below unity (-0.0003 dB .. the minimum, and 0 read as 1) within 2^-22.3 of the exact value (max 2^%.2f)" % math.log2(max(max(errs), 2.0 ** -60)), max(errs) <= TOL_EXACT, errs)
     # --- band table exhausted before the lines (the 8 kHz mixed anomaly): flagged, no crash, remaining lines zero
     w = B.BitWriter(); encode_pairs(1, [1, 1, 1, 1, 1, 1, 1, 1, -1, -1, -1, -1, 1, 1, 0, 0], w)
     r = run_gr(exe, [gr_line(hexof(w), 0, w.n(), 16, 16, 16, (1, 1, 1), 0, 0, 0, 2, 0, 0, 0, 32768, [4, 4], [0, 0])])[0]
@@ -420,8 +420,7 @@ MUTANTS = [
     ("linbits of the second value ignored", "if (y == 15u) { y += cache >> (32u - lb); EAT(lb); }", "if (y == 15u && 0) { y += cache >> (32u - lb); EAT(lb); }", 1),
     ("count1 table index width swapped between A and B", "p->count1_table ? 28u : 26u", "p->count1_table ? 26u : 28u", 1),
     ("count1 straddle check ignores the sign bits", "if (pos + n + nsg > end_bit)", "if (pos + n > end_bit)", 1),
-    ("big-values overrun test off by one in the plain-codebook loop (pair ending exactly at end_bit)", "if (POS() > end_bit) { over = 1u; break; }       /* the pair (code, signs)", "if (POS() >= end_bit) { over = 1u; break; }       /* the pair (code, signs)", 1),
-    ("big-values overrun test off by one in the linbits loop", "xr[ln] = vx; xr[ln + 1u] = vy;\n            if (POS() > end_bit) { over = 1u; break; }\n        }", "xr[ln] = vx; xr[ln + 1u] = vy;\n            if (POS() >= end_bit) { over = 1u; break; }\n        }", 1),
+    ("big-values overrun test off by one (a run of pairs ending exactly at end_bit)", "over = POS() > end_bit;", "over = POS() >= end_bit;", 1),
     ("region 2 boundary taken from region 1", "edges[2] = p->region2 < big_end ? p->region2 : big_end;", "edges[2] = p->region1 < big_end ? p->region1 : big_end;", 1),
     ("mid/side fold of 1 instead of 2 quarter steps", "(ms ? 2 : 0)", "(ms ? 1 : 0)", 1),
     ("escape saturation not counted", "if (v > (uint64_t)MP3V2_QMAX) { (*sat)++; return MP3V2_QMAX; }", "if (v > (uint64_t)MP3V2_QMAX) { return MP3V2_QMAX; }", 1),
@@ -439,10 +438,11 @@ MUTANTS = [
     ("count1 area stops one quadruple early at line 576", "while (ln + 4u <= 576u) {", "while (ln + 4u < 576u) {", 1),
     ("empty table selectors read a codebook (UBSan trap)", "if (w1 == 0u) {", "if (0) {", 1),
     ("escape index s one too small for q >= 8192", "q < 8192u ? 6u : 7u", "q < 8192u ? 6u : 6u", 1),
-    ("second value of a plain-codebook pair ignores its sign", "vy = neg ? -(int32_t)mag : (int32_t)mag;\n                FB_TRACE(ln + 1u", "vy = (int32_t)mag;\n                FB_TRACE(ln + 1u", 1),
+    ("second value of a plain-codebook pair ignores its sign", "vy = (int32_t)((mag ^ neg) - neg);\n                FB_TRACE(ln + 1u", "vy = (int32_t)mag;\n                FB_TRACE(ln + 1u", 1),
+    ("band scale not rebuilt when the band entry advances (stale lazy scale)", "if (sc_ei != (e_))", "if (sc_ei == 0xFFFFu)", 1),
     ("bytes past the granule's last byte are read", "if (nbytes > main_bytes) nbytes = main_bytes;", "nbytes = main_bytes;", 1),
     ("unaligned 16-bit load of stream data (behaviour-neutral on this host, must trip the audit and UBSan)",
-     "cache |= (uint32_t)buf[bi] << (24u - nb); bi++; nb += 8u; } }", "cache |= (uint32_t)(*(const uint16_t *)(buf + bi) & 0xFFu) << (24u - nb); bi++; nb += 8u; } }", 1),
+     "do { cache |= (uint32_t)buf[bi] << (24u - nb); bi++; nb += 8u; } while", "do { cache |= (uint32_t)(*(const uint16_t *)(buf + bi) & 0xFFu) << (24u - nb); bi++; nb += 8u; } while", 1),
 ]
 
 def quick_checks(exe, tmp, stage, full=False):
