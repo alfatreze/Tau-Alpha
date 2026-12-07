@@ -40,7 +40,11 @@ typedef struct { const int16_t *pcm; uint32_t pairs; uint32_t ch; uint32_t src_p
 
 enum { D_TAGHDR = 0, D_TAGWAIT, D_RUN, D_DONE };
 typedef struct {
+#if P2_MP3V2
+    uint8_t  win[MP3D_WIN] __attribute__((aligned(4)));      /* B-1214: word-aligned for the word compaction in mp3d_topup */
+#else
     uint8_t  win[MP3D_WIN];
+#endif
     uint32_t wn, wp;                   /* valid bytes, read position */
 #if P2_MP3V2
     mp3d_dec_t dec;
@@ -105,6 +109,29 @@ static inline void mp3d_refill(mp3d_t *d, stream_t *s, const uint8_t *ring)
     if (n > room) n = room;
     if (n) { stream_take(s, ring, d->win + d->wn, n); d->wn += n; }
 }
+
+#if P2_MP3V2
+/* B-1214: lazy window. The window is topped up only when the next frame is NOT wholly in it (the old refill compacted up to 1,536 - frame bytes after EVERY frame), and by then
+ * the bytes left are few (less than one frame), so the compaction is short; the copy from the ring is stream_take_fast. Returns 1 when bytes were added. */
+static inline int mp3d_topup(mp3d_t *d, stream_t *s, const uint8_t *ring)
+{
+    uint32_t n = stream_avail(s);
+    if (!n) return 0;
+    if (d->wp & ~3u) {                                   /* compact by a whole number of words (win is word-aligned): the move is lw/sw, the (up to 3) bytes before wp stay as dead bytes */
+        const uint32_t sh = d->wp & ~3u;
+        const uint32_t *r = (const uint32_t *)(const void *)(d->win + sh); uint32_t *w = (uint32_t *)(void *)d->win;
+        uint32_t k = (d->wn - sh + 3u) >> 2;             /* words, the last may carry up to 3 bytes beyond wn (inside the window: wn <= MP3D_WIN, a multiple of 4) */
+        while (k >= 4u) { uint32_t a0 = r[0], a1 = r[1], a2 = r[2], a3 = r[3]; w[0] = a0; w[1] = a1; w[2] = a2; w[3] = a3; r += 4; w += 4; k -= 4u; }
+        while (k--) *w++ = *r++;
+        d->wn -= sh; d->wp &= 3u;
+    }
+    uint32_t room = MP3D_WIN - d->wn;
+    if (n > room) n = room;
+    if (!n) return 0;
+    stream_take_fast(s, ring, d->win + d->wn, n); d->wn += n;
+    return 1;
+}
+#endif
 
 /* The Xing/Info frame: frame count and the LAME numbers. `f` points at the frame's header. */
 static inline void mp3d_parse_info(mp3d_t *d, const uint8_t *f, uint32_t avail)
@@ -175,7 +202,11 @@ static inline mp3d_step_t mp3d_step(mp3d_t *d, stream_t *s, const uint8_t *ring,
 {
     if (d->state == D_DONE) return MS_EOF;
     if (d->err) return MS_ERROR;
+#if P2_MP3V2
+    if (d->state != D_RUN || !d->hdr_done) mp3d_refill(d, s, ring);        /* the tag and the first frame as before; afterwards the window is topped up only when a frame is not whole (mp3d_topup) */
+#else
     mp3d_refill(d, s, ring);
+#endif
 
     if (d->state == D_TAGHDR) {                                        /* the first 10 bytes decide whether a tag must be skipped */
         if (d->wn < 10u) return s->eof ? (d->state = D_RUN, MS_NEED_DATA) : MS_NEED_DATA;
@@ -196,6 +227,9 @@ static inline mp3d_step_t mp3d_step(mp3d_t *d, stream_t *s, const uint8_t *ring,
 
     for (;;) {
         uint32_t left = d->wn - d->wp;
+#if P2_MP3V2
+        if (left < 4u && mp3d_topup(d, s, ring)) continue;
+#endif
         if (left < 4u) { if (s->eof && !stream_avail(s)) { d->state = D_DONE; return MS_EOF; } return MS_NEED_DATA; }
 #if P2_MP3V2
         int off = mp3d_find_sync(d->win + d->wp, (int)left);
@@ -209,10 +243,12 @@ static inline mp3d_step_t mp3d_step(mp3d_t *d, stream_t *s, const uint8_t *ring,
         }
         if (off) { d->wp += (uint32_t)off; d->skipped_bytes += (uint32_t)off; d->resyncs++; left -= (uint32_t)off; }
         /* a frame needs up to 1441 bytes: unless the stream is over, wait until the window holds that much */
-        if (left < 1445u && !(s->eof && !stream_avail(s))) return MS_NEED_DATA;
 #if P2_MP3V2
-        int cf = mp3d_confirm(d, d->win + d->wp, left, s->eof && !stream_avail(s)); if (cf < 0) return MS_NEED_DATA; if (!cf) { d->wp++; d->skipped_bytes++; d->resyncs++; continue; }
+        /* the first frame (Xing/Info parse) still waits for the fixed 1445; later frames wait for their own length + 4 (mp3d_confirm says -1 until then) */
+        if (!d->hdr_done && left < 1445u && !(s->eof && !stream_avail(s))) { if (mp3d_topup(d, s, ring)) continue; return MS_NEED_DATA; }
+        int cf = mp3d_confirm(d, d->win + d->wp, left, s->eof && !stream_avail(s)); if (cf < 0) { if (mp3d_topup(d, s, ring)) continue; return MS_NEED_DATA; } if (!cf) { d->wp++; d->skipped_bytes++; d->resyncs++; continue; }
 #else
+        if (left < 1445u && !(s->eof && !stream_avail(s))) return MS_NEED_DATA;
         { int cf = mp3d_confirm(d, d->win + d->wp, left, s->eof && !stream_avail(s)); if (cf < 0) return MS_NEED_DATA; if (!cf) { d->wp++; d->skipped_bytes++; d->resyncs++; continue; } }
 #endif
 

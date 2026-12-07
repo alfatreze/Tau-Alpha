@@ -65,7 +65,7 @@ def build(src_dir=None, defines=(), sanitize=False, name="decode_harness", werro
     exe = OUT / (name + "_" + key[:12])
     if not exe.exists():
         cmd = [os.environ.get("CC", "cc"), *_sdk(), *FLAGS, "-Wno-unused-function", *extra, *["-D" + x for x in defines], "-DP2_HOST", "-DP2_MP3V2=1", "-DMP3V2_DEC_TRACE",
-               "-include", str(REGS), '-DTABLES_H="tables.h"', "-I", str(pt), "-I", str(ROOT / "sim"), "-I", str(t), "-I", str(d), "-I", str(HERE),
+               "-include", str(REGS), '-DTABLES_H="tables.h"', "-I", str(pt), "-I", str(ROOT / "sim"), "-I", str(t), "-I", str(d), "-I", str(HERE), "-I", str(cores),
                "-o", str(exe), *map(str, srcs)]
         r = subprocess.run(cmd, capture_output=True, text=True)
         if r.returncode:
@@ -227,21 +227,23 @@ def golden_all(exe=None):
 
 
 # ------------------------------------------------------------------ rv32 instruction counts (M-207, the plan's gates)
-def rv32_build(defines=(), src_dir=None, checksum=False, link=None, profile=True):
-    """link: a linker script (default tools/mp3_v2_measure/link.ld); profile=False leaves out MP3V2_DEC_PROFILE (no back-end timer calls: the cycle model's build)"""
+def rv32_build(defines=(), src_dir=None, checksum=False, link=None, profile=True, harness=None, cores=None):
+    """harness: another main (tools/mp3v2/stream_rv32.c, B-1214: the player's mp3d_step); cores: the fw2/cores directory it includes (default the tree's); link: a linker script (default tools/mp3_v2_measure/link.ld); profile=False leaves out MP3V2_DEC_PROFILE (no back-end timer calls: the cycle model's build)"""
     tc = subprocess.check_output([sys.executable, str(ROOT / "tools/toolchain.py"), "bin"], text=True).strip().splitlines()[-1]
     M = ROOT / "tools/mp3_v2_measure"
     t = tree(src_dir); d = t / "fw2/decode/mp3v2"
     OUT.mkdir(parents=True, exist_ok=True)
     defs = list(defines) + (["MP3V2_DEC_PROFILE"] if profile else []) + (["MERA_RV32_CHECKSUM"] if checksum else [])
     ld = Path(link) if link else M / "link.ld"
-    srcs = [RV32] + [d / n for n in STAGES] + [POLY_HW, M / "crt0.S"]
-    key = hashlib.sha256(b"".join(p.read_bytes() for p in srcs + [d / n for n in HEADERS] + [WALK, RV32_REGS, ld]) + " ".join(defs).encode() + str(src_dir).encode()).hexdigest()[:12]
+    cores = Path(cores) if cores else t / "fw2/cores"
+    cx = [cores / n for n in ("mp3_frames_core.h", "stream_core.h", "mp3_trim.h", "lame_tag.h")] if harness else []
+    srcs = [Path(harness) if harness else RV32] + [d / n for n in STAGES] + [POLY_HW, M / "crt0.S"]
+    key = hashlib.sha256(b"".join(p.read_bytes() for p in srcs + cx + [d / n for n in HEADERS] + [WALK, RV32_REGS, ld]) + " ".join(defs).encode() + str(src_dir).encode()).hexdigest()[:12]
     elf = OUT / ("decode_rv32_" + key + ".elf")
     if not elf.exists():
         r = subprocess.run([str(Path(tc) / "riscv-none-elf-gcc"), "-march=rv32im", "-mabi=ilp32", "-mno-relax", "-O2", "-std=c11", "-Wall", "-Wextra", "-Werror",
                             "-Wno-unused-function", "-ffreestanding", "-nostartfiles", "-nostdlib", "-ffunction-sections", "-fdata-sections", *["-D" + x for x in defs],
-                            "-DP2_HOST", "-DP2_MP3V2=1", "-include", str(RV32_REGS), "-I", str(t), "-I", str(d), "-I", str(HERE), "-Wl,--gc-sections", "-T", str(ld),
+                            "-DP2_HOST", "-DP2_MP3V2=1", "-include", str(RV32_REGS), "-I", str(t), "-I", str(d), "-I", str(HERE), "-I", str(cores), "-Wl,--gc-sections", "-T", str(ld),
                             "-o", str(elf), *map(str, srcs), "-lgcc"], capture_output=True, text=True)
         if r.returncode:
             raise RuntimeError("rv32 build failed: " + r.stderr[-2000:])
