@@ -189,5 +189,41 @@ static inline void stream_take(stream_t *s, const uint8_t *buf, uint8_t *dst, ui
     s->avail -= n;
     if (s->open && s->avail < s->min_avail) s->min_avail = s->avail;
 }
+/* B-1214: stream_take with no per-byte wrap test and word reads. The ring is read through the uncached alias on the device (an access costs 4 cycles whatever its width, B-1213),
+ * so a copy reads each aligned source word ONCE. The destination is made word-aligned by a few head bytes, then whole words are stored: from an aligned source directly, from a
+ * misaligned one by merging two consecutive aligned words (shifts, no extra reads). Same bytes as stream_take (sim/test_stream_take_fast.py). Little-endian (RV32 and every host the
+ * tests run on). A merge reads only aligned words that lie wholly inside [src, src+n), except the first, which starts at most 3 bytes before src (the same aligned word): the caller
+ * guarantees the ring base is word-aligned (stream_take_fast checks, and falls back to bytes otherwise). */
+typedef uint32_t __attribute__((may_alias)) st_u32a;
+static inline void st_copy_run(uint8_t *dst, const uint8_t *src, uint32_t n, int word_ok)
+{
+    if (word_ok) {
+        while (n && ((uintptr_t)dst & 3u)) { *dst++ = *src++; n--; }
+        const uint32_t sa = (uint32_t)((uintptr_t)src & 3u);
+        if (!sa) {
+            const st_u32a *w = (const st_u32a *)(const void *)src; st_u32a *o = (st_u32a *)(void *)dst;
+            while (n >= 4u) { *o++ = *w++; n -= 4u; }
+            dst = (uint8_t *)(void *)o; src = (const uint8_t *)(const void *)w;
+        } else if (n >= 8u) {
+            const st_u32a *w = (const st_u32a *)(const void *)(src - sa); st_u32a *o = (st_u32a *)(void *)dst;
+            const uint32_t sh = 8u * sa; uint32_t prev = *w++;
+            while (n >= 8u) { uint32_t cur = *w++; *o++ = (prev >> sh) | (cur << (32u - sh)); prev = cur; n -= 4u; src += 4; }
+            dst = (uint8_t *)(void *)o;
+        }
+    }
+    while (n--) *dst++ = *src++;
+}
+static inline void stream_take_fast(stream_t *s, const uint8_t *buf, uint8_t *dst, uint32_t n)
+{
+    const int word_ok = !((uintptr_t)buf & 3u);
+    uint32_t rd = s->rd, first = s->cap - rd;
+    if (first > n) first = n;
+    st_copy_run(dst, buf + rd, first, word_ok);
+    if (first < n) st_copy_run(dst + first, buf, n - first, word_ok);
+    rd += n; if (rd >= s->cap) rd -= s->cap;
+    s->rd = rd;
+    s->avail -= n;
+    if (s->open && s->avail < s->min_avail) s->min_avail = s->avail;
+}
 static inline void stream_skip(stream_t *s, uint32_t n) { s->rd = (s->rd + n) % s->cap; s->avail -= n; if (s->avail < s->min_avail) s->min_avail = s->avail; }
 #endif

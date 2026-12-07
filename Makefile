@@ -157,6 +157,7 @@ test-host:
 	$(PYTHON) sim/test_p2_report.py
 	$(PYTHON) sim/test_p2_stream.py
 	$(PYTHON) sim/test_p2_stream_idle.py
+	$(PYTHON) sim/test_stream_take_fast.py
 	$(PYTHON) sim/test_p2_winamp.py
 	$(PYTHON) sim/test_p2_scope.py
 	$(PYTHON) sim/test_p2_vu.py

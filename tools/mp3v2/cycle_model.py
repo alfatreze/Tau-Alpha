@@ -100,8 +100,13 @@ def rvprof_bin():
     return exe
 
 
-def mera_elf(src_dir=None, defines=()):
-    return D.rv32_build(defines=["MP3V2_COLD_SECTION", *defines], src_dir=src_dir, link=HERE / "model_link.ld", profile=False)
+STREAM_HARNESS = HERE / "stream_rv32.c"
+
+
+def mera_elf(src_dir=None, defines=(), stream=False, cores=None):
+    """stream=True: the player's timed region (B-1214, tools/mp3v2/stream_rv32.c: mp3d_step over a 24 KB ring in the uncached alias range); cores: its fw2/cores dir"""
+    return D.rv32_build(defines=["MP3V2_COLD_SECTION", *defines], src_dir=src_dir, link=HERE / "model_link.ld", profile=False,
+                        harness=STREAM_HARNESS if stream else None, cores=cores)
 
 
 def symbols(elf):
@@ -299,6 +304,16 @@ def report(frames=150, nfiles=None, js=None, busy=False):
     return res
 
 
+def track_stream(path, frames=300, miss=20, cores=None):
+    """B-1214: Mera's whole timed region (mp3d_step: window, stream_take from the uncached ring, sync, confirm, decode) on one file, cache model, measured bus costs.
+    -> cycles per OK frame, microseconds per block at 66.67 MHz, share of the block budget (1152 samples at the file's rate). No x1.15 factor."""
+    elf = mera_elf(stream=True, cores=cores)
+    rc = run_mera(elf, path, frames, True, extra=bus_args(elf), miss=miss)
+    ok = [k for (t, k, s, c, p) in rc["rows"] if s == 0 and p == 1152]
+    m = float(np.mean(ok)); rate = rc["rate"]
+    return dict(cycles=m, frames=len(ok), us=m / (CLK / 1e6), budget_us=1152 * 1e6 / rate, pct=pct(m, rate, 1152, 1.0))
+
+
 def track(path, frames=300, bus=False, miss=None):
     """Mera and Helix on one file, cache model: cycles per frame (Mera: mean over the OK 1152-sample frames, Helix: whole run / frames, as report() does) and the load at x1.0 and x F_CACHE"""
     elf = mera_elf()
@@ -313,6 +328,10 @@ def main(argv):
     for k in ("--frames", "--files"):
         if k in argv: kw[k[2:]] = int(argv[argv.index(k) + 1])
     if not D.LIB.is_dir(): print("library folder absent: skipped"); return 0
+    if argv and argv[0] == "stream":       # stream PATH [--frames N] [--miss N] [--cores DIR]
+        r = track_stream(argv[1], kw.get("frames", 300), int(argv[argv.index("--miss") + 1]) if "--miss" in argv else 20, argv[argv.index("--cores") + 1] if "--cores" in argv else None)
+        print("Mera mp3d_step %9.0f cycles/frame (%d frames) = %.0f us/block of %.0f us = %.2f %% of the budget (miss 20, measured bus costs, x1.0)" % (r["cycles"], r["frames"], r["us"], r["budget_us"], r["pct"]))
+        return 0
     if argv and argv[0] == "track":
         r = track(argv[1], kw.get("frames", 300), "--bus" in argv, int(argv[argv.index("--miss") + 1]) if "--miss" in argv else None)
         print("Mera %9.0f cycles/frame = %.1f %% (x1.0) %.1f %% (x%.2f) | Helix %9.0f = %.1f %% (x1.0) %.1f %% (x%.2f) | ratio %.3f" % (
