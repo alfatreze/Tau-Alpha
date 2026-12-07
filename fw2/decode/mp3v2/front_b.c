@@ -138,10 +138,7 @@ uint32_t mp3v2_fb_requant(uint32_t q, const mp3v2_fb_bsc_t *s, uint32_t *sat)
  * cache, nb (valid bits), bi (next byte index), buf, nlim. */
 typedef struct { const uint8_t *buf; uint32_t cache, nb, bi, nlim; } fb_rd_t;
 
-#define REFILL() do { \
-        if (bi + 4u <= nlim) { while (nb <= 24u) { cache |= (uint32_t)buf[bi] << (24u - nb); bi++; nb += 8u; } } \
-        else { while (nb <= 24u) { uint32_t by_ = bi < nlim ? (uint32_t)buf[bi] : 0u; cache |= by_ << (24u - nb); bi++; nb += 8u; } } \
-    } while (0)
+#define REFILL() do {         if (nb <= 24u) {             if (bi + 4u <= nlim) { do { cache |= (uint32_t)buf[bi] << (24u - nb); bi++; nb += 8u; } while (nb <= 24u); }             else { do { uint32_t by_ = bi < nlim ? (uint32_t)buf[bi] : 0u; cache |= by_ << (24u - nb); bi++; nb += 8u; } while (nb <= 24u); }         }     } while (0)
 #define EAT(n)  do { cache <<= (n); nb -= (n); } while (0)
 #define POS()   ((bi << 3) - nb)
 
@@ -164,90 +161,96 @@ static uint32_t fb_nz_interface(const mp3v2_fa_gr_t *p, const mp3v2_fa_bands_t *
 
 /* ------------------------------------------------------------------------------------------------------------------ big-values pairs (minimp3: the pair loops of L3_huffman) */
 /* npairs pairs of selector sel starting at line ln, all under one band scale. Returns 1 when a pair ended past end_bit (overrun). */
-static uint32_t fb_pairs(fb_rd_t *rd, uint32_t sel, const fb_bq_t *bq, uint32_t npairs, uint32_t ln, int32_t *xr, uint32_t end_bit, uint32_t *sat_out, uint32_t *nzc)
+static inline __attribute__((always_inline)) uint32_t fb_pairs_x(fb_rd_t *rd, uint32_t sel, const fb_bq_t *bq, uint32_t npairs, uint32_t ln, int32_t *xr, uint32_t end_bit, uint32_t *sat_out, uint32_t *nzc, const uint32_t md)
 {
     const uint16_t *tab = mp3v2_huff_tab + mp3v2_huff_base[sel];
     uint32_t w1 = mp3v2_huff_w1[sel], lb = mp3v2_huff_linbits[sel], k;
     uint32_t cache = rd->cache, nb = rd->nb, bi = rd->bi, nlim = rd->nlim, sat = 0u, nz = *nzc, over = 0u;
     const uint8_t *buf = rd->buf;
-    const uint32_t md = bq->mode, mq = bq->mq, ad = bq->add, tt = bq->t;
+    const uint32_t mq = bq->mq, ad = bq->add, tt = bq->t;
     if (w1 == 0u) {                                          /* selectors 0, 4, 14: the empty table, no bits */
         for (k = 0; k < 2u * npairs; k++) { xr[ln + k] = 0; FB_TRACE(ln + k, 0); }
         return 0;
     }
     if (lb == 0u) {                                          /* no escapes: code (<= 19 bits) and two signs fit one refill */
         for (; npairs; npairs--, ln += 2u) {
-            uint32_t w = w1, ent, x, y, neg;
+            uint32_t w = w1, x, y, neg; int32_t ent;
             int32_t vx = 0, vy = 0;
             REFILL();
-            ent = tab[cache >> (32u - w)];
-            while (ent & 0x8000u) {                          /* pointer entry: second level */
+            ent = (int16_t)tab[cache >> (32u - w)];
+            while (ent < 0) {                          /* pointer entry: second level */
                 EAT(w);
-                w = ((ent >> 12) & 7u) + 1u;
-                ent = tab[(ent & 0xFFFu) + (cache >> (32u - w))];
+                w = (((uint32_t)ent >> 12) & 7u) + 1u;
+                ent = (int16_t)tab[((uint32_t)ent & 0xFFFu) + (cache >> (32u - w))];
             }
-            EAT(ent >> 8);
-            x = (ent >> 4) & 15u; y = ent & 15u;
+            EAT((uint32_t)ent >> 8);
+            x = ((uint32_t)ent >> 4) & 15u; y = (uint32_t)ent & 15u;
             if (x) {
                 uint32_t mag = FB_MAG(x, bq, sat);
-                neg = cache >> 31; EAT(1u);
-                vx = neg ? -(int32_t)mag : (int32_t)mag;
+                neg = (uint32_t)((int32_t)cache >> 31); EAT(1u);
+                vx = (int32_t)((mag ^ neg) - neg);
                 FB_TRACE(ln, neg ? -(int32_t)x : (int32_t)x);
                 nz = ln + 1u;
             } else FB_TRACE(ln, 0);
             if (y) {
                 uint32_t mag = FB_MAG(y, bq, sat);
-                neg = cache >> 31; EAT(1u);
-                vy = neg ? -(int32_t)mag : (int32_t)mag;
+                neg = (uint32_t)((int32_t)cache >> 31); EAT(1u);
+                vy = (int32_t)((mag ^ neg) - neg);
                 FB_TRACE(ln + 1u, neg ? -(int32_t)y : (int32_t)y);
                 nz = ln + 2u;
             } else FB_TRACE(ln + 1u, 0);
             xr[ln] = vx; xr[ln + 1u] = vy;
-            if (POS() > end_bit) { over = 1u; break; }       /* the pair (code, signs) ended past part2_3_length */
         }
     } else {
         for (; npairs; npairs--, ln += 2u) {
-            uint32_t w = w1, ent, x, y, neg;
+            uint32_t w = w1, x, y, neg; int32_t ent;
             int32_t vx = 0, vy = 0;
             REFILL();
-            ent = tab[cache >> (32u - w)];
-            while (ent & 0x8000u) {
+            ent = (int16_t)tab[cache >> (32u - w)];
+            while (ent < 0) {
                 EAT(w);
-                w = ((ent >> 12) & 7u) + 1u;
-                ent = tab[(ent & 0xFFFu) + (cache >> (32u - w))];
+                w = (((uint32_t)ent >> 12) & 7u) + 1u;
+                ent = (int16_t)tab[((uint32_t)ent & 0xFFFu) + (cache >> (32u - w))];
             }
-            EAT(ent >> 8);
-            x = (ent >> 4) & 15u; y = ent & 15u;
+            EAT((uint32_t)ent >> 8);
+            x = ((uint32_t)ent >> 4) & 15u; y = (uint32_t)ent & 15u;
             REFILL();                                        /* >= 25 bits: linbits (<= 13) and a sign of the first value */
             if (x) {
                 if (x == 15u) { x += cache >> (32u - lb); EAT(lb); }
-                neg = cache >> 31; EAT(1u);
-                { uint32_t mag = FB_MAG(x, bq, sat); vx = neg ? -(int32_t)mag : (int32_t)mag; }
+                neg = (uint32_t)((int32_t)cache >> 31); EAT(1u);
+                { uint32_t mag = FB_MAG(x, bq, sat); vx = (int32_t)((mag ^ neg) - neg); }
                 FB_TRACE(ln, neg ? -(int32_t)x : (int32_t)x);
                 nz = ln + 1u;
             } else FB_TRACE(ln, 0);
             REFILL();
             if (y) {
                 if (y == 15u) { y += cache >> (32u - lb); EAT(lb); }
-                neg = cache >> 31; EAT(1u);
-                { uint32_t mag = FB_MAG(y, bq, sat); vy = neg ? -(int32_t)mag : (int32_t)mag; }
+                neg = (uint32_t)((int32_t)cache >> 31); EAT(1u);
+                { uint32_t mag = FB_MAG(y, bq, sat); vy = (int32_t)((mag ^ neg) - neg); }
                 FB_TRACE(ln + 1u, neg ? -(int32_t)y : (int32_t)y);
                 nz = ln + 2u;
             } else FB_TRACE(ln + 1u, 0);
             xr[ln] = vx; xr[ln + 1u] = vy;
-            if (POS() > end_bit) { over = 1u; break; }
         }
     }
+    over = POS() > end_bit;      /* bits are only ever consumed, so the end of the run is past end_bit iff some pair of it ended past it (the caller then discards the granule) */
     rd->cache = cache; rd->nb = nb; rd->bi = bi;
     *sat_out += sat; *nzc = nz;
     return over;
 }
 
+/* band scale mode 0 (every usual band): the hot loop with no mode test and no mode 1/2 code; modes 1 and 2 (loud bands, E4 beyond any normal stream) take the same loop compiled -Os with the test in it */
+static inline __attribute__((always_inline)) uint32_t fb_pairs0(fb_rd_t *rd, uint32_t sel, const fb_bq_t *bq, uint32_t npairs, uint32_t ln, int32_t *xr, uint32_t end_bit, uint32_t *sat_out, uint32_t *nzc)
+{ return fb_pairs_x(rd, sel, bq, npairs, ln, xr, end_bit, sat_out, nzc, 0u); }
+MP3V2_SMALL __attribute__((noinline)) static uint32_t fb_pairs_lo(fb_rd_t *rd, uint32_t sel, const fb_bq_t *bq, uint32_t npairs, uint32_t ln, int32_t *xr, uint32_t end_bit, uint32_t *sat_out, uint32_t *nzc)
+{ return fb_pairs_x(rd, sel, bq, npairs, ln, xr, end_bit, sat_out, nzc, bq->mode); }
+
 /* ------------------------------------------------------------------------------------------------------------------ the decoder */
 mp3v2_conceal_t mp3v2_fb_decode(const uint8_t *main_data, uint32_t main_bytes, const mp3v2_fa_gr_t *p, const mp3v2_fa_bands_t *b, uint32_t ms, uint32_t pregain_q15,
                                 int32_t *xr, mp3v2_fb_result_t *r)
 {
-    fb_bq_t sc[MP3V2_FA_MAX_BANDS];
+    fb_bq_t sc;                                              /* the band scale of entry sc_ei only: built when the decode reaches the entry, not for all 39 up front */
+    uint32_t sc_ei = 0xFFFFu;
     fb_rd_t rd;
     uint32_t sat = 0u, nzc = 0u, ln = 0u, flags = 0u, end_bit = p->end_bit, big_end = p->big_end, nent = b->n, ei = 0u, i, edges[4], reg;
     uint32_t ended = 0u, stop = 0u, unity = pregain_q15 >= 32768u, nbytes;
@@ -256,14 +259,11 @@ mp3v2_conceal_t mp3v2_fb_decode(const uint8_t *main_data, uint32_t main_bytes, c
     int32_t left = 0;
 
     if (nent > MP3V2_FA_MAX_BANDS) nent = MP3V2_FA_MAX_BANDS;
+#define FB_SCALE(e_) do { if (sc_ei != (e_)) { int32_t e4_ = (int32_t)b->e4[(e_)] - (ms ? 2 : 0); mp3v2_fb_bsc_t s_; \
+        if (unity) mp3v2_fb_band_scale_unity(e4_, &s_); else mp3v2_fb_band_scale(e4_, pregain_q15, &s_); \
+        fb_bq_init(&sc, s_.m, s_.e); sc_ei = (e_); } } while (0)
     if (big_end > 576u) big_end = 576u;
     big_end &= ~1u;
-    for (i = 0; i < nent; i++) {                             /* one band scale per band entry (the pre-gain multiply is here, not per value) */
-        int32_t e4 = (int32_t)b->e4[i] - (ms ? 2 : 0);
-        mp3v2_fb_bsc_t s;
-        if (unity) mp3v2_fb_band_scale_unity(e4, &s); else mp3v2_fb_band_scale(e4, pregain_q15, &s);
-        fb_bq_init(&sc[i], s.m, s.e);
-    }
     if (nent) left = (int32_t)b->width[0]; else ended = 1u;
 #ifdef MP3V2_FB_TRACE
     for (i = 0; i < 576u; i++) mp3v2_fb_trace_q[i] = 0;
@@ -296,7 +296,8 @@ mp3v2_conceal_t mp3v2_fb_decode(const uint8_t *main_data, uint32_t main_bytes, c
             np = (lines + 1u) >> 1;
             {
                 uint32_t nz0 = nzc;
-                if (fb_pairs(&rd, sel, &sc[ei], np, ln, xr, end_bit, &sat, &nzc)) goto overrun;
+                FB_SCALE(ei);
+                if ((sc.mode == 0u ? fb_pairs0(&rd, sel, &sc, np, ln, xr, end_bit, &sat, &nzc) : fb_pairs_lo(&rd, sel, &sc, np, ln, xr, end_bit, &sat, &nzc))) goto overrun;
                 if (nzc != nz0 && pshort) nze[wi] = (int8_t)ei;  /* the run lies in entry ei (short widths are even, so no pair straddles two entries) */
             }
             ln += 2u * np; left -= (int32_t)(2u * np);
@@ -322,11 +323,11 @@ mp3v2_conceal_t mp3v2_fb_decode(const uint8_t *main_data, uint32_t main_bytes, c
                 EAT(n);
                 for (j = 0; j < 4u; j++) {
                     if ((ent >> (3u - j)) & 1u) {
-                        uint32_t neg = cache >> 31;
+                        uint32_t neg = (uint32_t)((int32_t)cache >> 31);
                         EAT(1u);
-                        if (one_ei != ei) { uint32_t s0 = 0u; one = fb_mag(1u, &sc[ei], &s0); one_sat = s0; one_ei = ei; }
+                        if (one_ei != ei) { uint32_t s0 = 0u; FB_SCALE(ei); one = fb_mag(1u, &sc, &s0); one_sat = s0; one_ei = ei; }
                         sat += one_sat;
-                        xr[ln + j] = neg ? -(int32_t)one : (int32_t)one;
+                        xr[ln + j] = (int32_t)((one ^ neg) - neg);
                         FB_TRACE(ln + j, neg ? -1 : 1);
                         nzc = ln + j + 1u;
                         if (pshort) nze[wi] = (int8_t)ei;
@@ -353,6 +354,7 @@ mp3v2_conceal_t mp3v2_fb_decode(const uint8_t *main_data, uint32_t main_bytes, c
     r->nz_ent[0] = nze[0]; r->nz_ent[1] = nze[1]; r->nz_ent[2] = nze[2]; r->nz_ent_ok = (uint8_t)pshort;
     return MP3V2_CONCEAL_NONE;
 
+#undef FB_SCALE
 overrun:
     for (i = 0; i < 576u; i++) xr[i] = 0;
 #ifdef MP3V2_FB_TRACE
