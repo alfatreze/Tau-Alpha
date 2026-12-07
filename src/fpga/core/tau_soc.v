@@ -1244,6 +1244,31 @@ module tau_soc #(
     wire        poly_busy;
     wire [31:0] poly_rd;
     wire [15:0] poly_slots;
+
+    // Debug port (TAU_DBG_PORT only; tau_dbg_port.sv, docs/features/AUTOMATED_POCKET_TESTING_PLAN.md steps 4-5): an ISSP source ORs pad bits into what the CPU reads
+    // from R_INPUT and an ISSP probe reads back window-unit and under-run counters. Without the macro key_eff is key_s1 and nothing else changes. Never in a release.
+    wire [15:0] key_eff;
+`ifdef TAU_DBG_PORT
+    wire [31:0]  dbg_src;
+    wire [128:0] dbg_probe;
+    tau_dbg_port u_dbg_port (.clk(clk), .rst(rst), .src(dbg_src), .keys_in(key_s1), .keys_out(key_eff),
+                             .busy_in(poly_busy), .slots_in(poly_slots), .under_in(pcm_underrun), .probe(dbg_probe));
+    altsource_probe #(
+        .sld_auto_instance_index("YES"), .sld_instance_index(0), .instance_id("DBGP"),
+        .probe_width(129), .source_width(32), .source_initial_value("0"), .enable_metastability("NO")
+    ) u_issp_dbg (.source_clk(clk), .probe(dbg_probe), .source(dbg_src));
+    // Watch-store capture (tau_dbg_watch.sv): the Mac names 4 word addresses (ISSP source: 4 x 30 address bits, then 4 enable bits), the probe returns 4 x {count, byte mask, last stored value}.
+    wire [123:0] dbg_wsrc;
+    wire [207:0] dbg_wprobe;
+    tau_dbg_watch #(.N(4)) u_dbg_watch (.clk(clk), .rst(rst), .clear(dbg_src[17]), .cyc(dCYC), .stb(dSTB), .we(dWE), .ack(dACK), .adr(dADR), .sel(dSEL), .dat(dDAT_MOSI),
+                                        .watch_adr(dbg_wsrc[119:0]), .watch_en(dbg_wsrc[123:120]), .probe(dbg_wprobe));
+    altsource_probe #(
+        .sld_auto_instance_index("YES"), .sld_instance_index(0), .instance_id("DBGW"),
+        .probe_width(208), .source_width(124), .source_initial_value("0"), .enable_metastability("NO")
+    ) u_issp_dbgw (.source_clk(clk), .probe(dbg_wprobe), .source(dbg_wsrc));
+`else
+    assign key_eff = key_s1;
+`endif
     generate
         if (POLY_ENABLE != 0) begin : g_poly
             tau_mp3_poly #(.SEQ(POLY_SEQ)) u_poly (
@@ -1602,7 +1627,7 @@ module tau_soc #(
             // {in_menu, cont1_key[15:0]}
             //  key bits: 0 up, 1 down, 2 left, 3 right, 4 A, 5 B, 6 X, 7 Y,
             //            14 select, 15 start
-            R_INPUT:   mmio_rdata = {15'd0, menu_s1, key_s1};
+            R_INPUT:   mmio_rdata = {15'd0, menu_s1, key_eff};
             R_VERSION: mmio_rdata = CORE_VERSION;
             //  bit0 reload pending, bit1 slot ready (allcomplete rose since),
             //  bit2 allcomplete level now, bit3 allcomplete fell since reload,
