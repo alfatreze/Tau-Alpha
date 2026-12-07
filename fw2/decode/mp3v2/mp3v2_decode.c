@@ -19,6 +19,11 @@
 #include "front_c.h"
 #include "imdct.h"
 #include "unit_glue.h"
+#include "mera_stages.h"
+
+#if MERA_STAGES
+uint32_t mera_st_cyc[MERA_ST_N];                          /* B-1219, Diagnostic Build only: the stage cycles (mera_stages.h) */
+#endif
 
 /* ---- the typed views of the state's regions (one type per region; only this file touches them) */
 typedef struct {
@@ -135,7 +140,8 @@ MP3V2_SMALL static mp3v2_conceal_t front_granule(mp3v2_state_t *st, const mp3v2_
                                         c == 1u ? fe->ist : (uint8_t *)0, &fe->gp[c]);
         if (cc != MP3V2_CONCEAL_NONE) return cc;
         mp3v2_fa_bands(gi, &fe->gp[c], st->scf[c], &fe->bd[c]);
-        if ((cc = mp3v2_fb_decode(st->main_data, total, &fe->gp[c], &fe->bd[c], ms, pregain, gr->xr[c], &fe->fr[c])) != MP3V2_CONCEAL_NONE) return cc;
+        { MERA_T(tb); cc = mp3v2_fb_decode(st->main_data, total, &fe->gp[c], &fe->bd[c], ms, pregain, gr->xr[c], &fe->fr[c]); MERA_LAP(MERA_ST_FB, tb); }
+        if (cc != MP3V2_CONCEAL_NONE) return cc;
         *bitpos += gi->part2_3_length;
         if (fe->gp[c].mixed && fe->gp[c].rate_idx == 8u) m8 = 1;
     }
@@ -145,7 +151,8 @@ MP3V2_SMALL static mp3v2_conceal_t front_granule(mp3v2_state_t *st, const mp3v2_
         for (c = 0; c < 2u; c++) { in.gp[c] = &fe->gp[c < nch ? c : 0]; in.bd[c] = &fe->bd[c < nch ? c : 0]; in.fr[c] = &fe->fr[c < nch ? c : 0]; }
         in.ist = nch == 2u ? fe->ist : (const uint8_t *)0;
         in.is_scale = st->side.gr[0][1].scalefac_compress & 1u;
-        if ((cc = mp3v2_fc_finish(gr, &in, fe->fc_scratch)) != MP3V2_CONCEAL_NONE) return cc;
+        { MERA_T(tf); cc = mp3v2_fc_finish(gr, &in, fe->fc_scratch); MERA_LAP(MERA_ST_FC, tf); }
+        if (cc != MP3V2_CONCEAL_NONE) return cc;
     }
     st->stats.mixed8k += m8;                                   /* M-314: a warning, never a concealment */
     for (c = 0; c < nch; c++) st->stats.sat_requant += gr->meta[c].sat;
@@ -158,6 +165,7 @@ MP3V2_SMALL static uint32_t back_end(mp3v2_state_t *st, uint32_t nch, int16_t *p
 {
     PROF_START;
     mp3v2_granule_t *gr = st_gr(st);
+    MERA_T(tk);
     int32_t (*s0)[32] = (int32_t (*)[32])(void *)st->sub;    /* channel 0 -> the sub region */
     int32_t (*s1)[32] = (int32_t (*)[32])(void *)gr->xr[0];  /* channel 1 -> channel 0's spectrum, consumed by then */
     uint32_t c;
@@ -165,8 +173,10 @@ MP3V2_SMALL static uint32_t back_end(mp3v2_state_t *st, uint32_t nch, int16_t *p
         if (st->reset_pending & (1u << c)) { gr->meta[c].flags |= MP3V2_GRF_RESET; st->reset_pending &= (uint8_t)~(1u << c); }
     mp3v2_imdct_channel(st_ov(st, 0), gr->xr[0], &gr->meta[0], s0);
     if (nch == 2u) mp3v2_imdct_channel(st_ov(st, 1), gr->xr[1], &gr->meta[1], s1);
+    MERA_LAP(MERA_ST_IMDCT, tk);                               /* gross: the alias reduction inside is also in MERA_ST_ALIAS */
     for (c = 0; c < nch; c++) { st->stats.sat_imdct += st_ov(st, c)->sat; st_ov(st, c)->sat = 0; }
     uint32_t fl = mp3v2_unit_granule(&s0[0][0], &s1[0][0], (int)nch, st->work, pcm, cnt);
+    MERA_LAP(MERA_ST_DCT, tk);
     PROF_STOP;
     return fl;
 }
@@ -190,7 +200,23 @@ static void fill_info(mp3v2_frame_info_t *fi, const mp3v2_hdr_t *h)
     fi->rate_hz = h->rate_hz; fi->kbps = h->kbps; fi->ch = h->ch; fi->version = h->version; fi->mode = h->mode;
 }
 
+#if MERA_STAGES
+/* B-1219 (Diagnostic Build): the frame call is timed here (MERA_ST_FRAME) by a wrapper of the same name, so the frame driver in cores/ needs no decoder header
+ * beyond the API (tools/check_deps.py); the body below is the unchanged frame call */
+#define DECODE_FRAME_FN decode_frame_body
+static mp3v2_status_t decode_frame_body(mp3v2_state_t *st, const uint8_t *in, uint32_t avail, uint32_t in_flags, int16_t *pcm, mp3v2_frame_info_t *fi);
 MP3V2_SMALL mp3v2_status_t mp3v2_decode_frame(mp3v2_state_t *st, const uint8_t *in, uint32_t avail, uint32_t in_flags, int16_t *pcm, mp3v2_frame_info_t *fi)
+{
+    MERA_T(t);
+    mp3v2_status_t s = decode_frame_body(st, in, avail, in_flags, pcm, fi);
+    MERA_LAP(MERA_ST_FRAME, t);
+    return s;
+}
+#else
+#define DECODE_FRAME_FN mp3v2_decode_frame
+#endif
+
+MP3V2_SMALL mp3v2_status_t DECODE_FRAME_FN(mp3v2_state_t *st, const uint8_t *in, uint32_t avail, uint32_t in_flags, int16_t *pcm, mp3v2_frame_info_t *fi)
 {
     mp3v2_hdr_t h;
     mp3v2_status_t s;

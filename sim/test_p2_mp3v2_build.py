@@ -12,7 +12,8 @@
     Mera's 14,100-B state shares).
   * heap gap of the MP3V2=1 build (rule 6, tools/check_heap_gap.py's measure): never below the link floor or more than the tolerance below the recorded
     baseline (a failure); against the plan's 35.5 KB DIAG=0 target it is REPORTED (a missed gate prints GATE MISSED and is an owner item, not a test failure).
-  * rule 5: sim/test_p2_diag_split.py passes on the MP3V2=1 build (no new diagnostic-only code; nothing to register).
+  * rule 5: sim/test_p2_diag_split.py passes on the MP3V2=1 build (its one diagnostic-only addition, the B-1219 stage counters, is registered in
+    fw2/diag_features.json and checked by sim/test_mera_stages.py).
 Builds go to a temporary directory (TAU_BUILD_OUT), never into dist/."""
 import hashlib, json, os, re, shutil, subprocess, sys, tempfile
 from pathlib import Path

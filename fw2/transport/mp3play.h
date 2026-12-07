@@ -12,6 +12,13 @@ typedef struct {
     uint32_t state, frames, errors, resyncs, pairs_out, pairs_total, seg_put, gapless_next, drain_next, rate_changes, ended;
     uint32_t dec_max_cyc, dec_steps, need_data, ch, init_fail, non_mp3, seeks, seek_fail, seek_ign, seek_to, volume, rg_mode, gain_tgt, rg_factor, rg_cap, dec_us, dec_blocks, dec_avg_us, poly_on, poly_slots, poly_mismatch, poly_timeout, tempo_idx, speed_idx, rate_mode, sel_pitch, sel_stretch, seek_idx, skip_on, skip_lead, skip_tail, skip_applied, skip_ign, tempo_out, flac_waits, flac_refused, flac_err, lpc_slots, lpc_timeout, seg_put_track,
              poly_fail, poly_silent, f2_ferr, f2_resync, f2_silent, f2_wraps, f2_probes, f2_repos, f2_staged_max, f2_rollbacks;          /* the new FLAC decoder (P2_FLAC2): damaged frames, resyncs, silent pairs, bridge uses, seek probes, bytes skipped by repositioning */
+#if P2_DIAG && P2_MP3V2
+    /* B-1219, Diagnostic Build of Mera only (fw2/diag_features.json "mera_stage_counters"): cumulative sums over every mp3d_step, in units of 64 CPU cycles (0.96 us at
+     * 66.67 MHz; exact: the remainder is carried) and, for st_instr, of 64 retired instructions; a 32-bit sum wraps after ~68 minutes of decoding, so the delta of a
+     * 30-60 s JTAG watch window is never ambiguous. Divide by the delta of dec_blocks for per-block figures (tools/dbg/stage_report.py). st_step is every mp3d_step,
+     * st_outside = st_step - the frame call (refill, stream copy, sync search, confirmation, trim), st_fa = the frame call - the other five stages (fw2/decode/mp3v2/mera_stages.h). */
+    uint32_t st_step, st_instr, st_outside, st_fa, st_fb, st_fc, st_alias, st_imdct, st_dct;
+#endif
 } mp_t;
 extern mp_t mp;
 extern tl_t mp_tl;

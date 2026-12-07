@@ -79,6 +79,11 @@ def derive(r):
     d["mul + dependent add next (pair)"] = per("k_mul_pair1")
     d["mul, indep add, dependent add (triple)"] = per("k_mul_pair2")
     d["mulh + dependent add (pair)"] = per("k_mulh_pair1")
+    if "k_rdcycle" in c:                                     # B-1219: the counter CSRs of the Mera stage counters (fw2/decode/mp3v2/mera_stages.h)
+        d["rdcycle (csrr cycle)"] = per("k_rdcycle")
+        d["rdinstret (csrr instret)"] = per("k_rdinstret")
+        d["stage lap (rdcycle, lw, sub, add, sw, mv)"] = per("k_stage_lap")
+        d["minstret delta over 256 addi (instructions, not cycles)"] = c["k_instret_check"]
     return d
 
 
@@ -87,7 +92,9 @@ EXPECT = {"alu": 1, "load hit (lw+addi pair, minus addi)": 1, "load-use extra (l
           "store b2b, cached, sequential": 2, "store+alu pair": 2, "store+load pair (same word)": 7, "store; load other line (pair)": 2, "store non-allocating miss (+addi)": 1,
           "MMIO load (R_CYCLES)": 4, "MMIO load + dependent add": 6, "MMIO store b2b (R_DBG_MARK)": 2, "MMIO store, 2 alu between": 1, "uncached lbu (per load, addi removed)": 4,
           "uncached lhu": 4, "uncached lw": 4, "uncached lw + dependent add": 6, "uncached sw (addi removed)": 1, "mul dependent chain": 3, "mul independent": 1,
-          "mul + dependent add next (pair)": 4, "loop_iter (addi+bnez taken)": 3}
+          "mul + dependent add next (pair)": 4, "loop_iter (addi+bnez taken)": 3,
+          "rdcycle (csrr cycle)": 3, "rdinstret (csrr instret)": 3, "stage lap (rdcycle, lw, sub, add, sw, mv)": 9,      # B-1219: both counters read and count; minstret counts the
+          "minstret delta over 256 addi (instructions, not cycles)": 257}                                               # 256 addi plus the first rdinstret
 
 
 def main():

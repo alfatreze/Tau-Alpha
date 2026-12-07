@@ -10,7 +10,7 @@ extern void call3(kfn f, uint32_t arg, uint32_t *out);
 #define K(n) extern uint32_t n(uint32_t);
 K(k_empty) K(k_alu) K(k_alu2) K(k_alu3) K(k_loop) K(k_ld_hit) K(k_ld_miss) K(k_ld_use) K(k_ld_nouse) K(k_ldb_hit) K(k_st_b2b) K(k_st_same) K(k_st_alu) K(k_st_alu2) K(k_st_ld) K(k_st_ld_line) K(k_st_ucld) K(k_st_ld_diff) K(k_st_alu_ld) K(k_st_alu2_ld) K(k_ld_seq)
 K(k_st_miss) K(k_stb_b2b) K(k_mmio_ld) K(k_mmio_ld_use) K(k_mmio_st) K(k_mmio_st_alu) K(k_mmio_st_alu2) K(k_mmio_stld) K(k_uc_lb) K(k_uc_lh) K(k_uc_lw) K(k_uc_lw_use) K(k_uc_lw_alu)
-K(k_uc_sw) K(k_uc_sw_same) K(k_mul_dep) K(k_mul_indep) K(k_mul_pair0) K(k_mul_pair1) K(k_mul_pair2) K(k_mulh_pair1) K(k_i_hit) K(k_i_miss)
+K(k_uc_sw) K(k_uc_sw_same) K(k_mul_dep) K(k_mul_indep) K(k_mul_pair0) K(k_mul_pair1) K(k_mul_pair2) K(k_mulh_pair1) K(k_i_hit) K(k_i_miss) K(k_rdcycle) K(k_rdinstret) K(k_stage_lap) K(k_instret_check)
 static uint8_t arrA[8192] __attribute__((aligned(4096)));      /* D$ miss / uncached-alias source */
 static uint8_t arrB[8192] __attribute__((aligned(4096)));      /* store targets */
 static void run(const char *name, kfn f, uint32_t arg, uint32_t ops)
@@ -31,6 +31,7 @@ int main(void)
     R(k_uc_lb, UA, 256); R(k_uc_lh, UA, 256); R(k_uc_lw, UA, 256); R(k_uc_lw_use, UA, 256); R(k_uc_lw_alu, UA, 256); R(k_uc_sw, UB, 256); R(k_uc_sw_same, UB, 256);
     R(k_mul_dep, 0, 256); R(k_mul_indep, 0, 256); R(k_mul_pair0, 0, 256); R(k_mul_pair1, 0, 256); R(k_mul_pair2, 0, 256); R(k_mulh_pair1, 0, 256);
     R(k_i_hit, 0, 512); R(k_i_miss, 0, 2048);
+    R(k_rdcycle, 0, 256); R(k_rdinstret, 0, 256); R(k_stage_lap, B, 64); R(k_instret_check, 0, 256);      /* B-1219 */
     puts_("CYC DONE\n");
     for (;;) { }
 }

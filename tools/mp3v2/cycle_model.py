@@ -158,7 +158,7 @@ def run_mera(elf, path, frames=150, cache=True, data=None, busy=False, extra=(),
     mu = UNIT_RE.search(r.stderr)
     if mu: tot["unit"] = dict(zip(UNIT_KEYS, map(int, mu.groups())))
     rows = list(zip(o["T"], o["K"], [s - 8 for s in o["S"]], o["C"], o["P"]))
-    return dict(rows=rows, per=per, tot=tot, rate=file_rate(path) if path else 44100)
+    return dict(rows=rows, per=per, tot=tot, rate=file_rate(path) if path else 44100, keys=o)
 
 
 def pct(cyc, rate, spf, factor):

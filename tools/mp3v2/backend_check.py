@@ -20,7 +20,7 @@ for d in ("tools", "tools/mp3_v2", "tools/mp3v2"):
     sys.path.insert(0, str(ROOT / d))
 DEC = ROOT / "fw2/decode/mp3v2"
 MINE = ["dct32.c", "dct32.h", "dct32_core.h", "unit_glue.c", "unit_glue.h"]
-THEIRS = ["imdct.c", "imdct.h", "imdct_tables.h", "spectrum.h", "mp3v2_api.h", "tables.h"]
+THEIRS = ["imdct.c", "imdct.h", "imdct_tables.h", "spectrum.h", "mp3v2_api.h", "tables.h", "mera_stages.h"]
 HARN = Path(__file__).with_name("backend_unit_harness.c")
 REGS = Path(__file__).with_name("backend_host_regs.h")
 RV32 = Path(__file__).with_name("backend_rv32.c")

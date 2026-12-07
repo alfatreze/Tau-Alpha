@@ -20,7 +20,7 @@ for d in ("tools", "tools/mp3_v2", "tools/mp3v2"):
     if str(ROOT / d) not in sys.path: sys.path.insert(0, str(ROOT / d))
 DEC = ROOT / "fw2/decode/mp3v2"
 STAGES = ["mp3v2_decode.c", "front_a.c", "front_b.c", "front_c.c", "imdct.c", "dct32.c", "unit_glue.c"]
-HEADERS = ["mp3v2_api.h", "front_a.h", "front_b.h", "front_c.h", "spectrum.h", "tables.h", "imdct.h", "imdct_tables.h", "dct32.h", "dct32_core.h", "unit_glue.h"]
+HEADERS = ["mp3v2_api.h", "front_a.h", "front_b.h", "front_c.h", "spectrum.h", "tables.h", "imdct.h", "imdct_tables.h", "dct32.h", "dct32_core.h", "unit_glue.h", "mera_stages.h"]
 HERE = Path(__file__).parent
 HARN, WALK, REGS = HERE / "decode_harness.c", HERE / "frame_walk.h", HERE / "backend_host_regs.h"
 RV32, RV32_REGS = HERE / "decode_rv32.c", HERE / "backend_rv32_regs.h"

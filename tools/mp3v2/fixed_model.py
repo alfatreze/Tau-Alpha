@@ -24,7 +24,7 @@ FLAGS = ["-O2", "-std=c11", "-Wall", "-Wextra", "-Werror", "-Wno-unused-const-va
 LIB = next((p / "test music" for p in ROOT.parents if (p / "test music").is_dir()), ROOT.parent / "test music")   # the owner's library (a sibling of the checkout)
 
 
-REAL_SRC = [TABLES.parent / n for n in ("imdct.c", "imdct.h", "imdct_tables.h", "dct32.c", "dct32.h", "dct32_core.h")]
+REAL_SRC = [TABLES.parent / n for n in ("imdct.c", "imdct.h", "imdct_tables.h", "dct32.c", "dct32.h", "dct32_core.h", "mera_stages.h")]
 
 
 def build(real=False):

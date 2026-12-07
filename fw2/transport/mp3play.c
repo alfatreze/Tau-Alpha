@@ -10,6 +10,9 @@
 #include "../cores/nowplaying_core.h"
 #include "../cores/lastplayed_core.h"
 #include "../stream/skiplist.h"
+#if P2_MP3V2
+#include "../decode/mp3v2/mera_stages.h"                  /* B-1219: the stage counters (Diagnostic Build only; empty otherwise) */
+#endif
 #if P2_FLAC2
 #include "../decode/flac2_unit.h"
 #if TAU_LPC_FW
@@ -78,6 +81,21 @@ static queue_t q;
 static mp3d_t dec;
 #define DEC dec
 #define dec_live 1
+#endif
+#if MERA_STAGES
+/* B-1219 (Diagnostic Build of Mera): fold one mp3d_step's stage cycles (mera_st_cyc, read and cleared) into mp.st_* in units of 64 cycles / 64 instructions, the
+ * remainder carried so the sums are exact (mp3play.h). The order of v[] is the order of the fields from st_step on. */
+_Static_assert(__builtin_offsetof(mp_t, st_dct) - __builtin_offsetof(mp_t, st_step) == 8u * sizeof(uint32_t), "the nine st_* fields are contiguous, in v[]'s order");
+static uint8_t stage_rem[9];
+SMALL static void stage_fold(uint32_t step_cyc, uint32_t step_ins)
+{
+    uint32_t *c = mera_st_cyc, frame = c[MERA_ST_FRAME], imdct = c[MERA_ST_IMDCT] - c[MERA_ST_ALIAS];
+    uint32_t inner = c[MERA_ST_FB] + c[MERA_ST_FC] + c[MERA_ST_IMDCT] + c[MERA_ST_DCT];
+    uint32_t v[9] = { step_cyc, step_ins, step_cyc > frame ? step_cyc - frame : 0u, frame > inner ? frame - inner : 0u, c[MERA_ST_FB], c[MERA_ST_FC], c[MERA_ST_ALIAS], imdct, c[MERA_ST_DCT] };
+    uint32_t *f = &mp.st_step;
+    for (uint32_t i = 0; i < 9u; i++) { uint32_t t = v[i] + stage_rem[i]; f[i] += t >> 6; stage_rem[i] = (uint8_t)(t & 63u); }
+    for (uint32_t i = 0; i < MERA_ST_N; i++) c[i] = 0;
+}
 #endif
 static int cymo_present_; static uint32_t cur_rate;
 static int seg_open_; static uint8_t fade_pending;
@@ -441,9 +459,16 @@ void mp3play_pump(void)
         if (is_flac) { if (flac_pass(s)) break; continue; }
 #endif
         if (aout_room() < (tempo_q8[mp.tempo_idx] == 256u ? 1152u : TEMPO_OUT_CAP)) { mp.stalls++; break; }      /* the whole output of one decoded block must fit before it is decoded */
-        pcm_blk_t b; uint32_t t0 = cycles();
+        pcm_blk_t b;
+#if MERA_STAGES
+        const uint32_t sc0 = mera_rdcycle(), si0 = mera_rdinstret();
+#endif
+        uint32_t t0 = cycles();
         mp3d_step_t st = mp3d_step(&DEC, s, RING_PTR, &b);
         uint32_t dt = cycles() - t0; if (dt > mp.dec_max_cyc) mp.dec_max_cyc = dt; mp.dec_steps++;
+#if MERA_STAGES
+        stage_fold(mera_rdcycle() - sc0, mera_rdinstret() - si0);
+#endif
         if (st == MS_BLOCK) { mp.dec_us += dt / (CLK_HZ / 1000000u); mp.dec_blocks++; mp.dec_avg_us = mp.dec_us / mp.dec_blocks; }
         mp.frames = DEC.frame_idx; mp.errors = DEC.errors; mp.resyncs = DEC.resyncs; mp.pairs_out = DEC.pairs_out; mp.pairs_total = DEC.pairs_total; mp.ch = DEC.ch;
         if (st == MS_BLOCK && skip_pending) {                    /* skip silence: the tail now (it needs the length), the lead as a seek, dropping this first block */

@@ -307,6 +307,41 @@
 	.endr
 	END
 
+	/* B-1219: the counter CSRs the Mera stage counters use (fw2/decode/mp3v2/mera_stages.h): the cost of one rdcycle / rdinstret, of one stage lap (rdcycle, then add the
+	 * cycles since the previous mark to a cached word: the MERA_LAP macro as compiled), and a functional check that minstret counts retired instructions (k_instret_check
+	 * returns an INSTRUCTION count, not cycles: rdinstret around 256 addi) */
+	BEGIN k_rdcycle, 1088
+	.rept 256
+	rdcycle t3
+	.endr
+	END
+	BEGIN k_rdinstret, 1088
+	.rept 256
+	rdinstret t3
+	.endr
+	END
+	BEGIN k_stage_lap, 1600
+	mv t2, t0
+	.rept 64
+	rdcycle t3
+	lw t4,0(a1)
+	sub t5,t3,t2
+	add t4,t4,t5
+	sw t4,0(a1)
+	mv t2,t3
+	.endr
+	END
+	.balign 4096
+	.globl k_instret_check
+k_instret_check:
+	rdinstret t0
+	.rept 256
+	addi t2,t2,1
+	.endr
+	rdinstret t1
+	sub a0, t1, t0
+	ret
+
 	/* call3(fn, arg, out): the dispatcher lives at 0x3EF80 (link.ld), I$ sets 124..127, where no kernel goes. Calls fn(arg) three times back to back: out[0] warm-up, out[1], out[2]. */
 	.section .text.dispatch,"ax"
 	.globl call3

@@ -5,9 +5,12 @@
  * (cached BRAM), and the trim bookkeeping. This harness runs exactly that: fw2/cores/mp3_frames_core.h (P2_MP3V2=1, the shipped driver, whatever the tree holds) over a
  * 0x6000-byte ring placed at RING_ADDR (inside the range cycle_model.py gives rvprof as --uc, so every CPU read of the ring costs the measured alias load). The stream pump
  * (stream_pump + the DMA copy) runs OUTSIDE the timed region, as it does on the device (the APF DMA fills the ring; the pump is not part of dec_us). One mp3d_step per frame is
- * timed with rdcycle; output keys T K S C P as decode_rv32.c (cycle_model.run_mera parses them). The window unit is the RAM stub (tools/mp3v2/backend_rv32_regs.h). */
+ * timed with rdcycle; output keys T K S C P as decode_rv32.c (cycle_model.run_mera parses them). The window unit is the RAM stub (tools/mp3v2/backend_rv32_regs.h).
+ * -DMERA_STAGES=1 (B-1219, sim/test_mera_stages.py): the Diagnostic Build's stage counters are compiled in; Q= prints their sums over every step (FB, FC, ALIAS,
+ * IMDCT gross, DCT, FRAME of fw2/decode/mp3v2/mera_stages.h, then the cycles of every mp3d_step) and V= the same split for the steps that returned a 1152-sample block. */
 #include <stdint.h>
 #include "mp3_frames_core.h"
+#include "mera_stages.h"
 #include "fw/mp3_poly_hw.h"
 
 #define IO(a) (*(volatile uint32_t *)(a))
@@ -32,6 +35,9 @@ static uint16_t cp[MAXF];
 static void list32(const char *name, const uint32_t *v, unsigned n) { pr(name); for (unsigned i = 0; i < n; i++) { pn(v[i]); pr(","); } pr(" "); }
 
 static uint32_t now_t;
+#if MERA_STAGES
+static uint32_t q_all[MERA_ST_N + 1], q_ok[MERA_ST_N + 1];
+#endif
 static void pump(void)                       /* the platform side: the APF DMA copy (not timed, not in dec_us) */
 {
     io_result_t res = IO_PENDING; io_req_t r;
@@ -59,6 +65,11 @@ int main(void)
         uint32_t k0 = cycles(), t0 = instret();
         mp3d_step_t r = mp3d_step(&D, &S, ring, &b);
         uint32_t t1 = instret(), k1 = cycles();
+#if MERA_STAGES
+        for (unsigned i = 0; i < MERA_ST_N; i++) { q_all[i] += mera_st_cyc[i]; if (r == MS_BLOCK && b.spf == 1152u) q_ok[i] += mera_st_cyc[i]; }
+        q_all[MERA_ST_N] += k1 - k0; if (r == MS_BLOCK && b.spf == 1152u) q_ok[MERA_ST_N] += k1 - k0;
+        for (unsigned i = 0; i < MERA_ST_N; i++) mera_st_cyc[i] = 0;
+#endif
         if (r == MS_EOF || r == MS_ERROR) break;
         if (r != MS_BLOCK) continue;
         ct[n] = t1 - t0 - 1; ck[n] = k1 - k0; cs[n] = 8; cc[n] = (uint8_t)b.ch; cp[n] = (uint16_t)b.spf;
@@ -69,6 +80,9 @@ int main(void)
     pr("C="); for (unsigned i = 0; i < n; i++) { pn(cc[i]); pr(","); } pr(" ");
     pr("P="); for (unsigned i = 0; i < n; i++) { pn(cp[i]); pr(","); } pr(" ");
     pr("B="); for (unsigned i = 0; i < n; i++) pr("0,");
+#if MERA_STAGES
+    list32(" Q=", q_all, MERA_ST_N + 1); list32("V=", q_ok, MERA_ST_N + 1);
+#endif
     pr(" X="); pn(mera_rv32_pushsum); pr(" H=0 Z="); pn((uint32_t)sizeof st); pr(" Y=0\n");
     return 0;
 }

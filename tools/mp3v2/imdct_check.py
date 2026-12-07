@@ -17,7 +17,7 @@ ROOT = Path(__file__).resolve().parents[2]
 for d in ("tools", "tools/mp3_v2", "tools/mp3v2"):
     sys.path.insert(0, str(ROOT / d))
 DEC = ROOT / "fw2/decode/mp3v2"
-SRC = [DEC / "imdct.c", DEC / "imdct.h", DEC / "imdct_tables.h", DEC / "spectrum.h"]
+SRC = [DEC / "imdct.c", DEC / "imdct.h", DEC / "imdct_tables.h", DEC / "spectrum.h", DEC / "mera_stages.h"]
 HARN = Path(__file__).with_name("imdct_harness.c")
 RV32 = Path(__file__).with_name("imdct_rv32.c")
 OUT = ROOT / "build/mp3v2"

@@ -96,13 +96,23 @@ def symbol_addr(elf, name, nm="riscv-none-elf-nm"):
     return int(hits[0][0], 16)
 
 
+def symbol_size(elf, name, nm="riscv-none-elf-nm"):
+    """the size nm -S gives a symbol, or None when nm prints none"""
+    out = subprocess.run([nm, "-S", str(elf)], capture_output=True, text=True, check=True).stdout
+    hits = [l.split() for l in out.splitlines() if len(l.split()) == 4 and l.split()[3] == name]
+    return int(hits[0][1], 16) if len(hits) == 1 else None
+
+
 def struct_fields(header, struct_end="} mp_t;"):
-    """field names of the all-uint32 struct that ends with `struct_end` in a C header, in order (offset = 4 * index)"""
+    """field names of the all-uint32 struct that ends with `struct_end` in a C header, in order (offset = 4 * index). Preprocessor lines inside the struct are
+    dropped, so the fields of a conditional tail (mp's `#if P2_DIAG && P2_MP3V2` stage counters, B-1219) are counted as present: they are last, so they never move
+    an earlier field, and resolve_watch checks the ELF's size of mp before it watches one."""
     import re
     txt = Path(header).read_text()
     end = txt.index(struct_end)
     start = txt.rindex("typedef struct {", 0, end)
     body = re.sub(r"/\*.*?\*/", "", txt[start + len("typedef struct {"):end], flags=re.S)
+    body = "\n".join(l for l in body.splitlines() if not l.strip().startswith("#"))
     names = []
     for stmt in body.split(";"):
         stmt = stmt.strip()
@@ -123,7 +133,11 @@ def resolve_watch(spec, elf, header):
         f = spec[3:]
         if f not in names:
             raise SystemExit(f"mp has no field {f!r}")
-        return symbol_addr(elf, "mp") + 4 * names.index(f)
+        i = names.index(f)
+        size = symbol_size(elf, "mp")
+        if size is not None and 4 * i + 4 > size:
+            raise SystemExit(f"mp.{f} is at offset {4 * i} but mp is {size} bytes in {elf}: a field of a build this ELF is not (the st_* stage counters need DIAG=1 MP3V2=1)")
+        return symbol_addr(elf, "mp") + 4 * i
     return symbol_addr(elf, spec)
 
 

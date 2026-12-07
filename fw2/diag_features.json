@@ -125,5 +125,16 @@
     "report_page_draw",
     "counters_refresh"
   ],
+  "mera_stage_counters": {
+    "what": "B-1219: Mera's per-stage CPU cycle counters (fw2/decode/mp3v2/mera_stages.h): rdcycle laps around front B, front C, the antialias, the IMDCT, DCT32 + unit glue and the frame call, folded after every mp3d_step by fw2/transport/mp3play.c (stage_fold) into the mp.st_* fields that the JTAG watch reads (tools/dbg/stage_report.py). No Report or Info row (the watch needs only the fields).",
+    "flag": "P2_DIAG && P2_MP3V2",
+    "mp_fields": ["st_step", "st_instr", "st_outside", "st_fa", "st_fb", "st_fc", "st_alias", "st_imdct", "st_dct"],
+    "scale": "units of 64 CPU cycles (0.96 us at 66.67 MHz; st_instr: 64 retired instructions), cumulative, remainder carried; wraps after ~68 min of decoding",
+    "symbols_when_on": ["mera_st_cyc", "stage_fold"],
+    "heap_cost_bytes": 320,
+    "heap_cost_note": "DIAG=1 MP3V2=1 heap gap 15,712 -> 15,392 B (mp +36 B, mera_st_cyc 24 B, stage_rem 9 B, stage_fold 224 B, the laps in the decoder); the normal build and both MP3V2=0 builds are byte-identical to the builds without it (sim/test_mera_stages.py, sim/test_p2_mp3v2_build.py)",
+    "overhead": "rv32 model (sim/test_mera_stages.py): +164..172 instructions per stereo frame (0.07 %), +0.35..0.38 % model cycles including the image layout shift; stage_fold ~180 instructions per mp3d_step; one lap costs 9 cycles on the shipped VexRiscv (sim/run_soc_cycles.py)",
+    "test": "sim/test_mera_stages.py"
+  },
   "counter_rows_note": "SDA <SCAN|ENG|CPU> <REQ|WORDS|BUSY|WAIT|URGENT|BAD>: the per-port SDRAM statistics of tau_sdram_sched_v read through the MMIO window 0x1D4/0x1D8 (docs/MMIO_ALLOCATION.md), inside '#if P2_DIAG' in fw2/diagnostics/info_counters.c (the 54 bytes of shadow values and the refresh are also P2_DIAG only). The four wall-clock rows are the support set: the normal build's Report carries the host's boot time and the clock now. sim/test_p2_diag_split.py checks both lists against the cold image of each build. MTOC / MWIN / MSEL rows (external meters P2.2 and P2.4, fw2/ui/meters.c state in .psram_state): in '#ifdef P2_PACKS' inside the Diagnostic Build's table only; the variables themselves are functional state (the TOC reader and the window loader) and stay in both builds, cold code, no hot RAM. SV rows (the save-slot self-test, S1 spike of docs/features/meters/METER_SAVE_FILE_SPEC.md; fw2/diagnostics/save_probe.c): Diagnostic Build only; the state is in the cold image (.cold_data), so it costs no hot RAM; the self-test does nothing on a bitstream without TAU_SAVE."
 }
