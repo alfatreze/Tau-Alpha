@@ -65,7 +65,7 @@ def build(src_dir=None, defines=(), sanitize=False, name="decode_harness", werro
     exe = OUT / (name + "_" + key[:12])
     if not exe.exists():
         cmd = [os.environ.get("CC", "cc"), *_sdk(), *FLAGS, "-Wno-unused-function", *extra, *["-D" + x for x in defines], "-DP2_HOST", "-DP2_MP3V2=1", "-DMP3V2_DEC_TRACE",
-               "-include", str(REGS), '-DTABLES_H="tables.h"', "-I", str(pt), "-I", str(ROOT / "sim"), "-I", str(t), "-I", str(d), "-I", str(HERE), "-I", str(cores),
+               "-include", str(REGS), '-DTABLES_H="tables.h"', "-I", str(pt), "-I", str(ROOT / "sim"), "-I", str(t), "-I", str(d), "-I", str(HERE),
                "-o", str(exe), *map(str, srcs)]
         r = subprocess.run(cmd, capture_output=True, text=True)
         if r.returncode:
