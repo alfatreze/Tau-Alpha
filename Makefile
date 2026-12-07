@@ -134,6 +134,7 @@ test-host:
 	$(PYTHON) sim/test_p2_mp3v2_build.py
 	$(PYTHON) sim/test_mp3v2_cycle_model.py
 	$(PYTHON) sim/test_mp3v2_unit_busy.py
+	$(PYTHON) sim/test_soc_cycles.py
 	$(PYTHON) sim/test_mp3v2_stack.py
 	$(PYTHON) sim/test_chladni_core.py
 	$(PYTHON) sim/test_vu_master.py

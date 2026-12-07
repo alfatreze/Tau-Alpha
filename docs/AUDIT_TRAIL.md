@@ -16894,3 +16894,25 @@ Evidence: **host model** on `work/diagnostics/library-0.4/card-release-0.4.0-202
 Model ratio Mera/Helix 0.937 (hardware 0.905). On the actual track the model-to-hardware gap is 10-13%, not the 22-29% claimed in B-1210, which compared against the five review files (22.4-26.9%): that comparison was wrong, the track explains most of it.
 Other B-1210 statements corrected after two independent reviews (read-only, from RTL and code, not measured): there is no audio ISR in fw2 (only the pack watchdog trap), so "ISR pollution" does not apply; Mera's hot code and data are in BRAM, so SD/video/SDRAM contention cannot cause the gap and a ~30-cycle miss penalty is unlikely (the reviewer's reading: roughly 18-22 cycles for a BRAM line refill); the model charges stores and MMIO 1 cycle each and treats the uncached stream alias as cached; `dec_us` divides by 66 not 66.67 (reads about 1% high); the x1.15 factor was calibrated on the old fw/ player (B-591). The "restate the gate to 25% at x1.4" suggestion in B-1210 is withdrawn: the hardware factor on this track is about 1.26-1.30.
 Open levers named by the reviews (all unmeasured): DCT32 and IMDCT slow paths for loud input (count them), Huffman D$ pressure, lazy window compaction and whole-word stream reads, BRAM burst acks (RTL, fit), DCT32 in the unit (RTL, fit). Next: SoC-testbench benchmark of miss/store/MMIO cost, then firmware counters (instret, per-stage) on DEV 241 (card write, owner approval).
+
+## B-1213 (2026-12-07): CPU bus costs measured on the real VexRiscv + tau_soc RTL (host simulation)
+Evidence: **host RTL simulation (Icarus)**. **Nothing ran on a Pocket, no fit, no card write.** Testbench `sim/tb_cycles_soc.v` (the `tb_stats_soc.v` boot-a-ROM bench: ROM loaded through the loader port, console decoded from `u_soc.con_*`), firmware `sim/fw_cycles/` (`bench.S` kernels bracketed by `rdcycle`, `main.c` reporter, `link.ld`), runner `sim/run_soc_cycles.py` (builds, runs, derives; `--check` asserts the recorded numbers; `sim/test_soc_cycles.py`, wired into `make test-host`, about 30 s). RTL under test: the shipped `src/fpga/core/tau_soc.v` (via `sim/make_soc_sim.py`) and `src/fpga/rtl/VexRiscv_Full.v`: 4 KB direct-mapped I$ and D$, 32 B lines, write-through no-allocate D$, Wishbone with registered ACK, MMIO decode, the 0xC0000000 uncached alias. Each kernel runs three times back to back; the second is reported (caches warm where meant to be). The dispatcher sits at I$ set offset 0xF80 and each kernel on its own 4 KB page, so no code between calls evicts a kernel line (a first version lost 20 cycles per call to exactly that; the 256-op kernels are now exact integers).
+Differences from the shipped SoC: the BRAM is the simulated `ram0..3` array (1-cycle read; on the Pocket it is M10K behind the same arbitration, so the cycles should match, but that is not proven here); no APF loader traffic competing for the RAM port (the loader wins arbitration over the CPU while a DMA write is in flight, so the Pocket can be slower while the ring fills); no PSRAM/SDRAM/video contention (not applicable to BRAM code and data); the bench clock is 60 MHz, which only matters for wall time. The window unit (0x100-0x110) is not instantiated: its registers decode through the same MMIO path as `R_CYCLES`/`R_DBG_MARK`, which are what was timed.
+| operation | cycles measured | model assumed |
+|---|---|---|
+| ALU, load hit, mul independent | 1 | 1 |
+| D$ miss (one 32 B line, extra over a hit) | **20** | 12 |
+| I$ miss (one 32 B line, extra over hits) | **20** | 12 |
+| load-use stall (consumer next) | **2** | 1 |
+| mul then dependent op next / one between | 2 extra / 1 extra | 2 / 1 (matches); dependent chain 3 per mul |
+| taken backward branch (loop `addi; bnez`) | loop iteration 3 (the branch costs 2) | +2 (branch 3) |
+| store followed at once by a store | 2 (back to back) | 1 |
+| store followed by a non-memory instruction, or by a load of another word | 1 | 1 |
+| store then load of the **same word** within 2 instructions | load costs **6** (5 extra); next word of the same line: no extra; 2 instructions between: no extra | 1 |
+| non-allocating store miss (stride 32) | 1 | 1 |
+| MMIO load (`R_CYCLES`) | **4** (6 with the consumer next) | 1 |
+| MMIO store (`R_DBG_MARK`) | 1 hidden, 2 back to back; a load right after it +1 | 1 |
+| uncached alias (0xC0000000) load, byte / half / word | **4 each** (6 with the consumer next; +1 right after a store) | 1 (treated as cached) |
+| uncached alias store | 1 hidden, 2 back to back | 1 |
+A 32 B line fill costs 20 cycles (2.5 per word beat), inside the reviewers' 18-22; the model's 12 was too small. The stream read through the alias costs 4 per access and is never a hit (the model charged one 12-cycle miss per 32 B line instead). Not measured: BRAM contention with the APF loader, and the real window unit.
+Run: `python3 sim/run_soc_cycles.py [--check] [--json OUT]`.
