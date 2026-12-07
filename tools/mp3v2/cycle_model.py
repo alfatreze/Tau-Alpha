@@ -22,6 +22,8 @@ the same model on the same register layout (Mera's backend_rv32_regs.h, Helix's 
 
   cycle_model.py report [--frames N] [--files K] [--json OUT] [--busy]   Mera on the library + Helix and Mera on the review's five files; dec_pct vs the 20 % gate
 
+  cycle_model.py track PATH [--frames N] [--bus] [--miss N]       Mera and Helix on one file (cache model, x1.0 and x1.15); --bus applies the B-1213 measured bus costs
+
   cycle_model.py paths  [--frames N] [--files K]                  per-frame calls of the IMDCT paths (long_sb, short_sb, long_fast, short_fast, zero_sb)
   cycle_model.py coldpaths [--frames N] [--files K]               cost of long_sb/short_sb in the cold image: library as is, and forced worst case
 Library: mera_elf(), run_mera(elf, path, frames) -> dict, helix(files, frames) -> dict."""
@@ -62,6 +64,28 @@ def unit_args(elf, factor):
     return ["--unit-base", hex(unit_base(elf)), "--unit-busy", str(unit_busy(factor)), "--unit-clear", str(unit_busy(factor, UNIT_CLEAR_CLK))]
 
 
+# B-1213 (sim/run_soc_cycles.py, the real VexRiscv + tau_soc in simulation): load-use stall 2, a store right after a store +1, a load of the same word within 2 instructions of a store +5,
+# an uncached-alias load 4 (the stream: FILEBUF, 0x400000 up, is read through 0xC0000000 in Player 2), a window-unit (MMIO) load 4 and store 1, an uncached/MMIO load right after a store +1.
+BUS_MEASURED = ["--loaduse", "2", "--store-after-store", "1", "--st-ld-same", "5", "--st-ld-bus", "1", "--uc-ld", "4", "--mmio-ld", "4", "--mmio-st", "1"]
+FILEBUF_LO, FILEBUF_HI = 0x00400000, 0x01000000      # the stream's RAM in both harnesses (decode_rv32.c, harness.c); rvprof's memory is 16 MiB
+
+
+def unit_regs(elf):
+    """(address, size) of the stub's register array: the window unit's registers, MMIO on the real SoC"""
+    for l in subprocess.run([NM, "-S", str(elf)], capture_output=True, text=True, check=True).stdout.splitlines():
+        p = l.split()
+        if len(p) == 4 and p[3] in ("mera_rv32_regs", "poly_regs"): return int(p[0], 16), int(p[1], 16)
+    return None
+
+
+def bus_args(elf):
+    """rvprof options that give the stream the uncached-alias cost and the window unit's registers the MMIO cost, with the measured bus costs (BUS_MEASURED)"""
+    a = ["--uc", hex(FILEBUF_LO), hex(FILEBUF_HI)] + BUS_MEASURED
+    u = unit_regs(elf)
+    if u: a += ["--mmio", hex(u[0]), hex(u[0] + max(u[1], 4))]
+    return a
+
+
 UNIT_RE = re.compile(r"\[unit gos (\d+) clears (\d+) wait (\d+) clear_wait (\d+) idle (\d+) busy_pushes (\d+)\]")
 UNIT_KEYS = ("gos", "clears", "wait", "clear_wait", "idle", "busy_pushes")
 PATHS = ("long_sb", "short_sb", "long_fast", "short_fast", "zero_sb", "alias", "finish", "fc_intensity")
@@ -98,7 +122,7 @@ def file_rate(path):
     return 44100
 
 
-def run_mera(elf, path, frames=150, cache=True, data=None, busy=False):
+def run_mera(elf, path, frames=150, cache=True, data=None, busy=False, extra=(), miss=None):
     """-> {'rows': [(instr, cycles, status, ch, spf)], 'per': {fn: {n, c, calls, im, dm}}, 'tot': {...}, 'rate'}"""
     syms, marks = symbols(elf); starts = [s[0] for s in syms]
     data = data if data is not None else D.truncate_frames(path, frames)
@@ -106,7 +130,7 @@ def run_mera(elf, path, frames=150, cache=True, data=None, busy=False):
             "--cold-imiss", str(COLD_IMISS), "--cold-load", str(COLD_LOAD)]
     with tempfile.TemporaryDirectory() as td:
         inp = Path(td) / "in.bin"; inp.write_bytes(data); prof = Path(td) / "prof.txt"
-        cmd = [str(rvprof_bin()), str(elf), str(inp), str(prof)] + (["--cache", "--imiss", str(IMISS), "--dmiss", str(DMISS)] if cache else []) + cold
+        cmd = [str(rvprof_bin()), str(elf), str(inp), str(prof)] + (["--cache", "--imiss", str(miss or IMISS), "--dmiss", str(miss or DMISS)] if cache else []) + cold + list(extra)
         if busy: cmd += unit_args(elf, F_CACHE if cache else F_NOCACHE)
         r = subprocess.run(cmd, capture_output=True, text=True)
         if r.returncode: raise RuntimeError("rvprof: " + r.stderr[-400:])
@@ -174,7 +198,7 @@ def slack(runs, nch):
     return dict(slots=g, wait=w * F_CACHE / g, idle=i * F_CACHE / g) if g else None
 
 
-def helix(files, frames, busy=False):
+def helix(files, frames, busy=False, bus=False, miss=None):
     """Helix as Player 2 ships it (measure.py mode p2, the shipped stub) on the same files: per file {instr, cyc (cache), cyc0 (cacheless), imiss, dmiss, rate, ch}.
     busy: the unit's busy time modelled (rvprof --unit-*); the cacheless figure is then a run of its own (the wait depends on the timing, so it cannot be derived
     from the cache run by removing the miss penalties)."""
@@ -183,9 +207,9 @@ def helix(files, frames, busy=False):
     elf = MS.build(out_dir, frames, "p2", "shipped")
     res = {}
     for f in files:
-        r = MS.run(out_dir, elf, f, True, IMISS, DMISS, rvprof=rvprof_bin(), extra=unit_args(elf, F_CACHE) if busy else ())
+        r = MS.run(out_dir, elf, f, True, miss or IMISS, miss or DMISS, rvprof=rvprof_bin(), extra=(unit_args(elf, F_CACHE) if busy else []) + (bus_args(elf) if bus else []))
         nf = r["frames"]
-        cyc0 = (r["cycles"] - IMISS * r["imiss"] - DMISS * r["dmiss"]) / nf
+        cyc0 = (r["cycles"] - (miss or IMISS) * r["imiss"] - (miss or DMISS) * r["dmiss"]) / nf
         if busy: cyc0 = MS.run(out_dir, elf, f, False, rvprof=rvprof_bin(), extra=unit_args(elf, F_NOCACHE))["cycles"] / nf
         res[str(f)] = dict(instr=r["instr"] / nf, cyc=r["cycles"] / nf, cyc0=cyc0, imiss=r["imiss"] / nf,
                            dmiss=r["dmiss"] / nf, rate=file_rate(f), info=r["info"], unit=r.get("unit"), frames=nf)
@@ -275,11 +299,25 @@ def report(frames=150, nfiles=None, js=None, busy=False):
     return res
 
 
+def track(path, frames=300, bus=False, miss=None):
+    """Mera and Helix on one file, cache model: cycles per frame (Mera: mean over the OK 1152-sample frames, Helix: whole run / frames, as report() does) and the load at x1.0 and x F_CACHE"""
+    elf = mera_elf()
+    rc = run_mera(elf, path, frames, True, extra=bus_args(elf) if bus else (), miss=miss)
+    ok = [k for (t, k, s, c, p) in rc["rows"] if s == 0 and p == 1152]
+    m = float(np.mean(ok)); h = helix([path], frames, bus=bus, miss=miss)[str(path)]["cyc"]; rate = rc["rate"]
+    return dict(mera=m, helix=h, rate=rate, mera_pct1=pct(m, rate, 1152, 1.0), helix_pct1=pct(h, rate, 1152, 1.0), mera_pct=pct(m, rate, 1152, F_CACHE), helix_pct=pct(h, rate, 1152, F_CACHE))
+
+
 def main(argv):
     kw = {}
     for k in ("--frames", "--files"):
         if k in argv: kw[k[2:]] = int(argv[argv.index(k) + 1])
     if not D.LIB.is_dir(): print("library folder absent: skipped"); return 0
+    if argv and argv[0] == "track":
+        r = track(argv[1], kw.get("frames", 300), "--bus" in argv, int(argv[argv.index("--miss") + 1]) if "--miss" in argv else None)
+        print("Mera %9.0f cycles/frame = %.1f %% (x1.0) %.1f %% (x%.2f) | Helix %9.0f = %.1f %% (x1.0) %.1f %% (x%.2f) | ratio %.3f" % (
+            r["mera"], r["mera_pct1"], r["mera_pct"], F_CACHE, r["helix"], r["helix_pct1"], r["helix_pct"], F_CACHE, r["mera"] / r["helix"]))
+        return 0
     if argv and argv[0] == "paths":
         r = paths(D.library_files(kw.get("files")), kw.get("frames", 150))
         print("frames %d" % r["frames"])

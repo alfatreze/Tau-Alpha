@@ -36,6 +36,13 @@ cold = ["--cold-text", hex(marks["_cold_text_lo"]), hex(marks["_cold_text_hi"]),
 rc1, cyc1, im1, dm1, c1 = rvprof_totals(elf, stream, cold)
 check("rvprof accepts the cold options and reports cold fills and loads", rc1 == 0 and c1 is not None, (rc1, c1))
 check("without the options nothing is reported as cold (old model unchanged)", c0 is None)
+# B-1213 bus options: their defaults change nothing; the measured values add exactly what they should (load-use +1 per load-use pair at least, uncached loads leave the D$)
+rcn, cycn, imn, dmn, _ = rvprof_totals(elf, stream, ["--loaduse", "1", "--store-after-store", "0", "--st-ld-same", "0", "--st-ld-bus", "0", "--uc-ld", "1", "--mmio-ld", "1", "--mmio-st", "1"])
+check("B-1213 bus options at their defaults leave the totals identical", (rcn, cycn, imn, dmn) == (rc0, cyc0, im0, dm0), (cycn, cyc0))
+_, cycb, _, _, _ = rvprof_totals(elf, stream, CM.bus_args(elf))
+check("B-1213 measured bus costs make the model slower, never faster", cycb > cyc0, (cycb, cyc0))
+_, cycu, _, dmu, _ = rvprof_totals(elf, stream, ["--uc", hex(CM.FILEBUF_LO), hex(CM.FILEBUF_HI), "--uc-ld", "1"])
+check("B-1213 an uncached range at 1 cycle per load removes the stream's D$ misses and adds nothing else", dmu <= dm0 and cycu <= cyc0, (dmu, dm0, cycu, cyc0))
 if c1:
     fills, loads = c1
     check("init and the unit self-test run from the cold image (fills > 0, loads > 0)", fills > 0 and loads > 0, c1)

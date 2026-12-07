@@ -16916,3 +16916,13 @@ Differences from the shipped SoC: the BRAM is the simulated `ram0..3` array (1-c
 | uncached alias store | 1 hidden, 2 back to back | 1 |
 A 32 B line fill costs 20 cycles (2.5 per word beat), inside the reviewers' 18-22; the model's 12 was too small. The stream read through the alias costs 4 per access and is never a hit (the model charged one 12-cycle miss per 32 B line instead). Not measured: BRAM contention with the APF loader, and the real window unit.
 Run: `python3 sim/run_soc_cycles.py [--check] [--json OUT]`.
+Model re-run (separate change: `tools/mp3_v2_measure/rvprof.c` options `--loaduse`, `--store-after-store`, `--st-ld-same`, `--st-ld-bus`, `--uc LO HI --uc-ld`, `--mmio LO HI --mmio-ld --mmio-st`, defaults unchanged: the per-PC profile of the old and new binary is byte-identical, `sim/test_mp3v2_cycle_model.py` passes with three new checks; `tools/mp3v2/cycle_model.py track PATH [--bus] [--miss N]`). Track 04 "The Princess Who Loves Insects", 300 frames, cache model, **no x1.15 factor**; `--bus` = measured load-use 2, store after store +1, same-word load after store +5, stream (RAM at 0x400000 up in both harnesses, the part Player 2 reads through the alias) as uncached loads at 4, window-unit registers as MMIO (load 4, store 1), uncached/MMIO load right after a store +1:
+| model | Mera cycles/frame | Mera % | Helix cycles/frame | Helix % |
+|---|---|---|---|---|
+| old (miss 12, x1.0) | 396,012 | 22.7 | 423,739 | 24.3 |
+| old x1.15 (B-1212; Mera was 397,187 then, the decoder has moved 0.3% since) | | 26.1 | | 28.0 |
+| measured bus costs, miss 12 | 459,134 | 26.4 | 479,719 | 27.5 |
+| measured miss 20 only | 428,152 | 24.6 | 460,767 | 26.5 |
+| **measured bus costs and miss 20 (no factor)** | **486,809** | **28.0** | **511,576** | **29.4** |
+| hardware (B-1208) | | 28.7 | | 31.7 |
+The measured costs close most of the gap: Mera 28.0% against 28.7% (2.4% low), Helix 29.4% against 31.7% (7% low); model ratio Mera/Helix 0.952 (hardware 0.905). The x1.15 factor is no longer needed for Mera and the remaining Helix gap (about 2 points) is unmodelled (Helix reads, copies and window traffic that the harness does not exercise as the player does, the APF loader contention, branch cost: the model charges a taken branch 3, the RTL 2 for a backward loop branch, left at the model's value). Inference, not measured: the window-unit ST poll spin and the MMIO costs apply as modelled only if the real unit's registers behave like R_DBG_MARK/R_CYCLES; the same-word store-then-load rule is applied for any load of the word of a store within 2 instructions.
