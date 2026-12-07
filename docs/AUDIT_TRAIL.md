@@ -16870,3 +16870,7 @@ Evidence: **hardware (Pocket, JTAG watch capture)**. Method: boot the core from 
 | DEV 236 Helix | 30.30 s | 1,159 | 8,279 us | 31.7% | 1,377 |
 | DEV 237 Mera | 30.34 s | 1,161 | 7,496 us | 28.7% | 1,377 |
 Mera is about 9.5% faster per block than Helix on this track (same track and start point, one run each). Caveat: the bitstream is SEQ 2, not the SEQ 1 of the original 236/237 (237 against 241 showed no measurable SEQ effect, B-1206). Not run: HW UNDER, GOV and ACCT rows (not in this capture), a second track, the pad override. Also: main now contains the debug-bridge merge (0ef2ff1e), host tests all green.
+
+## B-1209 (2026-12-07): native DEV 241 counters and first pad-override test on a Pocket
+Evidence: **hardware (Pocket, JTAG)**. DEV 241 (SEQ 2, debug port built in) booted from the card, same track as B-1208: windowed decode 7,495 us per block (28.7%), identical to the reloaded DEV 237 run (7,496 us), so the JTAG-reload method and the native debug core agree. Under-runs 0 before the test.
+Pad override: `pocket_dbg.py press A --hold 150` paused playback (owner confirmed; window-unit slots and busy cycles stopped), a second press resumed it (slots advancing), override bit clear afterwards. One under-run (counter 0 to 1) appeared around the pause; not investigated. Not run: menu walk, button timing accuracy, other buttons.
