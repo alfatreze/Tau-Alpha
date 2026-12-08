@@ -16994,3 +16994,17 @@ Overhead (rv32 model, `tools/mp3v2/stream_rv32.c` with `-DMERA_STAGES=1`, bus co
 Images: DIAG=0 (MP3V2=0 and 1) and DIAG=1 MP3V2=0 byte-identical to main (tau.rom, tau-cold.bin, fw2.elf); the durable check builds DIAG=0 MP3V2=1 from a copy without the 11 MERA_T / MERA_LAP uses. Heap gap DIAG=1 MP3V2=1 15,712 -> 15,392 B (-320 B; baseline 13,952); `tools/check_heap_gap.py` (MP3V2=0 builds) unchanged.
 Reader: `tools/dbg/stage_report.py --elf <DIAG=1 MP3V2=1 fw2.elf> 30` runs three 4-word captures (mp.dec_blocks + 3 counters each) back to back in one system-console session and prints us per block and % of the step per stage, instructions per block and CPI; the three rows come from three consecutive windows of the track. `pocket_dbg.struct_fields` now skips preprocessor lines and `resolve_watch` refuses a field past the ELF's size of `mp`.
 Tests: new `sim/test_mera_stages.py` (in `make test-host`), `sim/test_soc_cycles.py` (new kernels), full `make test-host` EXIT 0, no Traceback (first runs failed on three host harnesses that copy a fixed file list, on the stack test red anchor and on tools/check_deps.py; all fixed). Not run: anything on a Pocket; the stage table on hardware is the next step (needs a DIAG=1 MP3V2=1 build packaged as a DEV core).
+
+## B-1220 (2026-12-08): where Mera's decode time goes on a Pocket (per-stage counters, DEV 243)
+Evidence: **hardware (Pocket, JTAG watch capture)**, DEV 243 (levers A and C plus the B-1219 counters; SEQ 2 debug bitstream), princess track, `python3 tools/dbg/stage_report.py --elf work/diagnostics/jtag-236-237/mera-243.elf 30` (three 30 s windows of about 1,159 blocks each, one track playing, play press from the Mac). Counter overhead about 0.4% (B-1219).
+| Stage | us per block | % of the step |
+|---|---|---|
+| outside the decoder (refill, copy, sync) | 83 | 1.2 |
+| front A (header, side info, scale factors) | 581 | 8.5 |
+| front B (Huffman + requantise) | 1,999 | 29.1 |
+| front C (stereo, reorder) | 153 | 2.2 |
+| antialias | 470 | 6.8 |
+| IMDCT | 2,217 | 32.3 |
+| DCT32 + unit glue | 1,522 | 22.2 |
+| whole mp3d_step | 6,870 | 100 (the stages sum to 102.2%: three different windows) |
+Instructions per block 284,848; CPI 1.61. Reading: lever A worked (outside the decoder is 1.2%). IMDCT plus antialias is 39% of the step, more than the host model's share (long_fast 18-23% plus alias 5-7%); DCT32 plus glue is 22%, Huffman 29%. Hypothesis (not measured): the IMDCT and its overlap/output stores pay the measured 2-cycle store-after-store cost and D$ misses on the state arrays, which the model under-weights; B-1213's bus costs are in the model but its IMDCT stage has not been checked per function against these numbers. The DCT32 factorisation (est. 300-500 us) would act on the 22% stage; the IMDCT/antialias stage (39%) is the larger target and has had no change yet. Not run: other tracks, mono, 1.75x tempo, per-function split inside a stage.
