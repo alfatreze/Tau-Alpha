@@ -106,3 +106,4 @@ fw/*.o
 /UniClaudeProxy/
 /build/
 /release/
+work/gates/
