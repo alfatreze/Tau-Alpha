@@ -17034,3 +17034,15 @@ Evidence: **host model + host RTL simulation + host tests**; nothing ran on a Po
 
 ## B-1222 (2026-12-09): DEV 244 packaged and installed (IMDCT schedule change)
 Evidence: **host tests + card install only** (nothing measured on a Pocket yet). Main at b949910a (B-1221, full `make test-host` EXIT 0 read from the log by me). `tools/package_dev_build.py --number 244 --variant player2 --build-flags PLAYER2=1,PACKS=1,MP3V2=1 --rbf work/diagnostics/dbg-watch-b1204/ap_core_s1.rbf --rbf-sha256 3ae5d940...2170` (no fit: same SEQ 2 debug bitstream as DEV 241-243; firmware with the B-1219 stage counters). `tools/check_heap_gap.py` PASSED (diag0 17,024 B, baseline 17,136; diag1 14,064 B, baseline 13,952). ELF `work/diagnostics/jtag-236-237/mera-244.elf` equals the packaged ROM but for 19 version-stamp bytes. Install: `tools/install_dev_core.py --card /Volumes/Pock --remove "alfatreze.TAU DEV 243" --no-eject --yes`; backup work/card-backups/20261209-135343. Card test cores now 238, 239, 242 (clean reference), 244. Next: boot 244 from the menu; I press play and run `tools/dbg/stage_report.py --elf work/diagnostics/jtag-236-237/mera-244.elf 30`; expected IMDCT -8% (about 190 us per block, estimate).
+
+## B-1223 (2026-12-09): DEV 244 on a Pocket, the IMDCT schedule change (B-1221) measured
+Evidence: **hardware (Pocket, JTAG watch capture)**, DEV 244 (same SEQ 2 debug bitstream as 243; only imdct.c scheduling differs), princess track, `tools/dbg/stage_report.py --elf work/diagnostics/jtag-236-237/mera-244.elf 30` (three 30 s windows, 1,161 blocks each), play press from the Mac. Compared with DEV 243 (B-1220), one run each, different track positions:
+| Stage | DEV 243 us/block | DEV 244 us/block |
+|---|---|---|
+| IMDCT | 2,217 | 2,018 (-199) |
+| antialias | 470 | 473 |
+| Huffman + requantise | 1,999 | 1,997 |
+| DCT32 + unit glue | 1,522 | 1,526 |
+| front A / front C / outside | 581 / 153 / 83 | 585 / 162 / 84 |
+| whole mp3d_step | 6,870 | 6,694 (-176, -2.6%) |
+Instructions per block 283,497 (243: 284,848), CPI 1.57 (1.61). The step is now 25.6% of the 26,122 us budget. The IMDCT saving (-199 us) matches the B-1221 estimate (about 190 us, up to 210); the other stages did not move, as expected. Not run: other tracks, mono, 1.75x tempo, under-run/GOV/ACCT rows, listening. Gate (20%) not met; parked per D-C17.
