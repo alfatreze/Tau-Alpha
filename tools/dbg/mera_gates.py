@@ -8,6 +8,8 @@ slots, busy) is continuous: every capture arm first reads it, so no under-run is
 
   mera_gates.py baseline|tempo|seek|album|soak|final --elf ELF [--dry-run]     run one gate (a gate is one or more system-console sessions; each session ~20 s to start)
   mera_gates.py tempo-restore --elf ELF                                        go back to 1.00x from wherever the menu assumption says (use after an aborted tempo gate)
+  mera_gates.py maxprobe --elf ELF                                              which action raises MP DEC MAX (the longest atomic decode step)? Run on a FRESHLY BOOTED core: the maximum only rises, and
+                                                                                a store is only seen when it rises, so on a core that has run for hours nothing can exceed the old value
   mera_gates.py report --from-log LOG [LOG...]                                 replay saved logs: per-gate verdicts, anomalies, per-track decode load (no Pocket needed)
 
 Logs: work/gates/<gate>_<n>.log (raw system-console output, line grammar below), work/gates/soak.csv (one row per rotation), work/gates/tracks.csv.
@@ -37,6 +39,7 @@ GROUPS = {
     "TRKDEC": ["mp.dec_blocks", "mp.dec_us", "np.rate", "np.total"],
     "BND":    ["mp.gapless_next", "mp.drain_next", "mp.resyncs", "mp.errors"],
     "SEEK":   ["mp.seeks", "mp.seek_fail", "mp.seek_ign", "mp.errors"],
+    "MAXP":   ["mp.dec_max_cyc", "mp.dec_steps", "mp.seeks", "mp.gapless_next"],
     "NAV":    ["vw.w1", "vw.switches", "mp.tempo_idx", "mp.rate_mode"],
 }
 for _i, _g in enumerate(SR.GROUPS):
@@ -515,6 +518,18 @@ def gate_restore(a):
     p.end(); return p, st
 
 
+def gate_maxprobe(a):
+    """steady play, then a short seek, a long seek, a next-track and a previous-track press, each with a MAXP capture: a window in which dec_max_cyc was stored shows the new maximum (the rise is attributed to that action)"""
+    p = new_plan("maxprobe", a); p.begin("what raises MP DEC MAX (fresh boot expected)")
+    p.mark("steady play"); p.cap("MAXP", 1.0, 20.0)
+    for label, keys, hold in (("seek +5", ["right"], 500), ("seek ~+50", ["right"], 2500), ("seek ~-50", ["left"], 2500)):
+        p.mark(f"action: {label}"); c = p.arm("MAXP"); p.press(keys, hold, 2500); p.read(c, 1); p.sleep(6000); p.read(c, 2)
+    for label, key in (("next track", "right"), ("previous track", "left")):
+        p.mark(f"action: {label}"); c = p.arm("MAXP"); p.press([key], 120, 600); p.read(c, 1); p.sleep(8000); p.read(c, 2)
+    p.mark("steady play again"); p.cap("MAXP", 1.0, 20.0)
+    p.end(); return p
+
+
 def save_menu(st): (OUT / "menu.json").write_text(json.dumps([st.mode, st.sel]))
 
 
@@ -628,7 +643,7 @@ def soak_rows(ev, t_start_ms):
 
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("cmd", choices=["baseline", "final", "tempo", "tempo-restore", "seek", "album", "soak", "report", "sample"])
+    ap.add_argument("cmd", choices=["baseline", "final", "tempo", "tempo-restore", "seek", "album", "soak", "maxprobe", "report", "sample"])
     ap.add_argument("--elf"); ap.add_argument("--header", default=str(ROOT / "fw2/transport/mp3play.h"))
     ap.add_argument("--target", default="1.25", help="tempo gate: 1.25 or 1.75")
     ap.add_argument("--from-log", nargs="+"); ap.add_argument("--dry-run", action="store_true")
@@ -658,6 +673,8 @@ def main(argv=None):
             ok, ti = verify_nav(text, "1.00"); save_menu(st); print("tempo_idx check:", ok, ti)
     elif a.cmd == "seek":
         execute(gate_seek_a(a), a.dry_run); execute(gate_seek_b(a), a.dry_run)
+    elif a.cmd == "maxprobe":
+        execute(gate_maxprobe(a), a.dry_run)
     elif a.cmd == "album":
         first, seen_sig, n = True, [], 0
         while n < a.max_tracks:
