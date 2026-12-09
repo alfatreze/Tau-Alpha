@@ -48,6 +48,9 @@ static uint32_t CT_LO = 1, CT_HI = 0, CD_LO = 1, CD_HI = 0; static int P_CIMISS 
 static uint32_t U_BASE = 0; static int U_ON = 0; static uint64_t U_BUSY = 0, U_CLEAR = 0, u_until = 0, u_gos, u_clears, u_wait, u_cwait, u_idle, u_bpush;
 static int u_pend = 0, u_isclear = 0;
 static int P_STST = 0, P_STLD_SAME = 0, P_STLD_BUS = 0, P_UCLD = 1, P_MMLD = 1, P_MMST = 1; static uint32_t UC_LO = 1, UC_HI = 0, MM_LO = 1, MM_HI = 0; static uint64_t n_ucld, n_mmld, n_mmst;
+/* --cat FILE (B-1221; off by default: the profile file and every cycle are unchanged): per PC, the extra cycles split by category. One line per executed PC:
+ * pc count loaduse mul branch/jump store-after-store store-load-same imiss dmiss other (other: uncached/MMIO/cold/unit wait); cycles = count + the rest. */
+enum { K_LU, K_MUL, K_BR, K_STST, K_STLD, K_IM, K_DM, K_OTH, K_N }; static uint64_t *kat; static const char *CAT_OUT = 0;
 static int P_LOADUSE = 1, P_MUL1 = 2, P_MUL2 = 1, P_DIV = 34, P_BR = 2, P_JAL = 1, P_JALR = 2;
 static int uses(uint32_t ins, int r)
 {
@@ -81,6 +84,7 @@ int main(int argc, char **argv)
         else if (!strcmp(argv[i], "--mmio") && i + 2 < argc) { MM_LO = (uint32_t)strtoul(argv[i + 1], 0, 0); MM_HI = (uint32_t)strtoul(argv[i + 2], 0, 0); i += 2; }
         else if (!strcmp(argv[i], "--mmio-ld") && i + 1 < argc) P_MMLD = atoi(argv[++i]);
         else if (!strcmp(argv[i], "--mmio-st") && i + 1 < argc) P_MMST = atoi(argv[++i]);
+        else if (!strcmp(argv[i], "--cat") && i + 1 < argc) CAT_OUT = argv[++i];
         else if (!strcmp(argv[i], "--unit-base") && i + 1 < argc) { U_BASE = (uint32_t)strtoul(argv[++i], 0, 0); U_ON = 1; }
         else if (!strcmp(argv[i], "--unit-busy") && i + 1 < argc) U_BUSY = (uint64_t)strtoull(argv[++i], 0, 0);
         else if (!strcmp(argv[i], "--unit-clear") && i + 1 < argc) U_CLEAR = (uint64_t)strtoull(argv[++i], 0, 0);
@@ -102,16 +106,17 @@ int main(int argc, char **argv)
     }
     f = fopen(argv[2], "rb");
     if (f) { fseek(f, 0, SEEK_END); fsize = ftell(f); fseek(f, 0, SEEK_SET); file = malloc(fsize); if (fread(file, 1, fsize, f) != fsize) return 2; fclose(f); }
+    if (CAT_OUT) kat = calloc((size_t)(MEMSZ / 4) * K_N, 8);
     cnt = calloc(MEMSZ / 4, 8); cyc = calloc(MEMSZ / 4, 8); tak = calloc(MEMSZ / 4, 8); imc = calloc(MEMSZ / 4, 8); dmc = calloc(MEMSZ / 4, 8);
     pc = entry; uint64_t ninstr = 0, ncyc = 0; int pl = 0, pm = 0, pm2 = 0, halted = 0, st_since = 99; uint32_t st_word = 0; uint32_t code = 0;
     while (!halted) {
         uint32_t ins = rd32(pc), op = ins & 0x7f, rd = (ins >> 7) & 31, f3 = (ins >> 12) & 7, rs1 = (ins >> 15) & 31, rs2 = (ins >> 20) & 31, npc = pc + 4;
         uint32_t a = reg[rs1], b = reg[rs2]; int32_t sa = (int32_t)a, sb = (int32_t)b; uint32_t v = 0; int c = 1, taken = 0, wr = 0, nl = 0, nm = 0, is_st = 0;
-        int im = 0, dm = 0;
+        int im = 0, dm = 0, k_im = 0, k_lu = 0, k_mul = 0, k_dm = 0, k_stst = 0, k_stld = 0;
         if (CACHE) { uint32_t ln = pc >> 5, ix = ln & (inl - 1); if (itag[ix] != ln) { itag[ix] = ln; im = 1; n_imiss++;
-            if (pc >= CT_LO && pc < CT_HI) { c += P_CIMISS; n_cimiss++; } else c += P_IMISS; } }
-        if (uses(ins, pl)) c += P_LOADUSE;
-        if (uses(ins, pm)) c += P_MUL1; else if (uses(ins, pm2)) c += P_MUL2;
+            if (pc >= CT_LO && pc < CT_HI) { c += P_CIMISS; n_cimiss++; k_im = P_CIMISS; } else { c += P_IMISS; k_im = P_IMISS; } } }
+        if (uses(ins, pl)) { c += P_LOADUSE; k_lu = P_LOADUSE; }
+        if (uses(ins, pm)) { c += P_MUL1; k_mul = P_MUL1; } else if (uses(ins, pm2)) { c += P_MUL2; k_mul = P_MUL2; }
         switch (op) {
         case 0x13: {
             int32_t imm = (int32_t)ins >> 20; wr = 1;
@@ -156,8 +161,8 @@ int main(int argc, char **argv)
                 if (ad >= CD_LO && ad < CD_HI) { c += P_CLOAD - 1; n_cload++; dm = 1; }
                 else if (ad >= MM_LO && ad < MM_HI) { c += P_MMLD - 1; n_mmld++; if (st_since == 0) c += P_STLD_BUS; }
                 else if (ad >= UC_LO && ad < UC_HI) { c += P_UCLD - 1; n_ucld++; if (st_since == 0) c += P_STLD_BUS; }
-                else if (CACHE) { uint32_t ln = ad >> 5, ix = ln & (dnl - 1); if (dtag[ix] != ln) { dtag[ix] = ln; c += P_DMISS; dm = 1; n_dmiss++; } }
-                if (st_since <= 1 && (ad >> 2) == st_word && !(ad >= MM_LO && ad < MM_HI) && !(ad >= UC_LO && ad < UC_HI)) c += P_STLD_SAME;
+                else if (CACHE) { uint32_t ln = ad >> 5, ix = ln & (dnl - 1); if (dtag[ix] != ln) { dtag[ix] = ln; c += P_DMISS; dm = 1; n_dmiss++; k_dm = P_DMISS; } }
+                if (st_since <= 1 && (ad >> 2) == st_word && !(ad >= MM_LO && ad < MM_HI) && !(ad >= UC_LO && ad < UC_HI)) { c += P_STLD_SAME; k_stld = P_STLD_SAME; }
                 switch (f3) {
                 case 0: v = (uint32_t)(int8_t)mem[ad]; break;
                 case 1: { int16_t h; memcpy(&h, mem + ad, 2); v = (uint32_t)(int32_t)h; break; }
@@ -176,7 +181,7 @@ int main(int argc, char **argv)
             } else if (ad + 4 > MEMSZ) { fprintf(stderr, "oob st %x pc %x\n", ad, pc); return 3; }
             else {
                 is_st = 1; st_word = ad >> 2;
-                if (st_since == 0) c += P_STST;
+                if (st_since == 0) { c += P_STST; k_stst = P_STST; }
                 if (ad >= MM_LO && ad < MM_HI) { c += P_MMST - 1; n_mmst++; }
                 if (U_ON && ad == U_BASE && (b & 3u)) {             /* CTL: go (bit 1) or clear (bit 0): busy from the end of this store */
                     u_isclear = !(b & 2u); u_until = ncyc + (uint64_t)c + (u_isclear ? U_CLEAR : U_BUSY); u_pend = 1;
@@ -203,11 +208,25 @@ int main(int argc, char **argv)
         if (wr && rd) reg[rd] = v;
         st_since = is_st ? 0 : st_since + 1;
         pm2 = pm; pm = (nm && rd) ? (int)rd : 0; pl = (nl && rd) ? (int)rd : 0;
+        if (kat) {
+            uint64_t *k = kat + (size_t)(pc / 4) * K_N; int br = taken ? (op == 0x63 ? P_BR : op == 0x6f ? P_JAL : P_JALR) : 0;
+            k[K_LU] += k_lu; k[K_MUL] += k_mul; k[K_BR] += br; k[K_STST] += k_stst; k[K_STLD] += k_stld; k[K_IM] += k_im; k[K_DM] += k_dm;
+            k[K_OTH] += (uint64_t)(c - 1 - k_lu - k_mul - br - k_stst - k_stld - k_im - k_dm);
+        }
         cnt[pc / 4]++; cyc[pc / 4] += c; tak[pc / 4] += taken; imc[pc / 4] += im; dmc[pc / 4] += dm; ninstr++; ncyc += c; pc = npc;
     }
     FILE *o = fopen(argv[3], "w");
     for (uint32_t i = 0; i < MEMSZ / 4; i++) if (cnt[i]) fprintf(o, "%x %x %llu %llu %llu %llu %llu\n", i * 4, rd32(i * 4), (unsigned long long)cnt[i], (unsigned long long)cyc[i], (unsigned long long)tak[i], (unsigned long long)imc[i], (unsigned long long)dmc[i]);
     fclose(o);
+    if (kat) {
+        o = fopen(CAT_OUT, "w"); if (!o) { perror("cat"); return 2; }
+        for (uint32_t i = 0; i < MEMSZ / 4; i++) if (cnt[i]) {
+            uint64_t *k = kat + (size_t)i * K_N; fprintf(o, "%x %llu", i * 4, (unsigned long long)cnt[i]);
+            for (int j = 0; j < K_N; j++) fprintf(o, " %llu", (unsigned long long)k[j]);
+            fputc('\n', o);
+        }
+        fclose(o);
+    }
     fprintf(stderr, "[instr %llu cycles(model) %llu exit %u imiss %llu dmiss %llu loads %llu stores %llu cache %d]\n", (unsigned long long)ninstr, (unsigned long long)ncyc, code,
             (unsigned long long)n_imiss, (unsigned long long)n_dmiss, (unsigned long long)n_loads, (unsigned long long)n_stores, CACHE);
     if (U_ON) fprintf(stderr, "[unit gos %llu clears %llu wait %llu clear_wait %llu idle %llu busy_pushes %llu]\n", (unsigned long long)u_gos, (unsigned long long)u_clears,

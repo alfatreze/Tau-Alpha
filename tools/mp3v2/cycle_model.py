@@ -68,7 +68,10 @@ def unit_args(elf, factor):
 # B-1213 (sim/run_soc_cycles.py, the real VexRiscv + tau_soc in simulation): load-use stall 2, a store right after a store +1, a load of the same word within 2 instructions of a store +5,
 # an uncached-alias load 4 (the stream: FILEBUF, 0x400000 up, is read through 0xC0000000 in Player 2), a window-unit (MMIO) load 4 and store 1, an uncached/MMIO load right after a store +1.
 BUS_MEASURED = ["--loaduse", "2", "--store-after-store", "1", "--st-ld-same", "5", "--st-ld-bus", "1", "--uc-ld", "4", "--mmio-ld", "4", "--mmio-st", "1"]
-FILEBUF_LO, FILEBUF_HI = 0x00400000, 0x01000000      # the stream's RAM in both harnesses (decode_rv32.c, harness.c); rvprof's memory is 16 MiB
+# the stream's RAM in both harnesses (decode_rv32.c, harness.c, stream_rv32.c's ring at 0x500000). B-1221: the range ends at the cold image (0x800000); it used to run to
+# 0x1000000 and so took in the model's stack (model_link.ld, _stack_top 0xD00000), charging every stack load as an uncached 4-cycle read that skips the D$, while the
+# firmware's stack is in cached BRAM
+FILEBUF_LO, FILEBUF_HI = 0x00400000, 0x00800000
 
 
 def unit_regs(elf):

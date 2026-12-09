@@ -27,6 +27,16 @@
 #define MP3V2_IMDCT_EXACT 0
 #endif
 
+/* B-1221: long_fast and short_fast are scheduled with GCC's generic-ooo tuning (rv32 builds only). The default (rocket) model lets a mulh result or a load
+ * feed the very next instruction, which the VexRiscv pays 2 cycles for (B-1213); generic-ooo's latencies spread the products and loads apart. Scheduling only: the
+ * instructions compute the same values, so the output is bit-identical (cycle model: long_fast -12 %; on mp3v2_imdct_channel it turned /18 into a divide, so not
+ * there). The other tunings tried (sifive-3/5/7, p400, p600, xiangshan-nanhu, thead-c906, size) did less. */
+#if defined(__riscv)
+#define MP3V2_TUNE __attribute__((target("tune=generic-ooo")))
+#else
+#define MP3V2_TUNE
+#endif
+
 #define QMAX   MP3V2_QMAX
 #define T0BITS 27            /* the unscaled path takes a subband whose inputs are all |x| <= 2^27 (0.5 full scale in Q4.28); section 5.1 */
 
@@ -167,7 +177,7 @@ MP3V2_HOT("i3") __attribute__((noinline)) static void zero_sb(mp3v2_imdct_state_
 
 /* ---- the hot path: one long subband with s = 0 and a narrow overlap state (sections 3.3 and 5.2). The 9-point DFT is evaluated column by column
  * (pre-twiddle + first 3-point DFTs + inner twiddles per m1, then second 3-point DFTs + post stage per p2) so few values are live at once. */
-MP3V2_HOT("i1") __attribute__((noinline)) static void long_fast(mp3v2_imdct_state_t *st, const int32_t *x, int t, int sb, int32_t sub[18][32])
+MP3V2_HOT("i1") MP3V2_TUNE __attribute__((noinline)) static void long_fast(mp3v2_imdct_state_t *st, const int32_t *x, int t, int sb, int32_t sub[18][32])
 {
     int32_t br[9], bi[9];                                            /* B[m1][p2] at 3 p2 + m1 */
     const int32_t *pt = mp3v2_pre18;
@@ -308,7 +318,7 @@ MP3V2_SMALL __attribute__((noinline)) static void short_sb(mp3v2_imdct_state_t *
 
 /* ---- the short-block hot path: s = 0 and a narrow overlap state (sections 4.3 and 5.2); the same arithmetic as short_sb, unrolled, the three windows
  * combined in registers: out 0..5 = prev, 6..11 = w0[0..5], 12..17 = w0[6..11] + w1[0..5]; stored 0..5 = w1[6..11] + w2[0..5], 6..11 = w2[6..11], 12..17 = 0 */
-MP3V2_HOT("i4") __attribute__((noinline)) static void short_fast(mp3v2_imdct_state_t *st, const int32_t *x, int sb, int32_t sub[18][32])
+MP3V2_HOT("i4") MP3V2_TUNE __attribute__((noinline)) static void short_fast(mp3v2_imdct_state_t *st, const int32_t *x, int sb, int32_t sub[18][32])
 {
     int32_t o[3][12];
 #pragma GCC unroll 3
