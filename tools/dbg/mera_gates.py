@@ -28,6 +28,7 @@ CLK_HZ = 66_666_667
 MASK32 = 0xFFFFFFFF
 V_NOWPLAYING, V_SETTINGS = 0, 2
 NP_OFFSETS = {"gen": 344, "id": 348, "pos": 352, "total": 356, "rate": 360, "tempo_q8": 388}      # np_info_t (fw2/transport/mp3play.h), np is static in mp3play.c (size 0x19c checked)
+GOV_OFFSETS = {"mode": 24, "entered0": 28, "entered1": 32, "entered2": 36, "entered3": 40}     # gov_t (fw2/cores/governor_core.h), the symbol is mp_gov (size 0x2c checked)
 VW_OFFSETS = {"w1": 4, "switches": 12}                                                         # vw_t (fw2/cores/view_core.h): word 1 = n | cur << 8 | prev << 16 | busy << 24
 GROUPS = {
     "DEC":    ["mp.dec_blocks", "mp.dec_us", "mp.frames", "mp.dec_avg_us"],
@@ -39,7 +40,7 @@ GROUPS = {
     "TRKDEC": ["mp.dec_blocks", "mp.dec_us", "np.rate", "np.total"],
     "BND":    ["mp.gapless_next", "mp.drain_next", "mp.resyncs", "mp.errors"],
     "SEEK":   ["mp.seeks", "mp.seek_fail", "mp.seek_ign", "mp.errors"],
-    "MAXP":   ["mp.dec_max_cyc", "mp.dec_steps", "mp.seeks", "mp.gapless_next"],
+    "MAXP":   ["mp.dec_max_cyc", "gov.entered1", "gov.entered2", "gov.entered3"],     # longest decode step + times the governor entered SHED/AUDIO/PANIC (an upward recovery counts too)
     "NAV":    ["vw.w1", "vw.switches", "mp.tempo_idx", "mp.rate_mode"],
 }
 for _i, _g in enumerate(SR.GROUPS):
@@ -55,6 +56,8 @@ TRANSITION_MS = 20_000          # an under-run within this long after a button p
 def resolve(name, elf, header):
     if name.startswith("np."):
         return D.symbol_addr(elf, "np") + NP_OFFSETS[name[3:]]
+    if name.startswith("gov."):
+        return D.symbol_addr(elf, "mp_gov") + GOV_OFFSETS[name[4:]]
     if name.startswith("vw."):
         return D.symbol_addr(elf, "vw") + VW_OFFSETS[name[3:]]
     return D.resolve_watch(name, elf, header)
@@ -520,7 +523,7 @@ def gate_restore(a):
 
 def gate_maxprobe(a):
     """steady play, then a short seek, a long seek, a next-track and a previous-track press, each with a MAXP capture: a window in which dec_max_cyc was stored shows the new maximum (the rise is attributed to that action)"""
-    p = new_plan("maxprobe", a); p.begin("what raises MP DEC MAX (fresh boot expected)")
+    p = new_plan("maxprobe", a); p.begin("what raises MP DEC MAX and the governor counters (fresh boot expected)")
     p.mark("steady play"); p.cap("MAXP", 1.0, 20.0)
     for label, keys, hold in (("seek +5", ["right"], 500), ("seek ~+50", ["right"], 2500), ("seek ~-50", ["left"], 2500)):
         p.mark(f"action: {label}"); c = p.arm("MAXP"); p.press(keys, hold, 2500); p.read(c, 1); p.sleep(6000); p.read(c, 2)
@@ -528,6 +531,19 @@ def gate_maxprobe(a):
         p.mark(f"action: {label}"); c = p.arm("MAXP"); p.press([key], 120, 600); p.read(c, 1); p.sleep(8000); p.read(c, 2)
     p.mark("steady play again"); p.cap("MAXP", 1.0, 20.0)
     p.end(); return p
+
+
+def maxprobe_summary(text):
+    """one line per capture window: which fields were stored (a rise or an entry) and the values; marks give the action"""
+    ev = attach_gates(parse_log(text)); caps = build_caps(ev); mark = ""; lines = []
+    for e in ev:
+        if e["kind"] == "MARK" and not e["text"].startswith("gate:"): mark = e["text"]
+        elif e["kind"] == "WATCH" and e["phase"] == "2" and e["cap"] in caps:
+            parts = []
+            for r in field_results(caps[e["cap"]]):
+                parts.append(f"{r['field'].split('.')[1]}=" + (f"{r['v2']}" + (f" (+{r['delta']})" if r["delta"] else "") + f" [{r['stores']} stores]" if r["seen"] else "no store"))
+            lines.append(f"{mark:28s} " + "; ".join(parts))
+    return lines
 
 
 def save_menu(st): (OUT / "menu.json").write_text(json.dumps([st.mode, st.sel]))
@@ -674,7 +690,9 @@ def main(argv=None):
     elif a.cmd == "seek":
         execute(gate_seek_a(a), a.dry_run); execute(gate_seek_b(a), a.dry_run)
     elif a.cmd == "maxprobe":
-        execute(gate_maxprobe(a), a.dry_run)
+        text = execute(gate_maxprobe(a), a.dry_run)
+        if not a.dry_run:
+            for l in maxprobe_summary(text): print(l)
     elif a.cmd == "album":
         first, seen_sig, n = True, [], 0
         while n < a.max_tracks:
