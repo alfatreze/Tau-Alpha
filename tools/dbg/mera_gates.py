@@ -35,7 +35,7 @@ GROUPS = {
     "POS":    ["mp.cur_gen", "np.pos", "np.total", "np.rate"],
     "MISC":   ["mp.tempo_idx", "mp.seek_ign", "mp.state", "mp.ended"],
     "TRKDEC": ["mp.dec_blocks", "mp.dec_us", "np.rate", "np.total"],
-    "BND":    ["mp.gapless_next", "mp.drain_next", "mp.cur_gen", "mp.errors"],
+    "BND":    ["mp.gapless_next", "mp.drain_next", "mp.resyncs", "mp.errors"],
     "SEEK":   ["mp.seeks", "mp.seek_fail", "mp.seek_ign", "mp.errors"],
     "NAV":    ["vw.w1", "vw.switches", "mp.tempo_idx", "mp.rate_mode"],
 }
@@ -103,7 +103,7 @@ proc seek_hold {adv} {
   return [list $best $cum]
 }
 proc land {capid src margin bits} {
-  for {set it 0} {$it < 6} {incr it} {
+  for {set it 0} {$it < 8} {incr it} {
     cap_arm "${capid}_l$it" $src
     after 1500
     set w [dbg_read_watch]
@@ -217,8 +217,8 @@ def tempo_plan(plan, st, target, settle_s=8):
 
 # ---------------------------------------------------------------- the log
 
-def parse_log(text):
-    """events in file order: dict(kind, t, ...)"""
+def parse_log(text, prefix=""):
+    """events in file order: dict(kind, t, ...). `prefix` is put in front of every capture id, so the logs of several sessions (each numbers its captures from 1) can be replayed together"""
     ev = []
     for l in text.splitlines():
         p = l.split()
@@ -227,9 +227,9 @@ def parse_log(text):
             k = p[0]
             if k == "MARK": ev.append({"kind": "MARK", "t": int(p[1]), "text": " ".join(p[2:])})
             elif k == "PRESS": ev.append({"kind": "PRESS", "t": int(p[1]), "name": p[2], "bits": int(p[3]), "hold": int(p[4]), "actual": int(p[5])})
-            elif k == "CLR": ev.append({"kind": "CLR", "t": int(p[1]), "cap": p[2]})
-            elif k == "WATCH": ev.append({"kind": "WATCH", "t": int(p[1]), "cap": p[2], "phase": p[3], "val": D.parse_probe(p[4])})
-            elif k == "PORT": ev.append({"kind": "PORT", "t": int(p[1]), "label": p[2], "val": D.parse_probe(p[3])})
+            elif k == "CLR": ev.append({"kind": "CLR", "t": int(p[1]), "cap": prefix + p[2]})
+            elif k == "WATCH": ev.append({"kind": "WATCH", "t": int(p[1]), "cap": prefix + p[2], "phase": p[3], "val": D.parse_probe(p[4])})
+            elif k == "PORT": ev.append({"kind": "PORT", "t": int(p[1]), "label": prefix + p[2], "val": D.parse_probe(p[3])})
             elif k in ("LAND", "GUARD", "ABORT"): ev.append({"kind": k, "t": int(p[1]) if len(p) > 1 and p[1].isdigit() else 0, "text": " ".join(p[1:])})
         except (ValueError, IndexError):
             continue
@@ -576,7 +576,7 @@ def load_all_events():
     ev = []
     for f in sorted(OUT.glob("*.log"), key=lambda p: p.stat().st_mtime):
         if "_r" in f.stem.split("_", 1)[-1]: continue
-        ev += attach_gates(parse_log(f.read_text()))
+        ev += attach_gates(parse_log(f.read_text(), f.stem + ":"))
     return ev
 
 
@@ -637,7 +637,7 @@ def main(argv=None):
     a = ap.parse_args(argv)
     if a.cmd == "report":
         ev = []
-        for f in a.from_log or []: ev += attach_gates(parse_log(Path(f).read_text()))
+        for f in a.from_log or []: ev += attach_gates(parse_log(Path(f).read_text(), Path(f).stem + ":"))
         gates, tr, _ = analyse(ev)
         print_report(gates)
         for l in stage_table(build_caps(ev)): print(l)
