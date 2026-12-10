@@ -17122,3 +17122,7 @@ Evidence: DOCUMENT (nothing run; `tools/check_audit_trail.py` passes). `docs/DEC
 ## B-1238 (2026-12-10): session handoff and CURRENT_STATUS for the Mera-default state
 
 Evidence: DOCUMENT (nothing run). New `docs/handoffs/SESSION_HANDOFF_2026-12-10_MERA_DEFAULT.md`, a new top paragraph in `docs/CURRENT_STATUS.md`, `docs/DOC_MAP.md` points at the new handoff. Facts from B-1193 to B-1237, D-C17 to D-C20, the card listing and the branch survey of this session. Nothing written to the SD card.
+
+## B-1239 (2026-12-10): DEV 238 and 239 removed from the card
+
+Evidence: HOST + card listing (`tools/install_dev_core.py --card /Volumes/Pock --remove ... --no-eject --yes`, owner approved after the dry run). Backed up and verified first (`work/card-backups/20261210-234906`), then removed; 5 catalog caches deleted. Card now has alfatreze.TAU (release), TAU DEV 242 (clean reference, kept at the owner's request), TAU DEV 245, TAU Diagnostics. Not ejected (owner's standing choice). Nothing booted on a Pocket afterwards: the Pocket rebuilds its catalog on the next boot.
