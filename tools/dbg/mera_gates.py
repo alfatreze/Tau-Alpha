@@ -40,6 +40,7 @@ GROUPS = {
     "MISC":   ["mp.tempo_idx", "mp.seek_ign", "mp.state", "mp.ended"],
     "TRKDEC": ["mp.dec_blocks", "mp.dec_us", "np.rate", "np.total"],
     "BND":    ["mp.gapless_next", "mp.drain_next", "mp.resyncs", "mp.errors"],
+    "ACC":    ["mp.acct_bad", "mp.stalls", "mp.gapless_next", "mp.seeks"],        # accounting errors across a boundary
     "SEEK":   ["mp.seeks", "mp.seek_fail", "mp.seek_ign", "mp.errors"],
     "MAXP":   ["mp.dec_max_cyc", "gov.entered1", "gov.entered2", "gov.entered3"],     # longest decode step + times the governor entered SHED/AUDIO/PANIC (an upward recovery counts too)
     "RSY":    ["mp.resyncs", "mp.errors", "mp.cur_gen", "np.id"],                  # per-track decoder resyncs/errors right after a track start (they reset at a track start)
@@ -586,6 +587,17 @@ def gate_seek_b(a, n0=0):
     p.end(); return p
 
 
+def gate_acct(a, n0=0):
+    p = new_plan("acct", a, n0); p.begin("acct_bad around landings near the end and natural boundaries")
+    for k in range(3):
+        p.mark("ACC begin boundary")
+        p.land(14, "right")
+        c = p.arm("ACC"); p.sleep(1000); p.read(c, 1); p.sleep(24000); p.read(c, 2)
+        p.mark("ACC end boundary")
+    p.cap("ERR", 1.0, 6.0)
+    p.end(); return p
+
+
 def gate_album_chunk(a, n_tracks, first):
     p = new_plan("album", a, 0); p.begin(f"next across the album, {n_tracks} tracks")
     if first: p.cap("TRKDEC", 1.0, 6.0)
@@ -674,7 +686,7 @@ def soak_rows(ev, t_start_ms):
 
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("cmd", choices=["baseline", "final", "tempo", "tempo-restore", "seek", "album", "soak", "maxprobe", "resyncwalk", "report", "sample"])
+    ap.add_argument("cmd", choices=["baseline", "final", "tempo", "tempo-restore", "seek", "album", "soak", "maxprobe", "resyncwalk", "acct", "report", "sample"])
     ap.add_argument("--elf"); ap.add_argument("--header", default=str(ROOT / "fw2/transport/mp3play.h"))
     ap.add_argument("--target", default="1.25", help="tempo gate: 1.25 or 1.75")
     ap.add_argument("--from-log", nargs="+"); ap.add_argument("--dry-run", action="store_true")
@@ -708,6 +720,8 @@ def main(argv=None):
         text = execute(gate_maxprobe(a), a.dry_run)
         if not a.dry_run:
             for l in maxprobe_summary(text): print(l)
+    elif a.cmd == "acct":
+        execute(gate_acct(a), a.dry_run)
     elif a.cmd == "resyncwalk":
         k0 = 1
         while k0 <= a.tracks:
