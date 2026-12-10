@@ -17126,3 +17126,7 @@ Evidence: DOCUMENT (nothing run). New `docs/handoffs/SESSION_HANDOFF_2026-12-10_
 ## B-1239 (2026-12-10): DEV 238 and 239 removed from the card
 
 Evidence: HOST + card listing (`tools/install_dev_core.py --card /Volumes/Pock --remove ... --no-eject --yes`, owner approved after the dry run). Backed up and verified first (`work/card-backups/20261210-234906`), then removed; 5 catalog caches deleted. Card now has alfatreze.TAU (release), TAU DEV 242 (clean reference, kept at the owner's request), TAU DEV 245, TAU Diagnostics. Not ejected (owner's standing choice). Nothing booted on a Pocket afterwards: the Pocket rebuilds its catalog on the next boot.
+
+## B-1240 (2026-12-10): relicensing phase 0 answers recorded as D-L02
+
+Evidence: DOCUMENT (nothing run). Owner answers to Q9, Q10 and the GPL-lineage approach, recorded in `docs/DECISIONS.md` D-L02: holder alfatreze, Apache-2.0 for everything, the scaffold-lineage files go with the owner's ongoing HarpMudd removal (D-T20), HarpMudd not asked. The switch is not applied; no LICENSE, NOTICE or rule text changed. The note that the default image links no Helix rests on the existing MP3V2=1 symbol check in `sim/test_p2_mp3v2_build.py` (passed in the full suite of this session), not re-run on the release build. No legal conclusion drawn. Nothing written to the SD card.
