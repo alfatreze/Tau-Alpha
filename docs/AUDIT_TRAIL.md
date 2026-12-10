@@ -17102,3 +17102,7 @@ Evidence: HARDWARE + owner listening (Pocket, DEV 245, JTAG gate `acct`, log wor
 ## B-1233 (2026-12-10): "counter 7 s past the end" on album track 1 was a misreading (DEV 245)
 
 Evidence: owner report + file check (no hardware measurement). The owner saw the counter run about 7 s past the displayed length of Nausicaä album track 1 before the change; they then saw the length is 4:38 (the file is 278.9 s: Xing 10,675 frames, 10,676 counted, 0.03 s apart; the Pocket total 12,296,256 pairs = 278.83 s), not 4:30 as first read. So no overrun. The JTAG position watch (new gate `mera_gates.py posw`, whole-track position/total samples) was started and stopped; no result was taken. All 13 tracks of that album: tag frame count within 1 of the counted frames. Nothing written to the SD card.
+
+## B-1234 (2026-12-10): 1.75x resync walk on DEV 245
+
+Evidence: HARDWARE (Pocket, DEV 245, JTAG pad override), logs work/gates/tempo175_1.log, resyncwalk_4.log, resyncwalk_5.log. Tempo set to 1.75x (tempo_idx 6 checked), then next x16 with mp.resyncs and mp.errors read 3.5-6.5 s into each track: tracks 1 to 10 of the album read resyncs 0 and errors 0 (about 520 stores per window, normal). Playback ended after track 10 (repeat off, owner confirmed it ended), so walk steps 11 to 16 read nothing (void, not a result). Tempo restored to 1.00x (tempo_idx 2 checked). Not covered: resyncs at the end of tracks at 1.75x (the Info page after a few natural ends would show it), listening at 1.75x, the album's other 3 tracks. Nothing written to the SD card.
