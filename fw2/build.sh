@@ -20,10 +20,10 @@ LDFLAGS=()
 # PACKS=1: loadable meters (a pack in the MPKB section of tau-assets.bin replaces a built-in meter; the built-in stays as the fallback). Reserves a 4 KB scratch under the tag zone (fw2/platform/link.ld).
 if [ "${PACKS:-0}" = "1" ]; then TAUMM="$(python3 "$ROOT/tools/tau_mm.py")" || exit 1; DEFS+=(-DP2_PACKS=1 -DMTR_TAU_MM=${TAUMM}u);      # MTR_TAU_MM: the firmware's own major.minor for the meters' tau_min, from core.json (tools/tau_mm.py)
    LDFLAGS+=(-Wl,--defsym=_packs=1); SRCS+=("$FW2/art/mpreset_host.c"); fi
-# MP3V2=1 (default 0): the MP3 decoder is Mera (fw2/decode/mp3v2/, docs/features/MP3_DECODER_V2_PLAN_2026-11-25.md WP-19) behind the same frame driver
+# MP3V2=1 (default 1 since D-C19, 2026-12-10; MP3V2=0 builds the Helix fallback): the MP3 decoder is Mera (fw2/decode/mp3v2/, docs/features/MP3_DECODER_V2_PLAN_2026-11-25.md WP-19) behind the same frame driver
 # (fw2/cores/mp3_frames_core.h with P2_MP3V2) instead of Helix; it needs the window unit driver (POLY=1). MP3V2=0 builds the Helix image byte-identically to the
 # build before the flag existed (sim/test_p2_mp3v2_build.py compares the hashes).
-MP3V2="${MP3V2:-0}"
+MP3V2="${MP3V2:-1}"
 if [ "$MP3V2" = "1" ]; then
     [ "${POLY:-1}" = "1" ] || { echo "*** MP3V2=1 needs POLY=1 (Mera has no software window) ***" >&2; exit 1; }
     M="$FW2/decode/mp3v2"

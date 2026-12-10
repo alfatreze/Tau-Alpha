@@ -17106,3 +17106,7 @@ Evidence: owner report + file check (no hardware measurement). The owner saw the
 ## B-1234 (2026-12-10): 1.75x resync walk on DEV 245
 
 Evidence: HARDWARE (Pocket, DEV 245, JTAG pad override), logs work/gates/tempo175_1.log, resyncwalk_4.log, resyncwalk_5.log. Tempo set to 1.75x (tempo_idx 6 checked), then next x16 with mp.resyncs and mp.errors read 3.5-6.5 s into each track: tracks 1 to 10 of the album read resyncs 0 and errors 0 (about 520 stores per window, normal). Playback ended after track 10 (repeat off, owner confirmed it ended), so walk steps 11 to 16 read nothing (void, not a result). Tempo restored to 1.00x (tempo_idx 2 checked). Not covered: resyncs at the end of tracks at 1.75x (the Info page after a few natural ends would show it), listening at 1.75x, the album's other 3 tracks. Nothing written to the SD card.
+
+## B-1235 (2026-12-10): Mera becomes the default MP3 decoder (D-C19)
+
+Evidence: HOST (full `make test-host`, log work/gates/suite_mera_default.log, final line `EXIT 0`, 0 Tracebacks). Change: `fw2/build.sh` `MP3V2` default 0 to 1 (comment updated). `MP3V2=0` still builds Helix and `sim/test_p2_mp3v2_build.py` (byte-identity of the Helix build, symbol checks) passes. Owner decision: Mera by default, Helix kept for comparison during extended testing. Not run: a Pocket build of the new default (DEV 241-245 were already built with MP3V2=1 by flag, so the image is the one tested), a release, the owner's listening pass. Nothing written to the SD card.
