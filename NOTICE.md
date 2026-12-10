@@ -36,6 +36,8 @@ to third-party components.
   macros in `real/imdct.c`); with those macros off the code is the unmodified decoder. The
   hardware window unit's coefficient table (`src/fpga/core/tau_mp3_poly_rom.svh`) is generated
   from Helix's `polyCoef` data. See `docs/ATTRIBUTIONS.md`.
+- minimp3 (lieff, CC0 1.0 Universal): the MP3 decoder's front end (`fw2/decode/mp3v2/front_a.c`, `front_b.c`, `front_c.c`, the table data in `tables.h`) is derived from lieff/minimp3, commit
+  `48e3a085f0e1a99446b34614e1e7f17f09dc2e82`, converted to fixed point. The pristine copy and its licence are in `third_party/minimp3/`. Credited as a courtesy; the dedication places no condition on use.
 - VexRiscv (`src/fpga/rtl/VexRiscv_Full.v`, SpinalHDL-generated): MIT, Copyright (c) 2016
   Spinal HDL contributors (Charles Papon and contributors); the licence text is
   `third_party/vexriscv/LICENSE`.
