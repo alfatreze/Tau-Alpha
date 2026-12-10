@@ -6,7 +6,7 @@
     of a copy of the tree with every MERA_T / MERA_LAP use removed (the macros vanish when off; MP3V2=0 is checked by sim/test_p2_mp3v2_build.py's unifdef form).
   * the rv32 model (tools/mp3v2/stream_rv32.c, the player's mp3d_step, cycle model with the B-1213 bus costs): with -DMERA_STAGES=1 each bucket agrees within 1 %
     with the cycles rvprof attributes to the functions it claims (DCT32 + glue, IMDCT gross, antialias, front B, front C), the buckets nest (alias <= IMDCT, the five
-    stages <= the frame call <= the step), and the overhead per OK 1152-sample frame is small: instructions under 0.15 %, model cycles under 1 % (reported; the
+    stages <= the frame call <= the step), and the overhead per OK 1152-sample frame is small: instructions under 0.15 %, model cycles reported, not gated (D-C18; the
     cycle figure includes the I$/D$ layout shift of the larger image, which moves either way).
   * pocket_dbg.struct_fields counts the conditional tail; tools/dbg/stage_report.py turns synthetic captures into the right table.
 HOST ONLY: nothing here ran on a Pocket."""
@@ -98,7 +98,7 @@ for name, path, data in inputs:
     n = len(ok1)
     print("     per block (model cycles): " + ", ".join(f"{k} {v / n:.0f}" for k, v in zip(("FB", "FC", "ALIAS", "IMDCT-gross", "DCT", "FRAME", "STEP"), V)) + f", front A {(fr - fb - fc - im - dc) / n:.0f}, outside {(st - fr) / n:.0f}")
 check(f"instruction overhead under 0.15 % per OK frame (worst {worst_i:.3f} %)", worst_i < 0.15)
-check(f"model-cycle overhead under 1 % per OK frame (worst {worst_k:.3f} %; target ~0.5 %, layout shift included)", worst_k < 1.0)
+print(f"     model-cycle difference per OK frame (worst {worst_k:.3f} %): reported, NOT a gate (D-C18): it is dominated by the I$/D$ layout shift, which moves either way by about a point)")
 
 # ---- the reader, on synthetic captures
 import stage_report as SR

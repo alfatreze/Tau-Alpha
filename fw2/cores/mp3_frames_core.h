@@ -63,6 +63,7 @@ typedef struct {
     uint32_t pairs_total;              /* the P3 expectation: pairs the track holds after trim (0 = unknown) */
     uint32_t pairs_out;
     uint32_t errors, resyncs, skipped_bytes, tag_bytes;
+    uint32_t pend_resyncs;             /* skips since the last good frame: they become `resyncs` when a frame follows, and are dropped when the file ends first (a cut-off last frame, padding: remnants, not a resync) */
     /* seek support */
     uint8_t  toc[100], has_toc, vbr;   /* vbr: the tag says 'Xing' (a CBR file's LAME tag says 'Info') */        /* the Xing table of contents (percent -> byte offset in 1/256 of the stream size) */
     uint32_t xing_bytes;               /* the Xing 'bytes' field: stream size without the tag (0 = absent) */
@@ -237,19 +238,19 @@ static inline mp3d_step_t mp3d_step(mp3d_t *d, stream_t *s, const uint8_t *ring,
         int off = MP3FindSyncWord(d->win + d->wp, (int)left);
 #endif
         if (off < 0) {                                                  /* no sync in the window: drop all but the last 3 bytes (a sync word may straddle) */
-            uint32_t drop = left - 3u; d->wp += drop; d->skipped_bytes += drop; d->resyncs++;
+            uint32_t drop = left - 3u; d->wp += drop; d->skipped_bytes += drop; d->pend_resyncs++;
             if (s->eof && !stream_avail(s)) { d->state = D_DONE; return MS_EOF; }
             return MS_NEED_DATA;
         }
-        if (off) { d->wp += (uint32_t)off; d->skipped_bytes += (uint32_t)off; d->resyncs++; left -= (uint32_t)off; }
+        if (off) { d->wp += (uint32_t)off; d->skipped_bytes += (uint32_t)off; d->pend_resyncs++; left -= (uint32_t)off; }
         /* a frame needs up to 1441 bytes: unless the stream is over, wait until the window holds that much */
 #if P2_MP3V2
         /* the first frame (Xing/Info parse) still waits for the fixed 1445; later frames wait for their own length + 4 (mp3d_confirm says -1 until then) */
         if (!d->hdr_done && left < 1445u && !(s->eof && !stream_avail(s))) { if (mp3d_topup(d, s, ring)) continue; return MS_NEED_DATA; }
-        int cf = mp3d_confirm(d, d->win + d->wp, left, s->eof && !stream_avail(s)); if (cf < 0) { if (mp3d_topup(d, s, ring)) continue; return MS_NEED_DATA; } if (!cf) { d->wp++; d->skipped_bytes++; d->resyncs++; continue; }
+        int cf = mp3d_confirm(d, d->win + d->wp, left, s->eof && !stream_avail(s)); if (cf < 0) { if (mp3d_topup(d, s, ring)) continue; return MS_NEED_DATA; } if (!cf) { d->wp++; d->skipped_bytes++; d->pend_resyncs++; continue; }
 #else
         if (left < 1445u && !(s->eof && !stream_avail(s))) return MS_NEED_DATA;
-        { int cf = mp3d_confirm(d, d->win + d->wp, left, s->eof && !stream_avail(s)); if (cf < 0) return MS_NEED_DATA; if (!cf) { d->wp++; d->skipped_bytes++; d->resyncs++; continue; } }
+        { int cf = mp3d_confirm(d, d->win + d->wp, left, s->eof && !stream_avail(s)); if (cf < 0) return MS_NEED_DATA; if (!cf) { d->wp++; d->skipped_bytes++; d->pend_resyncs++; continue; } }
 #endif
 
         if (!d->hdr_done) { d->hdr_done = 1; d->first_off = (s->pos - stream_avail(s)) - d->wn + d->wp; mp3d_parse_info(d, d->win + d->wp, left); }
@@ -261,9 +262,9 @@ static inline mp3d_step_t mp3d_step(mp3d_t *d, stream_t *s, const uint8_t *ring,
         if (e < 0) {
             if (e == MP3V2_ST_NEED_DATA) { if (!(s->eof && !stream_avail(s))) return MS_NEED_DATA; d->state = D_DONE; return MS_EOF; }   /* M-303: a truncated last frame ends the track */
             if (e == MP3V2_ST_BAD_ARG) { d->err = 1; return MS_ERROR; }
-            d->wp++; d->skipped_bytes++; d->resyncs++; continue;        /* SYNC_BAD / UNSUPPORTED cannot follow mp3d_confirm; skipped as junk if they do */
+            d->wp++; d->skipped_bytes++; d->pend_resyncs++; continue;        /* SYNC_BAD / UNSUPPORTED cannot follow mp3d_confirm; skipped as junk if they do */
         }
-        d->wp += fi.consumed;
+        d->wp += fi.consumed; d->resyncs += d->pend_resyncs; d->pend_resyncs = 0;
         if (e == MP3V2_ST_DROPPED) { d->errors++; d->dropped++; d->frame_idx++; continue; }      /* M-308, M-403: no PCM, the frame keeps its place */
         if (e == MP3V2_ST_CONCEALED) { d->errors++; d->concealed++; }                          /* M-807: CONCEALED + DROPPED are the errors; WARMUP is not */
         else if (e == MP3V2_ST_WARMUP) d->warmups++;
@@ -292,7 +293,7 @@ static inline mp3d_step_t mp3d_step(mp3d_t *d, stream_t *s, const uint8_t *ring,
             d->wp += used ? used : 1u; d->skipped_bytes += used ? used : 1u;      /* skip it and carry on */
             continue;
         }
-        d->wp += used;
+        d->wp += used; d->resyncs += d->pend_resyncs; d->pend_resyncs = 0;
         MP3FrameInfo fi; MP3GetLastFrameInfo(d->dec, &fi);
         if (!d->ch) {
             d->ch = (uint32_t)fi.nChans; d->rate = (uint32_t)fi.samprate; d->kbps = (uint32_t)fi.bitrate / 1000u;

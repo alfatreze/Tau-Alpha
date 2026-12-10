@@ -115,6 +115,10 @@ def scenarios(exe, ref, d):
     (d / "junk.mp3").write_bytes(bytes(b))
     rj = run(exe, d / "junk.mp3", d / "oj.pcm"); gotj = (d / "oj.pcm").read_bytes()
     res["junk between frames: resynced, ends cleanly, most of the audio kept"] = (rj["resyncs"] >= 1 and rj["status"] == 1 and len(gotj) > 0.9 * len(want), rj, len(gotj), len(want))
+    for label, tail in (("sync-like junk", bytes([0xFF, 0xFB, 0x90, 0x00]) * 25), ("a cut-off frame header", bytes([0xFF, 0xFB, 0x90, 0x44]) + bytes(60))):      # B-1226: the end of the file is not a resync
+        (d / "tail.mp3").write_bytes(f.read_bytes() + tail)
+        rt = run(exe, d / "tail.mp3", d / "ot.pcm"); gott = (d / "ot.pcm").read_bytes()
+        res[f"{label} after the last frame: resyncs stay 0, same audio, ends cleanly"] = (rt["resyncs"] == 0 and rt["status"] == 1 and gott == want, rt, len(gott), len(want))
     f2 = [x for x in files if "MacCunn MP3 128" in x.name]
     if f2:
         b = f2[0].read_bytes(); o = 10 + ((b[6] << 21) | (b[7] << 14) | (b[8] << 7) | b[9]); n = 0
