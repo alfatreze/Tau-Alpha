@@ -4,6 +4,7 @@
 
 ## STATUS
 *(updated at every commit; the last update is the final state)*
+* **Update 2026-12-10:** this work is merged into `main`. Owner items O1 to O3 were approved on 2026-12-10 (D-T26); O4 to O6 are open. Section 4's finding was fixed on 2026-11-26 (B-1185: `gfx_set_target` fences when the target changes; host test red then green; not observed on a Pocket); the sections below describe the state before that fix. The "Branch" line below is history.
 * **Branch** `worktree-agent-a5d3a15fa02e9e312`, fast-forwarded to main `0bc07e9c` before work; not pushed, not merged. Audit entry **B-1182** (other branches use up to B-1181; renumber at merge if needed).
 * **Done (committed):** text-weights tool and test corrected (red then green); contract v0.2 (`TALOS_ENGINE_V2_CONTRACT.md`, change log, 100 rules, section 11 resolutions); conformance plan v0.2; `TEXT_WEIGHTS_REDO_2026-11-25.md` rewritten with a correction section; this note; audit entry B-1182.
 * **Not done (by design or out of scope):** the G1 model is NOT edited (a cold author rebuilds it from v0.2; section 2 lists what the rebuild must show); the differential is not re-run with a v0.2 model; `canvas.py`/`tau_fb.js` clamp fixes not made; `docs/MMIO_ALLOCATION.md` "8 bits" sentence not fixed; `fw2` fences before `gfx_set_target` not added (owner decision, section 4); nothing on a Pocket, no fit, no RTL.

@@ -17130,3 +17130,7 @@ Evidence: HOST + card listing (`tools/install_dev_core.py --card /Volumes/Pock -
 ## B-1240 (2026-12-10): relicensing phase 0 answers recorded as D-L02
 
 Evidence: DOCUMENT (nothing run). Owner answers to Q9, Q10 and the GPL-lineage approach, recorded in `docs/DECISIONS.md` D-L02: holder alfatreze, Apache-2.0 for everything, the scaffold-lineage files go with the owner's ongoing HarpMudd removal (D-T20), HarpMudd not asked. The switch is not applied; no LICENSE, NOTICE or rule text changed. The note that the default image links no Helix rests on the existing MP3V2=1 symbol check in `sim/test_p2_mp3v2_build.py` (passed in the full suite of this session), not re-run on the release build. No legal conclusion drawn. Nothing written to the SD card.
+
+## B-1241 (2026-12-10): Talos v2 contract v0.2 owner items O1 to O3 approved (D-T26)
+
+Evidence: DOCUMENT (nothing run). Owner answers recorded in `docs/DECISIONS.md` D-T26 (O1 FEAT_WIDE/FEAT_OVERLAP default off, O2 capability bit 24, O3 the corrected light text table); O4 to O6 stay open. Finding while asking: the `gfx_set_target` fence the v0.2 notes call for already exists in `fw2/gfx/gfx.c` since B-1185 (2026-11-26, host test red then green), so no firmware change was made today; the v0.2 notes now say so. The model rebuild from v0.2 (cold author) is not started. Nothing on a Pocket, no fit, nothing written to the SD card.
