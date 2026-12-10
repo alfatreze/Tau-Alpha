@@ -17114,3 +17114,7 @@ Evidence: HOST (full `make test-host`, log work/gates/suite_mera_default.log, fi
 ## B-1236 (2026-12-10): Mera notices and provenance entry (WP-24, part)
 
 Evidence: DOCUMENT (no code run; `tools/check_audit_trail.py` passes). `NOTICE.md` gets a minimp3 component entry, `docs/ATTRIBUTIONS.md` gets an "included" row for minimp3 (derived front end and table data, pin 48e3a085) and the old "rejected" bullet is reworded, `docs/PROVENANCE.md` gets a dated entry (source, pin, hashes from `third_party/minimp3/UPSTREAM.sha256`, derived files, own work, the shared Helix-derived window ROM). Facts read from the repo: file headers of `front_a/b/c.c` and `tables.h`, the "Adapted functions" tables in the front notes, `UPSTREAM.md`. The plan names a function map `MP3_V2_MINIMP3_MAP.md`; that file does not exist, the per-front notes serve as the map. Still open (WP-24): the similarity run, the upstream README/credit-history read (U5), `tools/mp3v2/upstream_watch.py` (not written), review C4. No legal conclusion drawn. Nothing written to the SD card.
+
+## B-1237 (2026-12-10): the FLAC-arena proposal recorded as D-C20
+
+Evidence: DOCUMENT (nothing run; `tools/check_audit_trail.py` passes). `docs/DECISIONS.md` D-C20 records the parked FLAC-arena proposal (commit 9e748cc2 on branch worktree-agent-a658534c28cb0c058, not merged) with its own figures (heap gap 21,920 to 28,400 B at DIAG=0, FLAC CPU about +10 % estimated, not measured, host only). Figures taken from that commit's message and notes, not re-measured. Nothing written to the SD card.
