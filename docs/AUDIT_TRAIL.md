@@ -17118,3 +17118,7 @@ Evidence: DOCUMENT (no code run; `tools/check_audit_trail.py` passes). `NOTICE.m
 ## B-1237 (2026-12-10): the FLAC-arena proposal recorded as D-C20
 
 Evidence: DOCUMENT (nothing run; `tools/check_audit_trail.py` passes). `docs/DECISIONS.md` D-C20 records the parked FLAC-arena proposal (commit 9e748cc2 on branch worktree-agent-a658534c28cb0c058, not merged) with its own figures (heap gap 21,920 to 28,400 B at DIAG=0, FLAC CPU about +10 % estimated, not measured, host only). Figures taken from that commit's message and notes, not re-measured. Nothing written to the SD card.
+
+## B-1238 (2026-12-10): session handoff and CURRENT_STATUS for the Mera-default state
+
+Evidence: DOCUMENT (nothing run). New `docs/handoffs/SESSION_HANDOFF_2026-12-10_MERA_DEFAULT.md`, a new top paragraph in `docs/CURRENT_STATUS.md`, `docs/DOC_MAP.md` points at the new handoff. Facts from B-1193 to B-1237, D-C17 to D-C20, the card listing and the branch survey of this session. Nothing written to the SD card.

@@ -5,7 +5,7 @@ What to read, by topic. Evidence for every class is in `research/provenance-2026
 Counts on 431 Markdown files (outside `third_party/`): CURRENT 99, REFERENCE 184, HISTORY 85, DUPLICATE 60, SUPERSEDED 3. On 2026-11-25, 53 of them (50 duplicate root copies, 3 superseded) were moved to `archive/` with a banner and a stub left at the old path, so no link breaks. `tools/check_doc_links.py` checks that (run by `make test-host`).
 
 ## Start of a session (unchanged, named by CLAUDE.md)
-1. [CURRENT_STATUS.md](CURRENT_STATUS.md), then [ROADMAP.md](ROADMAP.md), then the newest file in [handoffs/](handoffs/) (now [SESSION_HANDOFF_2026-11-23_V075_RELEASED.md](handoffs/SESSION_HANDOFF_2026-11-23_V075_RELEASED.md)).
+1. [CURRENT_STATUS.md](CURRENT_STATUS.md), then [ROADMAP.md](ROADMAP.md), then the newest file in [handoffs/](handoffs/) (now [SESSION_HANDOFF_2026-12-10_MERA_DEFAULT.md](handoffs/SESSION_HANDOFF_2026-12-10_MERA_DEFAULT.md)).
 2. Evidence and decisions: [AUDIT_TRAIL.md](AUDIT_TRAIL.md), [DECISIONS.md](DECISIONS.md), [issues/](issues/), rules in [PROJECT_RULES.md](PROJECT_RULES.md), card installs in [CARD_INSTALL_PROCEDURE.md](CARD_INSTALL_PROCEDURE.md).
 
 ## By topic
