@@ -10,6 +10,7 @@ slots, busy) is continuous: every capture arm first reads it, so no under-run is
   mera_gates.py tempo-restore --elf ELF                                        go back to 1.00x from wherever the menu assumption says (use after an aborted tempo gate)
   mera_gates.py maxprobe --elf ELF                                              which action raises MP DEC MAX (the longest atomic decode step)? Run on a FRESHLY BOOTED core: the maximum only rises, and
                                                                                 a store is only seen when it rises, so on a core that has run for hours nothing can exceed the old value
+  mera_gates.py resyncwalk --elf ELF [--tracks N]                               press next N times and read mp.resyncs / mp.errors a few seconds into each track (is a resync tied to a file, or to the tempo?)
   mera_gates.py report --from-log LOG [LOG...]                                 replay saved logs: per-gate verdicts, anomalies, per-track decode load (no Pocket needed)
 
 Logs: work/gates/<gate>_<n>.log (raw system-console output, line grammar below), work/gates/soak.csv (one row per rotation), work/gates/tracks.csv.
@@ -41,6 +42,7 @@ GROUPS = {
     "BND":    ["mp.gapless_next", "mp.drain_next", "mp.resyncs", "mp.errors"],
     "SEEK":   ["mp.seeks", "mp.seek_fail", "mp.seek_ign", "mp.errors"],
     "MAXP":   ["mp.dec_max_cyc", "gov.entered1", "gov.entered2", "gov.entered3"],     # longest decode step + times the governor entered SHED/AUDIO/PANIC (an upward recovery counts too)
+    "RSY":    ["mp.resyncs", "mp.errors", "mp.cur_gen", "np.id"],                  # per-track decoder resyncs/errors right after a track start (they reset at a track start)
     "NAV":    ["vw.w1", "vw.switches", "mp.tempo_idx", "mp.rate_mode"],
 }
 for _i, _g in enumerate(SR.GROUPS):
@@ -546,6 +548,19 @@ def maxprobe_summary(text):
     return lines
 
 
+def gate_resync_chunk(a, n, k0):
+    p = new_plan("resyncwalk", a); p.begin(f"resyncs per track, tracks {k0}..{k0 + n - 1}")
+    for k in range(n):
+        p.mark(f"track +{k0 + k}"); p.press(["right"], 120, 400); c = p.arm("RSY"); p.sleep(3500); p.read(c, 1); p.sleep(3000); p.read(c, 2)
+    p.end(); return p
+
+
+def resync_lines(text):
+    lines = []
+    for l in maxprobe_summary(text): lines.append(l)
+    return lines
+
+
 def save_menu(st): (OUT / "menu.json").write_text(json.dumps([st.mode, st.sel]))
 
 
@@ -659,12 +674,12 @@ def soak_rows(ev, t_start_ms):
 
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("cmd", choices=["baseline", "final", "tempo", "tempo-restore", "seek", "album", "soak", "maxprobe", "report", "sample"])
+    ap.add_argument("cmd", choices=["baseline", "final", "tempo", "tempo-restore", "seek", "album", "soak", "maxprobe", "resyncwalk", "report", "sample"])
     ap.add_argument("--elf"); ap.add_argument("--header", default=str(ROOT / "fw2/transport/mp3play.h"))
     ap.add_argument("--target", default="1.25", help="tempo gate: 1.25 or 1.75")
     ap.add_argument("--from-log", nargs="+"); ap.add_argument("--dry-run", action="store_true")
     ap.add_argument("--minutes", type=float, default=60.0, help="soak length"); ap.add_argument("--chunk-rotations", type=int, default=9)
-    ap.add_argument("--max-tracks", type=int, default=60)
+    ap.add_argument("--max-tracks", type=int, default=60); ap.add_argument("--tracks", type=int, default=24)
     a = ap.parse_args(argv)
     if a.cmd == "report":
         ev = []
@@ -693,6 +708,14 @@ def main(argv=None):
         text = execute(gate_maxprobe(a), a.dry_run)
         if not a.dry_run:
             for l in maxprobe_summary(text): print(l)
+    elif a.cmd == "resyncwalk":
+        k0 = 1
+        while k0 <= a.tracks:
+            n = min(8, a.tracks - k0 + 1)
+            text = execute(gate_resync_chunk(a, n, k0), a.dry_run)
+            if a.dry_run: break
+            for l in resync_lines(text): print(l, flush=True)
+            k0 += n
     elif a.cmd == "album":
         first, seen_sig, n = True, [], 0
         while n < a.max_tracks:
