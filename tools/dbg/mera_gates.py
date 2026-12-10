@@ -598,6 +598,14 @@ def gate_acct(a, n0=0):
     p.end(); return p
 
 
+def gate_posw(a, n=30):
+    p = new_plan("posw", a); p.begin("position/total over a whole track")
+    for k in range(n):
+        p.mark(f"POSW sample {k}")
+        p.cap("POS", 1.0, 1.0); p.sleep(5000)
+    p.end(); return p
+
+
 def gate_album_chunk(a, n_tracks, first):
     p = new_plan("album", a, 0); p.begin(f"next across the album, {n_tracks} tracks")
     if first: p.cap("TRKDEC", 1.0, 6.0)
@@ -686,7 +694,7 @@ def soak_rows(ev, t_start_ms):
 
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("cmd", choices=["baseline", "final", "tempo", "tempo-restore", "seek", "album", "soak", "maxprobe", "resyncwalk", "acct", "report", "sample"])
+    ap.add_argument("cmd", choices=["baseline", "final", "tempo", "tempo-restore", "seek", "album", "soak", "maxprobe", "resyncwalk", "acct", "posw", "report", "sample"])
     ap.add_argument("--elf"); ap.add_argument("--header", default=str(ROOT / "fw2/transport/mp3play.h"))
     ap.add_argument("--target", default="1.25", help="tempo gate: 1.25 or 1.75")
     ap.add_argument("--from-log", nargs="+"); ap.add_argument("--dry-run", action="store_true")
@@ -718,6 +726,10 @@ def main(argv=None):
         execute(gate_seek_a(a), a.dry_run); execute(gate_seek_b(a), a.dry_run)
     elif a.cmd == "maxprobe":
         text = execute(gate_maxprobe(a), a.dry_run)
+        if not a.dry_run:
+            for l in maxprobe_summary(text): print(l)
+    elif a.cmd == "posw":
+        text = execute(gate_posw(a), a.dry_run)
         if not a.dry_run:
             for l in maxprobe_summary(text): print(l)
     elif a.cmd == "acct":
