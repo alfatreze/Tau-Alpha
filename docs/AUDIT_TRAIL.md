@@ -17146,3 +17146,7 @@ Evidence: HOST-ONLY (`sim/test_p2_gfx.py` with new scenarios `lazyflip` and `com
 ## B-1244 (2026-12-11): Talos v2 contract v0.3 clarifications drafted from the two-model comparison
 
 Evidence: DOCUMENT (nothing run here; the underlying comparison is the comparator's host run, `work/talos-g1-compare/COMPARE.md`, 3,294 stimuli, 10 clusters, models only, not the engine). `docs/features/TALOS_ENGINE_V2_CONTRACT_V03_DRAFT.md`: three items need an owner choice (fill at reset, `VID_MODE[1]`, "overlapping" in C-OVL-2), four follow from pinned rules (RRECT/CORNERS buffer per row, request split at a wrap, timing is FREE, SBLIT read order). The contract itself is unchanged until approval.
+
+## B-1245 (2026-12-11): Talos v2 contract v0.3 written; D-T27
+
+Evidence: DOCUMENT (nothing run). Owner approved the recommended options of the v0.3 draft; `docs/features/TALOS_ENGINE_V2_CONTRACT.md` is now v0.3 (changes marked **[v0.3]**: C-RRECT-2, C-DBUF-4, C-OVL-2, C-RST-1, C-FILL-3, C-MEM-1, C-ORD-5, C-SBLIT-5, `VID_MODE`), decision D-T27 in `docs/DECISIONS.md`. One point differs from the shipped RTL: a fill request pending at engine reset is now served (the RTL clears `fill_pending` at reset, `tau_talos.sv` line 1103). The two cold models and the vectors are still v0.2-based and need the follow-ups listed in D-T27.
