@@ -904,35 +904,20 @@ module tau_talos #(
     reg        cb_v = 1'b0;          // T3b: a looked-up CBLIT pixel is in clut_q this cycle and is written into glyphbuf at cb_i
     reg [6:0]  cb_i = 7'd0;
 
-    // ---- 4bpp coverage sampling (combinational) --------------------------
-    // rowbits holds the CURRENT source row: 16 pixels x 4 bits, fetched as two
-    // 32-bit words before the row is composed, so every pixel of the row is
-    // available without another ROM access mid-compose.
-    wire [63:0] rowbits = {rowhi, rowlo};
-    wire [3:0]  cov     = rowbits[{ex, 2'b00} +: 4];
+    // CHAR coverage: the whole 16 pixel glyph row as 64 bits, 4 bits per pixel. rowlo is the row's first
+    // word (pixels 0..7), latched during the row fetch; font_q is the live font output, which is the
+    // second word (pixels 8..15) when the row is sampled. Pixel 0 sits in the lowest bits.
+    wire [63:0] rowbits = {font_q, rowlo};
+    // ex is the source pixel of the cell (0..15): the scale ratio is already applied by the Bresenham
+    // step that advances it, so the nibble is picked straight from it, all four bits of ex.
+    wire [3:0] cov = rowbits[{ex, 2'b00} +: 4];
 
-    // The coverage value IS the anti-aliasing -- blend fg->bg by it directly.
-    //
-    // The weight is NOT the coverage. RGB565 is gamma-encoded (~2.2), so
-    // interpolating code values linearly does not interpolate LIGHT: a pixel at
-    // half coverage, weighted 8/16, emits about 22% of the foreground rather
-    // than 50%. Every partially covered pixel was therefore under-lit, which on
-    // light-on-dark type reads as thin, hazy stems -- "not crisp". It never
-    // looked "too dark", which is why it went unnoticed for so long.
-    //
-    // These weights are fitted to the palette this core actually draws, over
-    // the background ramp it actually draws on, luma-weighted. Fitting rather
-    // than deriving because one table has to serve every fg/bg pair; the fit
-    // cuts RMS error by 3x to 16x per level, worst at the extremes and best in
-    // the midtones. Regenerate with tools/gen_text_gamma.py if the palette
-    // changes materially; tools/gen_text_gamma.py --check asserts they agree.
-    //
-    // 0 and 15 stay exact. An untouched pixel IS the background and a solid one
-    // IS the foreground; fitting those would trade two exactly-right answers
-    // for a slightly better average and make glyph interiors subtly wrong.
-    //
-    // Cost: 16 five-bit constants. Synthesises to logic -- no M10K, no DSP, and
-    // the multiplier it feeds is the one that was already there.
+    // Coverage 0..15 -> blend weight 0..16 out of 16 (16 needs 5 bits). Straight c/15*16 looks too thin
+    // on a dark ground, because the panel's light-on-dark edges are perceived through a gamma curve, so
+    // the weights are lifted at the low end. Coverage 0 is exactly the background, 15 exactly the
+    // foreground. Light text on a dark ramp (the default polarity). Fitted by tools/gen_text_gamma.py
+    // (DARK_TABLE). This is deliberately the shipped table: it differs from the contract's derived
+    // table in one entry (coverage 5 gives 10 here, 9 there).
     function [4:0] cov_weight(input [3:0] c);
         case (c)
             4'd0 : cov_weight = 5'd0;
@@ -953,7 +938,6 @@ module tau_talos #(
             4'd15: cov_weight = 5'd16;
         endcase
     endfunction
-
     // Light polarity: dark text on a light ramp. Fitted by tools/gen_text_gamma.py (LIGHT_TABLE); the
     // dark table above serves it about 9x worse (RMS 0.17 against 0.02), which reads as heavy, blobby text.
     function [4:0] cov_weight_light(input [3:0] c);
@@ -978,14 +962,17 @@ module tau_talos #(
     endfunction
 
     wire [4:0] cov16 = (text_light && !BUG_IGNORE_TEXT_LIGHT) ? cov_weight_light(cov) : cov_weight(cov);
-    wire [4:0] inv16 = 5'd16 - cov16;
-
-    wire [10:0] mix_r = char_fg[15:11] * cov16 + char_bg[15:11] * inv16;
-    wire [11:0] mix_g = char_fg[10:5]  * cov16 + char_bg[10:5]  * inv16;
-    wire [10:0] mix_b = char_fg[4:0]   * cov16 + char_bg[4:0]   * inv16;
-
-    wire [15:0] px_color = {mix_r[8:4], mix_g[9:4], mix_b[8:4]};
-
+    // The CHAR pixel: each colour field is mixed on its own value, wt/16 foreground plus (16-wt)/16
+    // background, rounded down (R and B are 5 bits, G is 6; all go through 6 bits). The weights sum to 16
+    // so the shift by 4 is the exact division; weight 0 or 16 returns the background or foreground.
+    function [5:0] mix_ch(input [5:0] f, input [5:0] b, input [4:0] wt);
+        reg [10:0] s;
+        begin s = f * wt + b * (5'd16 - wt); mix_ch = s[9:4]; end
+    endfunction
+    wire [5:0] px_r = mix_ch({1'b0, char_fg[15:11]}, {1'b0, char_bg[15:11]}, cov16);
+    wire [5:0] px_g = mix_ch(char_fg[10:5], char_bg[10:5], cov16);
+    wire [5:0] px_b = mix_ch({1'b0, char_fg[4:0]}, {1'b0, char_bg[4:0]}, cov16);
+    wire [15:0] px_color = {px_r[4:0], px_g, px_b[4:0]};
     // Phase F B8 (PHASE_F_SPEC.md section 5, B-157): px_color's own multiply-add
     // used to feed glyphbuf's write-data port combinationally in the same cycle
     // as A_COMPOSE's address/write-select logic -- fine on its own, but B8's
