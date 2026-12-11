@@ -1,5 +1,7 @@
 # Replacing only the HarpMudd-attributed lines of the Talos engine (plan, 2026-12-11)
 
+**STATUS 2026-12-11 (evening): DONE in simulation.** All nine units are replaced (U2 B-1250, U6 B-1251, U4 B-1252, U5 B-1253, U3 B-1254, U1 B-1255, U7 to U9 B-1256), the D-T28 tables are applied (B-1257). Remaining from the gates below: the fits (batching was not needed: one fit of the final tree, the unit commits allow a bisect) and the owner's Pocket smoke test. Order actually used: U2, U6, U4, U5, U3, U1, U7+U8+U9 together. For U7 and U8 the authors iterated on a probe that printed only compiler errors and the first three behaviour differences (honour-based separation, no original text opened).
+
 Owner decision (2026-12-11, in session): replace only what is HarpMudd's, keep the owner's own code, and review the owner's earlier work for integration and optimization while doing it. This supersedes, for `tau_talos.sv`, the full clean-room rewrite of D-T20 item 3 / D-T21 (the contract, G1 model and vectors built for that stay: they are the behaviour spec and the regression check for the units below). Not applied yet; nothing in the engine has changed.
 
 ## Facts (read-only measurement, 2026-12-11)

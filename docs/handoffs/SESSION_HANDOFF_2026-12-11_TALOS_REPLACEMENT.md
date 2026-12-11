@@ -1,0 +1,26 @@
+# Session handoff, 2026-12-11: the HarpMudd-attributed lines of `tau_talos.sv` are replaced
+
+Read first: `docs/CURRENT_STATUS.md` (top entry), `docs/research/HARPMUDD_REPLACEMENT_PLAN_TALOS_2026-12-11.md` (the plan, now marked done), `docs/features/TALOS_ENGINE_V2_CONTRACT.md` (v0.3), `docs/features/TEXT_TABLES_D_T28_LIGHT_REFIT_2026-12-11.md`. Evidence labels in `docs/AUDIT_TRAIL.md` B-1243 to B-1258.
+
+## State at the end of the session
+* `main` (local) is **eight commits past the last push** (`9de2ad0b`, B-1249): B-1250 U2, B-1251 U6, B-1252 U4 (+D-T27/D-T28 notes), B-1253 U5, B-1254 U3, B-1255 U1, B-1256 U7+U8+U9, B-1257 D-T28 tables, B-1258 these docs. Push only on request; check authors with `git log --format='%an|%ae|%B' origin/main..HEAD` (all Abel Santos, no AI trailer).
+* **Fit running:** `fit-1797010588-wr-b1257-s1` (release 0.7.5 bundle `tools/release_075_qsf_append.txt`, seed 1, `src/fpga/ap_core.qpf`, commit `aab33cdf`), launched 2026-12-11 17:36, expected about 19:20. Poll `apdt quartus-fit status <job> --brief`, then `apdt quartus-fit pull --include-rbf --baseline` and `quartus-report`. Compare with the shipped family: about 15,500 to 15,600 ALMs, setup +0.655 ns, hold about +0.08 ns. A second seed is advisable (rule: two seeds for every timing). Nothing has been packaged; the next test core is **TAU DEV 246**; install only through `tools/install_dev_core.py --card /Volumes/Pock` (dry run, owner approval, `--yes`).
+* **All checks are host-only** (iverilog and `make test-host`). No fit result, no Pocket run.
+
+## What changed in behaviour
+The replaced engine equals the shipped engine plus the changes the owner approved with contract v0.3: reset keeps a pending fill request (C-RST-1, D-T27), a queued fill request keeps its own line (C-FILL-3, D-T24 item 5), reserved opcodes 10 to 15 retire with no memory access (C-OP-1, D-T23 Q3). The gates do not exercise these three against hardware. The COPY/BLIT/CBLIT width is truncated to 7 bits as in the shipped engine (the contract's opt-in wide rows are not built). D-T28 text tables: dark coverage 5 weighs 9 (was 10); light table `0 0 1 2 2 3 4 4 5 6 7 8 9 11 13 16`. Firmware fixes 1 and 2 (lazy flip, B-1243) are unmeasured on hardware: look at `FNC FLIP` and `FNC COMP2`.
+
+## How the replacement was done (reuse it)
+* `tools/blank_author_lines.py` writes the file with each old-author run replaced by a `// [REMOVED run N: K lines] (Unit)` marker; `tools/talos_harpmudd_units.json` is the unit map (all `[]` now); `tools/splice_author_runs.py` puts text from a JSON `{run: text}` back (`--expect run:lines` guards sizes; run numbers shift after every commit, so always splice into the file state the author saw).
+* A cold author (sub-agent) got only the blanked view, the contract, the conformance plan and the two G1 models, and returned the JSON. Rounds were fixed with the compiler's undeclared names, then with `tb_tau_gfx_diff` (new engine against the frozen original `sim/oracle/tau_talos1_oracle.sv`).
+* Lessons: a name driven by a surviving clocked line must be a `reg`; ports must carry no initial value (the shipped outputs are X until reset); declare each name once (neighbouring units); a function called by surviving lines must be defined once; cycle-exact timing is only found by comparing with the original, so give the author a probe (U7/U8 did: a script that spliced, elaborated, ran the comparison and printed only errors and the first three differences; it lived in `work/` and is not in the repository).
+* Gates per unit: `make test-rtl-gfx-diff`, `-gfx-t3`, `-gfx-cblit`, `-gfx-fill`, `-gfx-move`, `-helios-dbuf`, `-blit-reference`, `-gfx-status-soc` (needs `RISCV_TOOLCHAIN_BIN` and `RV_BIN` set to a path without a space, here `/private/tmp/claude-501/rvbin`), `test-rtl-talos-v2-diff` (needs `work/talos_v2_diff/build/`; the Makefile does not create it), then `make test-host` (about 40 minutes). `make test-host` does not run the RTL tests.
+* The two G1 models and the comparator are in `tools/talos_v2_g1/` (`make talos-v2-g1-compare`, about 3 minutes, not in test-host). They tie (B-1249); keeping both is recorded, dropping one is an open decision.
+
+## Open
+1. The fit and a second seed, then a test core and the owner's Pocket smoke test.
+2. Light-table decision (three options in the TEXT_TABLES note); the Pocket look at light-ground Space Grotesk text decides it.
+3. Push; then the Apache 2.0 review (`docs/PROVENANCE.md`). `git blame -C -C` still attributes about 180 generic lines (`end`, `endcase`) to the old author: a counting artefact of the lower bound, not copied logic; say so in the provenance note.
+4. Firmware fix 3 (the whole-screen copy at frame begin) needs a per-view proof that every pixel is painted; hardware measurement of fixes 1 and 2 rides on the test core.
+5. Small: `fw2/build.sh DIAG=0` and `DIAG=1` printed identical sizes (argument handling looks wrong); `tools/check_audit_trail.py` always prints "1153 unique audit IDs"; the `talos-v2-diff` Makefile target should create its build directory.
+6. Older threads: `sched-v-v1.2-rc1` review, the Mera 20 % gate restatement and the release with Mera as default, eject the card safely in Finder after any install.
