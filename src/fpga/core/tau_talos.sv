@@ -315,7 +315,7 @@ module tau_talos #(
         dbuf_addr = (DBUF_ENABLE != 0 && sel && a < DBUF_VISIBLE_WORDS) ? ({6'd0, a} + DBUF_BASE1) : {6'd0, a};
     endfunction
 
-
+    // Opcode numbers below are the cmd_op field values, see the cmd_op port comment.
     localparam [3:0] OP_FENCE = 4'd9;   // Talos 2 T3: retires when every earlier command has; bumps the fence counter
     localparam [3:0] OP_RUN = 4'd0, OP_RECT = 4'd1, OP_CHAR = 4'd2, OP_COPY = 4'd3,
                      OP_BLIT = 4'd4, OP_BAR = 4'd5, OP_SBLIT = 4'd6, OP_CBLIT = 4'd7,
@@ -330,12 +330,12 @@ module tau_talos #(
     // live-in-RTL arithmetic this session has repeatedly found timing-marginal -- B-109/B-111/
     // B-150/B-157) is never computed here: R_RC_IDX/R_RC_DATA load a 16-entry cut(dy) table once
     // per radius change, and dispatch only ever reads it.
-    // COPY moves a w x h block SDRAM->SDRAM. It exists for the album-art panel:
-    // sliding an image by re-sending its pixels from the CPU would be thousands
-    // of commands per animation step and would starve the decoder, whereas the
-    // engine can read a row and write it back with the CPU issuing ONE command
-    // for the whole block. Source address rides in the fg/bg fields, which a
-    // copy has no other use for.
+    // Corner rows are visited outermost first (row 0 is the extreme edge); a row whose cut is 0 draws
+    // nothing and is skipped without spending a write. The radius is clamped to 15 before it gets here,
+    // so dy = r - row always indexes inside the 16-entry table, and entry 0 (dy = 0) is never read for
+    // a row that is drawn. Corner pixels are written in the background colour on top of the finished
+    // fill, so the rectangle itself needs no knowledge of the rounding and a radius of 0 is just a RECT.
+    //
     //
     // BLIT (Phase F B1, PHASE_F_SPEC.md section 5) generalises COPY: same w x h
     // block move, same row-at-a-time streaming-write datapath, but source and
@@ -393,35 +393,42 @@ module tau_talos #(
     // only the SOURCE row advances, and only when the Y-Bresenham says to.
     // Same 128-entry glyphbuf/127-word limit as OP_COPY/OP_BLIT, same reason,
     // same "not silently fixed here" note.
-
+    // CHAR and SBLIT share one selector-to-ratio map; only CHAR also needs a fixed cell extent.
     // Declared before the scale helpers consume them. Quartus accepted the
     // former declaration-after-use ordering, but standards-strict simulators
     // could not elaborate the module.
     wire [1:0] q_sx;
     wire [1:0] q_sy;
 
-    // scale sel -> (num, den) and the resulting painted extent of a 16px cell
+    // Per-axis scale selector for CHAR and SBLIT: 0 = 1x, 1 = 1.5x, 2 = 2x, 3 = 3x. scale_nd() returns
+    // the Bresenham step as {num, den}, output column i takes source column floor(i * num / den), so
+    // the ratios are 1/1, 2/3, 1/2 and 1/3. Kept as two small constants per selector, not a divider.
     function [5:0] scale_nd(input [1:0] sel);
         case (sel)
-            2'd0:    scale_nd = {3'd1, 3'd1};   // 1x
-            2'd1:    scale_nd = {3'd2, 3'd3};   // 1.5x
-            2'd2:    scale_nd = {3'd1, 3'd2};   // 2x
-            default: scale_nd = {3'd1, 3'd3};   // 3x
-        endcase
-    endfunction
-    wire [5:0] nd_x = scale_nd(q_sx);
-    wire [5:0] nd_y = scale_nd(q_sy);
-    wire [8:0] ext_x = scale_ext(q_sx);
-    wire [8:0] ext_y = scale_ext(q_sy);
-    function [8:0] scale_ext(input [1:0] sel);
-        case (sel)
-            2'd0: scale_ext = 9'd16;
-            2'd1: scale_ext = 9'd24;
-            2'd2: scale_ext = 9'd32;
-            default: scale_ext = 9'd48;
+            2'd0:    scale_nd = {3'd1, 3'd1};
+            2'd1:    scale_nd = {3'd2, 3'd3};
+            2'd2:    scale_nd = {3'd1, 3'd2};
+            default: scale_nd = {3'd1, 3'd3};
         endcase
     endfunction
 
+    // Extent of a CHAR cell along one axis for the same selector: the 16 pixel font cell at 1x, 1.5x,
+    // 2x and 3x (16, 24, 32, 48). The cell is fixed, so this is a plain table, never clamped.
+    function [5:0] scale_ext(input [1:0] sel);
+        case (sel)
+            2'd0:    scale_ext = 6'd16;
+            2'd1:    scale_ext = 6'd24;
+            2'd2:    scale_ext = 6'd32;
+            default: scale_ext = 6'd48;
+        endcase
+    endfunction
+
+    // The two axes decode independently from the command's own selectors. The extents are widened to
+    // 7 bits (the row buffer index width) with bit 6 always 0, since the largest cell is 48.
+    wire [5:0] nd_x  = scale_nd(q_sx);
+    wire [5:0] nd_y  = scale_nd(q_sy);
+    wire [6:0] ext_x = {1'b0, scale_ext(q_sx)};
+    wire [6:0] ext_y = {1'b0, scale_ext(q_sy)};
     // B4: the same scale_nd() ratios as CHAR/scale_ext, but against a variable
     // SOURCE width instead of a fixed 16px cell. Multiply-by-small-constant
     // (x3) plus a shift, not a general divider -- cheap, matching section 5's

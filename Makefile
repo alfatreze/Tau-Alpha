@@ -86,6 +86,7 @@ test-host:
 	$(PYTHON) sim/test_check_heap_gap.py
 	$(PYTHON) sim/test_blank_author_lines.py
 	$(PYTHON) sim/test_canvas_clamps.py
+	$(PYTHON) sim/test_splice_author_runs.py
 	$(PYTHON) tools/talos_v2_g1/a/model/test_model.py
 	$(PYTHON) tools/talos_v2_g1/b/model/test_model.py
 	$(PYTHON) sim/test_psram_decode.py
