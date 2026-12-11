@@ -33,6 +33,7 @@ class Canvas:
         if n == "rect": self.fill(*(int(v) for v in a[:5]))
         elif n == "bar":
             x, y, w, h, lit, fg, bg = (int(v) for v in a)
+            lit = min(lit, h)                                       # C-BAR-1: lit = min(L, h)
             self.fill(x, y + h - lit, w, lit, fg)
             if h > lit: self.fill(x, y, w, h - lit, bg)
         elif n == "rect_stash":
@@ -59,7 +60,7 @@ class Canvas:
                 rows = [self.px[(y + j) * W + x + d:(y + j) * W + x + w] for j in range(h)]
                 for j in range(h): self.px[(y + j) * W + x:(y + j) * W + x + w - d] = rows[j]
         elif n == "sblit":
-            sx_, sy, dx, dy, w, h, sc = (int(v) for v in a); ow, oh = min(127, w * sc), h * sc
+            sx_, sy, dx, dy, w, h, sc = (int(v) for v in a); ow, oh = min(127, w * sc), min(127, h * sc)       # C-SBLIT-2: both extents clamp to 127
             for j in range(oh):
                 for i in range(ow): self.set(dy + j, dx + i, self.get(sy + j // sc, sx_ + i // sc))
         elif n == "cblit":
@@ -117,7 +118,7 @@ def bounds_violations(call, box, profile_strict=True):
         if not inside(dx, dy, w, h): v.append("%s to (%d, %d) size %d x %d lands outside the meter's box (%d, %d, %d, %d)" % (n, dx, dy, w, h, bx, by, bw, bh))
     elif n == "sblit":
         dx, dy, w, h, sc = int(a[2]), int(a[3]), int(a[4]), int(a[5]), int(a[6])
-        if not inside(dx, dy, min(127, w * sc), h * sc): v.append("sblit to (%d, %d) size %d x %d (x%d) lands outside the meter's box" % (dx, dy, min(127, w * sc), h * sc, sc))
+        if not inside(dx, dy, min(127, w * sc), min(127, h * sc)): v.append("sblit to (%d, %d) size %d x %d (x%d) lands outside the meter's box" % (dx, dy, min(127, w * sc), min(127, h * sc), sc))
     elif n == "blit_abs":
         dx, dy, w, h = int(a[2]), int(a[3]), int(a[4]), int(a[5])
         if vis_outside(dx, dy, w, h): v.append("blit_abs to (%d, %d) size %d x %d lands on the visible screen outside the meter's box" % (dx, dy, w, h))

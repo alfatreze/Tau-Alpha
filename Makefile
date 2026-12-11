@@ -85,6 +85,7 @@ test-host:
 	$(PYTHON) sim/test_library_check_limits.py
 	$(PYTHON) sim/test_check_heap_gap.py
 	$(PYTHON) sim/test_blank_author_lines.py
+	$(PYTHON) sim/test_canvas_clamps.py
 	$(PYTHON) sim/test_psram_decode.py
 	$(PYTHON) sim/test_library_index.py
 	$(PYTHON) sim/test_library_fw.py

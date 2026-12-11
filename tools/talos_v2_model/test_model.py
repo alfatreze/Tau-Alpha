@@ -368,6 +368,9 @@ def test_canvas(n=25):
             if kind == "cblit":               # outside the visible frame the canvas leaves the pattern; inside it agrees
                 mw = model_words(calls, pal).reshape(1024, 512); cw2 = cw.reshape(1024, 512)
                 other += not np.array_equal(mw[:360, :400], cw2[:360, :400])
+        if kind in ("bar", "sblit"):      # B-1246: canvas.py now clamps (C-BAR-1, C-SBLIT-2): the divergence is gone
+            check(S, "no divergence any more (canvas clamps, contract v0.2+): %s" % rule.split(" (")[0], diff == 0, "%d of %d differ" % (diff, n))
+            continue
         check(S, "stated divergence present: %s" % rule, diff > 0, "%d of %d differ" % (diff, n))
         check(S, "and it is the ONLY difference (model with the clamp removed / visible part equal): %s" % rule, other == 0,
               "%d cases differ otherwise" % other)
@@ -465,7 +468,9 @@ def test_tau_fb(n=20):
     for key, (tot, bad) in sorted(tally.items()):
         if key.endswith("/legal") or key.startswith("blend mode"):
             check(S, "%s agrees with the model (%d cases)" % (key, tot), bad == 0, "%d differ" % bad)
-        elif key in ("bar/lit_gt_h", "sblit/rows_gt_127", "cblit/offscreen"):
+        elif key in ("bar/lit_gt_h", "sblit/rows_gt_127"):          # B-1246: the lab twin clamps now
+            check(S, "no divergence any more (twin clamps): %s" % key, bad == 0, "%d of %d differ" % (bad, tot))
+        elif key == "cblit/offscreen":
             check(S, "stated divergence present: %s" % key, bad > 0, "%d of %d differ" % (bad, tot))
         else:
             FINDINGS.append("tau_fb.js %s: %d of %d cases differ from the contract (whole-rectangle buffering, memmove)" % (key, bad, tot))

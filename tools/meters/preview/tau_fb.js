@@ -15,8 +15,9 @@
     /* fb_bar: a column of height h with `lit` rows lit at the bottom. With OP_BAR (BLIT_READY) it is ONE command; without, the
        firmware falls back to two rects. barReady mirrors that probe so the lab can show both. */
     bar(x, y, w, h, lit, litC, unlitC) {
+      const lit0 = lit; lit = Math.min(lit, h);          // C-BAR-1: lit = min(L, h)
       if (this.barReady) {
-        this._rec('bar', [x, y, w, h, lit, litC, unlitC]);
+        this._rec('bar', [x, y, w, h, lit0, litC, unlitC]);
         const c = this.cmds; this.cmds--;               // draw without double counting
         this._fill(x, y + h - lit, w, lit, litC); if (h > lit) this._fill(x, y, w, h - lit, unlitC);
         this.cmds = c;
@@ -74,7 +75,7 @@
     mbRead(addr) { if (this.log) this.log.push('mb_read ' + addr); return ((this._get((addr + 1) >> 9, (addr + 1) & 511) << 16) | this._get(addr >> 9, addr & 511)) >>> 0; }
     fence() { if (this.log) this.log.push('fence'); }
     sblit(sx, sy, dx, dy, w, h, scale) {
-      this._rec('sblit', [sx, sy, dx, dy, w, h, scale]); const ow = Math.min(127, w * scale), oh = h * scale;
+      this._rec('sblit', [sx, sy, dx, dy, w, h, scale]); const ow = Math.min(127, w * scale), oh = Math.min(127, h * scale);      // C-SBLIT-2: both extents clamp to 127
       this.pix += 2 * ow * oh; this.ops += 2 * ow * oh;
       for (let yy = 0; yy < oh; yy++) for (let xx = 0; xx < ow; xx++) { const X = dx + xx, Y = dy + yy; if (X >= 0 && X < this.w && Y >= 0 && Y < this.h) this.px[Y * this.w + X] = this._get(sy + Math.trunc(yy / scale), sx + Math.trunc(xx / scale)); }
     }
