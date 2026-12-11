@@ -10,7 +10,7 @@ def check(name, ok):
     global fails
     print(("ok   " if ok else "FAIL ") + name)
     if not ok: fails += 1
-SCEN = ("bracket", "blitmode", "stash", "compose", "blend", "noblend", "nodbuf", "bar", "mbbuf", "wide")
+SCEN = ("bracket", "blitmode", "stash", "compose", "blend", "noblend", "nodbuf", "bar", "mbbuf", "wide", "lazyflip", "composeseq")
 def build(td, mutant):
     d = Path(td)
     for sub in ("sim", "fw2/gfx", "fw2/platform"): (d / sub).mkdir(parents=True, exist_ok=True)
@@ -29,6 +29,9 @@ def build(td, mutant):
     if mutant == "wide": m("    if (w > 127u) {", "    if (0) {")
     if mutant == "barhi": m("(((lit >> 7) & 0x3u) << 15)", "0u")
     if mutant == "barclip": m("    if (lit > 511u) lit = 511u;\n", "")
+    if mutant == "nosettle": m("    if (caps_dbuf) flip_settle();\n    if (!caps_dbuf || held || (REG_RD(R_DBUF_DISP) & 2u)) return 0;", "    if (!caps_dbuf || held || (REG_RD(R_DBUF_DISP) & 2u)) return 0;")
+    if mutant == "notarget": m("    wait_fifo(); REG_WR(R_DBUF_CPU, front); cpu_buf = (uint8_t)front;\n}", "    wait_fifo();\n}")
+    if mutant == "frontbuf": m("uint32_t gfx_front_buf(void) { if (!caps_dbuf) return 0u; flip_settle(); return", "uint32_t gfx_front_buf(void) { if (!caps_dbuf) return 0u; return")
     if mutant == "probe": m("    return gfx_blend_state == 1u;\n}\n/* Blend the w x h box", "    gfx_blend_state = 1u; return 1;\n}\n/* Blend the w x h box")
     (d / "fw2/gfx/gfx.c").write_text(src)
     (d / "fw2/cores").mkdir(parents=True, exist_ok=True); (d / "fw2/cores/gfx_touch_core.h").write_text((ROOT / "fw2/cores/gfx_touch_core.h").read_text())
@@ -51,7 +54,7 @@ with tempfile.TemporaryDirectory() as td:
             if l.startswith("ok"): print(l)
             elif l: check(l, False)
         if rc: fails += 0
-for mut, scen in (("bases", "blitmode"), ("nofence", "bracket"), ("setfence", "blitmode"), ("nosync", "bracket"), ("composesync", "compose"), ("blendfence", "blend"), ("present", "compose"), ("probe", "noblend"), ("barhi", "bar"), ("mbbuf", "mbbuf"), ("wide", "wide")):
+for mut, scen in (("bases", "blitmode"), ("nofence", "bracket"), ("setfence", "blitmode"), ("nosync", "bracket"), ("composesync", "compose"), ("blendfence", "blend"), ("present", "compose"), ("probe", "noblend"), ("nosettle", "lazyflip"), ("frontbuf", "lazyflip"), ("notarget", "composeseq"), ("barhi", "bar"), ("mbbuf", "mbbuf"), ("wide", "wide")):
     with tempfile.TemporaryDirectory() as td:
         out, rc = run(build(td, mut), scen); check(f"mutant {mut} is caught", rc != 0)
 print("PASSED" if not fails else f"FAILED ({fails})")

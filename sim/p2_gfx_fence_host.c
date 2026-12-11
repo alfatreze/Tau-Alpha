@@ -24,7 +24,7 @@ static void REG_WR_impl(uint32_t a, uint32_t v)
 {
     if (a == 0x80000054u) {                                      /* R_FB_GO */
         if (v == 0x4001u) { fences_issued++; fence_retired++; pending = 0; }     /* OP_FENCE: retires after everything queued before it */
-        else pending++;
+        else { const uint32_t op = v & 7u; if (op != 4u && op != 6u && op != 7u) pending++; }      /* blit-class commands (BLIT/SBLIT/CBLIT) take their buffer from the bases, never from R_DBUF_CPU (C-DBUF-1): a target change cannot redirect them */
     } else if (a == 0x80000118u) {                               /* R_DBUF_CPU */
         target_writes++;
         if (pending && (v & 1u) != dbuf_cpu) { bad_target_writes++; redirected_cmds += pending; }      /* a write of the value it already has redirects nothing */

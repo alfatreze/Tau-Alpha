@@ -17,12 +17,12 @@ static void sc_bracket(void)
     gfx_rect(10, 10, 50, 50, 0x2222); gfx_fence();
     for (uint32_t k = 0; k < 40u; k++) gfx_rect(100 + k, 100, 1, 200, 0x2222);          /* a long queue at the moment the flip is requested */
     chk("while drawing, the displayed buffer is untouched and the idle one has the picture", em_px(0, 20, 20) == 0x1111 && em_px(1, 20, 20) == 0x2222);
-    gfx_frame_end(act);
+    gfx_frame_end(act); (void)gfx_front_buf();                              /* frame end only requests the flip; asking which buffer is shown waits for it */
     chk("the flip never lands with commands still queued", em_torn == 0);
     chk("after end the new picture is displayed and drawing goes there again", em_disp == 1 && em_cpu == 1 && em_px(em_disp, 20, 20) == 0x2222 && gfx_cur_buf() == 1);
     gfx_rect(100, 100, 10, 10, 0x3333); gfx_fence();
     chk("incremental drawing after the flip lands in the displayed buffer", em_px(1, 105, 105) == 0x3333);
-    const int act2 = gfx_frame_begin(); gfx_rect(0, 0, 400, 360, 0x4444); gfx_frame_end(act2);
+    const int act2 = gfx_frame_begin(); gfx_rect(0, 0, 400, 360, 0x4444); gfx_frame_end(act2); (void)gfx_front_buf();
     chk("a second full redraw flips back", em_disp == 0 && em_px(0, 200, 200) == 0x4444 && em_cpu == 0);
 }
 static void sc_blitmode(void)
@@ -40,7 +40,7 @@ static void sc_blitmode(void)
     gfx_sblit(0, 400, 100, 100, 4, 1, 3);
     gfx_fence();
     chk("a scaled blit reads the stash and writes the idle buffer", em_px(1, 100, 100) == 0x0020 && em_px(1, 103, 100) == 0x0021 && em_px(0, 100, 100) == 0x1111);
-    gfx_frame_end(act);
+    gfx_frame_end(act); (void)gfx_front_buf();
     chk("all of it is displayed after the flip", em_px(em_disp, 30, 30) == 0x8020);
     gfx_cblit(0, 400, 200, 200, 8, 1); gfx_fence();
     chk("after the flip a palette blit lands in the displayed buffer", em_px(em_disp, 200, 200) == 0x8020);
@@ -61,7 +61,7 @@ static void sc_compose(void)
     gfx_fence(); chk("the compose box starts as a copy of the shown one, outside it the idle buffer is untouched", em_px(1, 30, 110) == 0x1111 && em_px(1, 350, 190) == 0x1111 && em_px(1, 5, 5) == 0);
     gfx_rect(20, 100, 360, 100, 0x6666); gfx_rect(40, 120, 80, 60, 0x7777); gfx_fence();
     chk("the displayed buffer shows nothing of the compose yet", em_px(0, 50, 130) == 0x1111 && em_px(0, 30, 110) == 0x1111);
-    gfx_compose_present(20, 100, 360, 100);
+    gfx_compose_present(20, 100, 360, 100); gfx_fence();                    /* present does not wait for its own copy */
     chk("present copies the box onto the displayed buffer", em_px(0, 50, 130) == 0x7777 && em_px(0, 30, 110) == 0x6666 && em_px(0, 379, 199) == 0x6666);
     chk("present leaves everything outside the box alone and draws on the displayed buffer again", em_px(0, 10, 10) == 0x1111 && em_px(0, 20, 99) == 0x1111 && em_px(0, 380, 150) == 0x1111 && gfx_cur_buf() == 0 && em_cpu == 0);
     chk("a compose is refused while a flip is pending", (em_flip_pending = 1, gfx_compose_begin(20, 100, 360, 100) == 0));
@@ -138,15 +138,49 @@ static void sc_mbbuf(void)
     gfx_mb_write_buf(100u * 512u + 10u, 0x22221111u); gfx_mb_write_buf(401u * 512u + 4u, 0x0000ABCDu); gfx_fence();
     chk("a visible-row mailbox write lands in the buffer being drawn into, not in the shown one", em_px(1, 10, 100) == 0x1111 && em_px(1, 11, 100) == 0x2222 && em_px(0, 10, 100) == 0x1111 && em_px(0, 11, 100) == 0x1111);
     chk("a stash-row mailbox write is shared (the same pixels whichever buffer is drawn into)", em_px(0, 4, 401) == 0xABCD);
-    gfx_frame_end(act);
+    gfx_frame_end(act); (void)gfx_front_buf();
     chk("after the flip the written pixels are the ones displayed", em_disp == 1 && em_px(em_disp, 11, 100) == 0x2222);
-    const int act2 = gfx_frame_begin(); gfx_rect(0, 0, 400, 360, 0x0000); gfx_fence(); gfx_mb_write_buf(50u * 512u + 20u, 0x44443333u); gfx_frame_end(act2);
+    const int act2 = gfx_frame_begin(); gfx_rect(0, 0, 400, 360, 0x0000); gfx_fence(); gfx_mb_write_buf(50u * 512u + 20u, 0x44443333u); gfx_frame_end(act2); (void)gfx_front_buf();
     chk("and again the other way round (every view change alternates the buffers)", em_disp == 0 && em_px(em_disp, 20, 50) == 0x3333 && em_px(em_disp, 21, 50) == 0x4444);
+}
+static void sc_lazyflip(void)
+{
+    em_reset(); caps.dbuf = 1; fill_front(0x1111);
+    const int act = gfx_frame_begin(); gfx_rect(10, 10, 50, 50, 0x2222);
+    gfx_frame_end(act);
+    chk("frame end does not wait for the vblank: the flip is still pending", em_flip_pending == 1);
+    gfx_rect(100, 100, 10, 10, 0x3333);                                    /* drawn before the flip lands: goes to the buffer that is about to be shown */
+    chk("asking which buffer is shown settles the flip first", gfx_front_buf() == 1 && em_flip_pending == 0 && em_disp == 1);
+    gfx_fence();
+    chk("nothing torn; the picture and the later draw are on the displayed buffer, the old one is untouched", em_torn == 0 && em_px(1, 20, 20) == 0x2222 && em_px(1, 105, 105) == 0x3333 && em_px(0, 105, 105) == 0x1111 && gfx_cur_buf() == 1);
+    const int a2 = gfx_frame_begin(); gfx_rect(0, 0, 400, 360, 0x4444); gfx_frame_end(a2);
+    const int a3 = gfx_frame_begin();                                       /* the flip of a2 is still pending: begin waits for it, it does not refuse */
+    chk("a begin right after an end waits for the flip instead of refusing", a2 == 1 && a3 == 1 && em_torn == 0 && em_disp == 0 && gfx_cur_buf() == 1);
+    gfx_rect(0, 0, 400, 360, 0x5555); gfx_frame_end(a3);
+    chk("a compose right after an end waits for the flip too", gfx_compose_begin(20, 100, 360, 100) == 1 && em_torn == 0 && em_disp == 1 && gfx_cur_buf() == 0);
+    gfx_fence();
+    chk("the second frame is the one displayed", em_px(1, 200, 200) == 0x5555 && em_px(0, 200, 200) == 0x4444);
+}
+static void sc_composeseq(void)
+{
+    em_reset(); caps.dbuf = 1; fill_front(0x1111);
+    int ok = 1;
+    for (uint32_t t = 0; t < 3u; t++) {
+        const uint16_t c1 = (uint16_t)(0x6000u + t), c2 = (uint16_t)(0x7000u + t);
+        ok &= gfx_compose_begin(20, 100, 360, 100) == 1;
+        gfx_rect(20, 100, 360, 100, c1); gfx_rect(40, 120, 80, 60, c2);          /* queued, no fence of the caller's own */
+        gfx_compose_present(20, 100, 360, 100);
+        if (t == 0u) chk("present returns without waiting for its own copy", em_qh != em_qt);
+        ok &= gfx_cur_buf() == 0 && em_cpu == 0;
+    }
+    chk("three compose ticks in a row each succeed and the target is the displayed buffer after each", ok);
+    gfx_fence();
+    chk("the last tick is on screen, outside the box nothing changed, the idle buffer was not left dirty outside the box", em_px(0, 50, 130) == 0x7002 && em_px(0, 30, 110) == 0x6002 && em_px(0, 10, 10) == 0x1111 && em_px(0, 20, 99) == 0x1111 && em_px(1, 10, 10) == 0 && em_torn == 0);
 }
 int main(int argc, char **argv)
 {
     const char *s = argc > 1 ? argv[1] : "bracket";
     if (!strcmp(s, "bracket")) sc_bracket(); else if (!strcmp(s, "blitmode")) sc_blitmode(); else if (!strcmp(s, "stash")) sc_stash();
-    else if (!strcmp(s, "compose")) sc_compose(); else if (!strcmp(s, "blend")) sc_blend(); else if (!strcmp(s, "noblend")) sc_noblend(); else if (!strcmp(s, "nodbuf")) sc_nodbuf(); else if (!strcmp(s, "wide")) sc_wide(); else if (!strcmp(s, "bar")) sc_bar(); else if (!strcmp(s, "mbbuf")) sc_mbbuf();
+    else if (!strcmp(s, "compose")) sc_compose(); else if (!strcmp(s, "blend")) sc_blend(); else if (!strcmp(s, "noblend")) sc_noblend(); else if (!strcmp(s, "nodbuf")) sc_nodbuf(); else if (!strcmp(s, "wide")) sc_wide(); else if (!strcmp(s, "bar")) sc_bar(); else if (!strcmp(s, "mbbuf")) sc_mbbuf(); else if (!strcmp(s, "lazyflip")) sc_lazyflip(); else if (!strcmp(s, "composeseq")) sc_composeseq();
     return fails ? 1 : 0;
 }

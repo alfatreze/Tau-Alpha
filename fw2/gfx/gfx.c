@@ -204,7 +204,20 @@ void gfx_sblit(uint32_t sx, uint32_t sy, uint32_t dx, uint32_t dy, uint32_t w, u
 }
 uint32_t gfx_cur_buf(void) { return cpu_buf; }
 int gfx_mb_write_buf(uint32_t a, uint32_t d) { return gfx_mb_write(a + (cpu_buf && a < GFX_STRIDE * GFX_H ? DBUF_BASE1_W : 0u), d); }      /* the mailbox write that follows the drawing buffer (visible rows only: the stash is shared) */
-uint32_t gfx_front_buf(void) { return caps_dbuf ? (REG_RD(R_DBUF_DISP) & 1u) : 0u; }
+/* A frame's flip is requested at gfx_frame_end() and lands at the next vblank (0 to one frame later). The CPU no longer spins for it there (that was about 10 ms per whole-screen frame, B-890): the wait is paid
+ * by whoever next needs to know which buffer is shown (frame_begin, compose_begin, front_buf, the crossfade step), and then only for what is left of it. Until the flip lands cpu_buf is already the buffer that will be shown,
+ * so drawing issued meanwhile goes where the new picture is. */
+static uint8_t flip_open;
+static void flip_settle(void)
+{
+    if (!flip_open) return;
+    flip_open = 0;
+    const uint32_t t0 = cycles();
+    while ((REG_RD(R_DBUF_DISP) & 2u) && (uint32_t)(cycles() - t0) < CLK_HZ / 10u) { }
+    GD({ const uint32_t w = (uint32_t)(cycles() - t0); gfx_flip_n++; gfx_flip_cyc += w; if (w > gfx_flip_max) gfx_flip_max = w; })
+    gfx_set_target(REG_RD(R_DBUF_DISP) & 1u);
+}
+uint32_t gfx_front_buf(void) { if (!caps_dbuf) return 0u; flip_settle(); return REG_RD(R_DBUF_DISP) & 1u; }
 void gfx_set_target(uint32_t buf)
 {
     if (!caps_dbuf) return;
@@ -234,6 +247,7 @@ void gfx_hold_next(void) { hold_next = 1; }
 int gfx_held(void) { return held; }
 int gfx_frame_begin(void)
 {
+    if (caps_dbuf) flip_settle();
     if (!caps_dbuf || held || (REG_RD(R_DBUF_DISP) & 2u)) return 0;
     const uint32_t front = REG_RD(R_DBUF_DISP) & 1u;
     gfx_set_target(front ^ 1u);
@@ -246,15 +260,13 @@ void gfx_frame_end(int active)
     fence_why(1u);
     if (hold_next) { hold_next = 0; held = 1; gfx_set_target(REG_RD(R_DBUF_DISP) & 1u); return; }      /* the picture stays in the idle buffer for a crossfade (gfx_xfade_step) */
     REG_WR(R_DBUF_DISP, 1u);
-    const uint32_t t0 = cycles();
-    while ((REG_RD(R_DBUF_DISP) & 2u) && (uint32_t)(cycles() - t0) < CLK_HZ / 10u) { }
-    GD({ const uint32_t w = (uint32_t)(cycles() - t0); gfx_flip_n++; gfx_flip_cyc += w; if (w > gfx_flip_max) gfx_flip_max = w; })
-    gfx_set_target(REG_RD(R_DBUF_DISP) & 1u);
+    flip_open = 1;                                                    /* not waited for here: see flip_settle */
 }
 /* An off-screen compose: the figure is drawn into the idle buffer (where no beam can show a half-built picture) and then copied onto the displayed one with blits (about a millisecond for a meter box,
  * much faster than the beam). Returns 1 when composing is possible; the caller then draws, and ends with gfx_compose_present(). */
 int gfx_compose_begin(uint32_t x, uint32_t y, uint32_t w, uint32_t h)
 {
+    if (caps_dbuf) flip_settle();
     if (!caps_dbuf || held || (REG_RD(R_DBUF_DISP) & 2u) || cpu_buf != (REG_RD(R_DBUF_DISP) & 1u)) return 0;
     const uint32_t front = cpu_buf;
     gfx_set_target(front ^ 1u);
@@ -266,8 +278,9 @@ void gfx_compose_present(uint32_t x, uint32_t y, uint32_t w, uint32_t h)
     fence_why(4u);                                                /* everything drawn into the idle buffer has executed */
     const uint32_t back = cpu_buf, front = back ^ 1u;
     for (uint32_t cx = 0; cx < w; cx += 120u) { const uint32_t c = w - cx < 120u ? w - cx : 120u; blit_op(x + cx, y, x + cx, y, c, h, OP_BLIT, buf_base(back), buf_base(front)); }
-    fence_why(5u);
-    gfx_set_target(front);
+    /* No wait for the copy and no fence for the target change (B-1243): the copy blits take their addresses from the bases, never from R_DBUF_CPU, and fence(4) has just drained everything that does read it (rects, text),
+     * so the target can move while the copy is still queued. The queue is in order: whatever is drawn next runs after the copy, and the next compose_begin/frame_begin fences when it changes the target again. */
+    wait_fifo(); REG_WR(R_DBUF_CPU, front); cpu_buf = (uint8_t)front;
 }
 
 /* ---- alpha blend (Talos B5): dst = (src * a + dst * (256 - a)) >> 8 per channel, for OP_BLIT only -------------------------------------------------------------------------------
@@ -305,6 +318,7 @@ void gfx_blend_blit(uint32_t sx, uint32_t sy, uint32_t dx, uint32_t dy, uint32_t
 void gfx_xfade_step(uint32_t a)
 {
     if (!held) return;
+    flip_settle();
     const uint32_t front = REG_RD(R_DBUF_DISP) & 1u, idle = front ^ 1u;
     if (a < 256u) gfx_blend_on(a);
     for (uint32_t cx = 0; cx < GFX_W; cx += 120u) blit_op(cx, 0u, cx, 0u, 120u < GFX_W - cx ? 120u : GFX_W - cx, GFX_H, OP_BLIT, buf_base(idle), buf_base(front));

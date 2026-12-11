@@ -43,7 +43,7 @@ static void sc_none(void)
 {
     em_reset(); caps.dbuf = 1; em_has_blend = 0;
     gfx_rect(0, 0, 400, 360, 0xF800); gfx_fence();
-    int a = gfx_frame_begin(); xfade_request(); gfx_rect(0, 0, 400, 360, 0x07E0); gfx_frame_end(a);
+    int a = gfx_frame_begin(); xfade_request(); gfx_rect(0, 0, 400, 360, 0x07E0); gfx_frame_end(a); (void)gfx_front_buf();      /* frame end only requests the flip (B-1243) */
     chk("without the blend there is no fade: the frame flips as usual", !gfx_held() && em_nflips == 1 && em_px(em_disp, 5, 5) == 0x07E0);
     xfade_request();
     chk("a request outside a frame does nothing", !gfx_held());
