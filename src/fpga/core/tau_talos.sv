@@ -735,44 +735,40 @@ module tau_talos #(
     reg       disp_buf_r     = 0;
     assign    dbuf_disp_buf     = disp_buf_r;
     assign    dbuf_flip_pending = flip_pending_r;
-    reg       fill_lb = 0;
-
-    // RECT/RUN state (a RUN is just a RECT of height 1 -- one code path)
-    reg        rect_active = 0;
-    reg [18:0] rect_addr;
-    reg [8:0]  rect_w, rect_rows;
-
-    // CHAR state
-    reg        char_rows_left_nz = 0;   // more rows still to COMPOSE
-    reg [18:0] char_addr;
-    reg [15:0] char_fg, char_bg;
-    reg [1:0]  char_sx, char_sy;
-    reg [8:0]  char_rows_left;
-    reg        char_row_ready = 0;      // glyphbuf holds a row awaiting write
-    reg [6:0]  char_w;                  // 16 * (sx+1)
-    // Fractional scaling by Bresenham rather than integer replication: the
-    // source position advances num/den per output pixel, so 2/3 gives 1.5x.
-    // Integer-only scaling meant the smallest step above 16px was 32px --
-    // double, with nothing usable in between for typographic hierarchy.
-    reg [3:0]  ey;                      // source row 0..15
-    reg [2:0]  acc_y;                   // vertical Bresenham accumulator
-    reg [6:0]  ox;                      // output column being composed
-    reg [3:0]  ex;                      // source column 0..15
-    reg [2:0]  acc_x;                   // horizontal accumulator
-    reg [2:0]  char_num, char_den;      // X: src pixels per output pixel
-    reg [2:0]  char_numy, char_deny;    // Y: same, latched at command pop
-    reg [1:0]  rowf_cnt;                // row-fetch sequencer
-    reg [31:0] rowlo, rowhi;            // one source row, 16 px x 4bpp
+    // Command latches. Dispatch copies the fields of the popped command into the registers below and the
+    // drawing states run from them alone, so the queue entry is free to be overwritten while a command draws.
+    // char_fg is the fill/foreground colour of every command that draws (RECT, BAR, RRECT corners, CHAR),
+    // char_bg is the CHAR background; char_addr is the frame offset of the next row to write (19-bit word offset).
+    reg [15:0] char_fg = 16'd0, char_bg = 16'd0;
+    reg [18:0] char_addr = 19'd0;
+    // Cell extent across (7 bits, the row buffer index width), rows still to write, and the two flags that
+    // say a row is wanted (char_rows_left_nz) and that the finished row is waiting to be streamed out.
+    reg [6:0]  char_w = 7'd0;
+    reg [8:0]  char_rows_left = 9'd0;
+    reg        char_rows_left_nz = 1'b0, char_row_ready = 1'b0;
+    // Scale ratio per axis as a Bresenham step: the source column (row) advances once the accumulator
+    // plus num reaches den. SBLIT borrows the X pair and both accumulators. All 3 bits: the largest
+    // sum, acc + num, is 2 + 2.
+    reg [2:0]  char_num = 3'd1, char_den = 3'd1, char_numy = 3'd1, char_deny = 3'd1;
+    reg [2:0]  acc_x = 3'd0, acc_y = 3'd0;
+    // Cell position: ox is the output column being composed (0..47) and also its row buffer index, ex the
+    // source pixel it samples (0..15), ey the font row of the row being composed (0..15).
+    reg [6:0]  ox = 7'd0;
+    reg [3:0]  ex = 4'd0, ey = 4'd0;
+    // RECT-shaped fills (RUN, RECT, BAR segments, RRECT corners): next row address, rows left, row width.
+    reg        rect_active = 1'b0;
+    reg [18:0] rect_addr = 19'd0;
+    reg [8:0]  rect_rows = 9'd0, rect_w = 9'd0;
+    // COPY/BLIT row read: copy_mode picks the burst read path, copy_src is the COPY source row (19-bit
+    // word offset), copy_cnt counts the words of the row read so far (and is the glyphbuf write index).
+    reg        copy_mode = 1'b0;
+    reg [18:0] copy_src = 19'd0;
+    reg [7:0]  copy_cnt = 8'd0;
     reg [12:0] char_base;               // glyph index * 32 (ASCII: (glyph - 0x20) * 32)
-
-    // Which unit of work the in-flight burst belongs to
-    reg        wr_is_char;
-
-    // COPY state. Reuses the CHAR row-write path (streaming burst out of
-    // glyphbuf); only the way a row gets INTO glyphbuf differs.
-    reg        copy_mode;
-    reg [18:0] copy_src;
-    reg [7:0]  copy_cnt;
+    // The font row of a CHAR cell is 16 pixels x 4 bits = 64 bits, held as two 32-bit words (pixels 0..7 and
+    // 8..15). rowlo is latched during the row fetch; the second word is read straight from font_q when the row is
+    // sampled (see rowbits below), rowhi is the matching latch for the second word, should the fetch sequence need it.
+    reg [31:0] rowlo = 32'd0, rowhi = 32'd0;
     // Scheduler sideband: astate has already moved to the read's state in the cycle p0_rd_req is high, and char_w is stable
     // for the whole row, so these are combinational decodes (the old path leaves them open and synthesis removes them).
     // A_COPYRD / A_KEYDST / A_CBLIT_BURST end at copy_cnt == char_w[6:0]-1 in 8-bit arithmetic: char_w[6:0] == 0 reads 256.
@@ -780,7 +776,22 @@ module tau_talos #(
     assign p0_rd_len  = (astate == A_FILL) ? FILL_WORDS[9:0]
                       : (astate == A_SBLIT || astate == A_CBLIT_RD) ? 10'd1
                       : (char_w[6:0] == 7'd0) ? 10'd256 : {3'd0, char_w[6:0]};
-
+    reg [1:0]  rowf_cnt = 2'd0;   // row fetch sequencer step: the font memory answers one cycle after its address
+    // Line buffer half a scan-out fill writes (bit 0 of the line being served, C-FILL-1): the scan-out reads
+    // the other half meanwhile. Captured with the request elsewhere; declared here.
+    reg        fill_lb = 1'b0;
+    // CHAR's scale selectors and its "this command's row write is a CHAR glyph row" flag, latched from the
+    // queue head. They follow it while the engine is idle and freeze once the command has work in flight
+    // (dispatch sets char_rows_left_nz on the same edge), so q_sx/q_sy of the NEXT queue entry never reach a
+    // CHAR still drawing. One driver, this block.
+    reg [1:0]  char_sx = 2'd0, char_sy = 2'd0;
+    reg        wr_is_char = 1'b0;
+    always @(posedge clk_sdram)
+        if (!(rect_active || char_rows_left_nz || char_row_ready)) begin
+            char_sx    <= q_sx;
+            char_sy    <= q_sy;
+            wr_is_char <= (q_op == OP_CHAR);
+        end
     // BLIT state (Phase F B1). Full 25-bit addresses (base + offset already
     // summed at dispatch), so it can reach anywhere in SDRAM, not just the
     // FB_BASE-relative 19-bit window COPY is confined to. blit_mode selects
