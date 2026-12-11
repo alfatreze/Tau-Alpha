@@ -1,64 +1,60 @@
-// ============================================================================
-// mp3_fb.sv -- SDRAM-backed framebuffer + 2D draw engine for the player UI.
+// tau_talos: the Talos 2D drawing engine of the Tau Alpha player.
 //
-// Scanout half adapted from HarpMudd.starwars' pocket_vector_fb.sv (hardware-
-// validated via HarpMudd.sdramfbtest): parity-split double-buffered line
-// buffer, fill-request CDC, and the HOFF/VOFF/guard-band lessons that were
-// paid for on real hardware there. Everything vector-specific (AVG raster,
-// phosphor copy-fade) is gone; this is a plain single-buffered RGB565
-// framebuffer that a 2D engine draws into on the CPU's behalf.
+// What it does. The CPU pushes small drawing commands (one per FB_GO write) into a queue; this module
+// executes them one after another against the framebuffer that lives in SDRAM, through ONE memory master
+// port, and reports idle / fence / queue-space / overflow status back to the CPU. It also serves the
+// scan-out's line fills, which always go ahead of drawing, and it holds the colour palette (CLUT) and a
+// writable glyph memory (font) that the CPU loads.
 //
-// Geometry: 400x360 @ 12 MHz, 500x400 total = exactly 60.000 Hz. Chosen as an
-// exact 4x integer scale of the Pocket's native 1600x1440 panel (confirmed via
-// Analogue's own spec: the panel is BUILT around integer scaling), so nothing
-// is filtered/blurred by the scaler.
+// Clock domains. clk_sys (the CPU clock) owns the queue's write side, the status outputs and the CLUT /
+// font write ports. clk_sdram owns everything that executes: the queue's read side, the row buffer, the
+// SDRAM port, the line-buffer write port. clk_vid only originates the scan-out's fill-request and
+// vertical-blank toggles. Every crossing is one of: a Gray-coded pointer or counter through two flops, a
+// toggle sampled through a short shifter, a dual-clock memory, or a quasi-static level (the sticky blit
+// fields, the corner table) that software only changes while the engine is idle.
 //
-// Memory: 1 pixel = 1 SDRAM word (RGB565), stride 512 words/line even though
-// only 400 are used -- keeps every row inside a single SDRAM page. Total:
-// 512*360*2 bytes =~360 KB of 32 MB SDRAM.
+// Data flow. A command is popped from the queue, its fields are copied into working registers, and the
+// engine then draws one ROW at a time: the row is first built in a 128-entry row buffer (so a COPY, BLIT
+// or CBLIT row is at most 127 words), and is then streamed to SDRAM as a single write burst whose data
+// the memory side pulls from that buffer. A flat fill (RUN, RECT, BAR, the RRECT body and its corners)
+// needs no row buffer: it is a constant-data write per row. Between any two memory transactions the
+// engine is back in its idle state, which is the one point where a pending scan-out fill can take the
+// memory port, so a long command never delays a scanline. A command is retired when everything it chained
+// has finished and its last write is in memory; the retired count (Gray-coded across to clk_sys) is what
+// gfx_idle compares with the accepted pushes, and FENCE bumps its own counter at retirement.
 //
-// ---------------------------------------------------------------------------
-// REV 7: the CPU no longer draws row-by-row.
+// Addressing. Commands the original frame uses (RUN, RECT, CHAR, COPY, BAR, RRECT) take a 19-bit word
+// offset into the frame, 512 words per row, and are subject to the double-buffer swap below. The blit
+// class (BLIT, SBLIT, CBLIT) takes 25-bit sticky base addresses and 10-bit sticky strides that the CPU
+// writes beforehand, and is never touched by the swap.
 //
-// The original engine had exactly one primitive: RUN (fill `len` words of one
-// colour). Everything 2D was therefore N commands -- a rect cost one command
-// per row, and TEXT cost one command per run of set bits per scaled row, so a
-// five-character clock readout at 2x was ~180 MMIO round-trips. That is CPU
-// work landing directly in the same per-frame budget that keeps the PCM FIFO
-// fed, and a clean A/B on hardware (drawing fully disabled vs. enabled)
-// confirmed it is what makes the audio jitter.
+// Double buffering. With DBUF_ENABLE, an ordinary command's address is moved to the second copy of the
+// VISIBLE framebuffer when the CPU's drawing buffer is 1, and a scan-out fill reads whichever copy is
+// displayed; the displayed copy only changes at a vertical blank. Only addresses inside the visible area
+// are moved. The off-screen stash rows above it hold art and scratch data at fixed places that firmware
+// addresses directly, so an unconditional offset would send those reads and writes to the wrong copy.
 //
-// So the engine now owns the loops instead of the CPU:
-//   RUN   len words of one colour                        (1 command)
-//   RECT  w x h block of one colour                      (1 command, was h)
-//   CHAR  one anti-aliased scaled glyph, fg on bg        (1 command, was ~30)
-// A 20-character title is now 20 pushes, not ~600, and each push is 2 MMIO
-// writes because colour/size registers persist between glyphs.
+// Commands (cmd_op). The opcode numbers are fixed by the firmware and by the register packing:
 //
-// CHAR also fixes the OTHER complaint about the old UI -- jagged text. The
-// source is a real typeface (Inter) rendered to a 16x16 cell at 4 bits of
-// coverage per pixel by tools/gen_font_rom.py, so the anti-aliasing is genuine
-// greyscale rather than reconstructed: the engine blends fg->bg by the stored
-// coverage directly. (An earlier design stored an 8x8 1-bit font and upscaled
-// it with Scale2x/EPX, which yields only 0, 1/2 and 1 coverage and still reads
-// as a bitmap font pretending to be bigger. That is gone -- do not reason from
-// it.) See cov_weight() below for why coverage is not used as the weight.
-//
-//   clk_sys (CPU) --async FIFO--> clk_sdram ENGINE+ARBITER
-//     FILL  : burst-read display line -> scanout line buffer (time-critical:
-//             must finish inside one scanline, ~4167 clk_sdram cycles @100MHz)
-//     RECT  : one constant-data burst write per row, h rows
-//     CHAR  : compose one output row into glyphbuf, then one STREAMING burst
+//   RUN (0)   one row of w pixels in the foreground colour; the height is ignored
+//   RECT (1)  a w x h rectangle in the foreground colour, one constant-data burst per row
+//   CHAR (2)  one glyph cell: the glyph's 4-bit coverage is mixed between foreground and background per
+//             colour field, the horizontal and vertical scale selectors (1x, 1.5x, 2x, 3x) pick the cell
+//             size, and every row is composed pixel by pixel in the row buffer and then sent as one streamed
 //             write (varying data via tau_sdram_ctrl's wsrc port), 16*sy rows
-//   clk_vid: read line buffer -> video_rgb / de / hs / vs
-//
-// Scanout FILL always wins arbitration. Everything else is decomposed into
-// single-burst units that return to the dispatcher between rows, so the worst
-// case a fill ever waits is one burst (<= ~500 cycles) against ~4167 of slack.
-// ============================================================================
-
-`default_nettype none
-
+//   COPY (3)  a w x h block inside the frame, source offset packed in the colour fields; rows read as
+//             one burst each, then written back as one streamed burst
+//   BLIT (4)  COPY with sticky source/destination bases and strides, an optional colour key (a source
+//             word equal to the key leaves the destination alone) and an optional blend with the old
+//             destination word (alpha mode or the shift-add modes)
+//   BAR (5)   a w x h span whose lower 'lit' rows take the foreground and the rest the background: two
+//             chained flat fills, the second queued while the first runs
+//   SBLIT (6) a scaled BLIT: one source read per output pixel at the column a Bresenham step picks
+//   CBLIT (7) a BLIT that looks every source byte up in the CLUT (offset by the sticky re-index value)
+//   RRECT (8) a rounded rectangle: the body as a RECT, then a bounded run of one-row corner segments
+//             in the background colour, driven by a 16-entry cut table the CPU loads; rows whose cut is
+//             zero cost no memory access, and a radius of 0 is just a RECT
+//   FENCE (9) draws nothing; retires after every earlier command and bumps the fence counter
 module tau_talos #(
     // Mutation-test hook only (sim/tb_mp3_fb.v's -PBUG_IGNORE_BLIT_STRIDE=1 target
     // in make test-rtl-fb-mutation): 1 makes OP_BLIT step by the fixed 512 stride
@@ -143,22 +139,22 @@ module tau_talos #(
     // (tb_tau_gfx_fill.v drives 399 as a mutant.)
     parameter FILL_WORDS = 400
 ) (
+    // Clocks and reset. reset is treated as synchronous in each domain it reaches.
     input  wire        reset,
-    input  wire        clk_sys,     // CPU / FIFO write domain
-    input  wire        clk_sdram,   // SDRAM controller + engine (~100 MHz)
-    input  wire        clk_vid,     // pixel clock (12 MHz)
-
-    // CPU draw command (clk_sys domain) -------------------------------------
+    input  wire        clk_sys,         // CPU side: queue writes, status, CLUT and font writes
+    input  wire        clk_sdram,       // everything that executes
+    input  wire        clk_vid,         // not used inside the engine (the scan-out toggles are sampled in clk_sdram)
+    // Command push (clk_sys): one cycle of cmd_push appends the command carried on the cmd_* inputs.
     input  wire        cmd_push,
     input  wire [3:0]  cmd_op,      // 0=RUN 1=RECT 2=CHAR 3=COPY 4=BLIT 5=BAR 6=SBLIT 7=CBLIT 8=RRECT (B11)
-    input  wire [18:0] cmd_addr,    // word address of top-left, y*512+x
-    input  wire [8:0]  cmd_w,       // RUN: run length; RECT: width (words)
-    input  wire [8:0]  cmd_h,       // RECT: height (rows)
-    input  wire [15:0] cmd_fg,      // RGB565 fill / glyph foreground
-    input  wire [15:0] cmd_bg,      // RGB565 glyph background
+    input  wire [18:0] cmd_addr,    // destination word offset (frame offset; the blit class adds its sticky base)
+    input  wire [8:0]  cmd_w,       // width in words
+    input  wire [8:0]  cmd_h,       // height in rows
+    input  wire [15:0] cmd_fg,      // foreground colour; for the blit class and COPY its low 3 bits are source offset bits [18:16]
+    input  wire [15:0] cmd_bg,      // background colour; for the blit class and COPY the source offset bits [15:0]
     input  wire [6:0]  cmd_glyph,   // CHAR: ASCII code; BAR: lit-row count, LOW 7 bits (see cmd_glyph_hi)
-    input  wire [1:0]  cmd_sx,      // CHAR: h scale 0=1x 1=1.5x 2=2x 3=3x
-    input  wire [1:0]  cmd_sy,      // CHAR: v scale, same encoding
+    input  wire [1:0]  cmd_sx,      // horizontal scale selector: 0=1x 1=1.5x 2=2x 3=3x (CHAR and SBLIT)
+    input  wire [1:0]  cmd_sy,      // vertical scale selector, same map
     // B12 (docs/AUDIT_TRAIL.md B-454): BAR's lit-row count widened 7->9 bits (max 127 -> 511), enough
     // for the tallest fullscreen bar (FS_FIG_H=323). A NEW, separate field rather than widening
     // cmd_glyph itself -- CHAR (ASCII, 7 bits is exactly right) and OP_RRECT (radius, clamped to 15)
@@ -173,13 +169,13 @@ module tau_talos #(
     input  wire        font_we,
     input  wire [12:0] font_waddr,
     input  wire [31:0] font_wdata,
-    output wire        cmd_full,
+    output wire        cmd_full,    // the queue cannot take a push (255 commands held); a push while this is 1 is dropped and counted in gfx_ovf
     // Theme step 0b/gamma (docs/THEME_SPEC.md, tools/gen_text_gamma.py): 0 = the text weight table
     // fitted for light text on a dark ramp (cov_weight), 1 = the table fitted for dark text on a
     // light ramp (cov_weight_light). Already in the clk_sdram domain (the caller synchronises it);
     // quasi-static, changed only by the theme switch which repaints everything afterwards.
     input  wire        text_light,
-
+    input  wire        sdram_init_complete,   // clk_sdram: the SDRAM may be used; nothing is dispatched before it is 1
     // Phase F B1 (section 9): sticky blit addressing state, from tau_soc.v's
     // R_BLT_IDX/R_BLT_DATA registers. Read only by OP_BLIT below; RUN/RECT/
     // CHAR/COPY are entirely unaffected (unchanged FB_BASE/512-stride math).
@@ -248,26 +244,23 @@ module tau_talos #(
     output wire        dbuf_flip_pending,
 
     // SDRAM master port (clk_sdram) -> wired to tau_sdram_ctrl in core_game.vh ----
-    input  wire        sdram_init_complete,
-    output reg  [24:0] p0_addr,
-    output reg  [15:0] p0_data,
-    output reg  [1:0]  p0_byte_en,
-    output reg  [10:0] p0_wr_len,
-    output reg         p0_wr_stream,
-    input  wire [15:0] p0_q,
-    output reg         p0_wr_req,
-    output reg         p0_rd_req,
-    output reg         p0_end_burst_req,
-    input  wire        p0_available,
-    input  wire        p0_ready,
-    input  wire        p0_data_available,
-
+    output reg  [24:0] p0_addr,                 // first word address of the request
+    output reg         p0_rd_req,                // one-cycle read request (valid with p0_addr, p0_rd_len, p0_is_fill)
+    output reg         p0_wr_req,                // one-cycle write request (valid with p0_addr, p0_wr_len, p0_wr_stream)
+    output reg  [10:0] p0_wr_len,               // words this write will carry (1..512)
+    output reg         p0_wr_stream,             // 1: data comes from the streaming-write source port, 0: p0_data repeated
+    output reg  [1:0]  p0_byte_en,              // byte enables of a write: both bytes, the engine writes whole words
+    output reg  [15:0] p0_data,                 // constant write data, held until the write completes
+    output reg         p0_end_burst_req,         // raised in the cycle the last word of a read is taken
+    input  wire        p0_available,                    // the port can take a request
+    input  wire        p0_ready,                        // a write has finished (one-cycle pulse)
+    input  wire        p0_data_available,               // a read word is present on p0_q this cycle
+    input  wire [15:0] p0_q,                            // the read word
     // Streaming-write source port: tau_sdram_ctrl pulls one word per burst beat from
-    // here when p0_wr_stream was set on the request. Used by CHAR, whose rows
-    // are varying-colour (a constant-data burst cannot express a glyph).
+    // the engine's row buffer, wsrc_addr cycles through 0,1,2,... within the write and the word for that index
+    // must be on wsrc_q one clk_sdram cycle later (a registered read).
     input  wire [10:0] wsrc_addr,
     output wire [15:0] wsrc_q,
-
     // Sideband for the scheduler path (tau_sdram_sched_a, D-T08): valid in the cycle p0_rd_req is high. The old controller
     // ends a read burst on p0_end_burst_req; a scheduler needs the length up front. Unused (left open) by the old path.
     output wire        p0_is_fill,           // this read is a scanout FILL (the urgent client)
@@ -294,10 +287,9 @@ module tau_talos #(
     output reg  [8:0]  gfx_free,
     output reg  [15:0] gfx_ovf
 );
-
-    // ---- Geometry ----------------------------------------------------------
+    // Picture geometry the double-buffer boundary below is derived from: visible rows and words per row.
     localparam V_ACT = 11'd360;
-    localparam [9:0]  STRIDE = 10'd512;             // words/line, page-aligned
+    localparam STRIDE = 11'd512;   // words per framebuffer row
     // Helios H2 (B-340): buffer 1 sits 2 MiB (1,048,576 words) above buffer 0 -- comfortably clear of
     // every off-screen stash row packed just above V_ACT (the highest in use today, TIMG_PROBE_ROW=1023,
     // is 1023*512=523,776 words, about half this margin), so the two visible-framebuffer copies and the
