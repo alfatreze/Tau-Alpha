@@ -424,8 +424,8 @@ def run_bench(vvp, lines, tag):
 def oracle_variants(p, eng):
     """The model reshaped to what the old engine builds, one approved change at a time."""
     base = {k: v for k, v in p.items()}
-    dark = dict(base, TEXT_W_DARK=M.TEXT_W_DARK_SHIPPED)
-    shape = dict(dark, TEXT_W_LIGHT=M.TEXT_W_LIGHT_IN_USE, FEAT_ESC=0, MUTANT="M21_RSV_DRAWS")
+    dark = dict(base, TEXT_W_DARK=M.TEXT_W_DARK_DERIVED)      # D-T28: the engine now carries the derived dark table
+    shape = dict(dark, TEXT_W_LIGHT=M.TEXT_W_LIGHT_DERIVED, FEAT_ESC=0, MUTANT="M21_RSV_DRAWS")
     if eng == "gal":
         shape.update(FEAT_CORNERS=1, FEAT_DSBLIT=1)
     return dark, shape
@@ -489,7 +489,7 @@ def compare(v, res, p, eng, m=None):
                                                     (c["cmd"]["op"] == 11 and M.resolve_params(params)["FEAT_DSBLIT"]))
                       for c in m.commands)
         has_char = any(c["cmd"]["op"] == M.OP_CHAR for c in m.commands)
-        light_q2 = tuple(M.resolve_params(params)["TEXT_W_LIGHT"]) != M.TEXT_W_LIGHT_IN_USE
+        light_q2 = tuple(M.resolve_params(params)["TEXT_W_LIGHT"]) != M.TEXT_W_LIGHT_DERIVED
         variants = (md, ms)
         dv = md.mem.a[addrs_np[diff_idx]].astype(np.int64)
         sv = ms.mem.a[addrs_np[diff_idx]].astype(np.int64)
@@ -711,8 +711,8 @@ def jsonable(o):
 SELFTEST = [  # (set, name, the expected verdict) built in-process from the generator: no vector files needed
     ("V-RECT", "rect_w400_h360_buf1", "IDENTICAL"), ("V-RECT", "addr_straddle_359_360_buf1", "IDENTICAL"),
     ("V-BAR", "bar_h10_lit11_w33", "IDENTICAL"), ("V-BLIT", "overlap_B_down_one_cmd", "IDENTICAL"),
-    ("V-CHAR", "ram_codes_40_light0", "IMP-TEXT-DARK"), ("V-CHAR", "ram_codes_40_light1", "IDENTICAL"), ("V-BLIT", "key_and_blend", "IDENTICAL"),
-    ("V-ESC", "ALL_OFF_op12_sub0", "IMP-RESERVED-NOOP"), ("V-STAT", "ovf_saturates", "IDENTICAL"),
+    ("V-CHAR", "ram_codes_40_light0", "IDENTICAL"), ("V-CHAR", "ram_codes_40_light1", "IDENTICAL"), ("V-BLIT", "key_and_blend", "IDENTICAL"),
+    ("V-ESC", "ALL_OFF_op12_sub0", "IDENTICAL"), ("V-STAT", "ovf_saturates", "IDENTICAL"),
     ("V-FENCE", "fence_alone", "IDENTICAL"), ("V-DBUF", "flips_2_before_vblank", "IDENTICAL"),
 ]
 

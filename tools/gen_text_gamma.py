@@ -48,7 +48,9 @@ FB = ROOT / "src" / "fpga" / "core" / "tau_talos.sv"
 # The pinned weight table for the Light polarity (dark text on a light ramp), selected in RTL by the text_light input
 # (MMIO 0x114 bit 0). Fitted 2026-09-26 from the built-in light themes with the real accent palette (gen_themes.light_fit);
 # the RTL carries exactly this (cov_weight_light in tau_talos.sv) and --check asserts it.
-LIGHT_TABLE = [0, 1, 1, 2, 3, 3, 4, 5, 6, 7, 8, 9, 10, 12, 13, 16]
+LIGHT_TABLE = [0, 0, 1, 2, 2, 3, 4, 4, 5, 6, 7, 8, 9, 11, 13, 16]
+# The pinned dark table (D-T28, 2026-12-11: the contract's derived table; coverage 5 weighs 9, it was 10 up to v0.7.5).
+DARK_TABLE = [0, 4, 6, 7, 8, 9, 10, 11, 12, 13, 13, 14, 15, 15, 16, 16]
 
 # ---- the colours this core actually draws --------------------------------
 # Foregrounds: white body text, the dim artist line, every accent.
@@ -182,6 +184,7 @@ def main():
     args = ap.parse_args()
 
     table, report = fit()
+    table = DARK_TABLE        # pinned (D-T28); the fit above is printed for comparison only
 
     print("coverage   old w   new w   RMS err before   after    improvement")
     print("-" * 66)

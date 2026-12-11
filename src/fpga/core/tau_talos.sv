@@ -920,8 +920,8 @@ module tau_talos #(
     // on a dark ground, because the panel's light-on-dark edges are perceived through a gamma curve, so
     // the weights are lifted at the low end. Coverage 0 is exactly the background, 15 exactly the
     // foreground. Light text on a dark ramp (the default polarity). Fitted by tools/gen_text_gamma.py
-    // (DARK_TABLE). This is deliberately the shipped table: it differs from the contract's derived
-    // table in one entry (coverage 5 gives 10 here, 9 there).
+    // (DARK_TABLE). The contract's derived table (D-T28): it differs from the table shipped up to
+    // v0.7.5 in one entry (coverage 5 now gives 9, was 10).
     function [4:0] cov_weight(input [3:0] c);
         case (c)
             4'd0 : cov_weight = 5'd0;
@@ -929,7 +929,7 @@ module tau_talos #(
             4'd2 : cov_weight = 5'd6;
             4'd3 : cov_weight = 5'd7;
             4'd4 : cov_weight = 5'd8;
-            4'd5 : cov_weight = 5'd10;
+            4'd5 : cov_weight = 5'd9;
             4'd6 : cov_weight = 5'd10;
             4'd7 : cov_weight = 5'd11;
             4'd8 : cov_weight = 5'd12;
@@ -947,19 +947,19 @@ module tau_talos #(
     function [4:0] cov_weight_light(input [3:0] c);
         case (c)
             4'd0 : cov_weight_light = 5'd0;
-            4'd1 : cov_weight_light = 5'd1;
+            4'd1 : cov_weight_light = 5'd0;
             4'd2 : cov_weight_light = 5'd1;
             4'd3 : cov_weight_light = 5'd2;
-            4'd4 : cov_weight_light = 5'd3;
+            4'd4 : cov_weight_light = 5'd2;
             4'd5 : cov_weight_light = 5'd3;
             4'd6 : cov_weight_light = 5'd4;
-            4'd7 : cov_weight_light = 5'd5;
-            4'd8 : cov_weight_light = 5'd6;
-            4'd9 : cov_weight_light = 5'd7;
-            4'd10: cov_weight_light = 5'd8;
-            4'd11: cov_weight_light = 5'd9;
-            4'd12: cov_weight_light = 5'd10;
-            4'd13: cov_weight_light = 5'd12;
+            4'd7 : cov_weight_light = 5'd4;
+            4'd8 : cov_weight_light = 5'd5;
+            4'd9 : cov_weight_light = 5'd6;
+            4'd10: cov_weight_light = 5'd7;
+            4'd11: cov_weight_light = 5'd8;
+            4'd12: cov_weight_light = 5'd9;
+            4'd13: cov_weight_light = 5'd11;
             4'd14: cov_weight_light = 5'd13;
             4'd15: cov_weight_light = 5'd16;
         endcase

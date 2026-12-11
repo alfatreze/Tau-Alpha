@@ -39,7 +39,7 @@ static void finish(uint8_t st) { normal(); state = st; dirty = 1; publish(); }
  * engine's weight table. Proves the load (every word, in order), the 8-bit glyph code and the second range on the real hardware. The glyphs: A (ASCII), e-acute and y-diaeresis (the 0xA0 range, bit 7 on bit 15). */
 static uint32_t font_check(void)
 {
-    static const uint16_t w16[16] = { 0, 4, 6, 7, 8, 10, 10, 11, 12, 13, 13, 14, 15, 15, 16, 16 };       /* the engine's dark-polarity coverage weights (mp3_fb.sv cov_weight) */
+    static const uint16_t w16[16] = { 0, 4, 6, 7, 8, 9, 10, 11, 12, 13, 13, 14, 15, 15, 16, 16 };       /* the engine's dark-polarity coverage weights (mp3_fb.sv cov_weight) */
     static const uint8_t codes[3] = { 0x41, 0xE9, 0xFF };
     ft_t f; if (ft_parse(font_recs[font_cur < FONT_COUNT ? font_cur : 0u], font_rec_len, &f)) return 0xFFFFu;
     uint32_t bad = 0;

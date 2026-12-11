@@ -903,6 +903,8 @@ module tau_talos1_oracle #(
     //
     // Cost: 16 five-bit constants. Synthesises to logic -- no M10K, no DSP, and
     // the multiplier it feeds is the one that was already there.
+    // D-T28 (2026-12-11): the oracle carries the contract's derived text tables (dark coverage 5 = 9, the light table), the only
+    // deliberate change to this frozen copy; everything else is the shipped engine as it was.
     function [4:0] cov_weight(input [3:0] c);
         case (c)
             4'd0 : cov_weight = 5'd0;
@@ -910,7 +912,7 @@ module tau_talos1_oracle #(
             4'd2 : cov_weight = 5'd6;
             4'd3 : cov_weight = 5'd7;
             4'd4 : cov_weight = 5'd8;
-            4'd5 : cov_weight = 5'd10;
+            4'd5 : cov_weight = 5'd9;
             4'd6 : cov_weight = 5'd10;
             4'd7 : cov_weight = 5'd11;
             4'd8 : cov_weight = 5'd12;
@@ -929,19 +931,19 @@ module tau_talos1_oracle #(
     function [4:0] cov_weight_light(input [3:0] c);
         case (c)
             4'd0 : cov_weight_light = 5'd0;
-            4'd1 : cov_weight_light = 5'd1;
+            4'd1 : cov_weight_light = 5'd0;
             4'd2 : cov_weight_light = 5'd1;
             4'd3 : cov_weight_light = 5'd2;
-            4'd4 : cov_weight_light = 5'd3;
+            4'd4 : cov_weight_light = 5'd2;
             4'd5 : cov_weight_light = 5'd3;
             4'd6 : cov_weight_light = 5'd4;
-            4'd7 : cov_weight_light = 5'd5;
-            4'd8 : cov_weight_light = 5'd6;
-            4'd9 : cov_weight_light = 5'd7;
-            4'd10: cov_weight_light = 5'd8;
-            4'd11: cov_weight_light = 5'd9;
-            4'd12: cov_weight_light = 5'd10;
-            4'd13: cov_weight_light = 5'd12;
+            4'd7 : cov_weight_light = 5'd4;
+            4'd8 : cov_weight_light = 5'd5;
+            4'd9 : cov_weight_light = 5'd6;
+            4'd10: cov_weight_light = 5'd7;
+            4'd11: cov_weight_light = 5'd8;
+            4'd12: cov_weight_light = 5'd9;
+            4'd13: cov_weight_light = 5'd11;
             4'd14: cov_weight_light = 5'd13;
             4'd15: cov_weight_light = 5'd16;
         endcase

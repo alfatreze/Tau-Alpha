@@ -33,9 +33,9 @@ SCALE_ND = {0: (1, 1), 1: (2, 3), 2: (1, 2), 3: (1, 3)}
 # scale_ext(): sel -> painted extent of a 16px cell. mp3_fb.sv function scale_ext.
 SCALE_EXT = {0: 16, 1: 24, 2: 32, 3: 48}
 # cov_weight(): 4-bit coverage -> 5-bit blend weight. mp3_fb.sv function cov_weight.
-COV_WEIGHT = [0, 4, 6, 7, 8, 10, 10, 11, 12, 13, 13, 14, 15, 15, 16, 16]
+COV_WEIGHT = [0, 4, 6, 7, 8, 9, 10, 11, 12, 13, 13, 14, 15, 15, 16, 16]
 # cov_weight_light(): the table for dark text on a light ramp, selected by the text_light input (theme/gamma)
-COV_WEIGHT_LIGHT = [0, 1, 1, 2, 3, 3, 4, 5, 6, 7, 8, 9, 10, 12, 13, 16]
+COV_WEIGHT_LIGHT = [0, 0, 1, 2, 2, 3, 4, 4, 5, 6, 7, 8, 9, 11, 13, 16]
 
 
 def sblit_ext(src: int, sel: int) -> int:
