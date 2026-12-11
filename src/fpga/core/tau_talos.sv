@@ -607,22 +607,18 @@ module tau_talos #(
     always @(posedge clk_sdram)
         q_glyph_r <= (pre_rrect_r > 7'd15) ? 4'd15 : pre_rrect_r[3:0];
 
-    // ======================================================================
-    // Scanout line buffer: parity-split double buffer, exactly as
-    // pocket_vector_fb.sv -- one half drains to clk_vid while the other half
-    // fills from clk_sdram for the NEXT line, so fill and scanout of the same
-    // line never race.
-    // ======================================================================
+    // ---- Row buffer (glyphbuf) ----------------------------------------------------
+    // Every command that draws pixels builds one finished output row here first and then lets the
+    // memory side pull it out as a single streaming write. Each entry is one RGB565 pixel, 128
+    // entries deep, which is also why COPY/BLIT rows stop at 127 words. Not to be confused with the
+    // scan-out line buffer:
     // (the line buffer array itself lives in tau_scanout; the engine only drives its write port)
-
-    // ======================================================================
-    // Glyph row buffer -- one composed output row of a CHAR, handed to
+    // glyphbuf holds one row of finished pixels: the engine writes it a pixel per cycle through the
+    // single write port below, and it is read back (registered, one cycle later) by
     // tau_sdram_ctrl's streaming-write port one word per burst beat. 64 entries =
-    // the widest glyph (8 source px * 2 EPX * 4x scale). Small enough that
-    // Quartus will use MLAB rather than spending an M10K.
-    // ======================================================================
-    // 128 entries: shared by CHAR (max 48 px wide) and COPY, whose width is the
-    // album-art panel rather than a glyph.
+    // a full 16 pixel glyph row at 3x is 48 pixels, so 64 entries was ample for text alone; the array
+    // is 128 deep so a COPY or BLIT row up to 127 words fits as well.
+    //
     // T2-00 (docs/research/TALOS_REVIEW_2026-09-28.md section 1a): the B-327 blend pipeline gave
     // this buffer a SECOND read (bl_bg, in A_COPYRD) and a SECOND write site (the blend write-back
     // below, textually outside the astate case) -- one write port + one read port is MLAB-legal,
@@ -653,18 +649,18 @@ module tau_talos #(
     reg [15:0] gb_data;
     reg [15:0] glyph_q;
     always @(posedge clk_sdram) glyph_q <= glyphbuf_a[wsrc_addr[6:0]];
+    // The streamed-write data is that registered read, so the memory side sees the word for wsrc_addr
+    // exactly one cycle after it asked.
     assign wsrc_q = glyph_q;
-
-    // ---- Font ROM (generated; see tools/gen_font_rom.py) -------------------
     reg  [12:0] font_addr;
-    wire [31:0] font_q;
+    wire [31:0] font_q;                 // two 4-bit-per-pixel coverage words' worth of font: one 8-pixel half row
     generate if (FONT_RAM_ENABLE != 0) begin : g_font_ram
         font_ram u_font (.clk_r(clk_sdram), .raddr(font_addr), .q(font_q),
                          .clk_w(clk_sys), .we(font_we && (BUG_FONT_NO_WRITE == 0)), .waddr(font_waddr), .wdata(font_wdata));
     end else begin : g_font_rom
         font_rom u_font (.clk(clk_sdram), .addr(font_addr[11:0]), .q(font_q));
     end endgenerate
-
+    // Both the ROM and the RAM answer font_addr one clk_sdram cycle later, so font_q is always the registered read.
     // ---- Phase F B8: 256-entry CLUT (one M10K, per PHASE_F_SPEC.md's budget) --
     // Independent write (clk_sys) / read (clk_sdram) ports -- a standard
     // dual-clock block RAM, same registered-read idiom as glyph_q above.
@@ -707,24 +703,24 @@ module tau_talos #(
         end
     endgenerate
 
-    // ======================================================================
-    // Engine + arbiter (clk_sdram).
-    //
-    // A_IDLE is the single dispatch point, and every unit of work returns to
-    // it, so scanout FILL -- the only deadline in the design -- can preempt
-    // between any two bursts.
-    // ======================================================================
+    // Dispatch state of the drawing engine. One command is in flight at a time:
+    // A_IDLE waits for a command, A_FILL serves a scan-out line fill, the ROWFETCH/COMPOSE/
+    // COMPOSE_WR states build a CHAR row pixel by pixel, A_COPYRD/A_KEYDST/A_SBLIT/A_CBLIT_*
+    // read source (and destination) words into glyphbuf, and A_WRWAIT streams the finished row
+    // out to SDRAM before the next row or the retirement.
     localparam A_IDLE=4'd0, A_FILL=4'd1, A_FILL_END=4'd2, A_WRWAIT=4'd3,
                A_ROWFETCH=4'd4, A_COMPOSE=4'd5, A_COPYRD=4'd6, A_KEYDST=4'd7,
                A_SBLIT=4'd8, A_CBLIT_RD=4'd9, A_CBLIT_WAIT=4'd10,
                A_COMPOSE_WR=4'd11, A_CBLIT_BURST=4'd12;
     reg [3:0]  astate = A_IDLE;
-    reg [10:0] fill_cnt = 0;
-
-    reg [2:0] fill_req_s = 0;
+    // Scan-out fill request: fill_req_tgl (clk_vid toggle) is sampled through a 3-stage shifter and a change
+    // between the last two stages is one request; fill_pending marks a fill in progress, fill_cnt counts its words.
+    reg [2:0] fill_req_s  = 0;
     wire      fill_req_edge = (fill_req_s[2] ^ fill_req_s[1]);
     reg       fill_pending = 0;
-    reg [9:0] fill_line = 0;
+    reg [8:0] fill_cnt     = 9'd0;
+    reg [9:0] fill_line    = 10'd0;      // the line of the request being served; fill_line_req is stable while its toggle is seen
+    always @(posedge clk_sdram) if (fill_req_edge) fill_line <= fill_line_req;
 
     // Helios H2 (B-340): the flip request (clk_sys -> clk_sdram) and the "it's safe now" vblank pulse
     // (clk_vid -> clk_sdram) each cross with the same toggle-and-sample technique fill_req_tgl/fill_req_s
