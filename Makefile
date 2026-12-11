@@ -86,6 +86,8 @@ test-host:
 	$(PYTHON) sim/test_check_heap_gap.py
 	$(PYTHON) sim/test_blank_author_lines.py
 	$(PYTHON) sim/test_canvas_clamps.py
+	$(PYTHON) tools/talos_v2_g1/a/model/test_model.py
+	$(PYTHON) tools/talos_v2_g1/b/model/test_model.py
 	$(PYTHON) sim/test_psram_decode.py
 	$(PYTHON) sim/test_library_index.py
 	$(PYTHON) sim/test_library_fw.py
@@ -1011,3 +1013,11 @@ card-check:
 
 # (test-qr removed: the QR encoder and its test are archived in archive/qr_encoder/)
 
+# Talos engine v2: the two cold G1 behavioural models (contract v0.3) and their differential comparison (about 3 minutes; not in test-host).
+# Vectors, stimuli and results are generated under work/talos_v2_g1/ (gitignored). A clean run ends with no unexplained state differences.
+.PHONY: talos-v2-g1-compare
+talos-v2-g1-compare:
+	mkdir -p work/talos_v2_g1/compare/stimulus work/talos_v2_g1/compare/results work/talos_v2_g1/compare/repro
+	$(PYTHON) tools/talos_v2_g1/a/model/gen_vectors.py
+	$(PYTHON) tools/talos_v2_g1/b/model/gen_vectors.py
+	cd tools/talos_v2_g1/compare && $(PYTHON) translate.py && $(PYTHON) gen_stimulus.py && $(PYTHON) dbuf_row_probe.py && $(PYTHON) run_compare.py && $(PYTHON) cluster.py
