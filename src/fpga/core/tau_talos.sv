@@ -449,38 +449,44 @@ module tau_talos #(
         end
     endfunction
 
-    // ======================================================================
-    // Async FIFO (clk_sys write -> clk_sdram read), Gray-coded pointers.
-    // Same CDC idiom as pocket_vector_fb.sv's vector FIFO -- proven on
-    // hardware there.
-    //
-    // 256 deep, was 512: a command is now a whole rect or a whole glyph
-    // rather than a single row, so the queue holds vastly more DRAWING per
-    // entry. A full-screen clear went from 360 entries to 1. Wider entries
-    // (88b vs 44b) at half the depth costs the same three M10K blocks, which
-    // matters -- this core is already at ~90% BRAM.
-    // ======================================================================
-    localparam FAW = 8;                              // 256 entries
-    localparam CW  = 88;                             // command width
-    (* ramstyle = "M10K" *) reg [CW-1:0] cmd_mem [0:255];
-    reg [FAW:0] wr_ptr = 0, wr_ptr_g = 0;             // clk_sys
-    reg [FAW:0] rd_ptr = 0, rd_ptr_g = 0;             // clk_sdram
+    // ---- Command queue: clk_sys pushes, clk_sdram pops ------------------------------------------------
+    // One entry per command, CW bits wide (the pack is written below). FAW address bits give 256 slots, but
+    // cmd_full rises when 255 commands are held, so the slot under the write pointer is always free when
+    // a push is accepted. Both pointers carry one extra top bit: that bit is what tells a full queue from an
+    // empty one. A command is "held" from its push until the dispatch pops it; a popped command keeps no slot.
+    localparam FAW = 8;
+    localparam CW  = 88;
+    reg [CW-1:0] cmd_mem [0:(1<<FAW)-1];
+    reg [FAW:0]  wr_ptr  = 0;       // clk_sys: pushes accepted since reset (binary)
+    reg [FAW:0]  wr_gray = 0;       // the same count in Gray code, registered, so the crossing only ever sees one bit change
+    reg [FAW:0]  rd_ptr  = 0;       // clk_sdram: commands popped since reset (binary); the dispatch steps it
+    reg [FAW:0]  rd_ptr_g = 0;      // the same count in Gray code, registered; the pop and the reset step it with rd_ptr, and it crosses back to clk_sys
+    wire [FAW:0] wr_next = wr_ptr + 1'b1;
 
-    function [FAW:0] b2g(input [FAW:0] b); b2g = b ^ (b >> 1); endfunction
-    function [FAW:0] g2b(input [FAW:0] g);
+    // Binary to Gray, for the pointers on both sides of the crossing.
+    // A Gray code only changes one bit per step, so a pointer crossing a clock domain through two flops
+    // is read either as its old or its new value, never as garbage. Decoding to binary happens after the
+    // crossing, where the value is already stable.
+    function [FAW:0] b2g(input [FAW:0] b);
+        b2g = b ^ (b >> 1);
+    endfunction
+    function [FAW:0] gray2bin(input [FAW:0] g);
+        reg [FAW:0] b;
         integer i;
         begin
-            g2b[FAW] = g[FAW];
-            for (i = FAW-1; i >= 0; i = i - 1) g2b[i] = g2b[i+1] ^ g[i];
+            b[FAW] = g[FAW];
+            for (i = FAW - 1; i >= 0; i = i - 1) b[i] = b[i+1] ^ g[i];
+            gray2bin = b;
         end
     endfunction
 
-    reg [FAW:0] rd_ptr_g_s1 = 0, rd_ptr_g_s2 = 0;
-    always @(posedge clk_sys) begin
-        rd_ptr_g_s1 <= rd_ptr_g; rd_ptr_g_s2 <= rd_ptr_g_s1;
-    end
-    wire [FAW:0] rd_ptr_bin = g2b(rd_ptr_g_s2);
-    wire [FAW:0] fifo_fill  = wr_ptr - rd_ptr_bin;
+    // The read pointer as clk_sys sees it lags the real one by a few clocks, so the held count seen here
+    // can only be too high, never too low: the queue may report full a little late to drain, never lose a command.
+    reg [FAW:0] rd_gray_s1 = 0, rd_gray_s2 = 0;
+    always @(posedge clk_sys)
+        if (reset) begin rd_gray_s1 <= 0; rd_gray_s2 <= 0; end
+        else begin rd_gray_s1 <= rd_ptr_g; rd_gray_s2 <= rd_gray_s1; end
+    wire [FAW:0] fifo_fill = wr_ptr - gray2bin(rd_gray_s2);   // commands held, 0..255 in use
     assign cmd_full = (fifo_fill >= {1'b0, {FAW{1'b1}}});
     // T3 status (clk_sys). A push while full is dropped by the FIFO; count those so firmware that forgets
     // its poll is visible. gfx_free registered, so a status read is a flop, not a Gray-to-binary decode.
@@ -491,13 +497,13 @@ module tau_talos #(
             gfx_free <= (fifo_fill >= {1'b0, {FAW{1'b1}}}) ? 9'd0 : (9'd255 - fifo_fill);
         end
     end
-
+    // accepted pushes, counted modulo 2^16 and compared with the retired count from clk_sdram (gfx_idle)
     reg [15:0] push_cnt = 0;
-    always @(posedge clk_sys) begin
-        if (reset) begin
+    always @(posedge clk_sys)
+        if (reset) begin wr_ptr <= 0; wr_gray <= 0;
             push_cnt <= 0;
-            wr_ptr <= 0; wr_ptr_g <= 0;
-        end else if (cmd_push && !cmd_full) begin
+        end else if (cmd_push && !cmd_full) begin   // a push into a full queue is dropped (and counted in gfx_ovf)
+            wr_ptr <= wr_next; wr_gray <= b2g(wr_next);
             push_cnt <= push_cnt + 1'b1;   // T3: accepted pushes (idle = retired count has caught up)
             // B11: cmd_op widened 3->4 bits, taking one of the FIFO word's own 5 padding bits
             // (now 4) -- every other field shifts down by exactly 1 bit, purely mechanical, no
@@ -505,22 +511,21 @@ module tau_talos #(
             // B12 (B-454): cmd_glyph_hi (2 bits) claims 2 of those 4 remaining padding bits (now 2)
             // -- every field before it (op/addr/fg/bg/w/h/glyph/sx/sy) keeps its EXACT existing bit
             // position; only the tail padding shrinks 4->2 to make room.
-            cmd_mem[wr_ptr[FAW-1:0]] <= {cmd_op, cmd_addr, cmd_fg, cmd_bg,
-                                         cmd_w, cmd_h, cmd_glyph,
+            cmd_mem[wr_ptr[FAW-1:0]] <= {cmd_op, cmd_addr, cmd_fg, cmd_bg, cmd_w, cmd_h,
+                                         cmd_glyph,
                                          cmd_sx, cmd_sy, cmd_glyph_hi, 2'd0};
-            wr_ptr   <= wr_ptr + 1'b1;
-            wr_ptr_g <= b2g(wr_ptr + 1'b1);
         end
-    end
 
-    reg [FAW:0] wr_ptr_g_s1 = 0, wr_ptr_g_s2 = 0;
+    // The write pointer as clk_sdram sees it, two flops behind, so the queue looks empty a little longer than it is
+    // and never shows an entry before its data is in the memory (the data is written on the same edge wr_gray moves).
+    reg [FAW:0] wr_gray_s1 = 0, wr_gray_s2 = 0;
     always @(posedge clk_sdram) begin
-        wr_ptr_g_s1 <= wr_ptr_g; wr_ptr_g_s2 <= wr_ptr_g_s1;
+        if (reset) begin wr_gray_s1 <= 0; wr_gray_s2 <= 0; end
+        else begin wr_gray_s1 <= wr_gray; wr_gray_s2 <= wr_gray_s1; end
     end
-    wire fifo_empty = (rd_ptr_g == wr_ptr_g_s2);
-
+    wire fifo_empty = (rd_ptr_g == wr_gray_s2);   // compared at once after a pop, so the next pop sees the new head
     wire [CW-1:0] cmd_mem_rd = cmd_mem[rd_ptr[FAW-1:0]];
-    reg [CW-1:0] cmd_q;
+    reg  [CW-1:0] cmd_q;     // the queue head, registered one clk_sdram cycle after rd_ptr names it (hence pop_d)
     always @(posedge clk_sdram) cmd_q <= cmd_mem_rd;
     wire [3:0]  q_op    = cmd_q[87:84];
     wire [18:0] q_addr  = cmd_q[83:65];
@@ -530,7 +535,7 @@ module tau_talos #(
     wire [8:0]  q_h     = cmd_q[23:15];
     assign q_sx = cmd_q[7:6];
     assign q_sy = cmd_q[5:4];
-
+    // (cmd_q[3:0] is cmd_glyph_hi and padding: read straight from cmd_mem_rd below, never through the head)
     // BAR (B6): lit-row count from cmd_glyph, clamped to the span height.
     // Retimed (B-110): computed off cmd_mem_rd -- the same raw BRAM read data
     // cmd_q itself registers from -- on the SAME clock edge as cmd_q, instead
