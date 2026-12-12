@@ -1,206 +1,67 @@
-# QA test plan — branch `speed-1.2x`
+# QA plan
 
-Firmware **126,844 bytes**. Every debug switch off, so no red rows should
-appear anywhere.
+The current plan for how Tau Alpha is tested: which checks exist, when each runs, and what is hardware-verified versus host-only. Rewritten 2026-12-12 from the current `Makefile`, `tools/`, `sim/`, `docs/PROJECT_RULES.md`, `docs/CURRENT_STATUS.md` and the audit trail only (cold-author rewrite, D-T32 break-away). Facts carry a source; anything not re-checked is marked **unverified**.
 
-Ordered by risk, not by feature. The first three sections cover everything that
-changed on this branch; sections 4–8 are regression checks on things that broke
-at least once while building it, which is why they earn a place here at all.
+Evidence labels used in `docs/AUDIT_TRAIL.md` and here: **HOST** (simulated or measured on the Mac), **RTL-SIM** (Icarus or Verilator), **FIT** (Quartus result), **HARDWARE** (a Pocket result). A claim of "verified" without HARDWARE means host-only. Rule: every finished change gets a `B-NNN` entry in `docs/AUDIT_TRAIL.md` saying what was and was not run on a Pocket (`docs/PROJECT_RULES.md`); `tools/check_audit_trail.py` checks the log's format.
 
-**Filing a failure:** note *which file* was playing and *what you pressed*.
-Both have decided a diagnosis on this project more than once. §10 says how to
-get real numbers if a symptom is vague.
+## 1. The levels
 
-## Visual regression gate
+| Level | Command | What it covers | When it runs |
+|---|---|---|---|
+| Document and repo checks | inside `make test-host` | doc links (`tools/check_doc_links.py` against `docs/research/provenance-2026-11-25/doc_links_baseline.json`), audit-trail format, `CLAUDE.md` rules, generated files up to date (`gen_meters.py --check`, `gen_themes.py --check`, `gen_diag_features.py --check`, ...), dependency rule between firmware modules (`tools/check_deps.py`), meter dependencies, fit bundle manifest | before every commit |
+| Host tests | `make test-host` (serial reference) or `python3 tools/run_host_tests.py` (same recipe lines on a worker pool, build lines as barriers) | about 230 Python test scripts in `sim/` (`sim/test_*.py`) plus C harnesses: firmware cores, decoders, meters, library, settings, tools, packaging | before every commit that touches firmware, tools or docs links; the full run takes minutes |
+| Firmware build gates | inside `make test-host` | `fw2/build.sh` is built and the heap gap and meter budget are checked (`tools/check_heap_gap.py` against the ratchet `tools/heap_gap_baseline.json`, `tools/player2/meter_budget.py`), the pack ABI (`tools/player2/check_packs_abi.py`), the Player 2 baseline (`tools/player2/baseline.py --check`) | every `make test-host` |
+| RTL simulation | `make test-rtl` (about 75 targets, each an Icarus testbench in `sim/tb_*.v`, most with mutants that must fail) | the Verilog units: gfx and Talos engine, scanout, PCM ring, gain stage, Halcyon, Cymo resampler and feed, MP3 window unit, FLAC LPC unit, SDRAM path, PSRAM, audio statistics, save RAM, watchdog, debug port, CDC blocks | when `src/fpga/` or the models change; always before a fit |
+| RTL lint | `make rtl-lint` (Verilator) | per-module lint of the units listed in the Makefile | with RTL changes |
+| Whole-engine comparisons | `make test-rtl-talos-v2-diff`, `make talos-v2-diff`, `make talos-v2-model-full`, `make talos-v2-g1-compare` | the Talos engine against its contract models and the frozen original; the full runs take minutes and are not in `make test-host` (`Makefile` comments) | on Talos changes |
+| Fit | `apdt quartus-fit start\|run\|status\|wait\|pull` with `--qsf-append tools/release_075_qsf_append.txt --seed N` | timing closure and resource use on Cyclone V; reports with `apdt quartus-report`, `quartus-compare`; checks `apdt lint`, `verify-bitstream` | for every bitstream that goes on a card; two seeds for RTL changes (recent audit entries record two-seed fits); the shipped family lands near 1 h 40 to 1 h 45 (`docs/PROJECT_RULES.md` rule 3). `tools/vm_fit.py` is retired for new fits |
+| Card install checks | `tools/install_dev_core.py` (dry run, then `--yes` after approval, `--card /Volumes/Pock`), `apdt check-card`, `make card-check` (`tools/library_check.py`) | the install procedure of `docs/CARD_INSTALL_PROCEDURE.md` (backup, clear catalog, SHA-256 verify, eject); its own test is `sim/test_install_dev_core.py` | each card write, only with the owner's approval |
+| Pocket tests | see section 3 | everything that only real hardware can show: audio, video, SD, timing, power | after a fit and an install, owner or JTAG automation |
+| Release checks | `tools/make_release.py` (normal build and Diagnostic Build zips), then compare the published assets with `release/SHA256SUMS.txt` (written by `make_release.py`; not in the tree) | package contents and checksums (`tools/check_tau_package.py`, `sim/test_release_*.py`) | each release (`docs/PROJECT_RULES.md` rule 8) |
 
-Every distinct UI state, and every material visual change to an existing state,
-requires a named reproducible framebuffer snapshot. Run `make visual-review`
-and inspect the native 400x360 captures in `work/previews/` before producing a
-hardware build. The capture verifies production layout and pixel conversion;
-a Pocket photo remains the authority for display gamma and perceived contrast.
+## 2. Host-test areas
 
-The complete rule and required state-naming convention live in `AGENTS.md`.
+`sim/test_*.py` by area (counts are approximate, from file names; **unverified** as exact numbers):
 
----
-
-## 0. Setup
-
-The card needs a `playlist.m3u` with several entries, and at least one `.mp3`
-that is **not** in the playlist — the standalone path behaves differently on
-purpose.
-
-```
-python tools/xing_check.py D:/Assets/tau/common
-```
-
-Run it once and keep the output. It reports which files have a Xing/Info frame
-count and which are CBR. **Files with no header are the interesting ones** —
-they exercise a different rate path, and they were the only three that ever
-failed at seeking. A test set with none of them proves less than it looks.
-
-On the current card those are Stockholm Syndrome (256), Stone Temple Pilots
-(128) and Widespread Panic (160).
-
----
-
-## 1. Resume playback — the headline feature
-
-Resume covers **playlist playback only**. That is deliberate; a standalone file
-records nothing.
-
-| # | Steps | Expected |
+| Area | Names | Notes |
 |---|---|---|
-| 1.1 | Enable **Resume playback** in Core Settings. Play a playlist track ~60 s in. Quit to the menu. Relaunch. | Boot row reads **RESUMING TRACK**. The same track resumes near 60 s. |
-| 1.2 | As 1.1, but with **Shuffle on**. | The same *track* returns, not merely the same position in the order. |
-| 1.3 | As 1.1, but quit after ~2 s. | Starts from the beginning. Under 2 s is deliberately ignored. |
-| 1.4 | Turn **Resume playback** off. Play 60 s in, quit, relaunch. | Starts at the first track from 0:00. Boot row reads **LOADING TRACK**. |
-| 1.5 | Resume a track, then let it play to the end. | Advances normally. Resume does not re-fire. |
-| 1.6 | Fresh install (delete `/Settings/alfatreze.TAU/`). | Resume is **off** by default; other settings return to defaults. |
+| Player 2 firmware cores (`fw2/cores/*_core.h`) | `test_p2_*.py` (about 100) | timeline, stream reader, governor, counters, settings, meters, library, views, audio output, build splits (`test_p2_diag_split.py` checks `fw2/diag_features.json`), instruction cache model |
+| FLAC | `test_p2_flac2*.py`, `test_flac_lpc_*.py` | see `docs/FLAC.md` section 7 |
+| MP3 (Mera) | `test_mp3*.py`, `test_mera_gates.py`, `test_mera_stages.py` | decoder against the CC0 conformance material, frames, trim, window unit model; the retired Helix tests are gone (B-1265) |
+| Audio engine | `test_cymo_*.py`, `test_halcyon_*.py`, `test_tempo*.py`, `test_pcm_*.py` | models proved equal to the firmware and RTL |
+| Meters and packs | `test_meter_*.py`, `test_sound_map*.py`, `test_layered_wave*.py`, `test_waterfall*.py`, `test_vu*.py`, SDK tests | every shipped meter needs a WebAssembly module (`sim/test_meter_wasm_coverage.py`, decision D-M15) |
+| Tools and packaging | `test_install_dev_core.py`, `test_release_*.py`, `test_library_*.py`, `test_name_*.py`, `test_check_*.py` | |
 
-**1.7 — audiobook shape.** A long file as a one-line `.m3u`. Play 10+ minutes
-in, quit, relaunch. Should return to the right place. This is the use the
-feature exists for and the only test that exercises a large seconds value.
+Mutation testing is the norm: the C sources and testbenches carry `BUG=n` switches, and a test passes only if the right mutants fail. Rules for test authors (red first, then green; model the RTL as built; identify the core of a screenshot) are in `docs/PROJECT_RULES.md` and `docs/DEVELOPMENT_WORKFLOW.md`.
 
----
+## 3. Pocket tests
 
-## 2. Load MP3 and the standalone path
+Nothing in section 1 replaces a Pocket run. Two ways exist.
 
-| # | Steps | Expected |
-|---|---|---|
-| 2.1 | With a playlist present, **Load MP3** and pick a file **not** in it. | *That file* plays. Not a playlist track. |
-| 2.2 | Play the standalone file a minute, quit, relaunch. | Nothing was recorded — your **playlist** position is intact and resumes. |
-| 2.3 | Launch, then **Load MP3 within ~10 s**, before resume settles. | The picked file plays **from the start**, not dropped into mid-track. |
-| 2.4 | **Load Playlist** and pick a different `.m3u` while a track plays. | The new list loads and starts playing. |
+**By a person.** The Diagnostic Build (`fw2/build.sh DIAG=1`, the default) has the Info page (counters), the Check page (audio window, track changes, six rates, FIFO stalls), the support Report page and Settings > Diagnostics. Results are photographed or screenshotted (note: a screenshot while a track plays stalls the SD for about 4 seconds and adds one dropout); `tools/decode_tau_suite.py` and `tools/decode_tau_diag_log.py` decode report codes and persisted results. `docs/tests/TEST_SCRIPT_*.md` are one-off scripts of past builds (history); `docs/tests/TEST_SUITE_SPEC.md` is a design for an on-device runner (design only). Meter-pack and external-meter test notes are in `docs/features/meters/EXTERNAL_METERS_P*_TEST.md`.
 
-2.1 and 2.3 are both fixes from this branch and fail in different ways, so run
-them separately.
+**By JTAG automation.** A Diagnostic Build with the debug port (`docs/JTAG_DEBUG_ACCESS.md`) lets `tools/dbg/pocket_dbg.py` press buttons through a pad override and read firmware counters. `tools/dbg/mera_gates.py` is the Mera MP3 gate suite (baseline, tempo, seek, album walk, 60-minute soak, final window) with logs under `work/gates/`; `python3 tools/dbg/mera_gates.py report --from-log LOG` replays saved logs without a Pocket. The plan for wider automation is `docs/features/AUTOMATED_POCKET_TESTING_PLAN.md` (a plan; **unverified** how much exists beyond the gate suite).
 
----
+Test cores are installed as `TAU DEV NN` (numbers keep increasing; remove superseded ones, never one the owner is testing). A hardware result is only logged as HARDWARE after it ran on a Pocket; settings are per core folder, so a migration is not verified until it ran on the target core.
 
-## 3. Variable speed (1.2×)
+## 4. What is hardware-verified and what is host-only (as of 2026-12-12)
 
-Off by default and not remembered; it resets every launch.
+Source: `docs/CURRENT_STATUS.md` and the audit trail; read the newest handoff in `docs/handoffs/` before relying on this table.
 
-| # | Steps | Expected |
-|---|---|---|
-| 3.1 | **Hold A** during playback. | Toast **SPEED 1.2x**. Audio speeds up, pitch rises. |
-| 3.2 | **Hold A** again. | Toast **SPEED NORMAL**. Back to normal. |
-| 3.3 | **Tap A**. | Plays / pauses as always. Must not change speed. |
-| 3.4 | Quit and relaunch while at 1.2×. | Back to normal speed. |
-| 3.5 | At 1.2×, hold **Left/Right** to seek. | Position tracks correctly. **Test the headerless files from §0 specifically.** |
-| 3.6 | Same seek test at **1.0×** on those files. | Also correct. This path was latently broken before, not just at speed. |
+| Area | State |
+|---|---|
+| Mera MP3 decoder, window unit | HARDWARE on DEV 244/245 over JTAG: gate suite clean, 0 resyncs at 1.00x and 1.75x (B-1227, B-1229, B-1234). Load about 25 to 26 percent; the 20 percent gate is not met (D-C17). Helix removal (B-1265) changed only the About credit; Pocket run of that image: **unverified** |
+| Non-44.1 kHz output rate, mono MP3 | HARDWARE 2026-11-26 on DEV 234/235 (B-1184) |
+| FLAC | HARDWARE: 16 and 24-bit playback, gapless tone (B-780, B-785). The rest in `docs/FLAC.md` section 6 |
+| Talos engine replacement (`src/fpga/core/tau_talos.sv`) | HOST/RTL-SIM only: differential tests pass (B-1250 to B-1257); the fit was running at last status; no Pocket run |
+| Lazy flip firmware fixes 1 and 2 (B-1243) | on `main`, unmeasured on hardware |
+| Meter settings per core, SDRAM path, PSRAM, watchdog, packs | HARDWARE in earlier audit entries (for example B-929, B-940/941, v0.7.5 release B-1154); see the audit trail for the exact core numbers |
+| v0.7.5 | the last published release; `main` is past it and nothing newer is released |
 
-**Known limitation — do not file:** occasional distortion when engaging 1.2×,
-more likely in dense passages. 1.2× needs up to 54.8 MHz of the 60 available,
-so the decoder can miss. It is the budget, not a bug.
+## 5. Gates before a commit, a card write and a release
 
----
-
-## 4. Seeking and transport
-
-| # | Steps | Expected |
-|---|---|---|
-| 4.1 | Hold Left/Right for 10+ s. | Accelerates. Clock stays sane; never walks backwards. |
-| 4.2 | **Select + Left/Right**. | Moves exactly one second. |
-| 4.3 | Seek while **paused**, and while **stopped**. | Both allowed; position updates. |
-| 4.4 | Seek to the very end. | Advances or stops per repeat mode. No hang. |
-| 4.5 | **B** mid-track. | Restarts instantly, keeps playing. |
-| 4.6 | **Start**. | Stops and returns to 0:00. Pressing again does nothing. |
-
-Run 4.1 on a headerless file too — it is the exact shape that failed before.
-
----
-
-## 5. Settings persistence
-
-The most-broken area of this branch. Needs **three or four relaunches**, not
-one: the worst bug here reset values on *every* launch and a single test would
-have caught it, but a subtler one would not.
-
-| # | Steps | Expected |
-|---|---|---|
-| 5.1 | Set volume, accent, meter and EQ to distinctive non-defaults. Relaunch 3–4 times. | All four hold every time. |
-| 5.2 | Change accent with **L/R**, then open Core Settings. | The menu agrees with the buttons. |
-| 5.3 | Change a value in Core Settings, then quit without playing. | It sticks. |
-| 5.4 | Toggle **Resume playback** in Core Settings. | Takes effect; survives relaunch. |
-
-**5.5 — the update path.** With settings saved, copy a *new* build over the
-card and relaunch. Volume, colour, repeat, shuffle, meter and EQ must survive.
-Album art and screen blank are expected to reset — they no longer persist.
-
----
-
-## 6. Screen blanking
-
-Now button-only and not remembered.
-
-| # | Steps | Expected |
-|---|---|---|
-| 6.1 | **Select + Down** repeatedly. | Cycles off → 1 → 5 → 10 → 30 min, with a toast each time. |
-| 6.2 | Set 1 min, leave it alone. | Screen blacks out after a minute. Audio keeps playing. |
-| 6.3 | While blank, let a track change. | Screen stays dark. |
-| 6.4 | Press any button while blank. | Wakes, and that press does nothing else — it must not pause or skip. |
-| 6.5 | **Pause**, then wait out the timeout. | Blanks while paused too. |
-| 6.6 | Relaunch. | Back to off. Expected. |
-
----
-
-## 7. Controls regression
-
-Every one of these has been broken at some point.
-
-| # | Steps | Expected |
-|---|---|---|
-| 7.1 | **Up/Down**. | Volume in 5% steps. |
-| 7.2 | **Select + Up**. | Nothing. Must **not** change volume or toggle the art panel. |
-| 7.3 | **Select** alone. | Toggles the art panel. Not remembered across launches. |
-| 7.4 | **X** and **Y**. | Cycle meter and EQ, each with a named toast. |
-| 7.5 | **Select + L** / **Select + R**. | Repeat and shuffle. |
-| 7.6 | Analogue **Controls** screen. | Every button is named. |
-
----
-
-## 8. Playlists
-
-| # | Steps | Expected |
-|---|---|---|
-| 8.1 | Tap Left/Right through the whole list. | Wraps both ways. Track number matches the entry. |
-| 8.2 | Turn shuffle on and skip through. | **The track number jumps around** — it names the entry, not the play order. |
-| 8.3 | Shuffle a full pass. | Every track once before repeating; each pass reshuffled. |
-| 8.4 | Add a misspelled filename to the `.m3u`. | It is skipped, the count reports what will actually play. |
-| 8.5 | Repeat off / all / one. | Stops at the end / loops / repeats the track. |
-
----
-
-## 9. Boot and first run
-
-| # | Steps | Expected |
-|---|---|---|
-| 9.1 | Rename `playlist.m3u` away and launch with an empty slot. | Getting-started screen with the three numbered steps. |
-| 9.2 | Launch with a playlist present. | **LOADING PLAYLIST** with animated dots, then a track starts playing. |
-| 9.3 | Load MP3 from the getting-started screen. | Indicator appears **immediately** on picking, not after a pause. Plays first time — not needing two attempts. |
-| 9.4 | Pocket core list with Group openFPGA enabled. | Shows as **TAU** under **Media**. |
-
----
-
-## 10. If something fails
-
-**Read the card first.** `/Settings/alfatreze.TAU/Interact/_core/interact_persist.json`
-is plain JSON and authoritative. It settled four failures on this project
-before any build, including contradicting a theory of mine about settings being
-reset. Check it before anything else.
-
-**Then instrument.** Set `UI_SHOW_SPEED_DIAG` to `1` in `fw/player.c` and
-rebuild. Two red rows appear:
-
-```
-RES S104 D1 O1 A1 V0 P1 L1 C3
-1.0x T241 M16003 R16003 K2048
-```
-
-`D` is the resume branch code (documented at `resume_dbg`), `V` counts saves,
-`L` is what `settings_load()` returned, `T` is `track_secs` — non-zero means
-the exact rate path.
-
-**Do not fix by reasoning alone.** Four wrong fixes went out that way on
-2026-08-10. The rounds that worked all started from a number.
+1. Commit: `make test-host` (or `tools/run_host_tests.py`) green; `git branch --show-current` checked; only your own files staged; audit entry added.
+2. Card write: dry run of `tools/install_dev_core.py`, owner approval, `--card /Volumes/Pock`, SHA-256 verified, eject.
+3. New bitstream: `make test-rtl` for the touched units, a fit with `apdt` (two seeds for RTL changes), `apdt verify-bitstream` and `apdt check-card`, then the owner's Pocket test.
+4. Diagnostic-only code is registered in `fw2/diag_features.json` (rule 5); the heap gap never drops below `tools/heap_gap_baseline.json` (rule 6).
+5. Release: two zips (normal and Diagnostic Build) from `tools/make_release.py`; after publishing, compare the assets with `release/SHA256SUMS.txt`.
