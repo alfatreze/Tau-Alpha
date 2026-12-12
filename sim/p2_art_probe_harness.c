@@ -30,6 +30,14 @@ int gfx_mb_read(uint32_t a, uint32_t *o)
 void gfx_fence(void) { if (dst_addr == 1021u * GFX_STRIDE + 480u) dst_word = (0xDEADu << 16) | 1u; }
 void gfx_clut_begin(uint32_t s) { (void)s; gfx_fence(); }          /* the real one fences first (fw2/gfx/gfx.c) */
 void gfx_clut_put(uint16_t v) { (void)v; }
+/* B-1260/1261 cover work: the rounded-corner and fade calls the probe does not exercise (no-ops) */
+void gfx_rect_stash(uint32_t x, uint32_t y, uint32_t w, uint32_t h, uint16_t c) { (void)x; (void)y; (void)w; (void)h; (void)c; }
+int gfx_blend_ready(void) { return 1; }
+void gfx_blend_on(uint32_t a) { (void)a; }
+void gfx_blend_off(void) {}
+void gfx_blend_blit(uint32_t sx, uint32_t sy, uint32_t dx, uint32_t dy, uint32_t w, uint32_t h) { (void)sx; (void)sy; (void)dx; (void)dy; (void)w; (void)h; }
+void gfx_blit_stash(uint32_t sx, uint32_t sy, uint32_t dx, uint32_t dy, uint32_t w, uint32_t h) { (void)sx; (void)sy; (void)dx; (void)dy; (void)w; (void)h; }
+void gfx_blend_blit_stash(uint32_t sx, uint32_t sy, uint32_t dx, uint32_t dy, uint32_t w, uint32_t h) { (void)sx; (void)sy; (void)dx; (void)dy; (void)w; (void)h; }
 void gfx_cblit_abs(uint32_t sx, uint32_t sy, uint32_t dx, uint32_t dy, uint32_t w, uint32_t h) { (void)sx; (void)sy; (void)dx; (void)dy; (void)w; (void)h; queued = 1; land_at = now_c + land_cycles_arg; }
 
 int main(int argc, char **argv)
