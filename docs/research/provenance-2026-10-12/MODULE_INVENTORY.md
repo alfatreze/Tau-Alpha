@@ -182,7 +182,7 @@ Base comparison is against v1.4.0-era fork `7ef8f0f`; upstream comparison is aga
 | [sim/fw_audiopair/main.c](../../../sim/fw_audiopair/main.c) | 44 | 2 | 4.5% | 0 | absent / absent |
 | [sim/fw_halcyon/main.c](../../../sim/fw_halcyon/main.c) | 44 | 2 | 4.5% | 0 | absent / absent |
 | sim/fw_helix/main.c | 76 | 76 | 100.0% | 0 | identical / identical |
-| [sim/fw_hello/main.c](../../../sim/fw_hello/main.c) | 36 | 36 | 100.0% | 0 | identical / identical |
+| sim/fw_hello/main.c (removed 2026-12-12) | 36 | 36 | 100.0% | 0 | identical / identical |
 | [sim/fw_ifetch/link.ld](../../../sim/fw_ifetch/link.ld) | 16 | 0 | 0.0% | 0 | absent / absent |
 | [sim/fw_ifetch/main.c](../../../sim/fw_ifetch/main.c) | 97 | 0 | 0.0% | 0 | absent / absent |
 | [sim/fw_ifetch/start.S](../../../sim/fw_ifetch/start.S) | 12 | 9 | 75.0% | 0 | absent / absent |

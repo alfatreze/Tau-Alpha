@@ -1,192 +1,215 @@
 #!/usr/bin/env python3
-"""Predict what the core will do with the library on the card, before booting it.
+"""Predict what the core does with a track's embedded cover (clean-room rewrite).
 
-This mirrors the decisions the old player's embedded-art path (fw/art.inc, removed: archived outside git, D-T32) made -- the
-APIC search, the size cap, the reduce-vs-full choice, the geometry guards, and
-whether every playlist entry resolves. Written after a track showed no art for
-days with nothing on screen to say why: the cause was a size cap rejecting the
-frame, which one scan of the real files would have found immediately.
+Importable API (used by tools/sync_media.py and sim/test_library_check_limits.py):
+  ART_MAX_BYTES = 2 MiB   largest embedded picture the player will take
+  ART_MAX_SRC_W = 320     widest source decoded at full size; wider JPEGs are decoded reduced (DCT-scaled)
+  ART_FULL_MAX  = 1024    longest side up to which the reduced decode is the quick path; larger covers still show but load slowly
+  ART_IMG       = 128     side of the on-screen cover in pixels
+  These are pinned constants; importing this module reads no firmware files.
+  jpeg_dims(data) -> (width, height, progressive) from the first SOF marker of a JPEG byte string, or None if the
+                  bytes are not a JPEG or hold no frame header (progressive is True for the progressive SOF types).
+  verdict(path)   -> (verdict, why, info) for an MP3 (ID3v2.3/2.4) or FLAC file:
+                  verdict "ok" (a baseline JPEG within the byte limit), "none" (no embedded picture), "too big",
+                  "progressive" (not decodable by the player), "not jpeg", or "unreadable"; why is a short sentence
+                  ("" for ok); info is a dict with whichever of bytes, width, height, decode ("full" or "reduced"),
+                  mime that could be determined.
+  scan(paths)     -> list of (path, verdict, why) for every .mp3/.flac under the given files/directories.
 
-The limits below are constants (the old player's values, pinned by D-T20).
-
-    python tools/library_check.py                # find the card
-    python tools/library_check.py --root PATH    # check a folder instead
+CLI:  python3 tools/library_check.py [PATH ...] [--card DIR] [-q]
+  Checks every .mp3 and .flac under each PATH (files or folders). With no PATH it checks the media folder of the card
+  (DIR/Assets/tau/common, DIR from --card, else $TAU_CARD, else /Volumes/CARDWRITE). Prints one line for each track
+  whose verdict is not "ok" (-q suppresses those lines) and then a summary line
+  "checked N tracks: K ok, ...". Exit 0 when the tracks were checked, 1 when nothing was found or a path is missing.
 """
-import argparse
-import glob
 import os
-import re
 import struct
 import sys
 
-ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-# The limits of the embedded-art path (the old player's fw/art.inc and ART_IMG in fw/player.c, retired by D-T20; Player 2 shows only the pre-converted
-# tau-art/*.timg covers). They are pinned here with the values those files held, so this predictor and tools/sync_media.py keep their caps
-# (sim/test_library_check_limits.py).
-ART_MAX_BYTES = 2048 * 1024      # a larger embedded picture is not read
-ART_MAX_SRC_W = 320              # reduce mode: art up to ~2560 px wide
-ART_FULL_MAX = 1024              # full-decode limit
-ART_IMG = 128                    # cover size in pixels
+ART_MAX_BYTES = 2 * 1024 * 1024
+ART_MAX_SRC_W = 320
+ART_FULL_MAX = 1024
+ART_IMG = 128
+
+_PROGRESSIVE = (0xC2, 0xC6, 0xCA, 0xCE)
+_NO_SOF = (0xC4, 0xC8, 0xCC)
 
 
-def syncsafe(b):
-    return (b[0] << 21) | (b[1] << 14) | (b[2] << 7) | b[3]
-
-
-def jpeg_dims(d):
-    i = 2
-    while i + 9 < len(d):
-        if d[i] != 0xFF:
+def jpeg_dims(data):
+    data = bytes(data)
+    if data[:2] != b"\xff\xd8":
+        return None
+    i, n = 2, len(data)
+    while i + 4 <= n:
+        if data[i] != 0xFF:
             i += 1
             continue
-        m = d[i + 1]
-        if m in (0xD8, 0x01) or 0xD0 <= m <= 0xD7:
-            i += 2
+        while i < n and data[i] == 0xFF:
+            i += 1
+        if i >= n:
+            return None
+        m = data[i]
+        i += 1
+        if m in (0x00, 0x01) or 0xD0 <= m <= 0xD8:
             continue
-        if i + 4 > len(d):
-            break
-        ln = struct.unpack(">H", d[i + 2:i + 4])[0]
-        if 0xC0 <= m <= 0xCF and m not in (0xC4, 0xC8, 0xCC):
-            h, w = struct.unpack(">HH", d[i + 5:i + 9])
-            prog = (m == 0xC2)
-            return w, h, prog
-        i += 2 + ln
+        if m == 0xD9 or m == 0xDA:                  # end of image / start of scan: no frame header came first
+            return None
+        if i + 2 > n:
+            return None
+        ln = struct.unpack(">H", data[i:i + 2])[0]
+        if 0xC0 <= m <= 0xCF and m not in _NO_SOF:
+            if i + 7 > n:
+                return None
+            h, w = struct.unpack(">HH", data[i + 3:i + 7])
+            return (w, h, m in _PROGRESSIVE)
+        i += max(ln, 2)
     return None
 
 
-def find_apic(d):
-    if d[:3] != b"ID3":
-        return None, "no ID3 tag"
-    tag_len = syncsafe(d[6:10])
-    major = d[3]
+def _syncsafe(b):
+    v = 0
+    for x in b:
+        v = (v << 7) | (x & 0x7F)
+    return v
+
+
+def _mp3_picture(data):
+    """-> (mime, picture bytes) of the first APIC, None if there is no ID3v2.3/2.4 tag or no APIC."""
+    if data[:3] != b"ID3" or len(data) < 10 or data[3] not in (3, 4):
+        return None
+    major, flags = data[3], data[5]
+    size = _syncsafe(data[6:10])
+    end = min(10 + size, len(data))
     p = 10
-    while p + 10 <= tag_len:
-        fid = d[p:p + 4]
-        if fid[0:1] == b"\x00":
-            return None, "no APIC (padding reached)"
-        if major >= 4:
-            fs = (((d[p+4] & 0x7F) << 21) | ((d[p+5] & 0x7F) << 14) |
-                  ((d[p+6] & 0x7F) << 7) | (d[p+7] & 0x7F))
+    if flags & 0x40:                                # extended header
+        if major == 4:
+            p += _syncsafe(data[p:p + 4])
         else:
-            fs = (d[p+4] << 24) | (d[p+5] << 16) | (d[p+6] << 8) | d[p+7]
+            p += 4 + struct.unpack(">I", data[p:p + 4])[0]
+    while p + 10 <= end:
+        fid = data[p:p + 4]
+        if fid[0] == 0:
+            break
+        fs = _syncsafe(data[p + 4:p + 8]) if major == 4 else struct.unpack(">I", data[p + 4:p + 8])[0]
+        body = data[p + 10:p + 10 + fs]
         if fid == b"APIC":
-            return (p, fs), None
-        if not fs or p + 10 + fs > tag_len:
-            return None, "frame runs past tag end at offset %d" % p
+            enc = body[0] if body else 0
+            z = body.find(b"\x00", 1)
+            if z < 0:
+                return ("", b"")
+            mime = body[1:z].decode("latin-1", "replace")
+            q = z + 2                               # skip the picture type byte
+            if enc in (1, 2):
+                while q + 1 < len(body) and body[q:q + 2] != b"\x00\x00":
+                    q += 2
+                q += 2
+            else:
+                q = body.find(b"\x00", q)
+                q = len(body) if q < 0 else q + 1
+            return (mime, body[q:])
         p += 10 + fs
-    return None, "no APIC frame"
+    return None
+
+
+def _flac_picture(data):
+    if data[:4] != b"fLaC":
+        return None
+    p = 4
+    while p + 4 <= len(data):
+        h = data[p]
+        typ, ln = h & 0x7F, int.from_bytes(data[p + 1:p + 4], "big")
+        body = data[p + 4:p + 4 + ln]
+        if typ == 6 and len(body) >= 32:
+            q = 4
+            ml = struct.unpack(">I", body[q:q + 4])[0]
+            mime = body[q + 4:q + 4 + ml].decode("latin-1", "replace")
+            q += 4 + ml
+            dl = struct.unpack(">I", body[q:q + 4])[0]
+            q += 4 + dl + 16                        # description, then width, height, depth, colours
+            pl = struct.unpack(">I", body[q:q + 4])[0]
+            return (mime, body[q + 4:q + 4 + pl])
+        p += 4 + ln
+        if h & 0x80:
+            break
+    return None
 
 
 def verdict(path):
-    d = open(path, "rb").read(8 << 20)
-    hit, why = find_apic(d)
-    if not hit:
-        return "NO ART", why, None
-    p, fs = hit
-    body = d[p + 10:p + 10 + 256]
-    z = body.find(b"\x00", 1)
-    mime = bytes(body[1:z]).decode("latin1", "replace") if z > 0 else "?"
-    if not re.search(r"jp(e?g)", mime, re.I):
-        return "NO ART", "MIME is %r -- picojpeg is baseline JPEG only" % mime, None
-    if fs > ART_MAX_BYTES:
-        return "REJECTED", ("APIC %s > ART_MAX_BYTES %s"
-                            % (f"{fs:,}", f"{ART_MAX_BYTES:,}")), None
-    j = d.find(b"\xff\xd8\xff", p, p + 10 + fs)
-    wh = jpeg_dims(d[j:p + 10 + fs]) if j > 0 else None
-    if not wh:
-        return "NO ART", "no JPEG SOF found in the frame", None
-    w, h, prog = wh
+    info = {}
+    try:
+        with open(path, "rb") as f:
+            data = f.read(ART_MAX_BYTES + (1 << 20) if path.lower().endswith(".mp3") else 16 << 20)
+        pic = _flac_picture(data) if data[:4] == b"fLaC" else _mp3_picture(data)
+    except (OSError, ValueError, struct.error, IndexError) as e:
+        return "unreadable", str(e), info
+    if pic is None or not pic[1]:
+        return "none", "no embedded cover", info
+    mime, img = pic
+    info.update(mime=mime, bytes=len(img))
+    if len(img) > ART_MAX_BYTES:
+        return "too big", f"cover is {len(img)} bytes, the limit is {ART_MAX_BYTES}", info
+    dims = jpeg_dims(img)
+    if dims is None:
+        return "not jpeg", f"cover is not a JPEG ({mime or 'no mime type'})", info
+    w, h, prog = dims
+    info.update(width=w, height=h, decode="full" if w <= ART_MAX_SRC_W else "reduced")
     if prog:
-        return "NO ART", "progressive JPEG -- picojpeg decodes baseline only", None
-
-    reduce = ((w + 7) // 8) >= ART_IMG and ((h + 7) // 8) >= ART_IMG
-    if not reduce and (w > ART_FULL_MAX or h > ART_FULL_MAX):
-        reduce = True
-    sw = (w + 7) // 8 if reduce else w
-    sh = (h + 7) // 8 if reduce else h
-    if sw > ART_FULL_MAX or sh > ART_FULL_MAX:
-        return "REJECTED", "source %dx%d exceeds the map bound %d" % (sw, sh, ART_FULL_MAX), None
-    if reduce and sw > ART_MAX_SRC_W:
-        return "REJECTED", "reduced width %d > ART_MAX_SRC_W %d" % (sw, ART_MAX_SRC_W), None
-
-    mode = "reduce" if reduce else "FULL"
-    scale = sw / ART_IMG
-    note = "%dx%d cover, %s APIC, %s -> %dx%d (%.1fx %s)" % (
-        w, h, f"{fs:,}", mode, sw, sh, scale if scale >= 1 else 1 / scale,
-        "down" if scale >= 1 else "UP")
-    return "ok", note, ("FULL" if not reduce else "reduce", fs)
+        return "progressive", "progressive JPEG; use a baseline JPEG", info
+    return "ok", "", info
 
 
-def check_playlist(root):
-    pls = glob.glob(os.path.join(root, "**", "*.m3u"), recursive=True)
-    if not pls:
-        print("\nno .m3u found")
-        return
-    for pl in pls:
-        raw = open(pl, "rb").read()
-        print("\nplaylist: %s  (%d bytes)" % (os.path.relpath(pl, root), len(raw)))
-        if raw[:3] == b"\xef\xbb\xbf":
-            print("  *** UTF-8 BOM present -- the first line will not parse as "
-                  "expected. Rewrite the file as plain bytes. ***")
-            raw = raw[3:]
-        print("  line endings: %s" % ("CRLF" if b"\r\n" in raw else "LF"))
-        base = os.path.dirname(pl)
-        live = dead = 0
-        for ln in raw.decode("latin1").splitlines():
-            s = ln.strip()
-            if not s or s.startswith("#"):
-                continue
-            cand = os.path.join(base, s.replace("/", os.sep))
-            if os.path.isfile(cand):
-                live += 1
-            else:
-                dead += 1
-                print("  MISSING: %s" % s)
-        print("  %d entries resolve, %d do not" % (live, dead))
+def _walk(paths):
+    for p in paths:
+        if os.path.isdir(p):
+            for root, dirs, files in os.walk(p):
+                dirs.sort()
+                for name in sorted(files):
+                    if name.lower().endswith((".mp3", ".flac")) and not name.startswith("."):
+                        yield os.path.join(root, name)
+        elif os.path.isfile(p):
+            yield p
 
 
-def main():
-    ap = argparse.ArgumentParser()
-    ap.add_argument("--root", default=None)
-    args = ap.parse_args()
+def scan(paths):
+    out = []
+    for f in _walk(paths):
+        v, why, _ = verdict(f)
+        out.append((f, v, why))
+    return out
 
-    root = args.root
-    if not root:
-        for c in "DEFGH":
-            p = c + ":\\Assets\\tau"
-            if os.path.isdir(p):
-                root = p
-                break
-    if not root or not os.path.isdir(root):
-        sys.exit("no card found and no --root given")
 
-    print("library: %s" % root)
-    print("limits (pinned from the old fw/art.inc): ART_MAX_BYTES=%s ART_MAX_SRC_W=%d "
-          "ART_FULL_MAX=%d ART_IMG=%d\n"
-          % (f"{ART_MAX_BYTES:,}", ART_MAX_SRC_W, ART_FULL_MAX, ART_IMG))
-
-    files = sorted(glob.glob(os.path.join(root, "**", "*.mp3"), recursive=True))
-    bad = 0
-    full = 0
-    biggest = 0
-    for f in files:
-        st, note, info = verdict(f)
-        if st != "ok":
-            bad += 1
-        elif info:
-            if info[0] == "FULL":
-                full += 1
-            biggest = max(biggest, info[1])
-        print("%-9s %-40s %s" % (st, os.path.basename(f)[:40], note))
-
-    print("\n%d tracks: %d will show art, %d will not." % (len(files), len(files) - bad, bad))
-    print("%d take the FULL decode path (slower, small covers); %d take reduce."
-          % (full, len(files) - bad - full))
-    if biggest:
-        print("largest APIC actually decoded: %s bytes -- this is the track that "
-              "will feel slowest to load." % f"{biggest:,}")
-    check_playlist(root)
+def main(argv):
+    quiet, card, paths = False, None, []
+    it = iter(argv)
+    for a in it:
+        if a == "-q":
+            quiet = True
+        elif a == "--card":
+            card = next(it, None)
+        elif a in ("-h", "--help"):
+            print(__doc__)
+            return 0
+        else:
+            paths.append(a)
+    if not paths:
+        card = card or os.environ.get("TAU_CARD", "/Volumes/CARDWRITE")
+        paths = [os.path.join(card, "Assets", "tau", "common")]
+    missing = [p for p in paths if not os.path.exists(p)]
+    for p in missing:
+        print(f"not found: {p}", file=sys.stderr)
+    results = scan([p for p in paths if p not in missing])
+    counts = {}
+    for f, v, why in results:
+        counts[v] = counts.get(v, 0) + 1
+        if v != "ok" and not quiet:
+            print(f"{f}: {v}" + (f" ({why})" if why else ""))
+    if results:
+        rest = "".join(f", {n} {v}" for v, n in sorted(counts.items()) if v != "ok")
+        print(f"checked {len(results)} tracks: {counts.get('ok', 0)} ok{rest}")
+    else:
+        print("no .mp3 or .flac tracks found")
+    return 1 if missing or not results else 0
 
 
 if __name__ == "__main__":
-    main()
+    sys.exit(main(sys.argv[1:]))

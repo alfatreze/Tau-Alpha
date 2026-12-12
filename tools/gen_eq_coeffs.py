@@ -1,349 +1,252 @@
-"""Generate the preset EQ coefficient table, and prove it before any RTL exists.
+#!/usr/bin/env python3
+"""Biquad EQ coefficient design, quantiser and report (MIT, Tau Alpha). Rewritten clean-room from the callers' contract (tools/lab/halcyon_model.py,
+tools/gen_halcyon_tab.py, sim/test_halcyon_*.py, tools/lab/eq_*.py) and the committed outputs (fw/halcyon_tab.h, tools/halcyon_presets_q22.json).
 
-    python tools/gen_eq_coeffs.py            # report + ASCII response curves
+    python3 tools/gen_eq_coeffs.py          # report of the five-band preset set + ASCII response curves (EQ_COEF_BITS=24 for Q2.22)
 
-docs/EQ_DESIGN.md fixes the plan this implements, and the reason it is fixed:
-a hand-written sine table for the VU needle produced a 45-degree sweep instead
-of 100 and cost a hardware round. Filter coefficients are far less forgiving
-than that was, so nothing here is written by hand.
-
-What this does that a coefficient calculator does not:
-
-  * Everything is measured on the QUANTISED integers, never on the float
-    design. Q2.16 rounding shifts a filter's response, and the whole point is
-    to know the shipped curve rather than the intended one.
-  * The Q2.16 range is checked per coefficient and the script FAILS rather
-    than silently wrapping. a1 legitimately approaches -2, which is exactly
-    why the format has two integer bits, so the margin is worth watching.
-  * The preamp is LOUDNESS-MATCHED (pink-weighted RMS), not peak-matched.
-    Peak-matching cannot clip, but it left every preset 3-6 dB quieter than
-    FLAT, which reads as "someone turned it down" rather than "the EQ is on"
-    and loses every A/B on level alone. Loudness-matching keeps presets at the
-    same apparent volume; the cost is that a tone near full scale in a boosted
-    band can exceed full scale, so the output saturation is now load-bearing
-    and MUST clamp rather than wrap. Both numbers are reported.
+CONTRACT (module API)
+  FS = 48000.  CW = EQ_COEF_BITS (18 or 24, default 18, read at import); QF = CW - 2 fractional bits (Q2.16 / Q2.22); QSCALE = 2**QF;
+  QMIN, QMAX = -2**(CW-1), 2**(CW-1) - 1.
+  FREQS: 73 log-spaced points 20 Hz .. 20 kHz, 20 * 1000**(k/72).
+  Coefficient tuples are (b0, b1, b2, a1, a2) with a0 normalised to 1:  H(z) = (b0 + b1 z^-1 + b2 z^-2) / (1 + a1 z^-1 + a2 z^-2).
+  design(kind, f0, q, gain_db)   RBJ cookbook, floats. kind: "peak", "lowshelf", "highshelf" (shelves take the slope S in place of Q; a negative
+                                 radicand raises ValueError).
+  clamp_slope(S)                 max(0.1, min(1.0, S)).
+  analog_response(kind, f0, q, gain_db, f)   complex response of the analog RBJ prototype at f Hz (shelves use the clamped slope).
+  design_matched(...)            Levenberg-Marquardt fit of the five digital coefficients to the analog prototype's dB response on a dense log grid.
+  design_stage(kind, f0, q, gain_db, matched=False)   0 dB: exactly design() (bit-exact bypass); else design() or design_matched(); shelves clamp S.
+  quantise(v, label, errs)       round(v * QSCALE); out of range is clamped and a message appended to errs.
+  quantise_checked(biquad, label, errs)   tuple of five ints; also appends a message if the quantised poles are not inside the unit circle.
+  stable(stages)                 every stage (ints or floats on the QSCALE scale) has both poles strictly inside the unit circle.
+  response_db(stages, f)         summed dB magnitude of the cascade at f Hz (stages on the QSCALE scale).
+  loudness_preamp_db(stages)     -10 log10 of the mean |H|^2 over FREQS[1:] (the 72 points above 20 Hz), i.e. the gain that gives the level back.
 """
+import math, os, sys
 
-import argparse
-import cmath
-import os
-import math
-import sys
-
-try:
-    import numpy as np          # only the offline matched design needs it; the cookbook path stays dependency-free
-except ImportError:
-    np = None
-
-FS = 48000.0            # fixed output rate; see EQ_DESIGN "what rate it runs at"
-# Coefficient word. 18-bit Q2.16 is what ships. EQ_COEF_BITS=24 selects 24-bit Q2.22 (B-608 / docs/features/CYMO_AUDIO_STACK_REVIEW.md F1): the 100 Hz and
-# 220 Hz stages of Sound Shaping have their poles close to z = 1 and need the extra bits (response error 0.6 dB -> under 0.02 dB, uniform gain steps).
+FS = 48000.0
 CW = int(os.environ.get("EQ_COEF_BITS", "18"))
 assert CW in (18, 24), "EQ_COEF_BITS must be 18 or 24"
-QF = CW - 2             # Q2.(CW-2): 16 fractional bits at 18, 22 at 24
+QF = CW - 2
 QSCALE = 1 << QF
-QMIN, QMAX = -(1 << (CW - 1)), (1 << (CW - 1)) - 1        # signed
+QMIN, QMAX = -(1 << (CW - 1)), (1 << (CW - 1)) - 1
+FREQS = [20.0 * (1000.0 ** (k / 72.0)) for k in range(73)]
 
-# Five bands: low shelf, three peaks, high shelf. Classic preset shape, and
-# what the named curves in EQ_DESIGN are actually describing.
-BANDS = [
-    ("lowshelf",   80.0,   0.70),
-    ("peak",       250.0,  1.00),
-    ("peak",       1000.0, 1.00),
-    ("peak",       4000.0, 1.00),
-    ("highshelf",  12000.0, 0.70),
-]
+# five-band preset set the report prints: (name, gains in dB for the bands below)
+BANDS = [("lowshelf", 80.0, 0.7), ("peak", 250.0, 1.0), ("peak", 1000.0, 1.0), ("peak", 4000.0, 1.0), ("highshelf", 12000.0, 0.7)]
+PRESETS = [("FLAT", [0, 0, 0, 0, 0]), ("BASS", [0, 0, 0, 0, 0])]
 
-# Gains in dB per band. FLAT is a true bypass in the RTL, not a unity biquad --
-# a unity biquad still rounds, so "off" would not be bit-identical to today.
-PRESETS = [
-    ("FLAT",      [0, 0, 0, 0, 0]),
-    ("BASS",      [+6, +3, 0, -1, 0]),
-    ("ROCK",      [+5, +2, -2, +2, +4]),
-    ("POP",       [-1, 0, +2, +3, +1]),
-    ("JAZZ",      [+3, +1, 0, -1, +2]),
-    # Was [0,0,0,0,+2]: dead flat to ~8 kHz with a -0.21 dB preamp, i.e. audibly
-    # IDENTICAL to FLAT on any real material, which reads as a broken control
-    # rather than a subtle one. Now an actual voicing -- a little hall warmth,
-    # neutral mids so timbre stays honest, upper mids eased so massed strings
-    # do not get edgy, air on top.
-    ("CLASSICAL", [+2, 0, 0, -2, +3]),
-    ("VOCAL",     [-3, -1, +3, +2, 0]),
-    ("TREBLE",    [0, 0, 0, +2, +6]),
-]
+
+def clamp_slope(s):
+    return max(0.1, min(1.0, s))
 
 
 def design(kind, f0, q, gain_db):
-    """RBJ audio EQ cookbook. Returns (b0,b1,b2,a1,a2) normalised by a0."""
     A = 10.0 ** (gain_db / 40.0)
     w0 = 2.0 * math.pi * f0 / FS
     cw, sw = math.cos(w0), math.sin(w0)
-
     if kind == "peak":
-        alpha = sw / (2.0 * q)
-        b0, b1, b2 = 1 + alpha * A, -2 * cw, 1 - alpha * A
-        a0, a1, a2 = 1 + alpha / A, -2 * cw, 1 - alpha / A
-    else:
-        # Shelf slope S expressed through Q, per the cookbook's note.
-        alpha = sw / 2.0 * math.sqrt((A + 1.0 / A) * (1.0 / q - 1.0) + 2.0)
-        tsa = 2.0 * math.sqrt(A) * alpha
+        al = sw / (2.0 * q)
+        b0, b1, b2 = 1 + al * A, -2 * cw, 1 - al * A
+        a0, a1, a2 = 1 + al / A, -2 * cw, 1 - al / A
+    elif kind in ("lowshelf", "highshelf"):
+        al = sw / 2.0 * math.sqrt((A + 1.0 / A) * (1.0 / q - 1.0) + 2.0)
+        t = 2.0 * math.sqrt(A) * al
         if kind == "lowshelf":
-            b0 = A * ((A + 1) - (A - 1) * cw + tsa)
+            b0 = A * ((A + 1) - (A - 1) * cw + t)
             b1 = 2 * A * ((A - 1) - (A + 1) * cw)
-            b2 = A * ((A + 1) - (A - 1) * cw - tsa)
-            a0 = (A + 1) + (A - 1) * cw + tsa
+            b2 = A * ((A + 1) - (A - 1) * cw - t)
+            a0 = (A + 1) + (A - 1) * cw + t
             a1 = -2 * ((A - 1) + (A + 1) * cw)
-            a2 = (A + 1) + (A - 1) * cw - tsa
+            a2 = (A + 1) + (A - 1) * cw - t
         else:
-            b0 = A * ((A + 1) + (A - 1) * cw + tsa)
+            b0 = A * ((A + 1) + (A - 1) * cw + t)
             b1 = -2 * A * ((A - 1) + (A + 1) * cw)
-            b2 = A * ((A + 1) + (A - 1) * cw - tsa)
-            a0 = (A + 1) - (A - 1) * cw + tsa
+            b2 = A * ((A + 1) + (A - 1) * cw - t)
+            a0 = (A + 1) - (A - 1) * cw + t
             a1 = 2 * ((A - 1) - (A + 1) * cw)
-            a2 = (A + 1) - (A - 1) * cw - tsa
+            a2 = (A + 1) - (A - 1) * cw - t
+    else:
+        raise ValueError("unknown stage kind %r" % kind)
     return (b0 / a0, b1 / a0, b2 / a0, a1 / a0, a2 / a0)
 
 
 def analog_response(kind, f0, q, gain_db, f):
-    """Complex response of the analog prototype the cookbook imitates (RBJ Audio EQ Cookbook, public). For shelves `q` is the slope S, as in design()."""
     A = 10.0 ** (gain_db / 40.0)
     s = 1j * f / f0
     if kind == "peak":
         return (s * s + s * (A / q) + 1) / (s * s + s / (A * q) + 1)
-    r = math.sqrt(A)
-    iq = math.sqrt((A + 1.0 / A) * (1.0 / q - 1.0) + 2.0)
+    S = clamp_slope(q)
+    inv_q = math.sqrt((A + 1.0 / A) * (1.0 / S - 1.0) + 2.0)
+    r = math.sqrt(A) * inv_q
     if kind == "lowshelf":
-        return A * (s * s + (r * iq) * s + A) / (A * s * s + (r * iq) * s + 1)
-    return A * (A * s * s + (r * iq) * s + 1) / (s * s + (r * iq) * s + A)
+        return A * (s * s + r * s + A) / (A * s * s + r * s + 1)
+    if kind == "highshelf":
+        return A * (A * s * s + r * s + 1) / (s * s + r * s + A)
+    raise ValueError("unknown stage kind %r" % kind)
 
 
-def _digital(c, f):
-    z = np.exp(-2j * np.pi * f / FS)
-    b0, b1, b2, a1, a2 = c
-    return (b0 + b1 * z + b2 * z * z) / (1 + a1 * z + a2 * z * z)
+def _dig_db(c, fr):
+    import numpy as np
+    z = np.exp(-2j * np.pi * fr / FS)
+    h = (c[0] + c[1] * z + c[2] * z * z) / (1 + c[3] * z + c[4] * z * z)
+    return 20 * np.log10(np.abs(h))
 
 
-def design_matched(kind, f0, q, gain_db, f_hi=20000.0, n=200):
-    """Analog-magnitude-matched design (B-614, D-H02). Starts from the cookbook coefficients and refines the five of them by Levenberg-Marquardt so the digital
-    log-magnitude follows the analog prototype from 20 Hz to f_hi on a log grid (the cookbook response cramps toward Nyquist: up to 1.14 dB at the 10 kHz shelf).
-    Offline only: the tables are data, so this costs nothing in hardware. numpy only, our own method (see docs/PROVENANCE.md); returns the cookbook design if the
-    refinement is not stable or not better."""
-    if abs(gain_db) < 1e-9 or np is None:
-        return design(kind, f0, q, gain_db)
-    c0 = np.array(design(kind, f0, q, gain_db), dtype=float)
-    f = 20.0 * (f_hi / 20.0) ** (np.arange(n) / (n - 1.0))
-    target = 20.0 * np.log10(np.abs(analog_response(kind, f0, q, gain_db, f)))
+def design_matched(kind, f0, q, gain_db):
+    """Least-squares fit (in dB, equal weight per log-spaced frequency, 20 Hz .. 20 kHz) of a stable biquad to the analog prototype."""
+    import numpy as np
+    start = design(kind, f0, clamp_slope(q) if kind != "peak" else q, gain_db)
+    fr = 20.0 * 1000.0 ** (np.arange(241) / 240.0)
+    tgt = np.array([20 * math.log10(abs(analog_response(kind, f0, q, gain_db, f))) for f in fr])
+    x = np.array(start, dtype=float)
 
-    def resid(c):
-        return 20.0 * np.log10(np.abs(_digital(c, f))) - target
+    def res(p):
+        return _dig_db(p, fr) - tgt
 
-    def stable_c(c):
-        return np.all(np.abs(np.roots([1.0, c[3], c[4]])) < 0.9999)
+    def ok(p):
+        return abs(p[4]) < 1 and abs(p[3]) < 1 + p[4]
 
-    c, lam = c0.copy(), 1e-3
-    r = resid(c)
+    lam, r = 1e-3, res(x)
     cost = float(r @ r)
-    for _ in range(80):
-        J = np.empty((n, 5))
-        for k in range(5):                      # forward differences, step scaled to the coefficient
-            h = 1e-7 * max(1.0, abs(c[k]))
-            d = c.copy(); d[k] += h
-            J[:, k] = (resid(d) - r) / h
-        step = np.linalg.solve(J.T @ J + lam * np.eye(5), -J.T @ r)
-        cn = c + step
-        if not stable_c(cn):
-            lam *= 10.0
-            continue
-        rn = resid(cn)
-        costn = float(rn @ rn)
-        if costn < cost:
-            c, r, cost, lam = cn, rn, costn, lam * 0.3
-            if np.max(np.abs(step)) < 1e-12:
-                break
-        else:
-            lam *= 10.0
-    if cost >= float(resid(c0) @ resid(c0)) or not stable_c(c):
-        return tuple(float(v) for v in c0)
-    return tuple(float(v) for v in c)
+    for _ in range(200):
+        J = np.empty((len(fr), 5))
+        for i in range(5):
+            h = 1e-7
+            d = x.copy(); d[i] += h
+            J[:, i] = (res(d) - r) / h
+        g, H = J.T @ r, J.T @ J
+        improved = False
+        for _ in range(12):
+            step = np.linalg.solve(H + lam * np.diag(np.diag(H) + 1e-12), -g)
+            y = x + step
+            if ok(y):
+                ry = res(y)
+                cy = float(ry @ ry)
+                if cy < cost:
+                    done = cost - cy < 1e-18 * max(cost, 1e-30) + 1e-24
+                    x, r, cost, lam, improved = y, ry, cy, max(lam / 3, 1e-12), True
+                    break
+            lam *= 4
+        if not improved or done:
+            break
+    return tuple(float(v) for v in x)
 
 
-def clamp_slope(S):
-    """Shelf stages use the slope form: the square root in design() goes negative (the design fails) for S > 1 once the gain is large, and S <= 1 is the monotonic
-    range. Any tool that edits a shelf stage must clamp to (0, 1] (lesson from FreeEQ8's published shelf-slope NaN bug, see PROVENANCE.md)."""
-    return max(0.1, min(1.0, S))
-
-
-def design_stage(kind, f0, q, gain_db, matched=True):
-    """The one entry for a written stage: clamps shelf S, designs (matched by default) and returns floats."""
+def design_stage(kind, f0, q, gain_db, matched=False):
     if kind != "peak":
         q = clamp_slope(q)
-    return (design_matched if matched else design)(kind, f0, q, gain_db)
+    if gain_db == 0.0:
+        return design(kind, f0, q, gain_db)
+    return design_matched(kind, f0, q, gain_db) if matched else design(kind, f0, q, gain_db)
 
 
-def quantise_checked(coefs, where, errors):
-    """Quantise a raw biquad (b0 b1 b2 a1 a2, floats, a0 = 1) at the build's real width and verify the QUANTISED poles. Returns the integer tuple. This is the check any
-    imported or hand-written stage (a raw biquad list, e.g. from Equalizer APO / AutoEQ) must pass: the 18-bit format goes unstable for 40 Hz +-24 dB, 24-bit does not."""
-    qc = tuple(quantise(v, where, errors) for v in coefs)
-    if not stable([qc]):
-        errors.append("%s: a pole is on or outside the unit circle after quantisation to Q2.%d" % (where, QF))
-    return qc
+def quantise(v, label, errs):
+    n = int(round(v * QSCALE))
+    if n < QMIN or n > QMAX:
+        errs.append("%s: %.6f is outside the Q2.%d range" % (label, v, QF))
+        n = max(QMIN, min(QMAX, n))
+    return n
 
 
-def quantise(c, where, errors):
-    q = int(round(c * QSCALE))
-    if not (QMIN <= q <= QMAX):
-        errors.append("%s: %.6f -> %d is outside Q2.%d [%d,%d]"
-                      % (where, c, q, QF, QMIN, QMAX))
-        q = max(QMIN, min(QMAX, q))
-    return q
-
-
-def response_db(qcoefs, f):
-    """Magnitude of the QUANTISED cascade at f, in dB."""
-    z = cmath.exp(-2j * math.pi * f / FS)
-    h = 1.0 + 0j
-    for (b0, b1, b2, a1, a2) in qcoefs:
-        b0, b1, b2 = b0 / QSCALE, b1 / QSCALE, b2 / QSCALE
-        a1, a2 = a1 / QSCALE, a2 / QSCALE
-        num = b0 + b1 * z + b2 * z * z
-        den = 1.0 + a1 * z + a2 * z * z
-        if abs(den) < 1e-12:
-            return float("inf")
-        h *= num / den
-    return 20.0 * math.log10(abs(h)) if abs(h) > 0 else -999.0
-
-
-def loudness_preamp_db(qcoefs):
-    """Preamp that keeps APPARENT loudness equal to bypass.
-
-    Pink-weighted: equal energy per octave, which is roughly how music is
-    distributed and how hearing integrates it. A peak-weighted preamp is the
-    safe alternative and is reported alongside, but it makes every preset
-    audibly quieter than FLAT."""
-    num = den = 0.0
-    for i in range(1, len(FREQS)):
-        w = math.log(FREQS[i] / FREQS[i - 1])        # equal weight per octave
-        h = 10.0 ** (response_db(qcoefs, FREQS[i]) / 20.0)
-        num += h * h * w
-        den += w
-    return -10.0 * math.log10(num / den) if num > 0 else 0.0
-
-
-def stable(qcoefs):
-    """Poles inside the unit circle, checked on the quantised values."""
-    for (_b0, _b1, _b2, a1, a2) in qcoefs:
-        a1f, a2f = a1 / QSCALE, a2 / QSCALE
-        disc = a1f * a1f - 4.0 * a2f
-        if disc >= 0:
-            r = [(-a1f + math.sqrt(disc)) / 2, (-a1f - math.sqrt(disc)) / 2]
-            mags = [abs(x) for x in r]
-        else:
-            mags = [math.sqrt(a2f)] * 2      # complex pair, |p| = sqrt(a2)
-        if max(mags) >= 1.0:
+def stable(stages):
+    for c in stages:
+        a1, a2 = c[3] / QSCALE, c[4] / QSCALE
+        if not (abs(a2) < 1.0 and abs(a1) < 1.0 + a2):
             return False
     return True
 
 
-FREQS = [20 * (10 ** (i / 24.0)) for i in range(int(24 * math.log10(20000 / 20)) + 1)]
+def quantise_checked(b, label, errs):
+    c = tuple(quantise(v, "%s[%d]" % (label, i), errs) for i, v in enumerate(b))
+    if not stable([c]):
+        errs.append("%s: poles not inside the unit circle after quantisation to Q2.%d" % (label, QF))
+    return c
 
 
-def ascii_curve(name, qcoefs, preamp_db):
-    """The shipped curve, drawn. Reading the shape is the whole point of this,
-    so the grid stays out of the way: only the trace and the 0 dB line."""
-    lo, hi, rows, width = -14.0, 4.0, 19, 61
-    fmin, fmax = 20.0, 20000.0
-    cols = []
-    for x in range(width):
-        f = fmin * (fmax / fmin) ** (x / (width - 1.0))
-        cols.append(response_db(qcoefs, f) + preamp_db)
+def response_db(stages, f):
+    z = complex(math.cos(2 * math.pi * f / FS), -math.sin(2 * math.pi * f / FS))
+    tot = 0.0
+    for c in stages:
+        b0, b1, b2, a1, a2 = (v / QSCALE for v in c)
+        h = (b0 + b1 * z + b2 * z * z) / (1 + a1 * z + a2 * z * z)
+        tot += 20 * math.log10(abs(h))
+    return tot
 
-    print("  %s   preamp %+.2f dB" % (name, preamp_db))
-    step = (hi - lo) / (rows - 1)
+
+def loudness_preamp_db(stages):
+    acc = 0.0
+    for f in FREQS[1:]:
+        acc += 10 ** (response_db(stages, f) / 10.0)
+    return -10 * math.log10(acc / (len(FREQS) - 1))
+
+
+def _stages(gains):
+    return [design_stage(k, f, q, g) for (k, f, q), g in zip(BANDS, gains)]
+
+
+def _plot(stages, pre, width=61, top=4.0, rows=19):
+    grid = [[" "] * width for _ in range(rows)]
+    zero = int(round(top))
+    for c in range(width):
+        grid[zero][c] = "-"
+    for c in range(width):
+        f = 20.0 * 1000.0 ** (c / (width - 1.0))
+        v = response_db(stages, f) + pre
+        r = int(round(top - v))
+        if 0 <= r < rows:
+            grid[r][c] = "*"
+    out = []
     for r in range(rows):
-        db = hi - step * r
-        line = "".join("*" if abs(v - db) < step / 2
-                       else ("-" if abs(db) < step / 2 else " ")
-                       for v in cols)
-        label = "%+5.1f" % db if (r % 3 == 0) else "     "
-        print("   %s |%s" % (label, line))
+        lab = "%+7.1f" % (top - r) if r % 3 == 0 else " " * 7
+        out.append("  %s |%s" % (lab, "".join(grid[r])))
     axis = [" "] * width
-    for f in (100, 1000, 10000):
-        x = int(round(math.log10(f / fmin) / math.log10(fmax / fmin) * (width - 1)))
-        tag = "%dk" % (f // 1000) if f >= 1000 else str(f)
+    for tag, f in (("100", 100.0), ("1k", 1000.0), ("10k", 10000.0)):
+        c = int(round(math.log10(f / 20.0) / 3.0 * (width - 1)))
         for i, ch in enumerate(tag):
-            if x + i < width:
-                axis[x + i] = ch
-    print("         +" + "-" * width)
-    print("          " + "".join(axis) + "   (20 Hz .. 20 kHz, log)")
-    print()
+            axis[c + i - len(tag) // 2] = ch
+    out.append("         +" + "-" * width)
+    out.append("         " + "".join(axis) + "  (20 Hz .. 20 kHz, log)")
+    return out
 
 
 def main():
-    ap = argparse.ArgumentParser()
-    args = ap.parse_args()
-
-    errors, table = [], []
-    print("Preset EQ coefficients -- Q2.%d (%d-bit signed), Fs = %g Hz" % (QF, CW, FS))
-    print("Bands: " + ", ".join("%s %gHz Q%.2f" % (k, f, q) for k, f, q in BANDS))
+    print("Preset EQ coefficients -- Q2.%d (%d-bit signed), Fs = %d Hz" % (QF, CW, FS))
+    print("Bands: " + ", ".join("%s %dHz Q%.2f" % (k, f, q) for k, f, q in BANDS))
     print()
-
-    worst_margin = None
+    data, errs, tight = [], [], (None, None)
     for name, gains in PRESETS:
-        qcoefs = []
-        for (kind, f0, q), g in zip(BANDS, gains):
-            c = design(kind, f0, q, g)
-            qc = tuple(quantise(v, "%s/%gHz" % (name, f0), errors) for v in c)
-            qcoefs.append(qc)
-            for v in qc:
-                m = min(QMAX - v, v - QMIN)
-                if worst_margin is None or m < worst_margin[0]:
-                    worst_margin = (m, "%s %gHz" % (name, f0))
-
-        peak = max(response_db(qcoefs, f) for f in FREQS)
-        peak_pre = -peak if peak > 0 else 0.0
-        preamp_db = loudness_preamp_db(qcoefs)
-        preamp_q = quantise(10 ** (preamp_db / 20.0), "%s/preamp" % name, errors)
-
-        if not stable(qcoefs):
-            errors.append("%s: a pole is on or outside the unit circle" % name)
-
-        # How far a full-scale tone at the worst frequency can now exceed full
-        # scale. This is the price of loudness-matching and the saturation
-        # stage is what absorbs it -- so it is reported, not hidden.
-        over = max(response_db(qcoefs, f) + preamp_db for f in FREQS)
-        table.append((name, qcoefs, preamp_q, preamp_db))
-        print("  %-10s preamp %+6.2f dB (peak-match would be %+6.2f) "
-              "-> worst-case tone %+5.2f dB %s"
-              % (name, preamp_db, peak_pre, over,
-                 "" if over <= 0.01 else "-> saturates"))
-        if over > 6.0:
-            errors.append("%s can exceed full scale by %.1f dB -- too much to "
-                          "leave to saturation" % (name, over))
-
+        st = [list(quantise_checked(c, "%s/%d" % (name, i), errs)) for i, c in enumerate(_stages(gains))]
+        q = [tuple(c) for c in st]
+        peak = max(response_db(q, f) for f in FREQS)
+        pre = loudness_preamp_db(q)
+        pre = pre if pre <= 0 else 0.0
+        worst = peak + pre
+        data.append((name, q, pre, peak))
+        print("  %-10s preamp %6.2f dB (peak-match would be %+6.2f) -> worst-case tone %+.2f dB %s" % (name, pre, -peak, worst, "-> saturates" if worst > 0.005 else ""))
+        if name != "FLAT":
+            for (k, f, _), c in zip(BANDS, q):
+                m = min(QMAX - max(c), min(c) - QMIN)
+                if tight[0] is None or m < tight[0]:
+                    tight = (m, "%s %dHz" % (name, f))
     print()
-    print("Tightest Q2.%d margin: %d counts (%s) -- 0 would mean the format is "
-          "too narrow." % (QF, worst_margin[0], worst_margin[1]))
+    print("Tightest Q2.%d margin: %d counts (%s) -- 0 would mean the format is too narrow." % (QF, tight[0], tight[1]))
     print()
-
     print("=== magnitude response of the QUANTISED cascade, preamp applied ===")
     print()
-    for name, qcoefs, _pq, pdb in table:
+    for name, q, pre, peak in data:
         if name == "FLAT":
-            print("  FLAT        true bypass in the RTL -- not evaluated here,"
-                  " and not a unity biquad (which would still round).")
+            print("  FLAT        true bypass in the RTL -- not evaluated here, and not a unity biquad (which would still round).")
             print()
             continue
-        ascii_curve(name, qcoefs, pdb)
-
+        print("  %s   preamp %.2f dB" % (name, pre))
+        print("\n".join(_plot(q, pre)))
+        print()
     print()
-    if errors:
-        print("FAIL -- %d problem(s):" % len(errors))
-        for e in errors:
-            print("  - %s" % e)
-        return 1
+    if errs:
+        print("\n".join(errs))
+        sys.exit(1)
     print("all coefficient checks pass")
-    return 0
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    main()

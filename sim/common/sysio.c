@@ -1,73 +1,61 @@
-#include <stdint.h>
-#include <stddef.h>
+/* Minimal system-call layer for C programs on the RV32IM host simulator (tools/rv32sim.py), for use with sim/common/start.S
+ * and sim/common/link.ld. Contract: the console is the simulator's byte register (0xF0000000), so write() to descriptors
+ * 1 and 2 prints; reading, files and seeking do not exist (read returns 0 = end of input, others fail with an errno);
+ * _sbrk grows the heap from _end and only grows, so heap_used() is also the high-water mark; _exit stops the run through
+ * the exit register (0xF0000004). */
 #include <errno.h>
+#include <stddef.h>
+#include <stdint.h>
+#include <sys/stat.h>
 
-/* MMIO MUST live at >= 0x8000_0000. VexRiscv decides cacheability purely on
- * physical address bit 31 (isIoAccess -> stageB_bypassCache), so any peripheral
- * below that goes through the D-cache and a polled status register would return
- * a stale value forever. RAM stays at 0x0000_0000 so it IS cached -- that is
- * what gives the measured 1.65 CPI. Keep sim and hardware on the same map. */
-#define OUTPORT 0x80000000
-#define SIMEXIT 0x80000004
+#define SIM_CONSOLE (*(volatile uint32_t *)0xF0000000u)
+#define SIM_EXIT    (*(volatile uint32_t *)0xF0000004u)
 
-static void out_chr(char ch) {
-	*((volatile uint32_t *)OUTPORT) = (uint32_t)(unsigned char)ch;
+extern char _end[];
+extern char _heap_limit[];
+static char *heap_top;
+
+void *_sbrk(ptrdiff_t incr)
+{
+    if (!heap_top) heap_top = _end;
+    if (incr < 0 || (size_t)incr > (size_t)(_heap_limit - heap_top)) {
+        errno = ENOMEM;
+        return (void *)-1;
+    }
+    char *old = heap_top;
+    heap_top += incr;
+    return old;
 }
 
-/* Portable end-of-simulation signal. picorv32 traps on ebreak, but VexRiscv
- * vectors ebreak to its trap handler instead, so the testbench needs an
- * explicit store to know the run is over. */
-void sim_finish(void) {
-	*((volatile uint32_t *)SIMEXIT) = 1;
+uint32_t heap_used(void)
+{
+    return heap_top ? (uint32_t)(heap_top - _end) : 0u;
 }
 
-void print_str(const char *p) {
-	while (*p) out_chr(*p++);
+int _write(int fd, const char *buf, size_t len)
+{
+    if (fd != 1 && fd != 2) { errno = EBADF; return -1; }
+    for (size_t i = 0; i < len; i++) SIM_CONSOLE = (uint8_t)buf[i];
+    return (int)len;
 }
 
-void print_dec(unsigned int val) {
-	char buf[10];
-	int n = 0;
-	if (val == 0) buf[n++] = '0';
-	while (val) { buf[n++] = '0' + (val % 10); val /= 10; }
-	while (n--) out_chr(buf[n]);
+int _read(int fd, char *buf, size_t len) { (void)fd; (void)buf; (void)len; return 0; }
+int _close(int fd) { (void)fd; errno = EBADF; return -1; }
+int _lseek(int fd, int off, int whence) { (void)fd; (void)off; (void)whence; errno = ESPIPE; return -1; }
+int _isatty(int fd) { return fd >= 0 && fd <= 2; }
+
+int _fstat(int fd, struct stat *st)
+{
+    (void)fd;
+    st->st_mode = S_IFCHR;
+    return 0;
 }
 
-void print_hex(unsigned int val, int digits) {
-	for (int i = (4 * digits) - 4; i >= 0; i -= 4)
-		out_chr("0123456789ABCDEF"[(val >> i) & 0xF]);
-}
-
-extern char _heap_start, _heap_end;
-static char *heap_ptr = &_heap_start;
-
-/* Bytes of heap handed out so far -- used to measure a decoder
- * instance's real footprint rather than estimating it. */
-unsigned int heap_used(void) {
-	return (unsigned int)(heap_ptr - &_heap_start);
-}
-
-void *_sbrk(int incr) {
-	char *prev = heap_ptr;
-	if (heap_ptr + incr > &_heap_end) {
-		errno = ENOMEM;
-		return (void *)-1;
-	}
-	heap_ptr += incr;
-	return prev;
-}
-
-int _write(int fd, const char *buf, int len) {
-	(void)fd;
-	for (int i = 0; i < len; i++) out_chr(buf[i]);
-	return len;
-}
-
-int _close(int fd) { (void)fd; return -1; }
-int _fstat(int fd, void *st) { (void)fd; (void)st; return -1; }
-int _isatty(int fd) { (void)fd; return 1; }
-int _lseek(int fd, int off, int whence) { (void)fd; (void)off; (void)whence; return 0; }
-int _read(int fd, char *buf, int len) { (void)fd; (void)buf; (void)len; return 0; }
-void _exit(int code) { (void)code; while (1) __asm__ volatile("ebreak"); }
-int _kill(int pid, int sig) { (void)pid; (void)sig; return -1; }
 int _getpid(void) { return 1; }
+int _kill(int pid, int sig) { (void)pid; (void)sig; errno = EINVAL; return -1; }
+
+void _exit(int code)
+{
+    SIM_EXIT = (uint32_t)code;
+    for (;;) { }
+}
