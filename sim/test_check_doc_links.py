@@ -27,8 +27,7 @@ with tempfile.TemporaryDirectory() as t:
     (r / 'docs' / 'a.md').write_text('# a\n[ok](b.md)\n')
     rc, out = run('--root', str(r), '--baseline', str(base)); check('no change passes against the baseline', rc == 0)
 with tempfile.TemporaryDirectory() as t2:
-    r = Path(t2); (r / 'tools').mkdir(); (r / 'legacy-harpmudd' / 'tools').mkdir(parents=True)
-    (r / 'legacy-harpmudd' / 'tools' / 'old.py').write_text('#\n'); (r / 'a.md').write_text('see `tools/old.py` and [x](tools/old.py)\n')
-    rc, out = run('--root', str(r)); check('a file moved verbatim to legacy-harpmudd/ still resolves', rc == 0)
+    r = Path(t2); (r / 'tools').mkdir(); (r / 'a.md').write_text('see `tools/old.py` and [x](tools/old.py)\n')
+    rc, out = run('--root', str(r)); check('a link to a file that is not there fails (the legacy-harpmudd/ mirror is gone)', rc != 0)
 print('FAILED' if fails else 'check_doc_links test: all passed')
 sys.exit(1 if fails else 0)

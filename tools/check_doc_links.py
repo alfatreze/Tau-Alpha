@@ -33,14 +33,8 @@ def tracked_md(root: Path):
 
 
 def exists(root: Path, target: Path):
-    """A path exists if it is there, or was moved verbatim to legacy-harpmudd/ (the mirror of the old location)."""
-    if target.exists():
-        return True
-    try:
-        rel = target.resolve().relative_to(root.resolve())
-    except ValueError:
-        return False
-    return (root / 'legacy-harpmudd' / rel).exists()
+    """A path exists if it is there (the old legacy-harpmudd/ mirror is gone: archived outside git, D-T32)."""
+    return target.exists()
 
 
 def scan(root: Path):
