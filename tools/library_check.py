@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Predict what the core will do with the library on the card, before booting it.
 
-This mirrors the decisions the old player's embedded-art path (fw/art.inc, archived in legacy-harpmudd/) made -- the
+This mirrors the decisions the old player's embedded-art path (fw/art.inc, removed: archived outside git, D-T32) made -- the
 APIC search, the size cap, the reduce-vs-full choice, the geometry guards, and
 whether every playlist entry resolves. Written after a track showed no art for
 days with nothing on screen to say why: the cause was a size cap rejecting the

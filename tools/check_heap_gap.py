@@ -7,7 +7,7 @@ DIAG=1 (the Diagnostic Build). The heap gap of a build is the free RAM between t
 catches a slow shrink: it fails when a build's gap falls more than TOLERANCE_B below the recorded baseline (tools/heap_gap_baseline.json), so a function that
 leaves the cold image, or a feature that eats the margin, shows up here and not on a Pocket. Free RAM going up, or moving by less than the tolerance, never fails.
 
-(Until D-T20 this script built the old player's fw/build.sh targets with RAM_192K=1 CLK66=1 SDRAM_BUSY=1; that player and its baseline are archived in legacy-harpmudd/.)
+(Until D-T20 this script built the old player's fw/build.sh targets with RAM_192K=1 CLK66=1 SDRAM_BUSY=1; that player and its baseline are archived outside git, D-T32.)
 
 Builds go to work/heapcheck/gap (TAU_BUILD_OUT), never into dist/.
 

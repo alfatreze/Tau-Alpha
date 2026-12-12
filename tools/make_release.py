@@ -198,8 +198,8 @@ def main():
         return finish(args, jobs, rbf, raw, date, channel, ch)
 
     # The old player's release path (fw/build.sh release + package.py + the --release-diagnostic packager) was retired by D-T20; its copy is
-    # legacy-harpmudd/tools/make_release.py. Every release is Player 2.
-    sys.exit("make_release.py ships Player 2 only: pass --player2 (the old player's release path is archived in legacy-harpmudd/tools/make_release.py)")
+    # archived outside git (D-T32). Every release is Player 2.
+    sys.exit("make_release.py ships Player 2 only: pass --player2 (the old player's release path is archived outside git, D-T32)")
 
 
 def finish(args, jobs, rbf, raw, date, channel, ch):

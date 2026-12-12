@@ -24,10 +24,10 @@ check("generated header is up to date", gen("--check")[0] == 0)
 hdr = (ROOT / "fw/diag_features.h").read_text()
 check("every converted feature has its macro defaulting to TAU_DIAGNOSTIC (or 0 when the register says default_off)", all(re.search(r"#define TAU_%s_%s %s\b" % (f["kind"].upper(), i.upper(), "0" if f.get("default_off") else "TAU_DIAGNOSTIC"), hdr) for i, f in feats.items()))
 def fw_sources():
-    """The firmware sources the register is checked against: the headers and .inc that stay in fw/, Player 2 (fw2/) and, while it is kept, the archived
-    old player (legacy-harpmudd/fw/, retired by D-T20: sixteen of the register's seventeen features exist only there; delete their entries with the archive)."""
+    """The firmware sources the register is checked against: the headers and .inc that stay in fw/, and Player 2 (fw2/). The old player (legacy-harpmudd/) is gone
+    (archived outside git, D-T32 break-away step 1); sixteen of the register's seventeen features existed only there and were deleted with it, one is left."""
     out = []
-    for base in (ROOT / "fw", ROOT / "fw2", ROOT / "legacy-harpmudd" / "fw"):
+    for base in (ROOT / "fw", ROOT / "fw2"):
         if base.is_dir():
             for ext in ("*.inc", "*.c", "*.h"):
                 out += sorted(base.rglob(ext))
@@ -45,14 +45,11 @@ for name, pr in d["presets"].items():
     check(f"preset {name}: names real features", all(i in feats for i in ids))
     rc, out = gen("--cflags", "", "", name)
     check(f"preset {name}: produces flags", rc == 0 and out.count("-D") >= len(ids))
-flags = gen("--cflags", "", "", "slim")[1]
-check("slim does not switch off cymo_toggle, check or load_stats", all(m not in flags for m in ("TAU_FX_CYMO_TOGGLE", "TAU_DX_CHECK=", "TAU_DX_LOAD_STATS")))
+check("no presets are left (they named the retired old player's features)", not d["presets"])
 # refusals
-check("dropping load_stats alone is refused (check needs it)", gen("--cflags", "load_stats")[0] != 0)
 check("an unknown id is refused", gen("--cflags", "nope")[0] != 0)
-check("turning a diagnostic ON is refused", gen("--cflags", "", "stress")[0] != 0)
 check("graduating a feature is allowed", gen("--cflags", "", "meter_experimental")[1] == "-DTAU_FX_METER_EXPERIMENTAL=1")
-check("dropping a feature gives its macro", gen("--cflags", "stress")[1] == "-DTAU_DX_STRESS=0")
+check("dropping a feature gives its macro", gen("--cflags", "meter_experimental")[1] == "-DTAU_FX_METER_EXPERIMENTAL=0")
 # agents must register new diagnostic code, not add another bare '#if TAU_DIAGNOSTIC'
 bare = []
 for p in fw_sources():
@@ -64,7 +61,5 @@ check(f"no new bare '#if TAU_DIAGNOSTIC' ({d['_shell_sites']['count']} allowed s
 cost = json.loads((ROOT / "tools/diag_cost.json").read_text())["rows"]
 missing = [i for i in feats if i not in cost and not any(k.startswith(i + " ") for k in cost)]
 check("tools/diag_cost.json has a measurement for every registered feature (run python3 tools/diag_cost.py)", not missing, str(missing))
-check("tools/diag_cost.json has a row for every preset", all(("preset " + n) in cost for n in d["presets"]))
-check("--hint names features and a DIAG_DROP line", "DIAG_DROP=" in gen("--hint", "1000")[1])
 print("PASSED" if not fails else f"FAILED ({fails})")
 sys.exit(1 if fails else 0)
