@@ -132,8 +132,7 @@ The full list is 001 to 021 in that folder.
 
 ## Images
 
-`screenshot.png` (used by the README and the user guide), and preview renders: `font_preview.png`, `font_preview_body.png`, `gradient_preview.png`, `gradient_preview_4x.png`, `idle_preview.png`,
-`idle_preview_err.png`, `splash_preview.png`. `docs/vendor/` holds a vendor datasheet PDF used for the PSRAM timing contract.
+The old screenshot and preview renders of the retired player's screens were removed on 2026-12-12 (HarpMudd break-away step 1c; they are in the local archive and in git history); new pictures are taken from the current build when a document needs one. `docs/vendor/` holds a vendor datasheet PDF used for the PSRAM timing contract.
 
 
 The MOD investigation and dedicated player design now live in [Tau Μ](../../Tau%20Μ/README.md). See its [Approach B](../../Tau%20Μ/docs/features/MOD_APPROACH_B.md) and [concept gallery](../../Tau%20Μ/docs/concepts/README.md).

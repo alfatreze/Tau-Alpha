@@ -69,7 +69,6 @@ delete that folder to reset. Nothing is written to your music folder.
 
 ## What it shows
 
-<img src="../screenshot.png" width="280" align="right" alt="Player screen: Feel Good Inc. by Gorillaz, track 6 of Demon Days 2005, encoded 128 kbps 44.1 kHz by LAME3.90, above a bar meter with the album cover at the right; below, a PLAYING label with repeat and volume indicators and the EQ preset ROCK, track 5 of 14, 02:31 of 03:41, and a progress bar">
 
 - **Title and artist** from the file's tag. One with no readable tag shows its filename, which is usually the song name anyway.
 - **Album art** from the tag's embedded image (baseline JPEG), or from a pre-scaled cover file if you have made one
