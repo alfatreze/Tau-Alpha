@@ -718,6 +718,7 @@ SELFTEST = [  # (set, name, the expected verdict) built in-process from the gene
 
 
 def selftest():
+    os.makedirs(os.path.join(WORK, "build"), exist_ok=True)      # a clean checkout has no work/talos_v2_diff/build (the Makefile gate failed on it)
     import gen_vectors as G
     want = {(s, n): e for s, n, e in SELFTEST}
     cases = [c for c in G.directed_cases(sorted({s for s, _, _ in SELFTEST})) if (c[0], c[1]) in want]

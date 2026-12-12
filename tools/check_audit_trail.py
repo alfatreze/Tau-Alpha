@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Fail if the chronological audit trail assigns an ID to two entries.
-Series: A-NNN (SDRAM/UI/firmware) and B-NNN (PSRAM)."""
+Series: A-NNN (SDRAM/UI/firmware) and B-NNN (PSRAM); three or more digits (B-1000 and up were invisible to the old three-digit pattern)."""
 from collections import Counter
 from pathlib import Path
 import re
@@ -19,7 +19,7 @@ text = trail.read_text(encoding="utf-8")
 # follow-ups on the SAME entry is not a collision -- only flag an ID when a NON-continuation heading
 # reuses it (a different entry entirely got the same number).
 CONTINUATION = re.compile(r"^\s*(addendum|relaunch|\(final\))", re.I)
-matches = re.findall(r"^#{2,3} ([AB]-\d{3})([:\s].*)$", text, re.M)
+matches = re.findall(r"^#{2,3} ([AB]-\d{3,})([:\s].*)$", text, re.M)
 ids = [m[0] for m in matches]
 counts = Counter(ids)
 primaries = Counter(m[0] for m in matches if not CONTINUATION.match(m[1].lstrip(": ")))
@@ -29,4 +29,4 @@ if dupes:
     print("FAIL: duplicate audit IDs: " + ", ".join(dupes))
     sys.exit(1)
 
-print(f"PASS: {len(ids)} unique audit IDs in {trail.name}")
+print(f"PASS: {len(counts)} unique audit IDs ({len(ids)} headings) in {trail.name}")

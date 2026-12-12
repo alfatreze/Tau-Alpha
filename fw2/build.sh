@@ -1,7 +1,11 @@
 #!/usr/bin/env bash
 # Player 2 firmware build: the player. Output: work/diagnostics/player2/tau.rom + tau-cold.bin (the cold image, bound to the ROM by tools/pack_cold.py).
-# Usage: bash fw2/build.sh        (no flags: Player 2 is a single configuration, the 192 KB / CLK66 link)
+# Usage: bash fw2/build.sh [NAME=value ...]    e.g. fw2/build.sh DIAG=0 MP3V2=0. Options are environment variables; NAME=value arguments set them (they were silently ignored before, so
+# `fw2/build.sh DIAG=0` built the Diagnostic Build). Any other argument is an error.
 set -euo pipefail
+for _a in "$@"; do
+    case "$_a" in [A-Z][A-Z0-9_]*=*) export "$_a" ;; *) echo "*** fw2/build.sh: unknown argument '$_a' (options are NAME=value, e.g. DIAG=0) ***" >&2; exit 2 ;; esac
+done
 FW2="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"; ROOT="$(cd -- "$FW2/.." && pwd)"
 BIN="${RISCV_TOOLCHAIN_BIN:-$(python3 "$ROOT/tools/toolchain.py" bin)}" || exit 1      # tools/toolchain.py: the env, this tree, the main checkout (a worktree), PATH (B-985)
 GCC="${CC_RISCV:-$BIN/riscv-none-elf-gcc}"; OBJCOPY="${OBJCOPY_RISCV:-$BIN/riscv-none-elf-objcopy}"; SIZE="${SIZE_RISCV:-$BIN/riscv-none-elf-size}"

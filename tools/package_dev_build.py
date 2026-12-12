@@ -299,7 +299,15 @@ def main():
         shutil.copy2(src / "Platforms" / f"{platform}.json", p / f"{platform}.json")
     else:
         save(p / f"{platform}.json", {"platform": {"category": "Media", "name": title, "year": 2026, "manufacturer": "alfatreze"}})
-    man = Path(str(rbf) + ".json") if args.rbf else None                    # B-653: what this bitstream was built with (tools/vm_fit.py collect)
+    man = Path(str(rbf) + ".json") if args.rbf else None
+    if man is not None and not man.is_file():                                # an `apdt quartus-fit pull` directory: its macro list and job manifest are the same facts (tools/fit_manifest.py)
+        job = Path(rbf).parent / "_apdt_job"
+        if (job / "macros.txt").is_file() and (job / "manifest.json").is_file():
+            import fit_manifest
+            jm = json.loads((job / "manifest.json").read_text()); rq = jm.get("requested", {})
+            man.write_text(json.dumps({"name": jm.get("label") or Path(rbf).parent.name, "seed": rq.get("seed"), "macros": fit_manifest.macros_of((job / "macros.txt").read_text()),
+                                       "rbf_sha256": args.rbf_sha256, "append": (rq.get("qsf_append_given") or [None])[0], "commit": rq.get("staged_commit"), "rtl_dirty": rq.get("staged_rtl_dirty")}, indent=1) + "\n")
+            print(f"note: wrote {man} from the apdt job files ({job})", file=sys.stderr)                    # B-653: what this bitstream was built with (tools/vm_fit.py collect)
     pair_cmd = [sys.executable, "tools/check_fw_bitstream_pair.py", str(out)]
     if man is not None and man.is_file():
         shutil.copy2(man, out / "bitstream-manifest.json")                    # stays in the package root: install_dev_core.py reads it, it is never copied to the card
