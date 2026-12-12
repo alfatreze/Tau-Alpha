@@ -45,9 +45,9 @@ Also: the GitHub repository is a fork of HarpMudd's (the default `gh` target is 
 `data_loader.sv` says it was ported from an opengateware file in a GPL-3.0 repository, while the file itself carries agg23's MIT header (audit A8, open question Q2). Rule 7 (no copyleft into this MIT project) says settle it before the Apache switch; the clean answer is to rewrite `data_loader.sv`, `sound_i2s.v` and `sync_fifo.v` from their contracts in step 3 as well, which also removes the agg23 attribution burden. Helix (RPSL) is no longer needed (owner, 2026-12-12): step 1b archives it.
 
 ## 6. Owner decisions needed
-1. Archive location and retention (proposed `~/Tau-Archive/`, 180 days).
+1. (done, 2026-12-12) Archive location: `~/Tau-Archive/harpmudd-2026-12-12/`, outside the repository; retention 180 days (to 2027-06-12), purge only on the owner's word.
 2. (done, D-T30) Step 6: the 183 Talos lines are accepted.
-3. Step 3: also rewrite the three agg23 files and `data_loader.sv`'s GPL question (recommended yes).
+3. Step 3, the agg23 files (`data_loader.sv` 159 lines, `sound_i2s.v` 183, `sync_fifo.v` 83): NOT required (they are third-party with their author's MIT notice, and Apache-2.0 for the rest allows third-party files to keep their licences). The only open point is audit item A8 (`data_loader.sv` says it was ported from a file in a GPL-3.0 repository). Options: keep all three with attribution; rewrite `sync_fifo` and `sound_i2s` only (small); or also rewrite `data_loader` (moderate, boot-path risk). The owner decides.
 4. Git history: H1, H2 or H3, and whether to detach the fork.
 5. Step 9 wording and any legal review.
 6. Helix removal as in step 1b (it replaces the earlier question of keeping it).
