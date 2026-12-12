@@ -87,6 +87,22 @@ static void cover_placeholder(void)                          /* no cover, or no 
 {
     gfx_rect(COV_X, COV_Y, COV_S, COV_S, TRK);
     icon_draw(ICON_NOTE, COV_X + (COV_S - icon_width(ICON_NOTE)) / 2u, COV_Y + (COV_S - ICON_H) / 2u, DIM, TRK);
+    art_round(COV_X, COV_Y, BG);
+}
+/* A new cover is staged off screen (rounded) and faded in over the old one, five steps 20 ms apart like the Settings pages; only the cover box is touched, so the meter below keeps running. */
+#define CF_N 5u
+#define CF_STEP (CLK_HZ / 50u)
+static uint8_t cf_step; static uint32_t cf_t;
+static void cf_finish(void) { if (cf_step) { art_fade_step(COV_X, COV_Y, 256u); cf_step = 0; } }
+static void cf_tick(void)
+{
+    if (!cf_step) return;
+    const uint32_t now = cycles();
+    if (cf_step > 1u && (uint32_t)(now - cf_t) < CF_STEP) return;
+    cf_t = now;
+    const uint32_t s = cf_step - 1u, a = (s + 1u >= CF_N) ? 256u : 256u / (CF_N - s);       /* 51, 64, 85, 128, then the copy */
+    art_fade_step(COV_X, COV_Y, a);
+    cf_step = (s + 1u >= CF_N) ? 0u : (uint8_t)(cf_step + 1u);
 }
 static void state_glyph(uint32_t playing)                     /* the 14 px play / pause icon before the elapsed time */
 {
@@ -146,7 +162,7 @@ static void fb_static(uint32_t kind)
 
 void nowplaying_enter(void)
 {
-    gfx_rect(0, 0, GFX_W, GFX_H, BG);
+    gfx_rect(0, 0, GFX_W, GFX_H, BG); cf_step = 0;
     for (uint32_t i = 0; i < 12u; i++) cache[i].s[0] = 0;
     bar_px = 0xFFFFFFFFu; last_gen = 0xFFFFFFFFu; art_gen = 0xFFFFFFFFu; art_state = 0xFFu; pill_sig = 0xFFFFFFFFu; bar_sig = 0xFFFFFFFFu; st_sig = 0xFFFFFFFFu;
     fb_shown = fb_cur();
@@ -164,6 +180,7 @@ static void num(char *o, uint32_t *n, uint32_t v)
 void nowplaying_draw_head(void)
 {
     if (fb_shown) return;
+    cf_tick();
     const np_info_t *p = mp3play_np();
     const uint32_t fmt = p->valid ? (p->quality[0] == 'F' ? 2u : 1u) : 0u;
     const uint32_t hal = (halcyon_present && halcyon_sel != 0u) ? 1u + halcyon_sel + 256u * halcyon_cmp : 0u;
@@ -182,9 +199,13 @@ void nowplaying_draw_head(void)
         return;
     }
     if (p->gen != art_gen && p->gov < 1u) {                        /* a new track: its cover (the governor must be NORMAL: the load blocks for about 150 ms) */
-        art_gen = p->gen; art_state = 2u; gfx_rect(COV_X, COV_Y, COV_S, COV_S, TRK);
-        if (p->cover[0] && np_art_on) { mp3play_io_quiesce(); if (art_load(p->cover) == TIMG_OK) art_draw(COV_X, COV_Y); else cover_placeholder(); }
-        else cover_placeholder();
+        art_gen = p->gen; art_state = 2u; cf_finish();
+        if (p->cover[0] && np_art_on) {
+            mp3play_io_quiesce();
+            if (art_load(p->cover) != TIMG_OK) cover_placeholder();
+            else if (art_stage(TRK, BG)) { cf_step = 1u; cf_t = cycles(); }                 /* the old cover stays until the first step blends the new one over it */
+            else { gfx_rect(COV_X, COV_Y, COV_S, COV_S, TRK); art_draw(COV_X, COV_Y); art_round(COV_X, COV_Y, BG); }
+        } else cover_placeholder();
         np_new_track_hook();                                         /* the app's diagnostics (B-963: the preset-read probe) run here; nothing in a build without them */
     }
     put_scroll(1, MX, TITLE_Y, p->title, FG, MW, BG);

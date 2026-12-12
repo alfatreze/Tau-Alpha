@@ -311,6 +311,8 @@ void gfx_blend_blit(uint32_t sx, uint32_t sy, uint32_t dx, uint32_t dy, uint32_t
     for (uint32_t cx = 0; cx < w; cx += 112u) { const uint32_t c = w - cx < 112u ? w - cx : 112u; blit_op(sx, sy, dx + cx, dy, c, h, OP_BLIT, 0u, buf_base(cpu_buf)); }
 }
 
+void gfx_blend_blit_stash(uint32_t sx, uint32_t sy, uint32_t dx, uint32_t dy, uint32_t w, uint32_t h) { blit_op(sx, sy, dx, dy, w, h, OP_BLIT, 0u, 0u); }
+
 /* ---- a crossfade from the shown buffer to a picture held in the idle one -------------------------------------------------------------------------------------
  * gfx_hold_next() makes the next gfx_frame_end() keep the freshly drawn picture in the idle buffer instead of flipping to it. gfx_xfade_step(a) then moves every pixel of the shown buffer toward it by the source weight
  * a/256 (a hardware blend, about 2-3 ms for the screen); with a >= 256 it is a plain copy, so a schedule that ends with 256 ends exactly on the new picture. gfx_xfade_end() releases the hold. While held, no other

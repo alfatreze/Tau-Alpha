@@ -101,3 +101,66 @@ void art_draw(uint32_t dx, uint32_t dy)
         gfx_cblit(x, PLANE_Y, ox + x, oy, w, ch);
     }
 }
+
+/* ---- rounded corners and the fade (Now Playing) -------------------------------------------------------------------------------------------------------------------------
+ * The corner cut is made of the screen colour: whole pixels outside the circle are filled with rectangles (one run per row and corner), the pixels the circle's edge crosses are blended with a strip of
+ * the screen colour kept at stash row 528 (the blend weight is uniform per command and read when the command executes, so the edge pixels are issued level by level: 8 levels, one fence each).
+ * The weight of the screen colour for a pixel is how far its centre lies outside the circle, over one pixel: clamp(d - R + 1/2, 0, 1). Integer only (no soft float on this core). */
+#define STG_X 136u                         /* the staged copy: the plane's rows, the columns right of the plane (128 wide) */
+#define BGPX_Y 528u
+static uint32_t isqrt32(uint32_t v) { uint32_t r = 0, b = 1u << 30; while (b > v) b >>= 2; while (b) { if (v >= r + b) { v -= r + b; r = (r >> 1) + b; } else r >>= 1; b >>= 2; } return r; }
+static uint32_t corner_bg(uint32_t px, uint32_t py)             /* 0..256: the screen colour's weight at pixel (px, py) of the top-left corner square */
+{
+    const int32_t u = (int32_t)(2u * ART_R - 2u * px - 1u), v = (int32_t)(2u * ART_R - 2u * py - 1u);
+    const int32_t s = (int32_t)isqrt32((uint32_t)(u * u + v * v) << 12);     /* 64 * sqrt(d2), d2 in half-pixels squared */
+    const int32_t w = 2 * s - (int32_t)(256u * ART_R) + 128;
+    return w < 0 ? 0u : w > 256 ? 256u : (uint32_t)w;
+}
+static void round_box(uint32_t ox, uint32_t oy, uint16_t bg, int stash)
+{
+    const int aa = gfx_blend_ready();
+    const uint32_t full = aa ? 256u : 128u;                      /* without a blend, a pixel is cut when more than half of it is outside */
+    uint32_t xo[ART_R];
+    for (uint32_t py = 0; py < ART_R; py++) {
+        uint32_t n = 0; while (n < ART_R && corner_bg(n, py) >= full) n++;
+        xo[py] = n;
+        if (!n) continue;
+        gfx_rect_stash(ox, oy + py, n, 1, bg); gfx_rect_stash(ox + 128u - n, oy + py, n, 1, bg);
+        gfx_rect_stash(ox, oy + 127u - py, n, 1, bg); gfx_rect_stash(ox + 128u - n, oy + 127u - py, n, 1, bg);
+    }
+    if (!aa) return;
+    gfx_rect_stash(0u, BGPX_Y, 4u, 1u, bg);
+    for (uint32_t lvl = 0; lvl < 8u; lvl++) {
+        int any = 0;
+        for (uint32_t py = 0; py < ART_R; py++)
+            for (uint32_t px = xo[py]; px < ART_R; px++) {
+                const uint32_t w = corner_bg(px, py);
+                if (!w) break;
+                if (w >= 256u || (w >> 5) != lvl) continue;
+                if (!any) { any = 1; gfx_blend_on(16u + 32u * lvl); }
+                const uint32_t x0 = ox + px, x1 = ox + 127u - px, y0 = oy + py, y1 = oy + 127u - py;
+                if (stash) { gfx_blend_blit_stash(0u, BGPX_Y, x0, y0, 1u, 1u); gfx_blend_blit_stash(0u, BGPX_Y, x1, y0, 1u, 1u); gfx_blend_blit_stash(0u, BGPX_Y, x0, y1, 1u, 1u); gfx_blend_blit_stash(0u, BGPX_Y, x1, y1, 1u, 1u); }
+                else { gfx_blend_blit(0u, BGPX_Y, x0, y0, 1u, 1u); gfx_blend_blit(0u, BGPX_Y, x1, y0, 1u, 1u); gfx_blend_blit(0u, BGPX_Y, x0, y1, 1u, 1u); gfx_blend_blit(0u, BGPX_Y, x1, y1, 1u, 1u); }
+            }
+        if (any) gfx_blend_off();
+    }
+}
+void art_round(uint32_t dx, uint32_t dy, uint16_t bg) { round_box(dx, dy, bg, 0); }
+int art_stage(uint16_t fill, uint16_t bg)
+{
+    if (!gfx_blend_ready()) return 0;
+    const uint32_t cw = img_w < 128u ? img_w : 128u, ch = img_h < 128u ? img_h : 128u;
+    const uint32_t ox = (128u - cw) / 2u, oy = (128u - ch) / 2u;
+    gfx_rect_stash(STG_X, PLANE_Y, 128u, 128u, fill);
+    for (uint32_t x = 0; x < cw; x += 120u) {
+        const uint32_t w = cw - x < 120u ? cw - x : 120u;
+        gfx_cblit_abs(x, PLANE_Y, STG_X + ox + x, PLANE_Y + oy, w, ch);
+    }
+    round_box(STG_X, PLANE_Y, bg, 1);
+    return 1;
+}
+void art_fade_step(uint32_t dx, uint32_t dy, uint32_t a)
+{
+    if (a >= 256u) { gfx_blit_stash(STG_X, PLANE_Y, dx, dy, 128u, 128u); return; }
+    gfx_blend_on(a); gfx_blend_blit(STG_X, PLANE_Y, dx, dy, 128u, 128u); gfx_blend_off();
+}
