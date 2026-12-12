@@ -162,5 +162,7 @@ int art_stage(uint16_t fill, uint16_t bg)
 void art_fade_step(uint32_t dx, uint32_t dy, uint32_t a)
 {
     if (a >= 256u) { gfx_blit_stash(STG_X, PLANE_Y, dx, dy, 128u, 128u); return; }
-    gfx_blend_on(a); gfx_blend_blit(STG_X, PLANE_Y, dx, dy, 128u, 128u); gfx_blend_off();
+    gfx_blend_on(a);
+    gfx_blend_blit(STG_X, PLANE_Y, dx, dy, 112u, 128u); gfx_blend_blit(STG_X + 112u, PLANE_Y, dx + 112u, dy, 16u, 128u);      /* gfx_blend_blit repeats its source past 112 columns (a strip blended across a wide box): the cover is two pieces */
+    gfx_blend_off();
 }
