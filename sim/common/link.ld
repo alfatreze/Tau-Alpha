@@ -1,38 +1,39 @@
-/* Stage 0 benchmark firmware linker script.
- * Simulation-only memory size (1MB) -- not the real Pocket BRAM budget,
- * just generous enough to hold codec code/tables/test-vector/scratch buffers
- * while we measure decode cycle counts. */
-
-MEMORY {
-	ram : ORIGIN = 0x00000000, LENGTH = 0x00100000
-}
-
+/* Link script for C programs that need a small libc-style runtime (sim/common/sysio.c) on the RV32IM host simulator
+ * tools/rv32sim.py. Contract: image from 0x1000 (text, rodata, data, bss), a heap that grows up from _end and
+ * a 1 MiB stack that ends at 0x00F00000; the heap may not pass _heap_limit. Symbols used by start.S and sysio.c:
+ * _stack_top, __bss_start, _end, _heap_limit. */
+OUTPUT_ARCH(riscv)
 ENTRY(_start)
 
-SECTIONS {
-	.text : {
-		*(.text._start)
-		*(.text .text.*)
-	} > ram
+MEMORY
+{
+    RAM (rwx) : ORIGIN = 0x00001000, LENGTH = 0x00DFF000
+    STK (rw)  : ORIGIN = 0x00E00000, LENGTH = 0x00100000
+}
 
-	.rodata : {
-		*(.rodata .rodata.*)
-	} > ram
+SECTIONS
+{
+    .text : {
+        *(.text.start)
+        *(.text .text.*)
+    } > RAM
 
-	.data : {
-		*(.data .data.*)
-	} > ram
+    .rodata : ALIGN(4) { *(.rodata .rodata.* .srodata .srodata.*) } > RAM
+    .data   : ALIGN(4) { *(.data .data.* .sdata .sdata.*) } > RAM
 
-	.bss : {
-		__bss_start = .;
-		*(.bss .bss.*)
-		*(COMMON)
-		__bss_end = .;
-	} > ram
+    .bss (NOLOAD) : ALIGN(4) {
+        __bss_start = .;
+        *(.sbss .sbss.* .bss .bss.* COMMON)
+        . = ALIGN(16);
+        _end = .;
+    } > RAM
 
-	. = ALIGN(16);
-	_heap_start = .;
-	. = ORIGIN(ram) + LENGTH(ram) - 0x4000; /* reserve top 16KB for stack */
-	_heap_end = .;
-	_stack_top = ORIGIN(ram) + LENGTH(ram);
+    _heap_limit = ORIGIN(RAM) + LENGTH(RAM);
+
+    .stack (NOLOAD) : {
+        . += LENGTH(STK);
+        _stack_top = .;
+    } > STK
+
+    /DISCARD/ : { *(.comment) *(.riscv.attributes) *(.eh_frame) }
 }

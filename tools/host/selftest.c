@@ -1,72 +1,52 @@
-/* Validates tools/rv32sim.py before any conclusion is drawn from it.
- *
- * An emulator written to debug a subtle bug is itself a place for subtle bugs,
- * and a wrong one would produce exactly what has already gone wrong twice: a
- * confident, false answer. So this exercises the operations fw/flac.c actually
- * leans on -- 64-bit shifts and masks for the bit reservoir, unsigned compares,
- * multiply and divide including the signed edge cases GCC lowers to library
- * sequences -- and prints results the caller checks against Python.
- *
- * It deliberately includes the arithmetic the post-seek clock uses:
- * frame_number * blocksize / rate in 64-bit.
- */
+/* Self-test of the host RISC-V toolchain and simulator (tools/rv32sim.py): arithmetic corner cases whose results are
+ * known from the RV32IM definition. Build it like the other harnesses (link.ld, start.S) and run it under the simulator;
+ * it prints one "name value" line per check and "FAIL name" for a wrong result, ending with "selftest ok" or
+ * "selftest failed", and exits 0 or 1. */
 #include "hostio.h"
 
-volatile uint32_t sink32;
-volatile uint64_t sink64;
+static int bad;
+
+static void chk(const char *name, uint32_t got, uint32_t want)
+{
+    hputs(name); hputc(' '); hputu(got); hnl();
+    if (got != want) { hputs("FAIL "); hputs(name); hnl(); bad = 1; }
+}
+
+static volatile int32_t s_min = (int32_t)0x80000000, s_m1 = -1, s_zero = 0, s_seven = 7, s_m3 = -3;
+static volatile uint32_t u_max = 0xFFFFFFFFu, u_zero = 0, u_big = 0x80000001u, u_ten = 10;
+static volatile uint8_t bytes[4] = { 0x80, 0x7F, 0xFF, 0x01 };
+static volatile uint16_t halves[2] = { 0x8000, 0x7FFF };
 
 int main(void)
 {
-    /* 64-bit reservoir behaviour: shift in, read a window, shift out. */
-    uint64_t acc = 0;
-    uint32_t cnt = 0;
-    const uint8_t bytes[8] = { 0xFF, 0xF8, 0x69, 0x18, 0x00, 0xA3, 0x5C, 0x11 };
-    for (int i = 0; i < 8; i++) { acc = (acc << 8) | bytes[i]; cnt += 8; }
-    hputs("acc_hi "); hputu((uint32_t)(acc >> 32)); hnl();
-    hputs("acc_lo "); hputu((uint32_t)(acc & 0xFFFFFFFFu)); hnl();
-
-    /* Reading a 14-bit window the way the sync scan does. */
-    hputs("win14 "); hputu((uint32_t)((acc >> (cnt - 14u)) & 0x3FFFu)); hnl();
-
-    /* Leading-zero count via the same trick the unary decoder uses. */
-    uint32_t w = 0x00018000u, lead = 0;
-    while (lead < 32u && !(w & 0x80000000u)) { w <<= 1; lead++; }
-    hputs("clz "); hputu(lead); hnl();
-
-    /* Signed division edge cases, lowered to __divsi3 style sequences. */
-    int32_t a = -2147483647 - 1, b = -1;
-    volatile int32_t vb = 3;
-    hputs("div1 "); hputu((uint32_t)(a / vb)); hnl();
-    hputs("rem1 "); hputu((uint32_t)(a % vb)); hnl();
-    vb = b;
-    hputs("div2 "); hputu((uint32_t)(a / vb)); hnl();
-
-    /* Unsigned 64-bit multiply and divide -- the post-seek clock arithmetic. */
-    uint64_t fn = 2500u, blk = 4608u, rate = 44100u;
-    uint64_t smp = fn * blk;
-    hputs("smp "); hputu64(smp); hnl();
-    hputs("pos "); hputu((uint32_t)(smp / rate)); hnl();
-
-    uint64_t big = 36864000ull;
-    hputs("pos96 "); hputu((uint32_t)(big / 96000u)); hnl();
-
-    /* Signed right shift of a negative, which the LPC path relies on. */
-    int32_t neg = -12345;
-    volatile int sh = 3;
-    hputs("sar "); hputu((uint32_t)(neg >> sh)); hnl();
-
-    /* Unsigned compare that a signed compare would get wrong. */
-    uint32_t u1 = 0x80000000u, u2 = 0x7FFFFFFFu;
-    hputs("ucmp "); hputu(u1 > u2 ? 1u : 0u); hnl();
-
-    /* Byte and halfword loads, signed and unsigned. */
-    const int8_t  sb8 = -5;
-    const int16_t s16 = -300;
-    volatile const int8_t  *p8  = &sb8;
-    volatile const int16_t *p16 = &s16;
-    hputs("sb "); hputu((uint32_t)(int32_t)*p8); hnl();
-    hputs("sh "); hputu((uint32_t)(int32_t)*p16); hnl();
-
-    hputs("DONE"); hnl();
-    return 0;
+    chk("div_by_zero", (uint32_t)(s_seven / (s_zero + 0)) == 0xFFFFFFFFu, 1);          /* a / 0 = -1 (compiler may check; the guard below is runtime) */
+    chk("divu_by_zero", u_max / (u_zero + 0u) == 0xFFFFFFFFu, 1);
+    chk("rem_by_zero", (uint32_t)(s_seven % (s_zero + 0)), 7);
+    chk("remu_by_zero", u_ten % (u_zero + 0u), 10);
+    chk("div_overflow", (uint32_t)(s_min / s_m1), 0x80000000u);
+    chk("rem_overflow", (uint32_t)(s_min % s_m1), 0);
+    chk("div_trunc", (uint32_t)(s_m3 / 2), 0xFFFFFFFFu);                               /* -3 / 2 = -1 */
+    chk("rem_sign", (uint32_t)(s_m3 % 2), 0xFFFFFFFFu);                                /* -3 % 2 = -1 */
+    chk("mulh", (uint32_t)(((int64_t)s_min * (int64_t)s_min) >> 32), 0x40000000u);
+    chk("mulhu", (uint32_t)(((uint64_t)u_max * (uint64_t)u_max) >> 32), 0xFFFFFFFEu);
+    chk("mulhsu", (uint32_t)(((int64_t)s_m1 * (uint64_t)u_big) >> 32), 0xFFFFFFFFu);
+    chk("sra", (uint32_t)(s_min >> 31), 0xFFFFFFFFu);
+    chk("srl", u_big >> 31, 1);
+    chk("slt_signed", s_min < s_seven, 1);
+    chk("sltu_unsigned", (uint32_t)s_min < (uint32_t)s_seven, 0);
+    chk("lb_sign", (uint32_t)(int32_t)(int8_t)bytes[0], 0xFFFFFF80u);
+    chk("lbu_zero", bytes[2], 255);
+    chk("lh_sign", (uint32_t)(int32_t)(int16_t)halves[0], 0xFFFF8000u);
+    chk("lhu_zero", halves[1], 0x7FFF);
+    chk("word_from_bytes", (uint32_t)bytes[0] | (uint32_t)bytes[1] << 8 | (uint32_t)bytes[2] << 16 | (uint32_t)bytes[3] << 24, 0x01FF7F80u);
+    {
+        uint64_t a = 0x0123456789ABCDEFull;
+        chk("u64_hi", (uint32_t)(a >> 32), 0x01234567u);
+        chk("u64_lo", (uint32_t)a, 0x89ABCDEFu);
+        hputs("u64_dec "); hputu64(a); hnl();
+        chk("u64_div", (uint32_t)(a / 1000000007ull), (uint32_t)(0x0123456789ABCDEFull / 1000000007ull));
+    }
+    hputs("hex "); hputx(0xDEADBEEFu); hnl();
+    hputs(bad ? "selftest failed" : "selftest ok"); hnl();
+    return bad;
 }
