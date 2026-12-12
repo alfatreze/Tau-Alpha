@@ -1,6 +1,6 @@
 /* B-307: firmware-side glue for the MP3 window unit (tau_mp3_poly.sv, TAU_POLY, docs/MP3_FILTERBANK_KERNEL_DESIGN.md). Kept out of the
- * vendored third_party/libhelix-mp3/real/subband.c on purpose -- subband.c only calls this thin, host-testable API (no MMIO register
- * addresses in the vendored tree), same separation player.c already uses for wave_hw/spec_hw's own probe registers. */
+ * decoder on purpose -- the decoder only calls this thin, host-testable API (no MMIO register
+ * addresses in the decoder), same separation player.c already uses for wave_hw/spec_hw's own probe registers. */
 #ifndef MP3_POLY_HW_H
 #define MP3_POLY_HW_H
 
@@ -19,7 +19,7 @@ extern unsigned tau_poly_stat_slots, tau_poly_stat_mismatch, tau_poly_stat_timeo
 void tau_poly_hw_clear(void);
 
 /* Runs one stereo slot in hardware: pushes w0[32]/w1[32] (FDCT32's push-order values, duplicate index 17 already removed by the caller),
- * triggers compute, polls busy (bounded), and on success fills pcm[64] in Helix's own interleave (L0 R0 L1 R1 ... L31 R31).
+ * triggers compute, polls busy (bounded), and on success fills pcm[64] in the decoders' interleave (L0 R0 L1 R1 ... L31 R31).
  * Returns 1 (pcm filled) or 0 (timeout -- pcm untouched, tau_poly_hw_enable is now 0, caller must run PolyphaseStereo itself for this slot). */
 int tau_poly_hw_slot(const int *w0, const int *w1, short *pcm);
 
@@ -31,7 +31,7 @@ int tau_poly_hw_slot(const int *w0, const int *w1, short *pcm);
 int tau_poly_hw_start(const int *w0, const int *w1);
 int tau_poly_hw_finish(short *pcm);
 
-/* Mera only (MP3V2=1 builds, fw2/decode/poly_hw.c with P2_MP3V2): a mono slot's read (pushed as both channels, B-1172): the left half of the 32 words into pcm[32]. */
+/* Mera only (fw2/decode/poly_hw.c): a mono slot's read (pushed as both channels, B-1172): the left half of the 32 words into pcm[32]. */
 int tau_poly_hw_finish_left(short *pcm);
 
 #endif

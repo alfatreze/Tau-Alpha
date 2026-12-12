@@ -1,16 +1,14 @@
 #!/usr/bin/env python3
-"""Mera WP-19: the Player 2 MP3 frame driver (fw2/cores/mp3_frames_core.h) built with P2_MP3V2=1, i.e. over the Mera decoder (fw2/decode/mp3v2/) and the REAL
-fw2/decode/poly_hw.c (the P2_MP3V2 build: unrolled push and read) against a register-level model of the window unit (sim/mp3v2_unit_regs.c), driven through the
-REAL stream reader (card model with latency, jitter, odd ring sizes): the MP3V2=1 equivalent of sim/test_p2_mp3.py (plan P4 exit gate).
+"""Mera WP-19: the Player 2 MP3 frame driver (fw2/cores/mp3_frames_core.h) over the Mera decoder (fw2/decode/mp3v2/) and the REAL
+fw2/decode/poly_hw.c (unrolled push and read) against a register-level model of the window unit (sim/mp3v2_unit_regs.c), driven through the
+REAL stream reader (card model with latency, jitter, odd ring sizes): (plan P4 exit gate; Helix-free since B-1265: the comparison against Helix through the same driver and the Helix driver test it was modelled on are retired).
 
   * every file: the driver's trimmed PCM equals Mera's own whole-file decode (tools/mp3v2/decode_harness.c over tools/mp3v2/frame_walk.h) with the gapless
     trim applied (window from an independent parse of the Xing/LAME tag); pairs_total == pairs delivered (P3); 0 errors, 0 unit anomalies (M-807, M-808);
-  * odd rings and timings, junk between frames, a fake header, a truncated file (as the Helix test);
+  * odd rings and timings, junk between frames, a fake header, a truncated file;
   * seeks: output equals the whole-file decode from the target (landing within 3 frames), with the per-file pre-roll of mp3v2_preroll_frames (M-604) and
     mp3v2_reset (M-204); the pre-roll of each file is reported; skip silence (lead and tail);
-  * against Helix through the same driver (sim/test_p2_mp3.py's build): the same number of pairs on every file, and the largest sample difference (reported;
-    the decoders differ in arithmetic: Mera is within 1 LSB of the float64 reference, B-1196);
-  * mutants of the driver (BUG 1..7, the hooks of sim/test_p2_mp3.py, BUG 4 = no pre-roll) are each caught.
+  * mutants of the driver (BUG 1..7 hooks in sim/p2_mp3_harness.c / mp3_frames_core.h, BUG 4 = no pre-roll) are each caught.
 Needs the owner's test music (not in the repo): skipped when absent."""
 import subprocess, sys, tempfile
 from pathlib import Path
@@ -29,30 +27,16 @@ files = [f for f in files if f.exists()]
 if not files:
     print("skip: test music not present"); sys.exit(0)
 import backend_check as BC, decode_check as DC
-from helix_tree import helix_tree
 MERA = ["mp3v2_decode.c", "front_a.c", "front_b.c", "front_c.c", "imdct.c", "dct32.c", "unit_glue.c"]
 
 
 def build_mera(d, bug):
     pt = BC.poly_tables()
     exe = d / f"p2mera_{bug}"
-    cmd = ["cc", *DC._sdk(), "-std=gnu11", "-O2", "-w", f"-DBUG={bug}", "-DP2_HOST", "-DP2_MP3V2=1", "-include", str(ROOT / "tools/mp3v2/backend_host_regs.h"),
+    cmd = ["cc", *DC._sdk(), "-std=gnu11", "-O2", "-w", f"-DBUG={bug}", "-DP2_HOST", "-include", str(ROOT / "tools/mp3v2/backend_host_regs.h"),
            '-DTABLES_H="tables.h"', "-I", str(pt), "-I", str(ROOT / "sim"), "-I", str(ROOT), "-I", str(ROOT / "fw2/cores"), "-o", str(exe),
            str(ROOT / "sim/p2_mp3_harness.c"), str(ROOT / "sim/mp3v2_unit_regs.c"), str(ROOT / "fw2/decode/poly_hw.c")] + [str(ROOT / "fw2/decode/mp3v2" / n) for n in MERA]
     r = subprocess.run(cmd, capture_output=True, text=True)
-    if r.returncode: print(r.stderr[-3000:]); sys.exit(1)
-    return exe
-
-
-def build_helix(d):
-    H = helix_tree()
-    src = d / "hsrc"; src.mkdir(exist_ok=True)
-    for f in list((H / "real").glob("*.c")) + list((H / "real").glob("*.h")): (src / f.name).write_bytes(f.read_bytes())
-    (src / "assembly.h").write_bytes((ROOT / "sim/helix_host/assembly.h").read_bytes())
-    for f in ("mp3dec.c", "mp3tabs.c"): (src / f).write_bytes((H / f).read_bytes())
-    exe = d / "p2helix"
-    r = subprocess.run(["cc", "-std=gnu11", "-O2", "-w", "-DBUG=0", "-I", str(src), "-I", str(H / "pub"), "-I", str(ROOT / "fw2/cores"), "-o", str(exe), str(ROOT / "sim/p2_mp3_harness.c")]
-                       + [str(p) for p in src.glob("*.c")], capture_output=True, text=True)
     if r.returncode: print(r.stderr[-3000:]); sys.exit(1)
     return exe
 
@@ -201,15 +185,6 @@ with tempfile.TemporaryDirectory() as td:
     for k, res in sk2.items():
         check(f"{k}: skip silence (lead {[x[0] for x in res]}, tail {[x[1] for x in res]}) plays exactly the window, P3 expectation follows", bool(res) and all(x[2] and x[4] for x in res), res)
     r = good[files[0].name][1]; check("ID3v2 tag skipped by a seek", r["tag"] > 0, r)
-    # against Helix through the same driver
-    hx = build_helix(d)
-    for f in files:
-        rh = run(hx, f, d / "h.pcm"); rm = run(exe0, f, d / "m.pcm")
-        a = np.frombuffer((d / "h.pcm").read_bytes(), dtype=np.int16).astype(np.int32); b = np.frombuffer((d / "m.pcm").read_bytes(), dtype=np.int16).astype(np.int32)
-        same = len(a) == len(b) and rh["pairs_out"] == rm["pairs_out"] and rh["pairs_total"] == rm["pairs_total"]
-        diff = int(np.abs(a - b).max()) if same and len(a) else -1
-        n1 = int(np.count_nonzero(np.abs(a - b) > 1)) if same else -1
-        check(f"{f.name}: same pairs as Helix through the driver ({rm['pairs_out']}); largest sample difference {diff} LSB, {n1} samples differ by more than 1 LSB (reported)", same, (rh["pairs_out"], rm["pairs_out"]))
     for bug, name in ((1, "tag not skipped"), (2, "trim ignored"), (3, "frame window too small"), (4, "seek without pre-roll"), (5, "seek landing not dropped"), (6, "tail forgotten"), (7, "sync word trusted without the next header")):
         eb = build_mera(d, bug)
         caught = any(not v[0] for v in scenarios(eb, ref, d).values())

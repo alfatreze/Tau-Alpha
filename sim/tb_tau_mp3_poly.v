@@ -1,5 +1,5 @@
 // tb_tau_mp3_poly.v -- tau_mp3_poly against the golden-model vectors (build/rtl/mp3_poly_vectors.txt, written by sim/test_mp3_poly_model.py from
-// Helix's real FDCT32 + PolyphaseStereo): per slot 64 pushed words (channel 0's 32, then channel 1's) and 32 expected PCM words. Every word of
+// the golden model sim/mp3_poly_model_core.h): per slot 64 pushed words (channel 0's 32, then channel 1's) and 32 expected PCM words. Every word of
 // every slot is compared. Parameter BUG selects a mutation of the DUT, which must FAIL this bench (see make test-rtl-mp3-poly-mutation).
 `timescale 1ns/1ps
 module tb_tau_mp3_poly;

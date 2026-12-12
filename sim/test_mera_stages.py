@@ -2,8 +2,8 @@
 """B-1219: the Mera per-stage cycle counters (fw2/decode/mp3v2/mera_stages.h; a registered diagnostic feature, fw2/diag_features.json "mera_stage_counters").
 
   * register: the entry lists exactly the mp.st_* fields of fw2/transport/mp3play.h, in order, after every other field (the JTAG watch counts offsets).
-  * builds (MP3V2=1): the Diagnostic Build has mera_st_cyc and stage_fold and an mp 4 x 9 bytes larger; the normal build has neither, and its image equals the image
-    of a copy of the tree with every MERA_T / MERA_LAP use removed (the macros vanish when off; MP3V2=0 is checked by sim/test_p2_mp3v2_build.py's unifdef form).
+  * builds: the Diagnostic Build has mera_st_cyc and stage_fold and an mp 4 x 9 bytes larger; the normal build has neither, and its image equals the image
+    of a copy of the tree with every MERA_T / MERA_LAP use removed (the macros vanish when off).
   * the rv32 model (tools/mp3v2/stream_rv32.c, the player's mp3d_step, cycle model with the B-1213 bus costs): with -DMERA_STAGES=1 each bucket agrees within 1 %
     with the cycles rvprof attributes to the functions it claims (DCT32 + glue, IMDCT gross, antialias, front B, front C), the buckets nest (alias <= IMDCT, the five
     stages <= the frame call <= the step), and the overhead per OK 1152-sample frame is small: instructions under 0.15 %, model cycles reported, not gated (D-C18; the
@@ -29,9 +29,9 @@ reg = json.loads((ROOT / "fw2/diag_features.json").read_text())
 ent = reg.get("mera_stage_counters", {})
 names = PD.struct_fields(ROOT / "fw2/transport/mp3play.h")
 check("register: mera_stage_counters lists the mp.st_* fields in header order", ent.get("mp_fields") == FIELDS and names[-len(FIELDS):] == FIELDS, (ent.get("mp_fields"), names[-10:]))
-check("register: the guard is P2_DIAG && P2_MP3V2 and the heap cost is recorded", ent.get("flag") == "P2_DIAG && P2_MP3V2" and isinstance(ent.get("heap_cost_bytes"), int), ent)
+check("register: the guard is P2_DIAG and the heap cost is recorded", ent.get("flag") == "P2_DIAG" and isinstance(ent.get("heap_cost_bytes"), int), ent)
 h = (ROOT / "fw2/transport/mp3play.h").read_text()
-check("mp3play.h: the st_* fields are the struct's last, inside '#if P2_DIAG && P2_MP3V2'", re.search(r"#if P2_DIAG && P2_MP3V2\n(?:\s*/\*.*?\*/\s*)?\s*uint32_t st_step[^\n]*\n#endif\n} mp_t;", h, re.S) is not None)
+check("mp3play.h: the st_* fields are the struct's last, inside '#if P2_DIAG'", re.search(r"#if P2_DIAG\n(?:\s*/\*.*?\*/\s*)?\s*uint32_t st_step[^\n]*\n#endif\n} mp_t;", h, re.S) is not None)
 
 
 def nm(elf):
@@ -44,9 +44,9 @@ def nm(elf):
 
 
 def build(tree, out, diag):
-    env = dict(os.environ, TAU_BUILD_OUT=str(out), DIAG=str(diag), MP3V2="1"); env.pop("PACKS", None)
+    env = dict(os.environ, TAU_BUILD_OUT=str(out), DIAG=str(diag)); env.pop("PACKS", None)
     r = subprocess.run(["bash", "fw2/build.sh"], cwd=tree, env=env, capture_output=True, text=True)
-    if r.returncode: print(r.stdout[-1500:], r.stderr[-2000:]); sys.exit(f"fw2/build.sh DIAG={diag} MP3V2=1 failed in {tree}")
+    if r.returncode: print(r.stdout[-1500:], r.stderr[-2000:]); sys.exit(f"fw2/build.sh DIAG={diag} failed in {tree}")
     p = Path(out) / "player2"
     return {n: (p / n).read_bytes() for n in ("tau.rom", "tau-cold.bin")}, p / "fw2.elf"
 
@@ -55,8 +55,8 @@ with tempfile.TemporaryDirectory() as td:
     T = Path(td)
     i0, e0 = build(ROOT, T / "d0", 0); i1, e1 = build(ROOT, T / "d1", 1)
     s0, s1 = nm(e0), nm(e1)
-    check("DIAG=1 MP3V2=1: mera_st_cyc (24 B) and stage_fold exist", s1.get("mera_st_cyc") == 24 and "stage_fold" in s1, (s1.get("mera_st_cyc"), "stage_fold" in s1))
-    check("DIAG=0 MP3V2=1: no mera_st_cyc, no stage_fold", "mera_st_cyc" not in s0 and "stage_fold" not in s0)
+    check("DIAG=1: mera_st_cyc (24 B) and stage_fold exist", s1.get("mera_st_cyc") == 24 and "stage_fold" in s1, (s1.get("mera_st_cyc"), "stage_fold" in s1))
+    check("DIAG=0: no mera_st_cyc, no stage_fold", "mera_st_cyc" not in s0 and "stage_fold" not in s0)
     check(f"mp is 4 x 9 bytes larger in the Diagnostic Build ({s0.get('mp')} -> {s1.get('mp')}) and its size matches the header's field count", s1.get("mp", 0) - s0.get("mp", 0) == 36 and s1.get("mp") == 4 * len(names), (s0.get("mp"), s1.get("mp"), len(names)))
     # the copy without any use of the macros
     C = T / "copy"
@@ -67,7 +67,7 @@ with tempfile.TemporaryDirectory() as td:
         t = f.read_text(); u = re.sub(r"MERA_T\(\w+\);\s*|MERA_LAP\([^;]*\);\s*", "", t)
         if u != t: n_use += len(re.findall(r"MERA_T\(|MERA_LAP\(", t)); f.write_text(u)
     c0, _ = build(C, T / "c0", 0)
-    check(f"DIAG=0 MP3V2=1 image == the image without the {n_use} MERA_T / MERA_LAP uses (tau.rom and cold image)", n_use >= 10 and c0 == i0, n_use)
+    check(f"DIAG=0 image == the image without the {n_use} MERA_T / MERA_LAP uses (tau.rom and cold image)", n_use >= 10 and c0 == i0, n_use)
     c1, _ = build(C, T / "c1", 1)
     check("red: in the Diagnostic Build the uses do change the image (the comparison can fail)", c1 != i1)
 

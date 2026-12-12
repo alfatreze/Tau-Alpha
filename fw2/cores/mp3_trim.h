@@ -1,6 +1,6 @@
 /* fw/mp3_trim.h -- the gapless trim of an MP3 (parallel plan A4 / Cymo C6, B-737). Pure arithmetic, host-tested (sim/test_mp3_trim.py).
  *
- * A LAME file's Info frame carries the encoder delay and end padding. The decoded stream (Helix, as the firmware runs it) is: the Info frame itself (one frame of silence, `spf`
+ * A LAME file's Info frame carries the encoder delay and end padding. The decoded stream (Mera, as the firmware runs it) is: the Info frame itself (one frame of silence, `spf`
  * pairs), then the audio frames. The real music starts `delay + 529` pairs into the AUDIO frames (529 = the decoder's own delay) and there are `frames * spf - delay - padding`
  * of it, where `frames` is the Xing/Info frame count (which does not count the Info frame). Proven on six Test Album MP3s against the FLAC of the same recordings: the trimmed
  * length equals the FLAC's sample count exactly and the waveforms line up at lag 0 (SNR 23 to 49 dB for 128 and 320 kbps) at both ends.

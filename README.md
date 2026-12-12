@@ -122,8 +122,8 @@ See [NOTICE.md](NOTICE.md) for provenance and third-party licensing boundaries, 
 
 HarpMudd's original code and Tau's own code and modifications are [MIT licensed](LICENSE), with both
 copyright notices preserved. Everything under `third_party/` keeps its own license, and MIT here relicenses
-none of it: [Helix](third_party/libhelix-mp3/docs/RPSL.txt) is RPSL 1.0 and [Inter](third_party/font/OFL.txt)
-is SIL OFL 1.1. Details, and the rule that GPL RTL may be studied but never copied in, are in
+none of it: [Inter](third_party/font/OFL.txt)
+is SIL OFL 1.1 (the Helix MP3 decoder, RPSL 1.0, was removed on 2026-12-12; the player's decoder is Mera, Tau's own). Details, and the rule that GPL RTL may be studied but never copied in, are in
 [docs/ATTRIBUTIONS.md](docs/ATTRIBUTIONS.md).
 
 ## Donations

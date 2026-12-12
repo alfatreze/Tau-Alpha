@@ -111,17 +111,10 @@ test-host:
 	$(PYTHON) sim/test_tau_compat_sources.py
 	$(PYTHON) sim/test_tau_image.py
 	$(PYTHON) sim/test_art_source.py
-	$(PYTHON) sim/test_mp3_poly_probe.py
-	$(PYTHON) sim/test_mp3_poly_fw.py
-	$(PYTHON) sim/test_mp3_poly_subband.py
-	$(PYTHON) sim/test_mp3_poly_mono.py
-	$(PYTHON) sim/test_helix_pristine.py
 	$(PYTHON) sim/test_mp3_poly_derive.py
 	$(PYTHON) sim/test_mp3_v2_oracle.py
 	$(PYTHON) sim/test_mp3_v2_window_abi.py
 	$(PYTHON) sim/test_mp3_v2_scan_library.py
-	$(PYTHON) sim/test_mp3_v2_rail_count.py
-	$(PYTHON) sim/test_mp3_v2_profiler.py
 	$(PYTHON) sim/test_mp3v2_tables.py
 	$(PYTHON) sim/test_mp3v2_ref_backend.py
 	$(PYTHON) sim/test_mp3v2_front_a.py
@@ -129,7 +122,6 @@ test-host:
 	$(PYTHON) sim/test_mp3v2_front_c.py
 	$(PYTHON) sim/test_mp3v2_stream_builder.py
 	$(PYTHON) sim/test_mp3v2_api_header.py
-	$(PYTHON) sim/test_mp3_driver_edge.py
 
 	$(PYTHON) sim/test_mp3v2_fixed_model.py
 	$(PYTHON) sim/test_mp3v2_imdct.py
@@ -258,7 +250,6 @@ test-host:
 	$(PYTHON) sim/test_p2_halcyon_sel.py
 	$(PYTHON) sim/test_p2_theme.py
 	$(PYTHON) sim/test_p2_queue.py
-	$(PYTHON) sim/test_p2_mp3.py
 	$(PYTHON) sim/test_p2_gain.py
 	$(PYTHON) sim/test_p2_flac2.py
 	$(PYTHON) sim/test_p2_flac2_pred.py
@@ -451,9 +442,9 @@ test-rtl-spec-bank: $(RTL_BUILD_DIR)/tb_tau_spec_bank.vvp
 $(RTL_BUILD_DIR)/tb_tau_spec_bank.vvp: sim/tb_tau_spec_bank.v src/fpga/core/tau_spec_bank.sv | $(RTL_BUILD_DIR)
 	$(IVERILOG) -g2012 -o $@ $^
 
-# MP3 window unit (B-292): the vectors come from the golden model, itself checked against Helix's real PolyphaseStereo.
+# MP3 window unit (B-292): the vectors come from the golden model (sim/mp3_poly_model.c), itself proven against the minimp3 float oracle by the Mera tests.
 MP3_POLY_SRC = sim/tb_tau_mp3_poly.v src/fpga/core/tau_mp3_poly.sv src/fpga/core/tau_mp3_poly_rom.svh
-$(RTL_BUILD_DIR)/mp3_poly_vectors.txt: sim/test_mp3_poly_model.py sim/mp3_poly_model.c sim/mp3_poly_map.c tools/gen_mp3_poly_rom.py | $(RTL_BUILD_DIR)
+$(RTL_BUILD_DIR)/mp3_poly_vectors.txt: sim/test_mp3_poly_model.py sim/mp3_poly_model.c tools/gen_mp3_poly_rom.py | $(RTL_BUILD_DIR)
 	$(PYTHON) sim/test_mp3_poly_model.py
 
 # FLAC LPC reconstruction unit (docs/research/FLAC_LPC_KERNEL_DESIGN.md, B-364..B-366): unlike the MP3 window

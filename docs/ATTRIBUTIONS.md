@@ -18,12 +18,11 @@ kept because it is the upstream project's licence and keeps reuse simple without
 
 | Component | Licence | Where |
 |---|---|---|
-| Helix MP3 decoder | RealNetworks Public Source License 1.0 (RPSL), with RCSL and a licence summary alongside | `third_party/libhelix-mp3/docs/` |
 | Inter typeface, and the font ROM generated from it | SIL Open Font License 1.1 | `third_party/font/OFL.txt` |
 | Analogue Pocket Framework (APF) files | Analogue's own licence notice and the Pocket EULA | headers in `src/fpga/apf/`; the notice is embedded in each file |
 
-Two of these carry real obligations: Helix is a per-file source-disclosure licence (so it is vendored in full), and the font ROM is a derivative of
-Inter under the same OFL terms. The rest are MIT, ISC or public domain.
+One of these carries a real obligation: the font ROM is a derivative of
+Inter under the same OFL terms. (The Helix MP3 decoder, a per-file source-disclosure licence, was removed on 2026-12-12, D-T32, B-1265; see the history note below.) The rest are MIT, ISC or public domain.
 
 ## Included in the repository
 
@@ -32,7 +31,6 @@ Where code is included, the name comes from that source file's copyright header.
 | Component | Author | Licence | Where in the repo | Notes |
 |---|---|---|---|---|
 | **[HarpMudd MP3 Player](https://github.com/harpmudd/HarpMudd.mp3player)** | HarpMudd | MIT | the whole project's baseline (v1.4.0, upstream commit `7ef8f0fb84abd4ae5a6a187805fd910351ae57dc`) | Original core, firmware, UI, integration. The complete upstream git history is retained. The scanout half of the former `mp3_fb.sv` (now `tau_talos.sv`, and the simulation-only `sim/oracle/` files) was adapted from HarpMudd's `pocket_vector_fb.sv` (from the HarpMudd.starwars core), per its own header; the licence of that repository was not found (2026-11-25 audit). |
-| **[Helix MP3 decoder](https://github.com/ultraembedded/libhelix-mp3)** | (c) 1995-2002 [RealNetworks, Inc.](https://www.realnetworks.com), released to the [Helix Community](https://helixcommunity.org) | RPSL 1.0 | `third_party/libhelix-mp3/`; its window coefficients (`polyCoef`) are also generated into `src/fpga/core/tau_mp3_poly_rom.svh` by `tools/gen_mp3_poly_rom.py` | See the modifications note below. |
 | **[VexRiscv](https://github.com/SpinalHDL/VexRiscv)** soft CPU | Charles Papon ([Dolu1990](https://github.com/Dolu1990)) | MIT (as stated by the project: "Copyright (c) 2016 Spinal HDL contributors"; text in `third_party/vexriscv/LICENSE`) | `src/fpga/rtl/VexRiscv_Full.v` | The generated file is a SpinalHDL 1.9.4 output that carries no licence header of its own, so the MIT statement rests on the upstream project's licence. See the note below. |
 | **[picojpeg](https://github.com/richgel999/picojpeg)** | Rich Geldreich ([richgel999](https://github.com/richgel999)), with changes from Chris Phoenix | public domain (per the file header) | `third_party/picojpeg/` | Baseline JPEG decoder for album art. |
 | **SDRAM controller and I2S audio bridge** | Adam Gastineau ([agg23](https://github.com/agg23)) | MIT (`analogue-pocket-utils` files: licence text in `third_party/agg23/LICENSE-analogue-pocket-utils`; SDRAM controller: `third_party/agg23/LICENSE-sdram-controller`) | the old SDRAM controller `tau_sdram_ctrl.sv` (deleted from the tree on 2026-11-25, D-T20 phase 2; it shipped in earlier releases and is in git history), `src/fpga/core/sound_i2s.v`, `src/fpga/core/sync_fifo.v` | Headers state `MIT License, Copyright (c) 2022` (2023 for the SDRAM licence file). |
@@ -48,12 +46,13 @@ Where code is included, the name comes from that source file's copyright header.
 | **[Inter typeface](https://rsms.me/inter/)** | Rasmus Andersson ([rsms](https://github.com/rsms)) | SIL OFL 1.1 | `third_party/font/` (`Inter-SemiBold.ttf`, `OFL.txt`) | The font ROM the core draws with (`font_rom.v`, `tools/gen_font_rom.py`) is generated from it and is a derivative under the same licence. |
 | **QR code encoder** (`fw/qrcode.h`; **these files are no longer in the tree as of 2026-11-25, row kept as history**) | Written for Tau; algorithm per ISO/IEC 18004, structure after Nayuki's public-domain-style reference layout (per its own header) | MIT (Tau) | `fw/qrcode.h`, `fw/qr_tables.h` | Verified against the `segno` reference; see below. |
 
-**Helix modifications.** The RPSL requires modifications to covered code to be identifiable. Since v0.5.0 the vendored Helix is **not entirely unmodified**: the
-repository history shows Tau changes to `mp3dec.c`, to `real/imdct.c` (the same profiling macros plus an added `#include "mp3_profile.h"`; listed here from the 2026-11-25 audit, it was missing before) and a new `pub/mp3_profile.h` (decoder stage-cost profiling, off unless the profile macros are set), and to
-`real/dct32.c`, `real/subband.c` and `real/coder.h` (the `TAU_POLY_FW` hook that captures FDCT32's outputs so the MP3 window unit can take over the synthesis
-window stage). With the macros off the build is intended to be byte-identical to the unmodified decoder. The older statement "Included in full, under its own
-license, unmodified" in the previous README credits therefore no longer holds literally; NOTICE.md now records the same modifications.
-(If this needs correcting in NOTICE.md, that is the owner's call; this page does not edit it.)
+**Helix (removed).** Until 2026-12-12 the repository vendored the Helix MP3 decoder (RealNetworks, RPSL 1.0, `third_party/libhelix-mp3/`) with Tau's macro-gated modifications
+(stage-cost profiling in `mp3dec.c` and `real/imdct.c`, a new `pub/mp3_profile.h`, and the `TAU_POLY_FW` hook in `real/dct32.c`, `real/subband.c`, `real/coder.h`). Mera (Tau's
+own decoder, front end from minimp3, CC0) has been the default since D-C19 (2026-12-10); the owner decided on 2026-12-12 (D-T32) that Helix is no longer needed, and B-1265 removed
+it: the sources, the RPSL/RCSL/licence texts, the `MP3V2=0` build path and the host tests that only existed for Helix. Older commits and releases keep Helix and its notices; the
+maintainer's archive holds a copy. The window unit's coefficient ROM (`src/fpga/core/tau_mp3_poly_rom.svh`, generated by `tools/gen_mp3_poly_rom.py`) was generated from Helix's
+`polyCoef` until B-1168 and is derived from the MPEG-1 synthesis window since (data extracted from minimp3); the committed file still carries two header comment lines that name
+Helix, to be replaced when `src/fpga` is next edited (comment only).
 
 **VexRiscv note.** [DECISIONS.md](DECISIONS.md) and [PHASE_F_SPEC.md](PHASE_F_SPEC.md) record that the generated `VexRiscv_Full.v` has no licence header and that
 the project's MIT statement should be verified properly rather than assumed; treat the licence of the generated file as "MIT per the upstream project".
@@ -103,7 +102,6 @@ No endorsement by HarpMudd, RealNetworks, Rasmus Andersson, Analogue, or other u
 | Licence | File |
 |---|---|
 | Tau and HarpMudd (MIT) | [LICENSE](../LICENSE) |
-| Helix RPSL 1.0, RCSL, summary | `third_party/libhelix-mp3/docs/RPSL.txt`, `RCSL.txt`, `LICENSE.txt` |
 | Inter (OFL 1.1) | `third_party/font/OFL.txt` |
 | Space Grotesk (OFL 1.1) | `third_party/font/OFL-SpaceGrotesk.txt` |
 | Tamzen / Tamsyn | `third_party/font/LICENSE-Tamzen` |

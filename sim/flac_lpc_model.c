@@ -1,7 +1,6 @@
 /* Golden model of the (not yet built) FLAC LPC reconstruction unit (docs/research/FLAC_LPC_KERNEL_DESIGN.md,
- * B-364..B-366). Unlike the MP3 window unit's model (sim/mp3_poly_model.c, diffed against Helix's REAL
- * PolyphaseStereo with a fixed coefficient ROM), FLAC's coefficients are per-frame and streamed, not baked
- * into hardware -- there is no "real decoder" to link against here the way FDCT32/PolyphaseStereo are
+ * B-364..B-366). Unlike the MP3 window unit's model (sim/mp3_poly_model.c, with a fixed coefficient ROM), FLAC's coefficients are per-frame and streamed, not baked
+ * into hardware -- there is no "real decoder" to link against here the way the MP3 decoders' stages are
  * linked in the MP3 case. This model IS the reference: the exact sequential state machine the RTL will
  * implement (one tap at a time into a 45-bit signed accumulator -- B-365's own proven-sufficient width,
  * not the 64-bit this project's own design doc assumed before that check existed), diffed here against an

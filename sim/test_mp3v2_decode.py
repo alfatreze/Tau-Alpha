@@ -9,7 +9,7 @@ project's RV32IM simulator). The float64 reference is the float oracle's stage d
     when "test music/" is absent);
   * crafted corruptions of corpus streams (side information, scale factors, Huffman area, main data, a tool compiled out, region counts past the table): reason,
     counters, the zero-spectrum path against the reference with those granules zeroed, the reservoir restart and the WARMUP that follows, positions, exactness after;
-  * reset, init, snapshot, call trace, canary, DISCONT, pre-gain flag, BAD_ARG, DROPPED, the 8 kHz mixed counter, pre-roll formula and seek landing, Helix pairs;
+  * reset, init, snapshot, call trace, canary, DISCONT, pre-gain flag, BAD_ARG, DROPPED, the 8 kHz mixed counter, pre-roll formula and seek landing (the M-406 differential against Helix's pair counts was retired with Helix, B-1265);
   * ASan + UBSan over the corpus and the corruptions; no .data/.bss in the decoder objects; host = rv32 (push checksum, statuses, flags, stats); golden hashes;
   * rv32 instructions per call (corpus) reported against the plan's gates (a missed gate is printed "GATE MISSED", never relaxed: owner items);
   * MUTANTS of mp3v2_decode.c and front_b.c: each must make a rule check fail (red), the real source passes them all (green).
@@ -175,7 +175,7 @@ def stream_path(name):
     """a corpus stream, or a deep-reservoir stream of the WP-11 edge test (main_data_begin at its maximum: a concealment is followed by WARMUP frames)"""
     if not name.startswith("deep_"): return D.CORPUS / (name + ".l3")
     if name not in _DEEP:
-        import test_mp3_driver_edge as E
+        import deep_stream as E
         td = Path(tempfile.mkdtemp(prefix="meradeep"))
         args = {"deep_m1_44k_32": (0, 1, 1), "deep_m2_22k_16": (3, 1, 2)}[name]
         p = td / (name + ".mp3"); p.write_bytes(bytes(E.deep_stream(*args))); _DEEP[name] = p
@@ -396,7 +396,7 @@ def suite_preroll(exe):
 
 def suite_seek(exe):
     """M-601 (exactness condition) and M-602 (the pre-roll is enough): landing with --land (init, then decode from frame L)"""
-    import test_mp3_driver_edge as E
+    import deep_stream as E
     lit_lsf_miss = 0
     with tempfile.TemporaryDirectory() as td:
         cases = [("deep_m1_44k_32", E.deep_stream(0, 1, 1)), ("deep_m1_48k_mono_40", E.deep_stream(1, 3, 2)), ("deep_m2_22k_16", E.deep_stream(3, 1, 2)),
@@ -428,38 +428,6 @@ def suite_seek(exe):
             check("M-601 %s: after reset, PCM is exact from the frame after the first OK frame (%s)" % (name, "two OK frames: LSF" if lsf else "one"), cond_ok)
     note("FINDING M-601 (LSF): the literal 'frame before returned OK' is not enough for LSF; frame f1+1 differed in %d landings (one granule per frame: the unit history"
          " reaches the granule before; M-602 already counts +2)" % lit_lsf_miss)
-
-
-def suite_helix(exe, made):
-    """M-406: v2 pairs = Helix pairs + spf x (frames Helix skipped); on the clean corpus v2 = Helix (tag frames aside)"""
-    import test_mp3_driver_edge as E
-    E.REF = E.build_ref()
-    res = []
-    for f in D.corpus_files()[:12]:
-        d = f.read_bytes()
-        pcm, ch, _ = E.ref_decode(d)
-        r = D.run(exe, f, outputs=("rec",))
-        hp = len(pcm) // 2 // max(ch, 1)
-        spf = int(r["rec"][-1][7]) if len(r["rec"]) else 0
-        tags = int(sum(1 for x in r["rec"] if x[2] & D.F_TAG))
-        res.append((f.stem, r["pairs"], hp, spf, tags))
-    nohelix = [x[0] for x in res if x[2] == 0]
-    res = [x for x in res if x[2] > 0]
-    clean_ok = all(p == hp + spf * t or p == hp for _, p, hp, spf, t in res)
-    check("M-406 clean corpus: v2 pairs = Helix pairs (+ spf per tag frame Helix leaves out), %d streams" % len(res), clean_ok and len(res) >= 8,
-          [x for x in res if not (x[1] == x[2] + x[3] * x[4] or x[1] == x[2])])
-    if nohelix: note("     M-406 Helix decodes nothing from %s (MPEG-2.5 block streams; v2 decodes them within the gates): left out of the differential" % nohelix)
-    diffs = []
-    for m in made:
-        pcm, ch, _ = E.ref_decode(m["data"])
-        r = D.run(exe, m["data"], outputs=("rec",))
-        rec = r["rec"]; spf = int(rec[-1][7]); hp = len(pcm) // 2 // max(ch, 1)
-        extra = (r["pairs"] - hp)
-        nonok = int(sum(1 for x in rec if x[1] in (WARM, CONC)))
-        diffs.append((m["stream"], m["kind"][:20], extra // spf if spf else None, extra % spf if spf else None, nonok))
-    good = all(x[3] == 0 and 0 <= x[2] <= x[4] + 1 for x in diffs)
-    check("M-406 corrupted streams: v2 pairs - Helix pairs is a whole number of frames, at most the CONCEALED + WARMUP frames (+1 tag)", good, [x for x in diffs if not (x[3] == 0 and 0 <= x[2] <= x[4] + 1)][:5])
-    note("     M-406 frames Helix skipped that v2 outputs, per corrupted stream: %s" % sorted({x[2] for x in diffs}))
 
 
 def fnv_hash(rec, stats):
@@ -643,8 +611,7 @@ def main():
     print("== seek: pre-roll and exactness")
     suite_preroll(exe)
     suite_seek(exe)
-    print("== Helix differential, trim")
-    suite_helix(exe, made)
+    print("== trim")
     suite_trim()
     print("== host = rv32, instruction counts, golden")
     suite_rv32(exe, made)

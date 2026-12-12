@@ -9,8 +9,8 @@ Inputs: the synthesis window D[i] (tools/data/mp3_synthesis_window.txt, ISO/IEC 
 The standard (11172-3, synthesis): V[n] = X[16+n] (n = 0..63) per slot; out[j] = sum_{k=0..15} D[j+32k] * V_age k[ j + 32 (k mod 2) ].
 Unfolding V with the cosine symmetries (cos((64-m)a) = -cos(m a) for odd multiples of pi/64, period 128) gives every V[n] as +-X[m] for m = 0..31 or 0 (V[16] = 0).
 From (a) and the standard, the age of `hi` in each macro follows from requiring the shared c1/c2 to serve both accumulators (rows 1..15); rows 0 and 16 have only one output, so
-there the macro order of (c) is simply continued. Scale: the ROM holds 4*D[i] (Helix's Q30 >> 12 format; the unit's fixed-point shifts are set by the RTL, not by the standard).
-Output: taps {(row, tap): (age, P)} and the 264 ROM coefficients, identical to what sim/helix_poly_reference.py gets by running Helix (tested by sim/test_mp3_poly_derive.py).
+there the macro order of (c) is simply continued. Scale: the ROM holds 4*D[i] (a Q30 >> 12 fixed-point format; the unit's fixed-point shifts are set by the RTL, not by the standard).
+Output: taps {(row, tap): (age, P)} and the 264 ROM coefficients, identical to the committed src/fpga/core/tau_mp3_poly_rom.svh (tested by sim/test_mp3_poly_derive.py; B-1168 also proved them identical to what Helix gave).
 """
 from pathlib import Path
 

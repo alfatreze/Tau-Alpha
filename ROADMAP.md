@@ -1,5 +1,7 @@
 # Roadmap
 
+> **Note (2026-12-12):** the entries below that mention Helix (its heap, its arena, an AAC decoder shipped alongside it) are historical context from when Helix was the MP3 decoder. Helix was removed from the repository on 2026-12-12 (D-T32); the decoder is Mera. Read those entries for the reasoning, not as current facts about the tree.
+
 Things worth doing next, with enough context that picking one up doesn't mean
 re-deriving why it's on the list.
 

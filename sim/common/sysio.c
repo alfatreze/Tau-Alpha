@@ -41,7 +41,7 @@ void print_hex(unsigned int val, int digits) {
 extern char _heap_start, _heap_end;
 static char *heap_ptr = &_heap_start;
 
-/* Bytes of heap handed out so far -- used to measure the Helix decoder
+/* Bytes of heap handed out so far -- used to measure a decoder
  * instance's real footprint rather than estimating it. */
 unsigned int heap_used(void) {
 	return (unsigned int)(heap_ptr - &_heap_start);

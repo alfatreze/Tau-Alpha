@@ -45,7 +45,7 @@ a, b = rr.parse_symbols(NM_A, sec), rr.parse_symbols(NM_B, sec)
 check(a["arena"] == (".bss", 0x300) and a["chk_do"][0] == ".cold_text", "symbols placed in their sections")
 check("zero_size" not in a, "zero-size symbols skipped")
 check(b["dup"] == (".bss", 0x80), "same-name statics add up")
-check(rr.group_of("xmp3_IMDCT") == "helix mp3" and rr.group_of("stress_hud_draw") == "diag/check"
+check(rr.group_of("mp3v2_decode_frame") == "mp3 decoder" and rr.group_of("stress_hud_draw") == "diag/check"
       and rr.group_of("arena") == "audio buffers" and rr.group_of("poll_input") == "main/other", "feature groups")
 out = rr.diff((sec, a), (sec, b))
 check("stress_hud_draw" in out and "(new)" in out and "+128" in out, "diff lists a new hot symbol and a grown one")

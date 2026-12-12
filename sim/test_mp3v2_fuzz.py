@@ -44,7 +44,7 @@ def build(src_dir=None, name="fuzz_harness"):
     key = hashlib.sha256(b"".join(p.read_bytes() for p in srcs + deps) + " ".join(D.FLAGS + extra).encode()).hexdigest()
     exe = D.OUT / (name + "_" + key[:12])
     if not exe.exists():
-        cmd = [os.environ.get("CC", "cc"), *D._sdk(), *D.FLAGS, "-Wno-unused-function", *extra, "-DP2_HOST", "-DP2_MP3V2=1", "-DMP3V2_DEC_TRACE",
+        cmd = [os.environ.get("CC", "cc"), *D._sdk(), *D.FLAGS, "-Wno-unused-function", *extra, "-DP2_HOST", "-DMP3V2_DEC_TRACE",
                "-include", str(D.REGS), '-DTABLES_H="tables.h"', "-I", str(pt), "-I", str(ROOT / "sim"), "-I", str(t), "-I", str(d), "-I", str(D.HERE),
                "-o", str(exe), *map(str, srcs)]
         r = subprocess.run(cmd, capture_output=True, text=True)

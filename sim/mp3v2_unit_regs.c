@@ -1,5 +1,5 @@
-/* Mera WP-19 (own code, Tau Alpha): the register-level model of the MP3 window unit for the MP3V2=1 host build of the frame driver (sim/p2_mp3_harness.c with
- * P2_MP3V2, sim/test_p2_mp3v2.py). The same protocol as tools/mp3v2/decode_harness.c (WP-18) and backend_unit_harness.c (WP-17): pushes are ignored while busy,
+/* Mera WP-19 (own code, Tau Alpha): the register-level model of the MP3 window unit for the host build of the frame driver (sim/p2_mp3_harness.c,
+ * sim/test_p2_mp3v2.py). The same protocol as tools/mp3v2/decode_harness.c (WP-18) and backend_unit_harness.c (WP-17): pushes are ignored while busy,
  * a compute needs exactly 64 pushed words, the status reads busy for a few polls after a clear or a compute, and the arithmetic is the unit's golden model
  * sim/mp3_poly_model_core.h (docs/features/MP3_WINDOW_UNIT_ABI_2026-11-25.md section 6). fw2/decode/poly_hw.c reaches it through tools/mp3v2/backend_host_regs.h.
  * Build with TABLES_H naming the unit ROM tables (tools/mp3v2/backend_check.py poly_tables()). */

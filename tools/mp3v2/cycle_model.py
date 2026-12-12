@@ -10,24 +10,22 @@ tools/mp3_v2_measure/rvprof.c with:
     .cold_data 32 cycles (uncached data window, KB-040).
 Calibration (not invented here; plan section 2.1, the expert review's MEASURED ratio against B-591): Pocket cycles = cache-model cycles x 1.15, or cacheless-model
 cycles x 1.3, each +/-10 %. dec_pct = Pocket cycles per frame / cycles per frame period (CLK 66.67 MHz x spf / rate) x 100; 1 % = 17.4 k cycles at 44.1 kHz.
-The same simulator and factors applied to Helix as Player 2 ships it (tools/mp3_v2_measure/measure.py, mode p2, the shipped stub) on the same files give Helix's
-modelled dec_pct, which must land near the plan's "about 24 %": that is the check that the calibration transfers. A third estimate scales the plan's Helix 24 %
-by the Mera/Helix ratio of the cache-model cycles on the same files (the ratio method: the factor cancels).
+(The calibration was cross-checked in WP-20 against Helix, which modelled near the plan's "about 24 %"; Helix was removed from the tree in B-1265 and that cross-check
+went with it: the history and the archive hold it.)
 Not modelled (stated): cache pollution by the main loop, audio ISR and UI between frames (inside the review's x1.15 factor), PSRAM contention with the data window.
 The unit's BUSY time (--busy; off by default, so the WP-20 numbers stay reproducible): tau_mp3_poly.sv's sequencer is busy UNIT_BUSY_CLK = 4,691 clocks per slot
 (2 x (97 + 73 + 15 x 145) + 1; ABI doc section 7; sim/test_mp3v2_unit_busy.py re-derives it from the RTL) and 1,025 after a clear, on the SoC clock, which is the CPU's
 clock (tau_soc.v). The unit is stereo-only: a mono slot costs the same 4,691. rvprof stalls a poll of ST until the unit is done; the busy time is given in MODEL cycles,
-unit_busy(F) = 4,691 / F, because the model's cycles are multiplied by F (1.15 cache, 1.3 cacheless) afterwards while the unit's clocks are real clocks. Both decoders use
-the same model on the same register layout (Mera's backend_rv32_regs.h, Helix's poly_stub.c).
+unit_busy(F) = 4,691 / F, because the model's cycles are multiplied by F (1.15 cache, 1.3 cacheless) afterwards while the unit's clocks are real clocks. The register layout is Mera's backend_rv32_regs.h.
 
-  cycle_model.py report [--frames N] [--files K] [--json OUT] [--busy]   Mera on the library + Helix and Mera on the review's five files; dec_pct vs the 20 % gate
+  cycle_model.py report [--frames N] [--files K] [--json OUT] [--busy]   Mera on the library and on the review's five files; dec_pct vs the 20 % gate
 
-  cycle_model.py track PATH [--frames N] [--bus] [--miss N]       Mera and Helix on one file (cache model, x1.0 and x1.15); --bus applies the B-1213 measured bus costs
+  cycle_model.py track PATH [--frames N] [--bus] [--miss N]       Mera on one file (cache model, x1.0 and x1.15); --bus applies the B-1213 measured bus costs
 
   cycle_model.py paths  [--frames N] [--files K]                  per-frame calls of the IMDCT paths (long_sb, short_sb, long_fast, short_fast, zero_sb)
   cycle_model.py coldpaths [--frames N] [--files K]               cost of long_sb/short_sb in the cold image: library as is, and forced worst case
   cycle_model.py slowpaths [--frames N] [--files K]               B-1215: DCT32 rescales and IMDCT exact-path subbands per frame and their cycles (--bus, miss 20)
-Library: mera_elf(), run_mera(elf, path, frames) -> dict, helix(files, frames) -> dict."""
+Library: mera_elf(), run_mera(elf, path, frames) -> dict."""
 import bisect, hashlib, json, re, subprocess, sys, tempfile
 from pathlib import Path
 import numpy as np
@@ -42,7 +40,6 @@ CLK = 66.67e6
 F_CACHE, F_NOCACHE = 1.15, 1.30          # plan 2.1: model to Pocket, MEASURED vs B-591 (+/-10 %)
 IMISS = DMISS = 12
 COLD_IMISS, COLD_LOAD = 253, 32
-HELIX_PLAN_PCT = 24.0                    # plan section 1: Helix about 24 % modelled for stereo
 GATE_PCT = 20.0
 UNIT_BUSY_CLK = 2 * (97 + 73 + 15 * 145) + 1   # 4,691: tau_mp3_poly.sv sequencer per slot (ABI doc section 7; measured 4,691 busy states in iverilog)
 UNIT_CLEAR_CLK = 1025                         # clear: 1,024 zeroing states + 1 (ABI doc section 6)
@@ -54,7 +51,7 @@ def unit_busy(factor, clk=UNIT_BUSY_CLK):
 
 
 def unit_base(elf):
-    """address of the stub's RAM register array (Mera: mera_rv32_regs, Helix: poly_regs), or None"""
+    """address of the stub's RAM register array (Mera: mera_rv32_regs), or None"""
     for l in subprocess.run([NM, "-S", str(elf)], capture_output=True, text=True, check=True).stdout.splitlines():
         p = l.split()
         if len(p) == 4 and p[3] in ("mera_rv32_regs", "poly_regs"): return int(p[0], 16)
@@ -208,27 +205,31 @@ def slack(runs, nch):
     return dict(slots=g, wait=w * F_CACHE / g, idle=i * F_CACHE / g) if g else None
 
 
-def helix(files, frames, busy=False, bus=False, miss=None):
-    """Helix as Player 2 ships it (measure.py mode p2, the shipped stub) on the same files: per file {instr, cyc (cache), cyc0 (cacheless), imiss, dmiss, rate, ch}.
-    busy: the unit's busy time modelled (rvprof --unit-*); the cacheless figure is then a run of its own (the wait depends on the timing, so it cannot be derived
-    from the cache run by removing the miss penalties)."""
-    import measure as MS
-    out_dir = D.OUT / "helix_model"
-    elf = MS.build(out_dir, frames, "p2", "shipped")
-    res = {}
-    for f in files:
-        r = MS.run(out_dir, elf, f, True, miss or IMISS, miss or DMISS, rvprof=rvprof_bin(), extra=(unit_args(elf, F_CACHE) if busy else []) + (bus_args(elf) if bus else []))
-        nf = r["frames"]
-        cyc0 = (r["cycles"] - (miss or IMISS) * r["imiss"] - (miss or DMISS) * r["dmiss"]) / nf
-        if busy: cyc0 = MS.run(out_dir, elf, f, False, rvprof=rvprof_bin(), extra=unit_args(elf, F_NOCACHE))["cycles"] / nf
-        res[str(f)] = dict(instr=r["instr"] / nf, cyc=r["cycles"] / nf, cyc0=cyc0, imiss=r["imiss"] / nf,
-                           dmiss=r["dmiss"] / nf, rate=file_rate(f), info=r["info"], unit=r.get("unit"), frames=nf)
-    return res
+# the review's five files (docs/features/MP3_DECODER_V2_EXPERT_REVIEW_2026-11-25.md Q1): (label, file relative to the owner's library, which is not in the repo)
+REVIEW_ROWS = [
+    ("02 MacCunn 128 k 44.1 st", "Test Album/02 MacCunn MP3 128 44k.mp3"),
+    ("05 MacCunn 320 k 48 st", "Test Album/05 MacCunn MP3 320 48k.mp3"),
+    ("Tank! 320 k-class VBR 44.1 st", "Cowboy Bebop - Tank! THE! BEST!/01 - Tank! (TV stretch).mp3"),
+    ("06 Battle (B-591's guessed track)", "Nausicaä of the Valley of the Wind Soundtrack/06. Battle.mp3"),
+    ("11 Speech 128 k 44.1 mono", "Test Album/11 Speech MP3 128 44k (Five Boons of Life, Twain, LibriVox).mp3"),
+]
+LIBRARIES = ["/Users/abel.santos/Downloads/DEV PROJECTS/Tau Alpha/test music", "/Users/abel.santos/Downloads/DEV PROJECTS/test music"]
+
+
+def library_file(rel):
+    for lib in LIBRARIES:
+        p = Path(lib) / rel
+        if p.exists(): return p
+    import unicodedata
+    for lib in LIBRARIES:      # the folder names may be stored decomposed (the diaeresis of "Nausicaa")
+        for form in ("NFC", "NFD"):
+            p = Path(lib) / unicodedata.normalize(form, rel)
+            if p.exists(): return p
+    return None
 
 
 def review_files():
-    import measure as MS
-    return [(row[0], MS.library_file(row[1])) for row in MS.REVIEW_ROWS]
+    return [(row[0], library_file(row[1])) for row in REVIEW_ROWS]
 
 
 def paths(files, frames, elf=None):
@@ -290,7 +291,6 @@ def report(frames=150, nfiles=None, js=None, busy=False):
     runs = [(run_mera(elf, f, frames, True, busy=busy), run_mera(elf, f, frames, False, busy=busy)) for f in lib]
     S = summarise(runs)
     rev = review_files()
-    H = helix([f for _, f in rev if f], frames, busy=busy)
     rows = []
     for label, f in rev:
         if not f: continue
@@ -298,11 +298,9 @@ def report(frames=150, nfiles=None, js=None, busy=False):
         ok = [(t, k, k0) for (t, k, s, c, p), (_, k0, _, _, _) in zip(rc["rows"], r0["rows"]) if s == 0 and p == 1152]
         m = dict(instr=np.mean([x[0] for x in ok]), cyc=np.mean([x[1] for x in ok]), cyc0=np.mean([x[2] for x in ok]), imiss=rc["tot"]["imiss"] / len(rc["rows"]),
                  dmiss=rc["tot"]["dmiss"] / len(rc["rows"]), unit=rc["tot"].get("unit"))
-        h = H[str(f)]; rate = rc["rate"]
-        rows.append(dict(label=label, rate=rate, mera=m, helix=h,
-                         mera_pct=pct(m["cyc"], rate, 1152, F_CACHE), mera_pct0=pct(m["cyc0"], rate, 1152, F_NOCACHE),
-                         helix_pct=pct(h["cyc"], rate, 1152, F_CACHE), helix_pct0=pct(h["cyc0"], rate, 1152, F_NOCACHE),
-                         ratio=m["cyc"] / h["cyc"], ratio_pct=HELIX_PLAN_PCT * m["cyc"] / h["cyc"]))
+        rate = rc["rate"]
+        rows.append(dict(label=label, rate=rate, mera=m,
+                         mera_pct=pct(m["cyc"], rate, 1152, F_CACHE), mera_pct0=pct(m["cyc0"], rate, 1152, F_NOCACHE)))
     res = dict(library=S, misses=dict(stereo=misses(runs, 2), mono=misses(runs, 1)), review=rows, files=len(lib), frames=frames, busy=busy,
                slack=dict(stereo=slack(runs, 2), mono=slack(runs, 1)))
     if js: Path(js).write_text(json.dumps(res, indent=1, default=float))
@@ -320,12 +318,12 @@ def track_stream(path, frames=300, miss=20, cores=None):
 
 
 def track(path, frames=300, bus=False, miss=None):
-    """Mera and Helix on one file, cache model: cycles per frame (Mera: mean over the OK 1152-sample frames, Helix: whole run / frames, as report() does) and the load at x1.0 and x F_CACHE"""
+    """Mera on one file, cache model: cycles per frame (mean over the OK 1152-sample frames) and the load at x1.0 and x F_CACHE"""
     elf = mera_elf()
     rc = run_mera(elf, path, frames, True, extra=bus_args(elf) if bus else (), miss=miss)
     ok = [k for (t, k, s, c, p) in rc["rows"] if s == 0 and p == 1152]
-    m = float(np.mean(ok)); h = helix([path], frames, bus=bus, miss=miss)[str(path)]["cyc"]; rate = rc["rate"]
-    return dict(mera=m, helix=h, rate=rate, mera_pct1=pct(m, rate, 1152, 1.0), helix_pct1=pct(h, rate, 1152, 1.0), mera_pct=pct(m, rate, 1152, F_CACHE), helix_pct=pct(h, rate, 1152, F_CACHE))
+    m = float(np.mean(ok)); rate = rc["rate"]
+    return dict(mera=m, rate=rate, mera_pct1=pct(m, rate, 1152, 1.0), mera_pct=pct(m, rate, 1152, F_CACHE))
 
 
 def slowpaths(files, frames=4000, miss=20):
@@ -358,8 +356,7 @@ def main(argv):
         return 0
     if argv and argv[0] == "track":
         r = track(argv[1], kw.get("frames", 300), "--bus" in argv, int(argv[argv.index("--miss") + 1]) if "--miss" in argv else None)
-        print("Mera %9.0f cycles/frame = %.1f %% (x1.0) %.1f %% (x%.2f) | Helix %9.0f = %.1f %% (x1.0) %.1f %% (x%.2f) | ratio %.3f" % (
-            r["mera"], r["mera_pct1"], r["mera_pct"], F_CACHE, r["helix"], r["helix_pct1"], r["helix_pct"], F_CACHE, r["mera"] / r["helix"]))
+        print("Mera %9.0f cycles/frame = %.1f %% (x1.0) %.1f %% (x%.2f)" % (r["mera"], r["mera_pct1"], r["mera_pct"], F_CACHE))
         return 0
     if argv and argv[0] == "paths":
         r = paths(D.library_files(kw.get("files")), kw.get("frames", 150))
@@ -393,16 +390,13 @@ def main(argv):
         if mm: print("   per frame: I$ miss %.0f  D$ miss %.0f  cold fills+loads %.2f" % (mm["imiss"], mm["dmiss"], mm["cold"]))
         sl = r["slack"][key]
         if sl: print("   unit per slot (Pocket clocks, x%.2f): CPU waits %.0f, unit idle before the poll %.0f (%d slots)" % (F_CACHE, sl["wait"], sl["idle"], sl["slots"]))
-    print("%-34s %8s %8s %8s %8s %6s %6s | %8s %8s %8s %8s %6s %6s | %6s %6s" % ("review file", "M instr", "M cyc", "M cyc0", "M I$/D$", "M %", "M %0", "H instr", "H cyc", "H cyc0", "H I$/D$",
-                                                                                 "H %", "H %0", "ratio", "r x24"))
+    print("%-34s %8s %8s %8s %8s %6s %6s" % ("review file", "M instr", "M cyc", "M cyc0", "M I$/D$", "M %", "M %0"))
     for x in r["review"]:
-        m, h = x["mera"], x["helix"]
-        print("%-34s %8.0f %8.0f %8.0f %4.0f/%-4.0f %6.1f %6.1f | %8.0f %8.0f %8.0f %4.0f/%-4.0f %6.1f %6.1f | %6.3f %6.1f" % (
-            x["label"][:34], m["instr"], m["cyc"], m["cyc0"], m["imiss"], m["dmiss"], x["mera_pct"], x["mera_pct0"], h["instr"], h["cyc"], h["cyc0"], h["imiss"], h["dmiss"],
-            x["helix_pct"], x["helix_pct0"], x["ratio"], x["ratio_pct"]))
-        for who, u in (("Mera", m.get("unit")), ("Helix", h.get("unit"))):
-            if u and u["gos"]: print("     %-5s unit per slot (Pocket clocks): CPU waits %.0f, unit idle %.0f; wait per frame %.0f" % (
-                who, u["wait"] * F_CACHE / u["gos"], u["idle"] * F_CACHE / u["gos"], u["wait"] * F_CACHE * 36 / u["gos"]))
+        m = x["mera"]
+        print("%-34s %8.0f %8.0f %8.0f %4.0f/%-4.0f %6.1f %6.1f" % (x["label"][:34], m["instr"], m["cyc"], m["cyc0"], m["imiss"], m["dmiss"], x["mera_pct"], x["mera_pct0"]))
+        u = m.get("unit")
+        if u and u["gos"]: print("     Mera  unit per slot (Pocket clocks): CPU waits %.0f, unit idle %.0f; wait per frame %.0f" % (
+            u["wait"] * F_CACHE / u["gos"], u["idle"] * F_CACHE / u["gos"], u["wait"] * F_CACHE * 36 / u["gos"]))
     return 0
 
 

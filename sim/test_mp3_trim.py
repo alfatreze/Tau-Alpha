@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """fw/mp3_trim.h (gapless trim, B-737). (1) Arithmetic against an independent model over random (frames, spf, delay, padding): the kept pairs of all frames concatenate to
 exactly [S, S+P), nothing outside, no pair twice; refusal of absent/insane numbers. (2) When the owner's test music is present (not in the repo, so skipped otherwise): the real
-Helix decoder (sim/mp3_decode_host.c) decodes four Test Album MP3s, the trim is applied with the firmware's own header, and the result must equal the FLAC of the same
+Mera decoder (tools/mp3v2/decode_harness.c, whole file) decodes four Test Album MP3s, the trim is applied with the firmware's own header, and the result must equal the FLAC of the same
 recording in length and line up with it at lag 0 at BOTH ends (a sample off in either direction is worse)."""
 import random, re, subprocess, sys, tempfile
 from pathlib import Path
@@ -62,16 +62,11 @@ def real_files(fails):
         print("skip real-file alignment (numpy missing)"); return fails
     T = ROOT.parent / "test music" / "Test Album"
     if not T.is_dir(): print("skip real-file alignment (test music not present)"); return fails
-    sys.path.insert(0, str(ROOT / "tools")); from helix_tree import helix_tree
-    H = helix_tree()
+    sys.path.insert(0, str(ROOT / "tools/mp3v2")); sys.path.insert(0, str(ROOT / "tools"))
+    import decode_check as DC
+    exe = DC.build()      # Mera's whole-file decode (tools/mp3v2/decode_harness.c: the decoder, the real poly_hw.c, the window unit's golden model)
     with tempfile.TemporaryDirectory() as d:
-        d = Path(d); src = d / "src"; src.mkdir()
-        for f in list((H / "real").glob("*.c")) + list((H / "real").glob("*.h")): (src / f.name).write_bytes(f.read_bytes())
-        (src / "assembly.h").write_bytes((ROOT / "sim/helix_host/assembly.h").read_bytes())
-        for f in ("mp3dec.c", "mp3tabs.c"): (src / f).write_bytes((H / f).read_bytes())
-        exe = d / "mp3host"
-        r = subprocess.run(["cc", "-std=gnu11", "-O2", "-w", "-I", str(src), "-I", str(H / "pub"), "-o", str(exe), str(ROOT / "sim/mp3_decode_host.c")] + [str(p) for p in src.glob("*.c")], capture_output=True, text=True)
-        if r.returncode: print(r.stderr); sys.exit(1)
+        d = Path(d)
         def lame(p):
             b = p.read_bytes()[:200000]
             o = 10 + ((b[6] << 21) | (b[7] << 14) | (b[8] << 7) | b[9]) if b[:3] == b"ID3" else 0
@@ -93,8 +88,7 @@ def real_files(fails):
                  ("07 Clementi MP3 128 44k.mp3", "06 Clementi FLAC 44k.flac"), ("08 Clementi MP3 320 44k.mp3", "06 Clementi FLAC 44k.flac")]
         for mp3, fl in pairs:
             if not (T / mp3).exists() or not (T / fl).exists(): continue
-            subprocess.run([str(exe), str(T / mp3)], stdout=open(d / "m.pcm", "wb"), stderr=subprocess.DEVNULL)
-            m = np.fromfile(d / "m.pcm", dtype="<i2").reshape(-1, 2).astype(np.int64)
+            m = DC.run(exe, T / mp3, outputs=("pcm",), td=d)["pcm"].reshape(-1, 2).astype(np.int64)
             if subprocess.run(["afconvert", "-f", "WAVE", "-d", "LEI16", str(T / fl), str(d / "f.wav")], capture_output=True).returncode:
                 print("skip real-file alignment (afconvert missing)"); return fails
             f = readwav(d / "f.wav")

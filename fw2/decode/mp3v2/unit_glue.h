@@ -3,12 +3,12 @@
  * the unit computes), mono through the unit (B-1172, D-C06: the channel's words pushed as both channels, the left half read), the contract's failure rule (M-208:
  * a missing, disabled or never-finishing unit gives counted silence) and the unit self-test (M-209, ABI section 9). Own code (Tau Alpha, MIT).
  * Pre-gain (D-C04): applied in the requantiser's band scale (WP-12 section 3.3), so nothing here scales; unity is bit-identical to no pre-gain because the
- * spectrum is (tested end to end by sim/test_mp3v2_backend_unit.py). Linked by `fw2/build.sh MP3V2=1` (WP-19). */
+ * spectrum is (tested end to end by sim/test_mp3v2_backend_unit.py). Linked by fw2/build.sh (WP-19). */
 #ifndef FW2_DECODE_MP3V2_UNIT_GLUE_H
 #define FW2_DECODE_MP3V2_UNIT_GLUE_H
 #include <stdint.h>
 
-/* Placement of code that runs once per track or seek (init, reset, the unit self-test, the pre-roll formula) and its constant: the firmware build (fw2/build.sh MP3V2=1)
+/* Placement of code that runs once per track or seek (init, reset, the unit self-test, the pre-roll formula) and its constant: the firmware build (fw2/build.sh)
  * defines MP3V2_COLD_SECTION to put it in the cold (PSRAM) image, as front_c.h does for intensity stereo (fw2/platform/mmio.h P2_COLD_TEXT). Host builds: no attribute. */
 #ifdef MP3V2_COLD_SECTION
 #define MP3V2_COLD __attribute__((section(".cold_text"), noinline))

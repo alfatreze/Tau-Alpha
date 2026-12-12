@@ -1,5 +1,7 @@
 # Stage 0 — Feasibility measurement results
 
+> **Historical (2026-12-12):** this is the Stage 0 feasibility record from when the decoder was Helix (RPSL 1.0). Helix was removed from the repository on 2026-12-12 (D-T32); the player's decoder is now Mera. The text below is kept unchanged as the record of that measurement; the Helix sources it names are in git history and the maintainer's archive.
+
 Cycle-accurate simulation (Icarus Verilog + real PicoRV32 RTL), not estimates.
 Test vector: `MEANDR90.mp3` from minimp3's CC0 `vectors/performance/` set —
 **320 kbps @ 48 kHz, the maximum MPEG-1 bitrate**, i.e. deliberate worst case.

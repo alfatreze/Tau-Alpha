@@ -1,5 +1,5 @@
-/* The golden model of the MP3 window unit's algorithm (B-292), shared by sim/mp3_poly_model.c (vs Helix's PolyphaseStereo) and the end-to-end
- * Subband harness sim/mp3_poly_subband_harness.c (B-307). Needs poly_tap_age[], poly_tap_p[], poly_coef_tab[] (tools/gen_mp3_poly_rom.py --h) included first. */
+/* The golden model of the MP3 window unit's algorithm (B-292), shared by the vector generator sim/mp3_poly_model.c and the Mera harnesses
+ * (tools/mp3v2 harnesses, sim/mp3v2_unit_regs.c). Needs poly_tap_age[], poly_tap_p[], poly_coef_tab[] (tools/gen_mp3_poly_rom.py --h) included first. */
 #ifndef MP3_POLY_MODEL_CORE_H
 #define MP3_POLY_MODEL_CORE_H
 #include <stdint.h>
@@ -10,7 +10,7 @@ static int ring[2][16][32];                 /* [channel][slot slot index (head -
 static int head[2];
 static short clip16(int64_t sum)
 {
-    int x = (int)(sum >> (32 - CSHIFT));    /* the (int) cast truncates to 32 bits, as Helix's does */
+    int x = (int)(sum >> (32 - CSHIFT));    /* the (int) cast truncates to 32 bits, as the unit's hardware does */
     x >>= NFRAC;
     int sign = x >> 31;
     if (sign != (x >> 15)) x = sign ^ ((1 << 15) - 1);

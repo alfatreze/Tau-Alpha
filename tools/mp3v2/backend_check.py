@@ -73,7 +73,7 @@ def build(src_dir=None, defines=(), sanitize=False, name="backend_unit_harness",
                          + " ".join(FLAGS + list(defines) + extra).encode()).hexdigest()
     exe = OUT / (name + "_" + key[:12])
     if not exe.exists():
-        cmd = [os.environ.get("CC", "cc"), *_sdk(), *FLAGS, "-Wno-unused-function", *extra, *["-D" + x for x in defines], "-DP2_HOST", "-DP2_MP3V2=1", "-include", str(REGS),
+        cmd = [os.environ.get("CC", "cc"), *_sdk(), *FLAGS, "-Wno-unused-function", *extra, *["-D" + x for x in defines], "-DP2_HOST", "-include", str(REGS),
                '-DTABLES_H="tables.h"', "-I", str(pt), "-I", str(ROOT / "sim"), "-I", str(t), "-I", str(d), "-o", str(exe), *map(str, srcs)]
         r = subprocess.run(cmd, capture_output=True, text=True)
         if r.returncode:
@@ -245,7 +245,7 @@ def rv32_build(defines=(), src_dir=None):
     srcs = [RV32, d / "imdct.c", d / "dct32.c", d / "unit_glue.c", POLY_HW, M / "crt0.S"]
     r = subprocess.run([str(Path(tc) / "riscv-none-elf-gcc"), "-march=rv32im", "-mabi=ilp32", "-mno-relax", "-O2", "-std=c11", "-Wall", "-Wextra", "-Werror",
                         "-Wno-unused-function", "-ffreestanding", "-nostartfiles", "-nostdlib", "-ffunction-sections", "-fdata-sections", *["-D" + x for x in defines],
-                        "-DP2_HOST", "-DP2_MP3V2=1", "-include", str(RV32_REGS), "-I", str(t), "-I", str(d), "-Wl,--gc-sections", "-T", str(M / "link.ld"), "-o", str(elf),
+                        "-DP2_HOST", "-include", str(RV32_REGS), "-I", str(t), "-I", str(d), "-Wl,--gc-sections", "-T", str(M / "link.ld"), "-o", str(elf),
                         *map(str, srcs), "-lgcc"], capture_output=True, text=True)
     if r.returncode:
         raise RuntimeError("rv32 build failed: " + r.stderr[-1500:])

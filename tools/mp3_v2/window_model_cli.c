@@ -2,7 +2,7 @@
  * Own code. Usage: window_model <words.bin> <pcm.bin> [mode]
  *   words.bin: little-endian int32, per slot 64 words: channel 0's 32 words in push order P0..P31, then channel 1's.
  *   pcm.bin  : little-endian int16, per slot 64 samples: channel 0's 32, then channel 1's.
- *   mode 0 (default): both channels pushed as given; mode 1 (mono): the 32 words of channel 0 are pushed as BOTH channels (the Helix mono branch).
+ *   mode 0 (default): both channels pushed as given; mode 1 (mono): the 32 words of channel 0 are pushed as BOTH channels (the mono branch of the decoders).
  * The model keeps the history across slots; a new run starts with zeroed history (what `clear` does). Compile with -DTABLES_H="tables.h" -I <dir with tables.h>
  * (tables.h from tools/gen_mp3_poly_rom.py --h) and -I sim/. */
 #include <stdio.h>

@@ -66,20 +66,15 @@ else:
     src = (ROOT / "fw2/decode/mp3v2/imdct.c").read_text()
     check("long_sb and short_sb stay in hot RAM (no cold attribute in imdct.c)", not re.search(r"(cold|COLD)[^\n]*(long_sb|short_sb)\(", src))
 
-    # ---- the dec_pct model (step 3): calibration transfers (Helix modelled near the plan's 24 %), Mera's I$ misses within the plan's 3.3 gate, dec_pct reported
+    # ---- the dec_pct model (step 3): Mera's I$ misses within the plan's 3.3 gate, dec_pct reported
     rev = [(l, f) for l, f in CM.review_files() if f and ("02 MacCunn" in l or "Battle" in l)]
-    H = CM.helix([f for _, f in rev], 100)
     for label, f in rev:
-        h = H[str(f)]; hp = CM.pct(h["cyc"], h["rate"], 1152, CM.F_CACHE)
-        # plan 2.1/section 1: Helix about 24 % modelled (stereo), 27-30 % measured on a Pocket in B-591's profile build (Battle); the model's own band is +-10 %
-        check("calibration: Helix '%s' modelled %.1f %% inside the plan's 24-30 %% (+-10 %%)" % (label, hp), 24 * 0.9 <= hp <= 30 * 1.1, hp)
         rc = CM.run_mera(elf, f, 100, True)
         ok = [k for (t, k, s, c, p) in rc["rows"][1:] if s == 0 and p == 1152]
         im = rc["tot"]["imiss"] / len(rc["rows"])
         check("Mera '%s': I$ misses %.0f per frame <= 1,500 (plan 3.3 gate; 4,873 before the hot-section layout)" % (label, im), im <= 1500, im)
         mp = CM.pct(sum(ok) / len(ok), rc["rate"], 1152, CM.F_CACHE)
-        check("Mera '%s' modelled below Helix (%.1f %% vs %.1f %%)" % (label, mp, hp), mp < hp, (mp, hp))
-        print("     %s dec_pct (model x1.15): Mera %.1f %%, Helix %.1f %%, gate 20 %%: %s" % (label, mp, hp, "met" if mp <= CM.GATE_PCT else "GATE MISSED (owner item)"))
+        print("     %s dec_pct (model x1.15): Mera %.1f %%, gate 20 %%: %s" % (label, mp, "met" if mp <= CM.GATE_PCT else "GATE MISSED (owner item)"))
 
 print("FAILED %d" % fails if fails else "all ok")
 sys.exit(1 if fails else 0)

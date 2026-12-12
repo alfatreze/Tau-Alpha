@@ -32,7 +32,7 @@ long_ = [(sc, x) for sc in "abcdjkl" for x in run(sc)[2].get("_text", []) if len
 check("no line of text is longer than 40 characters (DEV 192: 43 and 44-character lines were cut at the screen edge)", not long_, str(long_))
 widest = max(len(k) + len(v) for sc in "abcdjkl" for k, v in run(sc)[2].items() if k != "_text")
 check(f"no label and value together longer than 44 characters (widest {widest})", widest <= 44)
-check("credits and help lines present", len(a.get("_text", [])) == 7 and any("HELIX" in t for t in a["_text"]) and any("SELECT+START" in t for t in a["_text"]))
+check("credits and help lines present", len(a.get("_text", [])) == 7 and any("MERA" in t for t in a["_text"]) and any("SELECT+START" in t for t in a["_text"]))
 nb, hb, b = run("b")
 check("dev build: version without the hash, the build hash, channel DEV", b["VERSION"] == "0.6.1-dev.191" and b["BUILD"] == "f2c7350c" and b["CHANNEL"] == "DEV")
 check("no library: says how to get one; no albums/artists rows; no PLAYING NOW section", b["LIBRARY"] == "NOT LOADED: SYNC WITH TAU OMEGA" and "ALBUMS" not in b and "ARTISTS" not in b and "PLAYING NOW" not in hb)

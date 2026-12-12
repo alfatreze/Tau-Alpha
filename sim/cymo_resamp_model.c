@@ -1,6 +1,6 @@
 /* Golden model of the (not yet fitted) Cymo polyphase FIR resampler (docs/features/CYMO_AUDIO_ENGINE.md
- * section 15/9, docs/AUDIT_TRAIL.md B-467+). Unlike the MP3 window unit (sim/mp3_poly_model.c, diffed
- * against Helix's real PolyphaseStereo) there is no existing reference decoder for this unit -- it is a
+ * section 15/9, docs/AUDIT_TRAIL.md B-467+). Unlike the MP3 window unit (sim/mp3_poly_model.c, checked
+ * against a reference decoder) there is no existing reference decoder for this unit -- it is a
  * NEW design (160-bank, 32-tap, exact 44100:48000 = 160:147 polyphase FIR, Kaiser-windowed, following the
  * neoge/pocket-mp3 architecture reviewed in CYMO_AUDIO_ENGINE.md section 15), so this model IS the
  * reference: the exact fixed-point sequence the RTL (tau_cymo_resamp.sv) implements -- one bank lookup

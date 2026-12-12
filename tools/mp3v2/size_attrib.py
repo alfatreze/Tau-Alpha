@@ -4,7 +4,7 @@
 Reads `nm -S` of the linked fw2.elf and of each decoder object (fw2/build.sh compiles every source to OUT/obj/<name>.o), so every byte is attributed to the symbol
 the linker kept (sections dropped by --gc-sections are not counted). Hot = an address in the 192 KB on-chip RAM; cold = the PSRAM image (.cold_text/.cold_data).
 
-  size_attrib.py <player2-out-dir> [--json] [--min N] [obj ...]      (default objects: Mera's seven stage files and the unit driver; with MP3V2=0 pass Helix's)
+  size_attrib.py <player2-out-dir> [--json] [--min N] [obj ...]      (default objects: Mera's seven stage files and the unit driver)
 Library: attribute(out_dir, objs) -> {obj: [(size, name, type, addr)]}, totals(rows) -> (hot, cold)."""
 import json, subprocess, sys
 from pathlib import Path
@@ -13,7 +13,6 @@ sys.path.insert(0, str(ROOT / "tools"))
 import toolchain
 NM = str(toolchain.riscv_bin() / "riscv-none-elf-nm")
 MERA = ["mp3v2_decode", "front_a", "front_b", "front_c", "imdct", "dct32", "unit_glue", "poly_hw"]
-HELIX = ["mp3dec", "mp3tabs", "bitstream", "buffers", "dct32", "dequant", "dqchan", "huffman", "hufftabs", "imdct", "polyphase", "scalfact", "stproc", "subband", "trigtabs", "poly_hw"]
 HOT_END = 0x30000
 
 

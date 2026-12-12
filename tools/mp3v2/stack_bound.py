@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""Mera WP-20: static stack bound of the MP3V2=1 decode call chain (contract M-104; plan section 1: worst stack <= 1.5 KB, Helix peak 1,672 B). Own code (Tau Alpha).
+"""Mera WP-20: static stack bound of the Mera decode call chain (contract M-104; plan section 1: worst stack <= 1.5 KB, Helix peak 1,672 B). Own code (Tau Alpha).
 
-Method: compile the decoder's sources (fw2/decode/mp3v2/*.c and fw2/decode/poly_hw.c) with fw2/build.sh's exact flags for MP3V2=1 plus -fstack-usage, so every
+Method: compile the decoder's sources (fw2/decode/mp3v2/*.c and fw2/decode/poly_hw.c) with fw2/build.sh's exact flags plus -fstack-usage, so every
 function's frame comes from the compiler (.su files; every entry must be "static": no alloca, no variable-length array); link them as the firmware does
 (--gc-sections, entry points kept) and take the call graph from the linked code (`objdump -d`: every jal/jalr with a resolved target, tail calls included).
 An indirect call (jalr through a register with no known target) or recursion makes the bound unknown, and the tool says so instead of reporting a number.
@@ -21,11 +21,11 @@ GATE = 1536
 
 
 def flags():
-    """fw2/build.sh's CFLAGS and the MP3V2=1 defines, read from the script so a change there is followed"""
+    """fw2/build.sh's CFLAGS and the Mera defines, read from the script so a change there is followed"""
     s = (ROOT / "fw2/build.sh").read_text()
     m = re.search(r"^CFLAGS=\((.*)\)$", s, re.M)
     cf = shlex.split(m.group(1))
-    return cf + ["-DP2_COLD=1", "-DP2_MP3PLAY", "-DP2_LISTPLAY", "-DP2_MP3V2=1", "-DMP3V2_COLD_SECTION", "-DTAU_POLY_FW=1", "-DTAU_POLY_REQUIRED=1", "-DP2_DIAG=0"]
+    return cf + ["-DP2_COLD=1", "-DP2_MP3PLAY", "-DP2_LISTPLAY", "-DMP3V2_COLD_SECTION", "-DTAU_POLY_FW=1", "-DTAU_POLY_REQUIRED=1", "-DP2_DIAG=0"]
 
 
 def bound(src=ROOT):

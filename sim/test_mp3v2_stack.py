@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Mera WP-20: the static stack bound of the MP3V2=1 decode call chain (contract M-104; tools/mp3v2/stack_bound.py).
+"""Mera WP-20: the static stack bound of the Mera decode call chain (contract M-104; tools/mp3v2/stack_bound.py).
 
   * every decoder function has a compiler stack-usage entry and it is "static" (no alloca, no variable-length array);
   * the call graph from the linked code has no indirect call and no recursion (else the bound would be unknown);

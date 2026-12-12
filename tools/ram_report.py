@@ -29,7 +29,7 @@ KNOWN = HOT + COLD + (".psram", ".psram_state")
 # Feature groups by symbol-name prefix: approximate (names, not source files), good enough to see which area moved.
 GROUPS = [
     ("audio buffers", r"^(arena|pcm$|ring|tag_)"),
-    ("helix mp3", r"^(xmp3_|MP3|mp3|Mp3)"),
+    ("mp3 decoder", r"^(xmp3_|MP3|mp3|Mp3)"),
     ("flac", r"^(flac|fl_|rice|unary|bits$|sbits|need$|byte$|fill$|tau_lpc|hw_lpc|subframe|residual|frame_header)"),
     ("art/jpeg", r"^(art_|pjpeg|picojpeg|g[A-Z]|timg|jpeg|decode_mcu|idct|upsample)"),
     ("meters", r"^(chl|lw_|wviz|scope|wf|vu|vum|viz|mtr_|meter|spec_|peak|wave|bars|mw_)"),

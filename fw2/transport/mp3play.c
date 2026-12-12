@@ -10,9 +10,7 @@
 #include "../cores/nowplaying_core.h"
 #include "../cores/lastplayed_core.h"
 #include "../stream/skiplist.h"
-#if P2_MP3V2
 #include "../decode/mp3v2/mera_stages.h"                  /* B-1219: the stage counters (Diagnostic Build only; empty otherwise) */
-#endif
 #if P2_FLAC2
 #include "../decode/flac2_unit.h"
 #if TAU_LPC_FW
@@ -22,7 +20,7 @@
 #ifndef FLAC_CHUNK
 #define FLAC_CHUNK 8192u
 #endif
-#define FLAC_CH0_WORDS 5120u                              /* 20 KB from the decoder arena (shared with Helix: one codec is live at a time); a file with larger blocks is refused */
+#define FLAC_CH0_WORDS 5120u                              /* 20 KB from the decoder arena (shared with Mera: one codec is live at a time); a file with larger blocks is refused */
 #define F2_OUT_PAIRS 64u                                  /* pairs per decoder call (512 B of int32) */
 #define F2_PASS_PAIRS 1024u                               /* pairs decoded per pump pass: about 6 ms of decode, inside the 8 ms atomic-step budget (spec 8) */
 #define F2_RES_BUDGET 512u                                /* residuals per call */
@@ -115,14 +113,10 @@ static void rg_for_track(uint32_t id)
     dec_g = gain_track(mp.rg_mode, fl, tg, ag, tp, ap, (REG_RD(R_GAIN_CTRL) >> 30) & 1u);
 }
 
-#if TAU_POLY_FW
 #include "../../fw/mp3_poly_hw.h"
-#endif
 SMALL void mp3play_init(int cymo_present)
 {
-#if TAU_POLY_FW
     tau_poly_hw_enable = caps.poly ? 1 : 0;
-#endif
 #if P2_FLAC && TAU_LPC_FW
     tau_lpc_hw_enable = caps.lpc ? 1 : 0;                            /* the window unit is used when the bitstream has it; any anomaly turns it off for the session */
 #endif
@@ -196,11 +190,7 @@ SMALL static int begin_track(void)
 #if !P2_FLAC2
     stream_open(&lp_stream, 0, lp.expect, 0);
 #endif
-#if P2_MP3V2
     if (dec_live && DEC.dec) { mp3d_dec_free(DEC.dec); DEC.dec = 0; }  /* the arena holds exactly one decoder (Mera's state or FLAC's buffer): a skip must free the old one first */
-#else
-    if (dec_live && DEC.dec) { MP3FreeDecoder(DEC.dec); DEC.dec = 0; }  /* the 24 KB arena holds exactly one decoder: a skip must free the old one first */
-#endif
 #if P2_FLAC2
     dec_live = 0;
 #endif
@@ -212,11 +202,7 @@ SMALL static int begin_track(void)
     else { lp_stream.chunk = 0; stream_open(&lp_stream, 0, lp.expect, 0);
 #endif
     {
-#if P2_MP3V2
     if (!mp3d_open(&DEC, mp3d_dec_new())) { mp.init_fail++; return 0; }   /* Mera: init (unit self-test, M-209) per track (M-203); pre-gain unity until D-C04's Pocket check (M-506) */
-#else
-    if (!mp3d_open(&DEC, MP3InitDecoder())) { mp.init_fail++; return 0; }
-#endif
 #if P2_FLAC2
     dec_live = 1;
 #endif
@@ -353,11 +339,7 @@ SMALL static void track_ended(void)
 {
     if (seg_open_) { if (tl_close(&mp_tl)) mp.acct_bad++; seg_open_ = 0; }
     mp.ended++;
-#if P2_MP3V2
     if (dec_live && DEC.dec) { mp3d_dec_free(DEC.dec); DEC.dec = 0; }
-#else
-    if (dec_live && DEC.dec) { MP3FreeDecoder(DEC.dec); DEC.dec = 0; }
-#endif
 #if P2_FLAC2
     dec_live = 0;
 #endif
@@ -513,10 +495,8 @@ SMALL void mp3play_heard(void)
 #if P2_FLAC && TAU_LPC_FW
     mp.lpc_slots = tau_lpc_stat_samples; mp.lpc_timeout = tau_lpc_stat_timeout;
 #endif
-#if TAU_POLY_FW
     mp.poly_silent = tau_poly_stat_silent; mp.poly_fail = (tau_poly_stat_silent || !caps.poly) ? 1u : 0u;
     mp.poly_on = (uint32_t)tau_poly_hw_enable; mp.poly_slots = tau_poly_stat_slots; mp.poly_mismatch = tau_poly_stat_mismatch; mp.poly_timeout = tau_poly_stat_timeout;
-#endif
     aout_snap_t s = aout_snap(); uint32_t h = aout_heard(&s);
     tl_advance(&mp_tl, h);
     const tl_seg_t *g = tl_current(&mp_tl, h);

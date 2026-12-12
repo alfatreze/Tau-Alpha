@@ -10,7 +10,7 @@ captures are three different stretches of the track: each row is that window's o
   stage_report.py --elf fw2.elf --from-log OUT.txt          the table from a saved system-console output (lines "W1_g / P1_g / W2_g / P2_g <value>")
 
 Scale: every st_* field counts units of 64 CPU cycles (0.96 us at 66.67 MHz), st_instr units of 64 retired instructions; the sums wrap after ~68 minutes of decoding,
-so a window delta is never ambiguous. The ELF must be a DIAG=1 MP3V2=1 build (pocket_dbg.resolve_watch refuses a st_* field mp does not have).
+so a window delta is never ambiguous. The ELF must be a DIAG=1 build (pocket_dbg.resolve_watch refuses a st_* field mp does not have).
 Rows: step = every mp3d_step (decode_avg's dec_us counts block steps only); outside = step - the frame call (refill, ring copy, sync, confirmation, trim); front A =
 the frame call - the five stages below (header, side info, main data, scale factors, bands, reservoir); front B = Huffman + requantisation; front C = stereo + reorder;
 antialias; IMDCT (without the antialias); DCT32 + unit glue (18 slots: DCT32, push, start, finish, PCM read)."""
@@ -55,7 +55,7 @@ def deltas(got, groups=GROUPS):
         p1, p2 = D.decode_port_probe(got[f"P1_{g}"]), D.decode_port_probe(got[f"P2_{g}"])
         r = {"seconds": ((p2["cycles"] - p1["cycles"]) & 0xFFFFFFFF) / CLK_HZ, "warn": []}
         for i, f in enumerate(("dec_blocks",) + tuple(fields)):
-            if w1[i]["vmask"] != 0xF or w2[i]["vmask"] != 0xF: r["warn"].append(f"mp.{f}: not stored as a whole word in the window (bytes seen {w1[i]['vmask']:04b} / {w2[i]['vmask']:04b}): is it playing an MP3 on a DIAG=1 MP3V2=1 build?")
+            if w1[i]["vmask"] != 0xF or w2[i]["vmask"] != 0xF: r["warn"].append(f"mp.{f}: not stored as a whole word in the window (bytes seen {w1[i]['vmask']:04b} / {w2[i]['vmask']:04b}): is it playing an MP3 on a DIAG=1 build?")
             r["blocks" if f == "dec_blocks" else f] = (w2[i]["value"] - w1[i]["value"]) & 0xFFFFFFFF
         res.append(r)
     return res

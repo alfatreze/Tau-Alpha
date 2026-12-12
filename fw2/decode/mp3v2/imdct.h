@@ -1,7 +1,7 @@
 /* Mera (MP3 decoder v2), WP-16: the back end's first stage: alias reduction, IMDCT (long 36-point, short 3 x 12-point, mixed), windowing, overlap-add and
  * frequency inversion, in fixed point for rv32im. Own code (Tau Alpha, MIT), derived from the formulas of ISO/IEC 11172-3 and the float64 model
  * tools/mp3v2/ref_backend.py; the derivation, the number format of every intermediate and the error bound are in docs/features/MP3_V2_IMDCT_DERIVATION.md.
- * Linked by `fw2/build.sh MP3V2=1` (WP-19). */
+ * Linked by fw2/build.sh (WP-19). */
 #ifndef FW2_DECODE_MP3V2_IMDCT_H
 #define FW2_DECODE_MP3V2_IMDCT_H
 #include <stdint.h>

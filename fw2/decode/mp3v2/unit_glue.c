@@ -17,7 +17,7 @@ static __attribute__((noinline, cold)) uint32_t silent_slot(int16_t *pcm, int n,
 }
 
 /* read the slot in flight into its place in pcm: stereo straight into the interleaved output, mono the left half (B-1172: the right half is a copy), read
- * straight into place by poly_hw.c's tau_poly_hw_finish_left (WP-19: no 64-value copy; the P2_MP3V2 build of poly_hw.c, which also unrolls the push and read) */
+ * straight into place by poly_hw.c's tau_poly_hw_finish_left (WP-19: no 64-value copy; poly_hw.c, which also unrolls the push and read) */
 MP3V2_HOT("d4") static uint32_t finish_slot(int16_t *pcm, int t, int nch, mp3v2_unit_cnt_t *cnt)
 {
     if (nch == 2) {

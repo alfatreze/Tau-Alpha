@@ -120,7 +120,7 @@ static inline void ab_fill(const about_in_t *in, uint32_t r, about_row_t *o)
         else { n = ab_num(v, 0, C, in->uptime_s / 3600u); n = ab_str(v, n, C, " H "); n = ab_num(v, n, C, (in->uptime_s / 60u) % 60u); ab_str(v, n, C, " MIN"); }
         break;
     case AR_CRED_H: HEAD("CREDITS AND LICENCES"); break;
-    case AR_C1: TEXT("MP3 DECODER: HELIX (RPSL 1.0)"); break;
+    case AR_C1: TEXT("MP3 DECODER: MERA (OWN CODE, MIT)"); break;
     case AR_C2: TEXT("FONTS: TAMZEN, SPACE GROTESK (OPEN)"); break;
     case AR_C3: TEXT("PLAYER BASE: HARPMUDD (MIT)"); break;
     case AR_C4: TEXT("PLATFORM: ANALOGUE POCKET"); break;

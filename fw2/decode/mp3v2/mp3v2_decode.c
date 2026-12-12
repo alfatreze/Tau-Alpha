@@ -2,7 +2,7 @@
  * side information, bit reservoir, scale factors), front end B (Huffman + requantisation), front end C (stereo, reorder, metadata), then the back end (IMDCT,
  * DCT32, window-unit glue) to int16 PCM; the statuses, flags, counters, restarts and the concealment of docs/features/MP3_V2_CONTRACT.md (M-1xx..M-4xx, M-6xx).
  * Integer C for rv32im (no float, no libm, no heap); all state is the caller's mp3v2_state_t (M-101). Own code (Tau Alpha, MIT): the flow is written from the
- * contract; no upstream decoder's frame loop was adapted. Linked by `fw2/build.sh MP3V2=1` (WP-19). Design notes and numbers:
+ * contract; no upstream decoder's frame loop was adapted. Linked by fw2/build.sh (WP-19). Design notes and numbers:
  * docs/features/MP3_V2_GRANULE_LOOP_NOTES.md.
  *
  * Rules implemented here (beyond the stages'):

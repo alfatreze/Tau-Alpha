@@ -28,14 +28,10 @@ to third-party components.
 
 ## Components with separate terms
 
-- Helix MP3 decoder: RealNetworks Public Source License 1.0. Its notices and
-  license remain under `third_party/libhelix-mp3/`. Tau has made small, macro-gated
-  modifications (decoder stage-cost profiling in `mp3dec.c` and `pub/mp3_profile.h`,
-  and the `TAU_POLY_FW` hook in `real/dct32.c`, `real/subband.c` and `real/coder.h`
-  that hands the synthesis-window stage to the FPGA unit, and the same profiling
-  macros in `real/imdct.c`); with those macros off the code is the unmodified decoder. The
-  hardware window unit's coefficient table (`src/fpga/core/tau_mp3_poly_rom.svh`) is generated
-  from Helix's `polyCoef` data. See `docs/ATTRIBUTIONS.md`.
+- The Helix MP3 decoder (RealNetworks, RPSL 1.0) is no longer part of this repository: it was removed on 2026-12-12 (decision D-T32), and with it the RPSL and RCSL
+  licence texts and Tau's macro-gated modifications to it. It stays in git history (the old commits keep their own notices) and in the maintainer's archive. The hardware
+  window unit's coefficient table (`src/fpga/core/tau_mp3_poly_rom.svh`) has not depended on Helix's data since B-1168: it is derived from the MPEG-1 synthesis window
+  (`tools/mp3_window_derive.py`, data extracted from minimp3). Its two header comment lines still name Helix and are replaced when `src/fpga` is next edited. See `docs/ATTRIBUTIONS.md`.
 - minimp3 (lieff, CC0 1.0 Universal): the MP3 decoder's front end (`fw2/decode/mp3v2/front_a.c`, `front_b.c`, `front_c.c`, the table data in `tables.h`) is derived from lieff/minimp3, commit
   `48e3a085f0e1a99446b34614e1e7f17f09dc2e82`, converted to fixed point. The pristine copy and its licence are in `third_party/minimp3/`. Credited as a courtesy; the dedication places no condition on use.
 - VexRiscv (`src/fpga/rtl/VexRiscv_Full.v`, SpinalHDL-generated): MIT, Copyright (c) 2016

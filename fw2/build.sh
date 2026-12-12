@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Player 2 firmware build: the player. Output: work/diagnostics/player2/tau.rom + tau-cold.bin (the cold image, bound to the ROM by tools/pack_cold.py).
-# Usage: bash fw2/build.sh [NAME=value ...]    e.g. fw2/build.sh DIAG=0 MP3V2=0. Options are environment variables; NAME=value arguments set them (they were silently ignored before, so
+# Usage: bash fw2/build.sh [NAME=value ...]    e.g. fw2/build.sh DIAG=0. Options are environment variables; NAME=value arguments set them (they were silently ignored before, so
 # `fw2/build.sh DIAG=0` built the Diagnostic Build). Any other argument is an error.
 set -euo pipefail
 for _a in "$@"; do
@@ -12,7 +12,7 @@ GCC="${CC_RISCV:-$BIN/riscv-none-elf-gcc}"; OBJCOPY="${OBJCOPY_RISCV:-$BIN/riscv
 OUT="${TAU_BUILD_OUT:-$ROOT/work/diagnostics}/player2"; mkdir -p "$OUT"
 rm -f "$OUT/fw2.elf" "$OUT/tau.rom"
 # One configuration: the player. (The S2-S4 bring-up firmwares -- tone generator, card list walker -- are archived in archive/player2_bringup/; fw2/transport/tone.c stays only as the aout test
-# generator of sim/test_p2_aout.py.) Options: FLAC=0 builds without FLAC (the inherited decoder fw/flac.c is retired from Player 2, S9), LPC=0 leaves the FLAC LPC unit off, POLY=0 builds the software MP3 window (A/B only).
+# generator of sim/test_p2_aout.py.) Options: FLAC=0 builds without FLAC (the inherited decoder fw/flac.c is retired from Player 2, S9), LPC=0 leaves the FLAC LPC unit off, POLY=0 is refused (Mera has no software window).
 SRCS=("$FW2/platform/start.S" "$FW2/platform/platform.c" "$FW2/stream/cold.c" "$FW2/platform/libc_min.c" "$FW2/gfx/gfx.c" "$FW2/gfx/scroll.c" "$FW2/gfx/font.c" "$FW2/generated/font_data.c" "$FW2/gfx/icon.c" "$FW2/generated/icon_data.c" "$FW2/aout/aout.c"
       "$FW2/diagnostics/info_counters.c" "$FW2/diagnostics/sdram_soak.c" "$FW2/diagnostics/soak_hot.c" "$FW2/diagnostics/preset_probe.c" "$FW2/diagnostics/save_probe.c" "$FW2/diagnostics/name_matrix.c" "$FW2/diagnostics/info_page.c" "$FW2/diagnostics/report_record.c" "$FW2/diagnostics/report_page.c" "$FW2/diagnostics/check_page.c" "$FW2/diagnostics/about_page.c" "$FW2/diagnostics/blit_check.c"
       "$FW2/ui/nowplaying.c" "$FW2/ui/browser_view.c" "$FW2/ui/meters.c" "$FW2/ui/meters_settings.c" "$FW2/ui/meterlist_thumb.c" "$FW2/ui/meterlist_view.c" "$FW2/ui/meter_winamp_bars.c" "$FW2/ui/fullscreen_view.c" "$FW2/ui/configure_view.c" "$FW2/ui/xfade.c" "$FW2/ui/theme.c" "$FW2/ui/theme_file.c" "$FW2/ui/appearance.c" "$FW2/ui/settings_view.c" "$FW2/ui/views.c" "$FW2/ui/helios.c" "$FW2/art/art.c" "$FW2/transport/browser.c"
@@ -24,21 +24,13 @@ LDFLAGS=()
 # PACKS=1: loadable meters (a pack in the MPKB section of tau-assets.bin replaces a built-in meter; the built-in stays as the fallback). Reserves a 4 KB scratch under the tag zone (fw2/platform/link.ld).
 if [ "${PACKS:-0}" = "1" ]; then TAUMM="$(python3 "$ROOT/tools/tau_mm.py")" || exit 1; DEFS+=(-DP2_PACKS=1 -DMTR_TAU_MM=${TAUMM}u);      # MTR_TAU_MM: the firmware's own major.minor for the meters' tau_min, from core.json (tools/tau_mm.py)
    LDFLAGS+=(-Wl,--defsym=_packs=1); SRCS+=("$FW2/art/mpreset_host.c"); fi
-# MP3V2=1 (default 1 since D-C19, 2026-12-10; MP3V2=0 builds the Helix fallback): the MP3 decoder is Mera (fw2/decode/mp3v2/, docs/features/MP3_DECODER_V2_PLAN_2026-11-25.md WP-19) behind the same frame driver
-# (fw2/cores/mp3_frames_core.h with P2_MP3V2) instead of Helix; it needs the window unit driver (POLY=1). MP3V2=0 builds the Helix image byte-identically to the
-# build before the flag existed (sim/test_p2_mp3v2_build.py compares the hashes).
-MP3V2="${MP3V2:-1}"
-if [ "$MP3V2" = "1" ]; then
-    [ "${POLY:-1}" = "1" ] || { echo "*** MP3V2=1 needs POLY=1 (Mera has no software window) ***" >&2; exit 1; }
-    M="$FW2/decode/mp3v2"
-    SRCS+=("$M/mp3v2_decode.c" "$M/front_a.c" "$M/front_b.c" "$M/front_c.c" "$M/imdct.c" "$M/dct32.c" "$M/unit_glue.c")
-    INCS+=(-I "$FW2/cores"); DEFS+=(-DP2_MP3V2=1 -DMP3V2_COLD_SECTION)      # MP3V2_COLD_SECTION: intensity stereo, init/reset/self-test in the cold image
-else
-H="$(python3 "$ROOT/tools/helix_tree.py")"      # pristine third_party/libhelix-mp3 + tau.patch + Tau files (tools/helix_tree.py)
-SRCS+=("$H/mp3dec.c" "$H/mp3tabs.c" "$H"/real/{bitstream,buffers,dct32,dequant,dqchan,huffman,hufftabs,imdct,polyphase,scalfact,stproc,subband,trigtabs}.c)
-INCS+=(-I "$H/pub" -I "$H/real" -I "$FW2/cores")
-fi
-if [ "${POLY:-1}" = "1" ]; then DEFS+=(-DTAU_POLY_FW=1 -DTAU_POLY_REQUIRED=1); INCS+=(-I "$ROOT/fw"); SRCS+=("$FW2/decode/poly_hw.c"); fi
+# The MP3 decoder is Mera (fw2/decode/mp3v2/, docs/features/MP3_DECODER_V2_PLAN_2026-11-25.md WP-19) behind the frame driver (fw2/cores/mp3_frames_core.h); it needs the window unit driver
+# (POLY=1). It is the only decoder: Helix and its MP3V2=0 build path were removed (D-T32, B-1265); they are in the archive and in git history.
+[ "${POLY:-1}" = "1" ] || { echo "*** Mera needs POLY=1 (it has no software window) ***" >&2; exit 1; }
+M="$FW2/decode/mp3v2"
+SRCS+=("$M/mp3v2_decode.c" "$M/front_a.c" "$M/front_b.c" "$M/front_c.c" "$M/imdct.c" "$M/dct32.c" "$M/unit_glue.c")
+INCS+=(-I "$FW2/cores"); DEFS+=(-DMP3V2_COLD_SECTION)      # MP3V2_COLD_SECTION: intensity stereo, init/reset/self-test in the cold image
+INCS+=(-I "$ROOT/fw"); SRCS+=("$FW2/decode/poly_hw.c")      # the window unit driver (fw/mp3_poly_hw.h)
 if [ "${FLAC:-1}" = "1" ]; then
     DEFS+=(-DP2_FLAC=1 -DP2_FLAC2=1); SRCS+=("$FW2/decode/flac2_unit.c")
     if [ "${LPC:-1}" = "1" ]; then DEFS+=(-DTAU_LPC_FW=1); SRCS+=("$FW2/decode/lpc_hw.c"); INCS+=(-I "$ROOT/fw"); fi

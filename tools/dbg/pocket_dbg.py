@@ -105,7 +105,7 @@ def symbol_size(elf, name, nm="riscv-none-elf-nm"):
 
 def struct_fields(header, struct_end="} mp_t;"):
     """field names of the all-uint32 struct that ends with `struct_end` in a C header, in order (offset = 4 * index). Preprocessor lines inside the struct are
-    dropped, so the fields of a conditional tail (mp's `#if P2_DIAG && P2_MP3V2` stage counters, B-1219) are counted as present: they are last, so they never move
+    dropped, so the fields of a conditional tail (mp's `#if P2_DIAG` stage counters, B-1219) are counted as present: they are last, so they never move
     an earlier field, and resolve_watch checks the ELF's size of mp before it watches one."""
     import re
     txt = Path(header).read_text()
@@ -136,7 +136,7 @@ def resolve_watch(spec, elf, header):
         i = names.index(f)
         size = symbol_size(elf, "mp")
         if size is not None and 4 * i + 4 > size:
-            raise SystemExit(f"mp.{f} is at offset {4 * i} but mp is {size} bytes in {elf}: a field of a build this ELF is not (the st_* stage counters need DIAG=1 MP3V2=1)")
+            raise SystemExit(f"mp.{f} is at offset {4 * i} but mp is {size} bytes in {elf}: a field of a build this ELF is not (the st_* stage counters need DIAG=1)")
         return symbol_addr(elf, "mp") + 4 * i
     return symbol_addr(elf, spec)
 

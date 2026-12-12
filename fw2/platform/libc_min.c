@@ -1,4 +1,4 @@
-/* Player 2 minimal C support: the three string functions Helix (and the compiler) call, and the decoder's arena allocator. No libc is linked (spec section 13). */
+/* Player 2 minimal C support: the three string functions the compiler calls, and the decoder's arena allocator. No libc is linked (spec section 13). */
 #include <stddef.h>
 #include <stdint.h>
 
@@ -19,17 +19,12 @@ void *memmove(void *d, const void *s, size_t n)
 size_t strlen(const char *s) { size_t n = 0; while (s[n]) n++; return n; }
 void *memset(void *d, int c, size_t n) { uint8_t *p = d; while (n--) *p++ = (uint8_t)c; return d; }
 
-/* A bump allocator with a live count: Helix allocates its eight blocks together and frees them together, so when the count returns to zero the whole arena is free again.
- * Measured peak 23,824 B (fw/alloc.c, hardware); 24,576 leaves 752. Nothing else in Player 2 allocates. */
-#if P2_MP3V2
-/* MP3V2=1 (Mera, WP-19): the arena holds Mera's decoder state (mp3v2_state_t, 14,100 B) or FLAC's channel buffer (20,480 B, fw2/transport/mp3play.c), never both */
+/* A bump allocator with a live count: the decoder allocates its block and frees it again, so when the count returns to zero the whole arena is free again. Nothing else in Player 2 allocates. */
+/* Mera (WP-19): the arena holds Mera's decoder state (mp3v2_state_t, 14,100 B) or FLAC's channel buffer (20,480 B, fw2/transport/mp3play.c), never both */
 #if P2_FLAC
 #define ARENA_BYTES 20480u
 #else
 #define ARENA_BYTES 14336u
-#endif
-#else
-#define ARENA_BYTES 24576u
 #endif
 static uint8_t arena[ARENA_BYTES] __attribute__((aligned(8)));
 static uint32_t arena_next, arena_live;

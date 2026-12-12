@@ -3,12 +3,12 @@
 
 The unit (src/fpga/core/tau_mp3_poly.sv) is busy 4,691 clocks per slot after a go (two channels x (97 + 73 + 15 x 145) + 1; ABI doc section 7) and 1,025 after a clear,
 on the SoC clock, which is also the CPU's clock (tau_soc.v: u_poly and the VexRiscv both take .clk(clk)). rvprof models it on the stub's RAM registers (the same register
-layout in Mera's backend_rv32_regs.h and Helix's poly_stub.c): a store of go (CTL bit 1) or clear (bit 0) makes the unit busy for N model cycles; a load of ST while it is
+layout in Mera's backend_rv32_regs.h): a store of go (CTL bit 1) or clear (bit 0) makes the unit busy for N model cycles; a load of ST while it is
 busy stalls the CPU until it is done (the firmware's busy-wait, without its spin instructions). N = 4,691 / F, F the model-to-Pocket factor of the run (the model's cycles
 are multiplied by F afterwards, the unit's clocks are real clocks).
 Checks: (1) no option = a unit that never reports busy = the old numbers exactly; (2) the busy model leaves instructions and caches alone and adds exactly the reported
 wait; (3) Mera waits; (4) mono waits more per slot than stereo (one DCT32 per slot instead of two to hide the unit); (5) the firmware never pushes while busy;
-(6) the RTL figure; (7) on the library (if present): Helix's calibration still inside its band with the busy model."""
+(6) the RTL figure."""
 import re, subprocess, sys, tempfile
 from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
@@ -70,30 +70,6 @@ for name, data in streams.items():
 if all(isinstance(v, tuple) for v in streams.values()):
     (gs, ws), (gm, wm) = streams["random_m1_44k_joint.l3"], streams["random_m1_44k_mono.l3"]
     check("mono waits more per slot than stereo (%.0f vs %.0f)" % (wm / gm, ws / gs), wm / gm > ws / gs)
-
-# Helix: the same register layout, so the same model
-import measure as MS
-hel = MS.build(D.OUT / "helix_model", 100, "p2", "shipped")
-hb = CM.unit_base(hel) if hasattr(CM, "unit_base") else None
-check("Helix ELF: the stub's register array is found (poly_regs)", hb is not None, hb)
-if hb is not None:
-    data = (D.CORPUS / "random_m1_44k_joint.l3").read_bytes()
-    old, busy = rv(hel, data, []), rv(hel, data, ["--unit-base", hex(hb), "--unit-busy", str(CM.unit_busy(CM.F_CACHE)), "--unit-clear", str(CM.unit_busy(CM.F_CACHE, CM.UNIT_CLEAR_CLK))])
-    if busy["unit"]:
-        gos, clears, wait, cwait, idle, bp = busy["unit"]
-        check("Helix: cycles = old + wait exactly, no push while busy (wait %.0f per slot over %d slots)" % (wait / max(gos, 1), gos),
-              busy["cyc"] == old["cyc"] + wait + cwait and busy["instr"] == old["instr"] and bp == 0, (busy, old))
-    else:
-        check("Helix: rvprof reports the unit", False, busy["err"])
-
-if not D.LIB.is_dir():
-    print("library absent: the library checks are skipped")
-elif hasattr(CM, "unit_base"):
-    rev = [(l, f) for l, f in CM.review_files() if f and ("02 MacCunn" in l or "Battle" in l)]
-    H = CM.helix([f for _, f in rev], 100, busy=True)
-    for label, f in rev:
-        h = H[str(f)]; hp = CM.pct(h["cyc"], h["rate"], 1152, CM.F_CACHE)
-        check("calibration with the busy model: Helix '%s' modelled %.1f %% inside 24-30 %% (+-10 %%)" % (label, hp), 24 * 0.9 <= hp <= 30 * 1.1, hp)
 
 print("FAILED %d" % fails if fails else "all ok")
 sys.exit(1 if fails else 0)

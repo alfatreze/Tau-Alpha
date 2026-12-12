@@ -2,7 +2,7 @@
  *
  * decode_rv32.c times mp3v2_decode_frame alone, on a frame that sits in the uncached stream RAM. On the Pocket fw2/transport/mp3play.c times mp3d_step (dec_us): the window
  * refill (compaction of MP3D_WIN, stream_take from the 24 KB ring read through the 0xC0000000 alias), the sync search and confirmation, the frame decode out of the WINDOW
- * (cached BRAM), and the trim bookkeeping. This harness runs exactly that: fw2/cores/mp3_frames_core.h (P2_MP3V2=1, the shipped driver, whatever the tree holds) over a
+ * (cached BRAM), and the trim bookkeeping. This harness runs exactly that: fw2/cores/mp3_frames_core.h (the shipped driver, whatever the tree holds) over a
  * 0x6000-byte ring placed at RING_ADDR (inside the range cycle_model.py gives rvprof as --uc, so every CPU read of the ring costs the measured alias load). The stream pump
  * (stream_pump + the DMA copy) runs OUTSIDE the timed region, as it does on the device (the APF DMA fills the ring; the pump is not part of dec_us). One mp3d_step per frame is
  * timed with rdcycle; output keys T K S C P as decode_rv32.c (cycle_model.run_mera parses them). The window unit is the RAM stub (tools/mp3v2/backend_rv32_regs.h).

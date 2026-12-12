@@ -42,8 +42,8 @@ def meter_violations(f, root, text):
         out.append(f"{f.relative_to(root)}:{line_no}: a meter module may include only meter.h, theme.h, gfx/, platform/mmio.h, cores/ and generated/ ({inc})")
     return out
 
-# The one recorded exception (owner decision D-C14, Mera WP-19): the MP3 frame driver in cores/ is "pure glue" over a decoder and, for MP3V2=1, includes the decoder's
-# pure-types API header (decode/mp3v2/mp3v2_api.h, the contract's driver/decoder boundary). Helix's header lives outside fw2/ so it never was a module edge. Exactly this
+# The one recorded exception (owner decision D-C14, Mera WP-19): the MP3 frame driver in cores/ is "pure glue" over a decoder and includes the decoder's
+# pure-types API header (decode/mp3v2/mp3v2_api.h, the contract's driver/decoder boundary). Exactly this
 # file -> this header is exempt (not the rest of decode/, not any other cores file); the edge is also left out of the cycle graph.
 PAIR_OK = {("cores/mp3_frames_core.h", "decode/mp3v2/mp3v2_api.h")}
 
