@@ -1,0 +1,1 @@
+> MOVED 2026-12-12: this document is now at [docs/specs/features/meters/METER_WASM_MODULES.md](../../specs/features/meters/METER_WASM_MODULES.md). This stub keeps old links (Tau Omega's messages) working.

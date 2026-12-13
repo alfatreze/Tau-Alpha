@@ -1,0 +1,29 @@
+{
+ "_doc": "The single register of everything that is compiled only into the Diagnostic Build (or may graduate out of it). kind 'dx' = a DIAGNOSTIC: measurement, test or reporting code with no user-facing function (stress, Check, sweeps...). kind 'fx' = a FEATURE that is still incubating behind the Diagnostic Build flag and is meant to graduate to the release or be dropped (experimental meter settings, rate/speed toggles...). Each converted feature gets a macro TAU_DX_<NAME> / TAU_FX_<NAME> in the generated fw/diag_features.h that defaults to TAU_DIAGNOSTIC (so the default Diagnostic Build is byte-identical) and can be overridden per build: DIAG_DROP=a,b removes features from a Diagnostic Build, FEATURES_ON=a puts an fx into any build (graduation). 'converted': false entries are classified but their code still hangs off TAU_DIAGNOSTIC directly. Generated header: python3 tools/gen_diag_features.py; checked by make test-host.",
+ "features": [
+  {
+   "id": "meter_experimental",
+   "kind": "fx",
+   "converted": true,
+   "title": "Experimental meter parameters and presets (Layered Wave: anti-aliasing, layer blend, EQ-bell and CURVE spectrum styles, per-layer gains, the [EX] presets)",
+   "depends": [],
+   "owner": "meters/*/meter.json 'experimental' flag via tools/gen_meters.py; fw2/ui/layered_wave.inc",
+   "class": "option",
+   "influences": "adds experimental meter settings and presets; defaults unchanged",
+   "safe_to_drop": "yes"
+  }
+ ],
+ "presets": {},
+ "_classes": {
+  "observer": "reads state only; dropping it loses a reading, never changes what the remaining tests measure",
+  "reporter": "turns readings into a report",
+  "page": "does nothing unless its page is open",
+  "option": "adds a setting that is off at every start",
+  "load": "adds contention on purpose",
+  "behavior": "changes the audio path by default"
+ },
+ "_shell_sites": {
+  "count": 9,
+  "doc": "The only places that may still test TAU_DIAGNOSTIC directly: the Diagnostics menu shell (the group row, the container of its rows, the page-id enum numbering that keeps every page id stable, the container of the page table, the Info hint, the include of suite.inc, the container of the main-loop ticks). New diagnostic code MUST be a registered feature (TAU_DX_/TAU_FX_), never a new bare '#if TAU_DIAGNOSTIC'. sim/test_diag_features.py fails if this number grows; lowering it is fine, update it here."
+ }
+}

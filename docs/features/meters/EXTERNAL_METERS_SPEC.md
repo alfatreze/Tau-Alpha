@@ -1,0 +1,1 @@
+> MOVED 2026-12-12: this document is now at [docs/specs/features/meters/EXTERNAL_METERS_SPEC.md](../../specs/features/meters/EXTERNAL_METERS_SPEC.md). This stub keeps old links (Tau Omega's messages) working.

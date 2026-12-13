@@ -1,0 +1,20 @@
+{
+ "link": "192 KB, CLK66, SDRAM_BUSY, player-library-diagnostic",
+ "rows": {
+  "(nothing dropped)": {
+   "hot_free": 1440,
+   "hot_gain": 0,
+   "cold": 188048,
+   "cold_gain": 0
+  },
+  "meter_experimental": {
+   "hot_free": 1936,
+   "hot_gain": 496,
+   "cold": 183236,
+   "cold_gain": 4812,
+   "dropped": [
+    "meter_experimental"
+   ]
+  }
+ }
+}
