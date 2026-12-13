@@ -84,6 +84,7 @@ Every Markdown document of the repository outside `third_party/`, `docs/interop/
 | [FLAC_BITREADER_KERNEL_SCOPING.md](archive/superseded/FLAC_BITREADER_KERNEL_SCOPING.md) | FLAC bit-reader kernel: scoping (nothing built) | HISTORICAL-REFERENCE |
 | [HALCYON_v0.6.0_HARDWARE_SOFTWARE_ARCHITECTURE.md](archive/superseded/HALCYON_v0.6.0_HARDWARE_SOFTWARE_ARCHITECTURE.md) | Halcyon: v0.6.0 Hardware/Software Implementation Architecture | HISTORICAL-REFERENCE |
 | [REUSABLE_LOCAL_AGENT_HDL_GUIDE.md](archive/superseded/REUSABLE_LOCAL_AGENT_HDL_GUIDE.md) | Reusable local agent workflow for HDL projects | HISTORICAL-REFERENCE |
+| [ROADMAP_2026-11-07_HISTORY.md](archive/superseded/ROADMAP_2026-11-07_HISTORY.md) | Roadmap: the one ordered list of what is next | HISTORICAL-REFERENCE |
 | [SDRAM_CONTRACT_V01_REVIEW.md](archive/superseded/SDRAM_CONTRACT_V01_REVIEW.md) | Review of SDRAM_CONTROLLER_CONTRACT.md v0.1 (a fresh memory-controller expert, read-only, 2026-10-28) | HISTORICAL-REFERENCE |
 | [SDRAM_CONTROLLER_PLAN.md](archive/superseded/SDRAM_CONTROLLER_PLAN.md) | The shared SDRAM controller: review of Tau V's requirements and the plan (2026-10-28) | HISTORICAL-REFERENCE |
 | [TALOS2_EXPERT_REVIEW_2026-10-26.md](archive/superseded/TALOS2_EXPERT_REVIEW_2026-10-26.md) | Talos 2: expert review of the plan and features, and the naming of `mp3_fb.sv` (2026-10-26) | HISTORICAL-REFERENCE |
