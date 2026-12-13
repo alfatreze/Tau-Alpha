@@ -101,7 +101,7 @@ Every Markdown document of the repository outside `third_party/`, `docs/interop/
 | File | Title | Status |
 |---|---|---|
 | [DEVELOPERS.md](guide/DEVELOPERS.md) | For core developers |  |
-| [DIAGNOSTICS.md](guide/DIAGNOSTICS.md) | Diagnostics |  |
+| [DIAGNOSTICS.md](guide/DIAGNOSTICS.md) | Diagnostics | STALE-REFRESH-NEEDED |
 | [HOST_TOOLCHAIN.md](guide/HOST_TOOLCHAIN.md) | Host build tools: where they are and how to check (B-985) |  |
 | [MEDIA_AND_TOOLS.md](guide/MEDIA_AND_TOOLS.md) | Media and tools |  |
 | [NEW_METER.md](guide/NEW_METER.md) | A new Player 2 meter in one command (B-814) |  |

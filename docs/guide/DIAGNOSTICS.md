@@ -1,5 +1,7 @@
 # Diagnostics
 
+> STATUS: STALE-REFRESH-NEEDED (tagged 2026-12-13): the tables below describe the retired old player's Diagnostics menu. Player 2's Diagnostic Build has Check, Info, Blit Check, the SDRAM soak and the save probe; **Meter Sweep, Meter Trace, Decode Sweep and the Stress pages are not in it** (owner confirmed on DEV 253, 2026-12-13; whether any comes back is roadmap item 12). Read the Check and Info sections as current and the rest as history.
+
 Tau can show what it is doing inside, so that a problem can be described with numbers instead of "it stutters". There are two
 levels: the **Info page** in every build, and a separate **Diagnostic Build** for testers.
 
