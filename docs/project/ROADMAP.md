@@ -34,7 +34,7 @@ Candidate contents: Mera as the default decoder (D-C19), the Talos v2 engine and
 
 ## 2a. Re-architecture close-out (Player 2): the acceptance list for 0.8 *(owner sets the order)*
 
-Player 2 (`docs/specs/reference/PLAYER_V2_SPEC.md`) is the application re-architecture. Stages S0 to S8 are built and S2 to S8 have run on a Pocket; S9 (retire, release) closes with 0.8. Review of 2026-12-13 (B-1310): structure is modular (`tools/check_deps.py` OK, 54 pure cores), but not yet clean. **0.8 ships when the REQUIRED rows are done and the proof rows are either run or accepted by the owner.**
+Player 2 (`docs/specs/reference/PLAYER_V2_SPEC.md`) is the application re-architecture. Stages S0 to S8 are built and S2 to S8 have run on a Pocket; S9 (retire, release) closes with 0.8. Review of 2026-12-13 (B-1310): structure is modular (`tools/check_deps.py` OK, 54 pure cores), but not yet clean. **Owner note 2026-12-13: this build becomes the clean template for the owner's other and future apps, so the optional rows C5 to C8 and a template-readiness pass (what is reusable platform and tooling versus Tau-specific, documented as such) rank higher than usual.** **0.8 ships when the REQUIRED rows are done and the proof rows are either run or accepted by the owner.**
 
 **Code cleanup (from the 2026-12-13 review; firmware edits need a build and a wasm rebuild, batch with the next firmware build):**
 | # | Item | For 0.8 |
