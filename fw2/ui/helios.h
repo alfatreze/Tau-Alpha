@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright 2026 alfatreze
-/* Helios, the Player 2 UI layer (docs/features/HELIOS_SPEC.md): dirty regions flushed beam-aware, one wrap rule. The logic is cores/helios_core.h (host-tested); this file is the hardware side:
+/* Helios, the Player 2 UI layer (docs/specs/features/graphics/HELIOS_SPEC.md): dirty regions flushed beam-aware, one wrap rule. The logic is cores/helios_core.h (host-tested); this file is the hardware side:
  * the video line counter (R_SCAN, bit 9 = the bitstream has it) decides when a region's rows are safe to draw. Without the counter every region draws at once. */
 #ifndef P2_HELIOS_H
 #define P2_HELIOS_H

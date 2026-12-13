@@ -6,7 +6,7 @@
       "word": "SW_PLAYBACK",
       "meaning": 4,
       "since": "v0.7.5",
-      "what": "(Player 2) word 0: bits 30-27 the layout version (0 = the legacy layout of v0.6.1 and older, where this word was the volume 0-100; 1 = the layout by area of v0.7.x; 2 = persist_layout 2 of external meters: the selected meter by id hash, docs/features/PERSISTENCE_LAYOUT.md), bit 26 which tuning slot was saved last (0 = A, 1 = B); the rest is reserved for playback options. A default of 2<<27 puts a fresh card on layout 2; a card saved before is migrated at the first boot"
+      "what": "(Player 2) word 0: bits 30-27 the layout version (0 = the legacy layout of v0.6.1 and older, where this word was the volume 0-100; 1 = the layout by area of v0.7.x; 2 = persist_layout 2 of external meters: the selected meter by id hash, docs/specs/reference/PERSISTENCE_LAYOUT.md), bit 26 which tuning slot was saved last (0 = A, 1 = B); the rest is reserved for playback options. A default of 2<<27 puts a fresh card on layout 2; a card saved before is migrated at the first boot"
     },
     "11": {
       "name": "(internal) appearance",

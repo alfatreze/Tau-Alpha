@@ -11,7 +11,7 @@
  * output (cross-checked once against a build without MINIMP3_FLOAT_OUTPUT, result in the WP-01 report). */
 /* Stage dump (WP-06): built only with -DORACLE_STAGE_DUMP against an INSTRUMENTED COPY of minimp3.h that oracle.py writes into build/mp3_v2/stage/ (three hook calls
  * inserted at anchors that must each occur exactly once; third_party/minimp3/ is never edited). The hooks only copy data out; the decode is unchanged (the test
- * checks the stage build's PCM against the plain build byte for byte). Record format: see the comment above g_stage and docs/features/MP3_V2_WP06_REFERENCE_MODEL_2026-11-25.md. */
+ * checks the stage build's PCM against the plain build byte for byte). Record format: see the comment above g_stage and docs/specs/features/mera/MP3_V2_WP06_REFERENCE_MODEL_2026-11-25.md. */
 #ifdef ORACLE_STAGE_DUMP
 #include <stdint.h>
 void oracle_hook_spectrum(const float *grbuf, const uint8_t *sfbtab, int n_long_sfb, int n_short_sfb, int block_type, int n_long_bands, const float *overlap, int ch);

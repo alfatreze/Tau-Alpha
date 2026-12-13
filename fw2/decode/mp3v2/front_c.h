@@ -7,7 +7,7 @@
  * Provenance: the stereo rules (the intensity bound per band and per window, the position of the last band, the sqrt 2 of an MS + intensity frame, the LSF position tables) and the
  * reorder follow the structure of lieff/minimp3's L3_midside_stereo, L3_stereo_top_band, L3_stereo_process, L3_intensity_stereo and L3_reorder (CC0 1.0, third_party/minimp3/); the
  * arithmetic (saturating butterfly, Q30 pan factors, one rounding) is WP-12's (tools/mp3v2/fixed_model.c). The adapted functions and what changed are listed in
- * docs/features/MP3_V2_FRONT_C_NOTES.md (for the WP-24 provenance close-out). Helix (RPSL) and GPL code were not read.
+ * docs/specs/features/mera/MP3_V2_FRONT_C_NOTES.md (for the WP-24 provenance close-out). Helix (RPSL) and GPL code were not read.
  *
  * ---------------------------------------------------------------------------------------------------------------------------------------------------------------------
  * THE CALL (what the granule loop, WP-18, does per granule):
@@ -35,7 +35,7 @@
  *      set exactly when it is 0), sat = the saturations of front end B plus those of this stage.
  *   Mono (one channel) and dual/plain stereo frames: no stereo processing, steps 3 and 4 only.
  *
- * KNOWN LIMITS (docs/features/MP3_V2_FRONT_C_NOTES.md): (a) RESOLVED in WP-18: the per-window intensity bound of a pure short block comes from front end B's exact nz_ent[] (the
+ * KNOWN LIMITS (docs/specs/features/mera/MP3_V2_FRONT_C_NOTES.md): (a) RESOLVED in WP-18: the per-window intensity bound of a pure short block comes from front end B's exact nz_ent[] (the
  * decoded integers) whenever front end B computed it (nz_ent_ok) and both channels share the band layout; otherwise (hand-built results, different block types) the right channel's
  * Q4.28 lines are scanned as before (a line that is nonzero in the stream but rounds to 0 does not count); the bound of long and mixed blocks uses front end B's exact nz_coded. (b) MPEG-2.5 8 kHz mixed blocks: the band row of WP-09 does not
  * match n_long_sb 4 (front A notes, finding 5); the reorder starts at line 72 like minimp3's, stops at the first band that would not fit below line 576 (the rest stays as coded) and

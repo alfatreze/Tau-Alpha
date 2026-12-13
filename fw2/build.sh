@@ -26,7 +26,7 @@ LDFLAGS=()
 # PACKS=1: loadable meters (a pack in the MPKB section of tau-assets.bin replaces a built-in meter; the built-in stays as the fallback). Reserves a 4 KB scratch under the tag zone (fw2/platform/link.ld).
 if [ "${PACKS:-0}" = "1" ]; then TAUMM="$(python3 "$ROOT/tools/tau_mm.py")" || exit 1; DEFS+=(-DP2_PACKS=1 -DMTR_TAU_MM=${TAUMM}u);      # MTR_TAU_MM: the firmware's own major.minor for the meters' tau_min, from core.json (tools/tau_mm.py)
    LDFLAGS+=(-Wl,--defsym=_packs=1); SRCS+=("$FW2/art/mpreset_host.c"); fi
-# The MP3 decoder is Mera (fw2/decode/mp3v2/, docs/features/MP3_DECODER_V2_PLAN_2026-11-25.md WP-19) behind the frame driver (fw2/cores/mp3_frames_core.h); it needs the window unit driver
+# The MP3 decoder is Mera (fw2/decode/mp3v2/, docs/specs/features/mera/MP3_DECODER_V2_PLAN_2026-11-25.md WP-19) behind the frame driver (fw2/cores/mp3_frames_core.h); it needs the window unit driver
 # (POLY=1). It is the only decoder: Helix and its MP3V2=0 build path were removed (D-T32, B-1265); they are in the archive and in git history.
 [ "${POLY:-1}" = "1" ] || { echo "*** Mera needs POLY=1 (it has no software window) ***" >&2; exit 1; }
 M="$FW2/decode/mp3v2"
@@ -38,7 +38,7 @@ if [ "${FLAC:-1}" = "1" ]; then
     if [ "${LPC:-1}" = "1" ]; then DEFS+=(-DTAU_LPC_FW=1); SRCS+=("$FW2/decode/lpc_hw.c"); INCS+=(-I "$ROOT/fw"); fi
 fi
 # DIAG=1 (default): the Diagnostic Build (every counter, the Check, the raw Info page, Settings > Diagnostics). DIAG=0: the normal build (the About page, the support Report from the support set of counters,
-# no Check and no raw counter table: docs/DECISIONS.md D-U01/D-U02, docs/features/ABOUT_PAGE_SPEC.md). The pieces left out are listed in fw2/diag_features.json and checked by sim/test_p2_diag_split.py.
+# no Check and no raw counter table: docs/project/DECISIONS.md D-U01/D-U02, docs/specs/features/settings-ui/ABOUT_PAGE_SPEC.md). The pieces left out are listed in fw2/diag_features.json and checked by sim/test_p2_diag_split.py.
 DIAG="${DIAG:-1}"
 if [ "$DIAG" = "0" ]; then
     FILTERED=(); for s in "${SRCS[@]}"; do case "$s" in */diagnostics/check_page.c|*/diagnostics/blit_check.c|*/diagnostics/info_page.c|*/diagnostics/sdram_soak.c|*/diagnostics/soak_hot.c|*/diagnostics/preset_probe.c|*/diagnostics/save_probe.c|*/diagnostics/name_matrix.c) ;; *) FILTERED+=("$s");; esac; done

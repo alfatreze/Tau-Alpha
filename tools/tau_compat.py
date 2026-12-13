@@ -7,7 +7,7 @@ Schema 2 = schema 1 plus packages[].layout (RELEASE_SYSTEM_SPEC section 11): eve
 what an installer may do with it (owned / shared / generated / user / obsolete). The JSON Schema is
 docs/schemas/tau-compat.schema.json; `check-card` checks a card (or an unpacked install) against the manifest.
 
-Spec: docs/features/RELEASE_SYSTEM_SPEC.md section 10 (Tau Omega's request). One extra release asset next to the zips and
+Spec: docs/specs/features/build-release/RELEASE_SYSTEM_SPEC.md section 10 (Tau Omega's request). One extra release asset next to the zips and
 SHA256SUMS.txt; the zips themselves are unchanged. Every field is derived, never typed:
 
   release, prerelease       --release, refused unless CHANGELOG.md has that heading and core.json carries its X.Y.Z
@@ -302,7 +302,7 @@ def persist_ids_changed(pkgs, previous, registry=None, previous_release=None):
 # ---------------------------------------------------------------- schema 2: the card layout of each package
 
 def settings_file_version(root=ROOT):
-    """The version of the meter-settings save file this firmware reads and writes: MF_VERSION in fw2/cores/mset_file_core.h (docs/features/meters/METER_SAVE_FILE_SPEC.md section 4)."""
+    """The version of the meter-settings save file this firmware reads and writes: MF_VERSION in fw2/cores/mset_file_core.h (docs/specs/features/meters/METER_SAVE_FILE_SPEC.md section 4)."""
     m = re.search(r"#define\s+MF_VERSION\s+(\d+)u", (root / "fw2/cores/mset_file_core.h").read_text())
     if not m:
         raise CompatError("cannot read MF_VERSION (fw2/cores/mset_file_core.h)")
@@ -340,10 +340,10 @@ def firmware_formats(root=ROOT):
 # Files a data slot names that are NOT shipped in the zip, and what they are. A slot filename missing from both the zip and
 # this table stops the release: someone added a slot and must say who makes the file.
 NOT_SHIPPED = {"tau-library.tdb": "generated", "tau-assets.bin": "user", "tau-meters.bin": "user"}
-# Generated files in the media root that have NO data slot (the firmware opens tau-names.bin by path, like the cover and the skip list): the name sidecar of docs/features/NAME_SIDECAR_SPEC.md.
+# Generated files in the media root that have NO data slot (the firmware opens tau-names.bin by path, like the cover and the skip list): the name sidecar of docs/specs/features/library/NAME_SIDECAR_SPEC.md.
 GENERATED_NO_SLOT = ("tau-names.bin", "tau-names.json")
 # The files of nonvolatile data slots (the Pocket writes them back at Quit, so they are the USER's state, the one thing an update must never overwrite): they live in Saves/<platform>/<core>/ (parameter bit 1)
-# or Saves/<platform>/common/. A zip may ship ONE zeroed seed so the first boot has a file to load (the Pocket only writes back a slot it loaded: docs/features/meters/METER_SAVE_FILE_SPEC.md); an installer creates it
+# or Saves/<platform>/common/. A zip may ship ONE zeroed seed so the first boot has a file to load (the Pocket only writes back a slot it loaded: docs/specs/features/meters/METER_SAVE_FILE_SPEC.md); an installer creates it
 # when missing and leaves an existing one alone (role "user", "seed" true). tau-save-probe.bin is the S1 spike's 8 KB probe file; tau-meter-settings.bin is the release file (format v1 of the same spec).
 SAVE_FILES = ("tau-save-probe.bin", "tau-meter-settings.bin")
 # Slots opened by name at run time (no filename), by extension set.

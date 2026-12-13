@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright 2026 alfatreze
-/* Meter draw contract (docs/features/meters/METER_MODULE_SPEC.md section 3): the input struct every
+/* Meter draw contract (docs/specs/features/meters/METER_MODULE_SPEC.md section 3): the input struct every
  * meter module's tick function reads. No dependency on player.c internals -- a module includes this
  * and nothing else to know its input shape. The host (today: a handful of call sites in player.c/
  * fullscreen.inc/settingsui.inc; a real fw/meter_host.inc that owns all of this is a later step,
- * docs/features/HELIOS_ARCHITECTURE_REVIEW_2026-09-28.md section 5 item 4) builds one of these per
+ * docs/research/reviews/HELIOS_ARCHITECTURE_REVIEW_2026-09-28.md section 5 item 4) builds one of these per
  * display frame and passes it in; a module never reaches past it for its inputs.
  *
  * This header intentionally does NOT yet include mtr_desc_t, the mtr_bar/mtr_rect/... primitive
@@ -30,7 +30,7 @@ typedef struct {                 /* everything a meter may read, refreshed once 
     uint8_t         force;       /* 1 = repaint the whole rect and drop every redraw cache            */
 } mtr_in_t;
 
-/* ---- Mutable meter state lives in PSRAM (docs/features/meters/METER_MODULE_SPEC.md, "Mutable meter state lives in PSRAM", D-M14) ----
+/* ---- Mutable meter state lives in PSRAM (docs/specs/features/meters/METER_MODULE_SPEC.md, "Mutable meter state lives in PSRAM", D-M14) ----
  * A meter's long-lived mutable buffers (history rings, accumulators -- anything beyond a few hundred bytes that is not touched per pixel) are
  * declared MTR_PSRAM, which the linker places in the .psram_state region (fw/link.ld, 0xA4009000..0xA400FFFF). That keeps scarce on-chip RAM for
  * the audio path. The rules that make this safe are in the spec; the short version a module must follow:

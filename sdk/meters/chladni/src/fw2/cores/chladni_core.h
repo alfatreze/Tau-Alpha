@@ -2,7 +2,7 @@
 // Copyright 2026 alfatreze
 /* Chladni meter core (B-271): portable, host-testable logic with no MMIO and no floating point.
  * Fixed point throughout (Q14 field, Q12 weights, Q8 energy); an rv32im core without an FPU runs it.
- * Design and the numbers behind every constant: docs/CHLADNI_METER_SPEC.md and tools/lab/chladni_lab.html.
+ * Design and the numbers behind every constant: docs/specs/features/meters/CHLADNI_METER_SPEC.md and tools/lab/chladni_lab.html.
  * The firmware module (fw/chladni.inc) supplies drawing; sim/test_chladni_core.py tests this file natively.
  *
  * The figure is the zero set of  F(x,y) = sum_k w_k ( cos(m pi x) cos(n pi y) + s_k cos(n pi x) cos(m pi y) ).
@@ -306,7 +306,7 @@ static void chl_render(const chl_mode_t *md, uint32_t K, uint32_t Rx, uint32_t R
     }
 }
 
-/* The two shipped presets (docs/CHLADNI_METER_SPEC.md 5c). Derived from the lab's Lattice and Shimmer templates:
+/* The two shipped presets (docs/specs/features/meters/CHLADNI_METER_SPEC.md 5c). Derived from the lab's Lattice and Shimmer templates:
  * tile = tw x th px sampled in cell px squares (Rx x Ry cells), div = meter ticks (about 26 ms) per figure update.
  * mlim = min(11, tw / (3 * cell)). */
 typedef struct { uint16_t tw, th; uint8_t cell, Rx, Ry, div; chl_cfg_t c; } chl_preset_t;

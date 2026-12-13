@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: Apache-2.0
 # Copyright 2026 alfatreze
-"""Test files for docs/features/CYMO_RECORDING_SCRIPT.md section 3 that `cymo_loopback.py gen` does not make.
+"""Test files for docs/specs/features/audio/CYMO_RECORDING_SCRIPT.md section 3 that `cymo_loopback.py gen` does not make.
 
   python3 tools/lab/cymo_script_files.py OUTDIR [--only NAME ...]
 

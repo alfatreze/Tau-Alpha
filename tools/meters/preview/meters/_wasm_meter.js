@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright 2026 alfatreze
-/* _wasm_meter: the lab's adapter factory for the Player 2 meters that are WebAssembly modules of the firmware's own drawing source (owner decision D-M15; see docs/features/meters/METER_WASM_MODULES.md). One module per meter
+/* _wasm_meter: the lab's adapter factory for the Player 2 meters that are WebAssembly modules of the firmware's own drawing source (owner decision D-M15; see docs/specs/features/meters/METER_WASM_MODULES.md). One module per meter
  * (meters/<key>_wasm.js, built by wasm/build_wasm.py), one tiny adapter per meter (meters/<key>.js) made here: make({ key, global, inputs }) returns { key, ready, state, tick }. The engine calls a module makes are imports
  * that land in the lab's framebuffer (tau_fb.js); the one environment below serves every module (a module imports only what its meter calls). ctx = the lab context {fb, x, y, w, h, bg, theme, spec[16], paused, p
  * (parameters by key), st, force}, plus optional ctx.dt_ms (default 26) and ctx.degrade. `inputs(ctx, x, vals)` may set more of the module's input per picture (the Scope's capture, the VU's peaks). The module compiles

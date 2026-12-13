@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: Apache-2.0
 # Copyright 2026 alfatreze
-"""Build a meter pack (.tmpk): one meter's drawing code as a freestanding blob linked at a fixed address (docs/features/meters/METER_PACKS.md).
+"""Build a meter pack (.tmpk): one meter's drawing code as a freestanding blob linked at a fixed address (docs/specs/features/meters/METER_PACKS_PLAYER2.md).
 
   python3 tools/pack_meter.py layered_wave --org 0x24A00000 --out build/packs/layered_wave.tmpk [--elf-out file.elf]
 

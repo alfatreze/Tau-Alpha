@@ -8,8 +8,8 @@ identical wherever a core declares them.
 
 The slots a Tau core declares (data.json), by id: 1 tau.rom (firmware, core-specific), 2 audio (by extension, the music), 4 tau-loading.bin (splash, core-specific), 5 tau-library.tdb (library index,
 read from the media platform), 6 tau-cold.bin (cold image, core-specific), 7 cover images (by extension, `.timg`), 8 tau-assets.bin (the user's themes, presets, meter presets: the one user file,
-never shipped), 9 tau-packs.bin (the meter packs of a PACKS=1 Player 2 core, core-specific, optional: add_packs_slot; format docs/features/TAU_PACKS_FORMAT.md, a v2 bin since P2.2), 10 tau-meters.bin (the user's meter bin, not core-specific, optional, never shipped: add_meters_slot). Persist variables (interact.json,
-16 at most, the Pocket's limit): ids 10, 11, 12, 15, 16, 30 and 20..23, 27..29, 33 are the Player 2 words regrouped by area since v0.7.0, 31 and 32 the last played track (docs/features/PERSISTENCE_LAYOUT.md,
+never shipped), 9 tau-packs.bin (the meter packs of a PACKS=1 Player 2 core, core-specific, optional: add_packs_slot; format docs/specs/reference/TAU_PACKS_FORMAT.md, a v2 bin since P2.2), 10 tau-meters.bin (the user's meter bin, not core-specific, optional, never shipped: add_meters_slot). Persist variables (interact.json,
+16 at most, the Pocket's limit): ids 10, 11, 12, 15, 16, 30 and 20..23, 27..29, 33 are the Player 2 words regrouped by area since v0.7.0, 31 and 32 the last played track (docs/specs/reference/PERSISTENCE_LAYOUT.md,
 tools/persist_registry.json); ids 24..26 (the old library words) are retired. The old player's declarations (add_library_slot's persist words) are only added for a variant that is not Player 2."""
 import json
 from pathlib import Path
@@ -76,7 +76,7 @@ def add_cold_slot(core_dir: Path) -> None:
 
 def add_packs_slot(core_dir: Path) -> None:
     """Data slot 9: tau-packs.bin, the meter packs of a PACKS=1 core (fw2/stream/packfile.c): core-specific like the ROM and the cold image (parameter bit 1), because the packs are built with the firmware and
-    only run on its ABI. Since P2.2 it is a v2 bin (docs/features/TAU_PACKS_FORMAT.md, meter_bin.py compose) read by its TOC at boot; the user's own tau-meters.bin (slot 10, add_meters_slot) is preferred when it is sound. Optional: without either the player shows Winamp Bars alone."""
+    only run on its ABI. Since P2.2 it is a v2 bin (docs/specs/reference/TAU_PACKS_FORMAT.md, meter_bin.py compose) read by its TOC at boot; the user's own tau-meters.bin (slot 10, add_meters_slot) is preferred when it is sound. Optional: without either the player shows Winamp Bars alone."""
     dj = json.loads((core_dir / "data.json").read_text())
     want = {"name": "Meter packs", "id": 9, "required": False, "deferload": True, "parameters": "0x2", "filename": "tau-packs.bin"}
     existing = next((x for x in dj["data"]["data_slots"] if x["id"] == 9), None)
@@ -90,7 +90,7 @@ def add_packs_slot(core_dir: Path) -> None:
 def add_meters_slot(core_dir: Path) -> None:
     """Data slot 10: tau-meters.bin, the USER's meter bin (a v2 bin composed by Tau Omega, docs/specs/features/meters/EXTERNAL_METERS_SPEC.md section 2): in Assets/<platform>/common/ like the library index and tau-assets.bin
     (parameters 0x0: not core-specific, every Tau core on the platform shares it), optional, never shipped in a release zip. JSON only: the firmware picks a slot by id and the data-slot table is APF's
-    (docs/features/meters/EXTERNAL_METERS_P2_PLAN.md P2.0 item 1), so adding it needs no bitstream change."""
+    (docs/archive/finished/EXTERNAL_METERS_P2_PLAN.md P2.0 item 1), so adding it needs no bitstream change."""
     dj = json.loads((core_dir / "data.json").read_text())
     want = {"name": "Meters", "id": 10, "required": False, "deferload": True, "parameters": "0x0", "filename": "tau-meters.bin"}
     existing = next((x for x in dj["data"]["data_slots"] if x["id"] == 10), None)
@@ -102,7 +102,7 @@ def add_meters_slot(core_dir: Path) -> None:
 
 
 def add_cover_slot(core_dir: Path) -> None:
-    """Data slot 7: the pre-converted cover image (TAU_ART_TIMG, B-285, docs/COVER_TIMG_READER.md). Opened BY NAME at run time
+    """Data slot 7: the pre-converted cover image (TAU_ART_TIMG, B-285, format docs/specs/reference/IMAGE_FORMATS.md). Opened BY NAME at run time
     (the same 0192 mechanism as the playlist slot); no filename, so nothing is loaded at boot. Only cores built with the
     ART_TIMG firmware need it."""
     dj = json.loads((core_dir / "data.json").read_text())
@@ -117,7 +117,7 @@ def add_cover_slot(core_dir: Path) -> None:
 
 
 def add_assets_slot(core_dir: Path) -> None:
-    """Data slot 8: tau-assets.bin (theme step 0d, docs/THEME_FILE_FORMAT.md): the one optional file of user-supplied assets (extra
+    """Data slot 8: tau-assets.bin (theme step 0d, docs/specs/reference/THEME_FILE_FORMAT.md): the one optional file of user-supplied assets (extra
     themes today; meter config and icons later). Never shipped with the core: written by tools/tau_assets.py or Tau Omega. A missing
     file is not an error, exactly like the library index."""
     dj = json.loads((core_dir / "data.json").read_text())
@@ -155,7 +155,7 @@ def add_save_slot(core_dir: Path, parameters: str = "0x2") -> None:
 def add_save_probe_slot(core_dir: Path, parameters: str = "0x2") -> None:
     """Data slot 11: tau-save-probe.bin, the S1 spike of the meter save file (docs/specs/features/meters/METER_SAVE_FILE_SPEC.md): a `nonvolatile` slot (loaded at boot into the save RAM at `address`, read back from it and
     written over the file at Quit), core-specific (parameter bit 1: Saves/<platform>/<core>/), not deferload, exactly 8,192 bytes (size_exact: a file of any other size is not loaded). The file name is given in the slot
-    (bit 2 clear), never cloned from another slot: the September attempt wrote a slot's contents over the user's music because a nonvolatile slot took the name of the audio slot (docs/A088_UPSTREAM_CHECKS.md).
+    (bit 2 clear), never cloned from another slot: the September attempt wrote a slot's contents over the user's music because a nonvolatile slot took the name of the audio slot (docs/specs/features/meters/METER_SAVE_FILE_SPEC.md section 1.1, the nonvolatile-filename flag).
     `parameters` is "0x2" for the file that must already exist (the installer creates it zeroed); "0x22" adds bit 5 (the Pocket fills the memory with 0xFF if the file is missing) for the second probe, which tests who may create the first file."""
     assert parameters in ("0x2", "0x22"), parameters
     dj = json.loads((core_dir / "data.json").read_text())

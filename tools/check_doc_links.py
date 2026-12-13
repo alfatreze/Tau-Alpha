@@ -14,6 +14,9 @@ Usage:
   python3 tools/check_doc_links.py --baseline FILE.json # exit 1 if a hard error or a soft path is NEW against the baseline
   python3 tools/check_doc_links.py --baseline FILE.json --hard-only # only a new broken Markdown link fails (what make test-host runs)
   python3 tools/check_doc_links.py --root DIR           # check another tree (used by the test)
+  python3 tools/check_doc_links.py --code               # every `docs/...` path cited in fw/, fw2/ or tools/ (comments, strings, docstrings) must exist and must not be
+                                                        # a "> MOVED" stub (cite the maintained copy); a `*` glob must match, a `<placeholder>` needs its parent, a
+                                                        # trailing `-` is a prefix that must match a tracked file. Exit 1 on any miss (make test-host runs it).
 """
 import json, re, subprocess, sys
 from pathlib import Path
@@ -67,8 +70,73 @@ def scan(root: Path):
     return sorted(set(hard)), sorted(set(soft))
 
 
+CODE_DIRS = ('fw/', 'fw2/', 'tools/')
+CODE_REF = re.compile(r'(?<![\w/.-])docs/[A-Za-z0-9_./<>*{}+-]+')
+CODE_KNOWN = {      # cited paths that must stay as they are, with the reason
+    ('tools/gen_font_atlases.py', 'docs/features/' 'FONT_SPEC.md'): 'the line it emits into src/fpga/core/font_ram.v, which changes only with a bitstream fit (licence_registry hold)',
+}
+MOVED = re.compile(r'> MOVED [^:]*: this document is now at \[([^\]]+)\]')
+
+
+def tracked_all(root: Path):
+    try:
+        out = subprocess.run(['git', '-C', str(root), 'ls-files'], capture_output=True, text=True, check=True).stdout.split('\n')
+        files = [f for f in out if f]
+        if files:
+            return files
+    except Exception:
+        pass
+    return [str(p.relative_to(root)) for p in root.rglob('*') if p.is_file() and '.git' not in p.parts]
+
+
+def code_ref_ok(root: Path, p: str, tracked):
+    """-> None when the cited path is good, else why it is not"""
+    special = [i for i, c in enumerate(p) if c in '<{*']
+    if special:
+        head = p[:special[0]]
+        if '*' in p and not any(c in p for c in '<{'):
+            return None if list(root.glob(p)) else 'the glob matches nothing'
+        return None if (root / head.rsplit('/', 1)[0]).is_dir() else 'the folder before the placeholder does not exist'
+    if p.endswith('-'):
+        return None if any(f.startswith(p) for f in tracked) else 'no tracked path starts with this prefix'
+    t = root / p
+    if not t.exists():
+        return 'does not exist'
+    if t.is_file() and t.stat().st_size < 600:
+        m = MOVED.match(t.read_text(errors='replace'))
+        if m:
+            return 'is a MOVED stub: cite ' + m.group(1)
+    return None
+
+
+def scan_code(root: Path):
+    tracked = tracked_all(root)
+    bad = []
+    for rel in tracked:
+        if not rel.startswith(CODE_DIRS):
+            continue
+        try:
+            b = (root / rel).read_bytes()
+        except OSError:
+            continue
+        if b'\0' in b:
+            continue
+        for n, line in enumerate(b.decode('utf-8', 'replace').split('\n'), 1):
+            for m in CODE_REF.finditer(line):
+                p = m.group(0).rstrip('.')
+                why = code_ref_ok(root, p, tracked)
+                if why and (rel, p) not in CODE_KNOWN:
+                    bad.append(f'{rel}:{n}: {p} ({why})')
+    return bad
+
+
 def main(argv):
     root = Path(argv[argv.index('--root') + 1]) if '--root' in argv else Path(__file__).resolve().parent.parent
+    if '--code' in argv:
+        bad = scan_code(root)
+        for x in bad: print('DEAD DOC PATH IN CODE:', x)
+        print(f'check_doc_links --code: {len(bad)} cited docs/ paths in fw/, fw2/ and tools/ that do not resolve')
+        return 1 if bad else 0
     hard, soft = scan(root)
     if '--save' in argv:
         Path(argv[argv.index('--save') + 1]).write_text(json.dumps({'hard': hard, 'soft': soft}, indent=1) + '\n')

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: Apache-2.0
 # Copyright 2026 alfatreze
-"""Layer check for the meter code (docs/METER_MODULE_SPEC.md section 14): engine primitives <- meter_core <- meter modules <- host.
+"""Layer check for the meter code (docs/specs/features/meters/METER_MODULE_SPEC.md section 14): engine primitives <- meter_core <- meter modules <- host.
 Fails if a lower layer reaches upward or a module reaches past its contract.
 
   fw2/cores/meter_core.h, fw/meter_module.h   portable: only <stdint.h>; no MMIO (REG(, R_*), no fb_*, no player.c state, no float

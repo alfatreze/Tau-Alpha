@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright 2026 alfatreze
-/* fw/pcm_ring_hw.h -- the CPU side of the hardware PCM ring reader (gapless, B-746; hardware: src/fpga/core/tau_pcm_ring.sv, design: docs/features/PCM_RING_HW_DESIGN.md).
+/* fw/pcm_ring_hw.h -- the CPU side of the hardware PCM ring reader (gapless, B-746; hardware: src/fpga/core/tau_pcm_ring.sv, design: docs/specs/features/audio/PCM_RING_HW_DESIGN.md).
  *
  * The CPU stores decoded pairs ({right << 16 | left}, RAW: the gain stage sits at the FIFO output) into a ring in the PSRAM through the uncached window and publishes a WRITE INDEX
  * (RING_WPTR). The reader (hardware) only sees pairs up to the published index, so the data word must be stored before the index that exposes it. The ring never fills completely
@@ -88,7 +88,7 @@ static inline uint32_t prh_playout_step(uint32_t reload_pending, uint32_t paused
     return 0u;
 }
 
-/* ---- the gapless boundary (G2b, docs/features/GAPLESS_SPEC.md section 11) ---------------------------------------------------------------------------------------------
+/* ---- the gapless boundary (G2b, docs/specs/features/audio/GAPLESS_SPEC.md section 11) ---------------------------------------------------------------------------------------------
  * `put_total` counts the pairs the CPU has put (the firmware sets it to RING_CNT at every flush: the unread pairs are dropped, the FIFO emptied, and what was put and dropped is not
  * pushed). At the end of a track the marker is the put_total at that moment: every pair of the old track is in the ring, none of the next. The old track is HEARD to its end when the pairs
  * released by the FIFO (RING_CNT - level) reach the marker (a signed compare: the counters wrap). While it is pending the old track's clock is its frozen decoded position minus what is

@@ -58,6 +58,7 @@ test-host:
 	$(PYTHON) sim/test_mera_gates.py
 	$(PYTHON) sim/test_derive_text_weights.py
 	$(PYTHON) tools/check_doc_links.py --baseline docs/research/doc_links_baseline.json --hard-only
+	$(PYTHON) tools/check_doc_links.py --code
 	$(PYTHON) tools/gen_doc_index.py --check
 	$(PYTHON) tools/check_licence_headers.py
 	$(PYTHON) sim/test_licence_headers.py

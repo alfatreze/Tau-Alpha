@@ -1,4 +1,4 @@
-# SignalTap proof build (docs/JTAG_DEBUG_ACCESS.md section 5): appended to the STAGED
+# SignalTap proof build (docs/project/JTAG_DEBUG_ACCESS.md section 5): appended to the STAGED
 # src/fpga/ap_core.qsf AFTER tools/psram_window_qsf_append.txt (the diagnostic config) and a
 # SEED line. Also copy tau_proof.stp (tools/gen_signaltap_stp.py) to src/fpga/ in the stage.
 # Never applied to release or product builds.

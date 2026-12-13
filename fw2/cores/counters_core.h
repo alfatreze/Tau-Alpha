@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright 2026 alfatreze
-/* fw2/cores/counters_core.h -- Player 2 counter registry (docs/features/PLAYER_V2_SPEC.md principle P9 and section 12.2). Pure logic, host-tested (sim/test_p2_counters.py).
+/* fw2/cores/counters_core.h -- Player 2 counter registry (docs/specs/reference/PLAYER_V2_SPEC.md principle P9 and section 12.2). Pure logic, host-tested (sim/test_p2_counters.py).
  *
  * A counter is registered ONCE (name, kind, unit, address of the value). The Info page, the report export and the stress logs are all generated from the table, so adding
  * a counter adds it everywhere and no row index, label array or row count is maintained by hand (the cause of the 2026-10-15 heap-floor miss and of the truncated RING row).

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright 2026 alfatreze
-/* Mera (MP3 decoder v2), WP-17: the DCT32 of one slot (dct32.h). Own code (Tau Alpha); docs/features/MP3_V2_DCT32_DERIVATION.md.
+/* Mera (MP3 decoder v2), WP-17: the DCT32 of one slot (dct32.h). Own code (Tau Alpha); docs/specs/features/mera/MP3_V2_DCT32_DERIVATION.md.
  *
  * Block scale (derivation section 4): the generated core (dct32_core.h) computes the 32 first-stage values a_k = x_k + x_{31-k}, b_k = x_k - x_{31-k}
  * (unsigned, so they cannot overflow) and checks each against [-2^27, 2^27) before anything is computed from them (one add and one OR each: the OR over

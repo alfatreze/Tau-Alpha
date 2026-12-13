@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright 2026 alfatreze
-/* fw2/cores/font_core.h -- loading a Tau font record (TFNT, docs/features/FONT_SPEC.md 3.2) into the drawing engine's writable font memory. Pure: every hardware access goes through the ops table, so the host test
+/* fw2/cores/font_core.h -- loading a Tau font record (TFNT, docs/specs/features/graphics/FONT_SPEC.md 3.2) into the drawing engine's writable font memory. Pure: every hardware access goes through the ops table, so the host test
  * (sim/test_p2_font.py) drives a mock engine and checks the ORDER: the record is validated first (a bad one touches nothing), the engine is fenced before the first word is written, every word goes in once
  * and in order, the load counter must have stepped by exactly one, and the advances replace the current table only after the memory holds the new atlas. */
 #ifndef FONT_CORE_H

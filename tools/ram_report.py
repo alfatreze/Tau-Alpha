@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: Apache-2.0
 # Copyright 2026 alfatreze
-"""RAM report for a linked firmware ELF (docs/features/DIAGNOSTICS_RESOURCE_ANALYSIS.md, B-565).
+"""RAM report for a linked firmware ELF (docs/logs/results/DIAGNOSTICS_RESOURCE_ANALYSIS.md, B-565).
 
 Answers "where did the on-chip RAM go, and what grew?" from the linked ELF instead of from a printed
 heap-gap number: hot sections (.text .rodata .data .bss, which share the 192/256 KB of on-chip RAM) and the

@@ -15,7 +15,7 @@
 #define BUG 0
 #endif
 typedef struct { uint8_t word, shift, width; uint32_t min, max, def; } sf_field_t;
-/* THE LAYOUT (docs/features/PERSISTENCE_LAYOUT.md): one register-file word per area, the persist ids unchanged (tools/persist_registry.json records what each id means by version):
+/* THE LAYOUT (docs/specs/reference/PERSISTENCE_LAYOUT.md): one register-file word per area, the persist ids unchanged (tools/persist_registry.json records what each id means by version):
  *   word 0  Playback + layout version  (layout version 4 bits: 0 = the legacy layout of TAU DEV 181 and older, 1 = the layout by area (TAU DEV 182 .. 219, v0.7.x), 2 = this one; which tuning slot is newer; room for shuffle, stretch, speed)
  *   word 1  Appearance                 (accent colour, theme, polarity, font)
  *   word 2  Audio                      (volume, repeat, ReplayGain, Halcyon preset)

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright 2026 alfatreze
-/* fw2/cores/rtc_core.h -- the Pocket's wall clock as the player shows it (APF host command 0x0090 latched into MMIO 0x1C4-0x1D0, docs/MMIO_ALLOCATION.md). Pure logic, host-tested
+/* fw2/cores/rtc_core.h -- the Pocket's wall clock as the player shows it (APF host command 0x0090 latched into MMIO 0x1C4-0x1D0, docs/specs/reference/MMIO_ALLOCATION.md). Pure logic, host-tested
  * (sim/test_p2_rtc.py): validate and decode the BCD date / time words the host sent once at boot, and add the player's uptime to get "the clock now" for a Report, so the Report's
  * time = boot time + UPTIME (the host sends the time once; there is no running clock in the core). No time zone is involved: the BCD words are what the Pocket's own clock shows.
  * BCD date word 0xYYYYMMDD; BCD time word 0x0DHHMMSS (bits 27:24 the day of the week, which this code ignores and does not recompute). */

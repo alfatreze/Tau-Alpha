@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: Apache-2.0
 # Copyright 2026 alfatreze
-"""tau-assets.bin: the one optional data file a Tau core reads for user-supplied assets (docs/THEME_FILE_FORMAT.md, decision D-M01).
+"""tau-assets.bin: the one optional data file a Tau core reads for user-supplied assets (docs/specs/reference/THEME_FILE_FORMAT.md, decision D-M01).
 Today it carries the THEM section (extra themes); METR (meter config) and ICON/FONT sections are planned. Read by fw/assets.inc
 through data slot 8. Any problem with the file means the built-in themes only; the firmware never trusts it beyond CRCs and clamps.
 
@@ -113,10 +113,10 @@ def parse(blob):
         out["themes"] = parse_themes(out["sections"]["THEM"])
     if "METR" in out["sections"]:
         out["meters"] = parse_meters(out["sections"]["METR"])
-    if "PRST" in out["sections"]:                      # B-626: Halcyon presets (tools/halcyon_assets.py, docs/features/HALCYON_DATA_FORMAT.md)
+    if "PRST" in out["sections"]:                      # B-626: Halcyon presets (tools/halcyon_assets.py, docs/specs/reference/HALCYON_DATA_FORMAT.md)
         import halcyon_assets
         out["presets"] = halcyon_assets.parse_presets(out["sections"]["PRST"])
-    if "MPKB" in out["sections"]:                      # meter packs (docs/features/meters/METER_PACKS.md): the bundle of tools/player2/pack_bundle.py
+    if "MPKB" in out["sections"]:                      # meter packs (docs/specs/features/meters/METER_PACKS_PLAYER2.md): the bundle of tools/player2/pack_bundle.py
         out["packs"] = parse_packs(out["sections"]["MPKB"])
     return out
 
@@ -166,7 +166,7 @@ def parse_themes(d):
     return themes
 
 
-# ---- METR: per-meter preset sets (docs/THEME_FILE_FORMAT.md) -----------------------------------------------------------------------
+# ---- METR: per-meter preset sets (docs/specs/reference/THEME_FILE_FORMAT.md) -----------------------------------------------------------------------
 MAX_PRESETS = 8
 SCHEMA_PATH = ROOT / "tools" / "meters_schema.json"
 

@@ -3,7 +3,7 @@
 # Copyright 2026 alfatreze
 """MP3 decoder v2, WP-12: driver for the fixed-point pipeline model tools/mp3v2/fixed_model.c (own code, Tau Alpha).
 
-The C model holds the fixed-point arithmetic (docs/features/MP3_V2_FIXED_POINT_FORMATS.md) and an exact double reference of every stage; this driver builds it,
+The C model holds the fixed-point arithmetic (docs/specs/features/mera/MP3_V2_FIXED_POINT_FORMATS.md) and an exact double reference of every stage; this driver builds it,
 feeds it the float oracle's stage dumps (tools/mp3_v2/oracle.py, the spectrum after stereo processing in minimp3's half scale), cross-checks the C double reference
 against the WP-06 float64 model (tools/mp3v2/ref_backend.py), and measures the window unit's wide domain (a) and 16-bit domain (b) from the model's words.
 

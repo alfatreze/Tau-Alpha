@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: Apache-2.0
 # Copyright 2026 alfatreze
-"""Inter-sample-peak (ISP) test files and analyser for the Pocket's headphone output (gate G-ISP, docs/features/CYMO_RECORDING_PLAN_DEV105.md, B-617).
+"""Inter-sample-peak (ISP) test files and analyser for the Pocket's headphone output (gate G-ISP, docs/archive/superseded/CYMO_RECORDING_PLAN_DEV105.md, B-617).
 
 QUESTION. A digital signal whose samples stay inside +-1.0 can still reconstruct to a waveform above 1.0 BETWEEN the samples (the true peak). A DAC's
 oversampling interpolator, or the amp after it, may clip those peaks. This tool makes files with a KNOWN true peak, and says from a recording whether the

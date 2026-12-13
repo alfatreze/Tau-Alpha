@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: Apache-2.0
 # Copyright 2026 alfatreze
-"""Per-track technical details for the Tau library index (track details page, docs/features/TRACK_DETAILS_SPEC.md, B-727).
+"""Per-track technical details for the Tau library index (track details page, docs/specs/features/library/TRACK_DETAILS_SPEC.md, B-727).
 
 Extracted on the host while the library index is built (standard library only), stored as an extra, optional section of the index (a 9th section entry in header bytes 112..119: an older
 loader ignores it) and shown by the player's track details page. One fixed 32-byte record per track, in the order of the index's track records:

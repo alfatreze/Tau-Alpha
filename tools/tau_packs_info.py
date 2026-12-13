@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: Apache-2.0
 # Copyright 2026 alfatreze
-"""A read-only view of tau-packs.bin (docs/features/TAU_PACKS_FORMAT.md): which meters a core's pack bundle carries, with every pack's header, its CRC check and the descriptor it ends with (name, parameters, presets,
+"""A read-only view of tau-packs.bin (docs/specs/reference/TAU_PACKS_FORMAT.md): which meters a core's pack bundle carries, with every pack's header, its CRC check and the descriptor it ends with (name, parameters, presets,
 the preview's palette and run-length stream). Nothing here writes the file. Tau Omega can port this walk (it is the whole format); the firmware's own reader is fw2/cores/meter_pack_core.h.
 
   python3 tools/tau_packs_info.py PATH/tau-packs.bin          JSON on stdout (exit 1 when the file is not a whole, sound bundle)

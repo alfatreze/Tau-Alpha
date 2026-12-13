@@ -11,7 +11,7 @@
 #endif
 #define MD_MAGIC 0x4353444Du
 #define MD_TRAILER 0x31435344u
-#define MD_VERSION 3u                 /* 3 (B-970): no preset table (npre and the presets offset are 0); 2 (B-967): each parameter record also carries the hash of its manifest key and its default value (docs/features/METER_PRESETS_EXTERNAL.md) */
+#define MD_VERSION 3u                 /* 3 (B-970): no preset table (npre and the presets offset are 0); 2 (B-967): each parameter record also carries the hash of its manifest key and its default value (docs/specs/features/meters/METER_PRESETS_EXTERNAL.md) */
 #define MD_PREC 20u                   /* bytes of one parameter record */
 #define MD_HDR 40u
 #define MD_MAX_PARAMS 48u

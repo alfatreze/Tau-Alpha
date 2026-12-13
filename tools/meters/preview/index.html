@@ -68,7 +68,7 @@ body.embed .wrap{display:block}body.embed .stage{position:static;padding:0;width
  function rebuild(){key=$('meter').value;const m=S.meters.find(x=>x.key===key);const m2=m;ctl=TauControls.build($('controls'),m2,p=>{params=p;costs=[];works=[];pixs=[];infoSoon();},{valueNote:optionNote,noteKeys:COST_KEYS});st=null;}
  const COST_KEYS=new Set(['view','split','nest','draw','hstyle','bmode','aa']);
  ['meter'].forEach(i=>$(i).onchange=rebuild);
- /* the embedding page (Tau Omega's editor): the messages are in tau_host.js, the contract in docs/features/LAB_EMBED_CONTRACT.md */
+ /* the embedding page (Tau Omega's editor): the messages are in tau_host.js, the contract in docs/specs/reference/LAB_EMBED_CONTRACT.md */
  const embedded=window.parent!==window,defs=TauHost.optionDefs(S,D);let listening=false,embedOn=false,lastSize='';
  const send=m=>{if(embedded)window.parent.postMessage(m,'*');};
  const meterId=()=>{const m=S.meters.find(x=>x.key===key);return m?m.id:null};

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright 2026 alfatreze
-/* layered_wave: nested, mirrored envelope layers on a SOLID background (docs/features/meters/LAYERED_WAVE_METER_SPEC.md).
+/* layered_wave: nested, mirrored envelope layers on a SOLID background (docs/specs/features/meters/LAYERED_WAVE_METER_SPEC.md).
  * ctx = {fb, x, y, w, h, bg, theme, spec[16] (0..255, after the firmware's spectrum ballistics), wave[64] (-100..100), paused, p (parameters by key), st, force, dt}.
  *
  * Since B-975 this is NOT a port: the drawing is the firmware's own source (fw2/ui/layered_wave.inc through fw2/ui/meter_layered_wave.c) compiled to WebAssembly

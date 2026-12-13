@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: Apache-2.0
 # Copyright 2026 alfatreze
 """Generate the coefficient ROM for the hardware Cymo resampler (src/fpga/core/tau_cymo_resamp.sv,
-docs/features/CYMO_AUDIO_ENGINE.md section 15/9, docs/AUDIT_TRAIL.md B-467+).
+docs/specs/features/audio/CYMO_AUDIO_ENGINE.md section 15/9, docs/project/AUDIT_TRAIL.md B-467+).
 
 Reuses tools/lab/cymo_resamp_model.py's own prototype-filter design (P=160, Q=147 exact 44100->48000
 ratio, Kaiser window beta=8.6, the combination that doc's own sweep table found gives 32 taps / 83-86 dB

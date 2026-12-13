@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright 2026 alfatreze
-/* Meter presets from files, the firmware side (docs/features/METER_PRESETS_EXTERNAL.md, B-967; formats and the pure reader: fw2/cores/mpreset_core.h). Cold code: it runs from the PSRAM image and keeps almost nothing in
+/* Meter presets from files, the firmware side (docs/specs/features/meters/METER_PRESETS_EXTERNAL.md, B-967; formats and the pure reader: fw2/cores/mpreset_core.h). Cold code: it runs from the PSRAM image and keeps almost nothing in
  * hot RAM. For ONE meter at a time (the one on screen) it reads the meter's index file into a PSRAM cache and, when a preset is chosen, reads that preset's file (about 190 bytes) the way a cover is read: through the
  * cover's data slot, only while the governor is NORMAL, after the media stream's command in flight has finished. The list a user sees is [DEFAULT] + the index; position 0 is the meter's default values. */
 #ifndef P2_MPRESET_HOST_H

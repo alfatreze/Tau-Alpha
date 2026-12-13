@@ -12,10 +12,10 @@
   "fw2/cores/ramp_core.h": "e82fbbf9b88437487dc428792d61d178b0fe421ffaa494d067271279c58a2719",
   "fw2/generated/meter_presets.h": "4d40c2e925bb9b7389473b51a0260dcd4ac1236d1f5a59fe34d0dc1f94e4dc62",
   "fw2/gfx/gfx.h": "e68985521816798da2f051912e773f6a60d1cf3ffa8552a4286b2a1d63983f56",
-  "fw2/ui/meter.h": "392b48b2913b7a052abdcb1cdccdf9c8a2b052af0261d3732bae8297b3e9fafc",
+  "fw2/ui/meter.h": "c5090bc022619421f3f9ae1201004c66555deba54e18009c8bfc2c123075a96a",
   "fw2/ui/meter_grid.h": "0a433cc97b37ae5df437b165d1862491de05542aad5c148fa033e31a0c49ef1a",
   "fw2/ui/meter_sound_map.c": "50fe23e95633ac1bd41f64eeea8f928548d476aa58292c7578a106d9c9607d90",
-  "fw2/ui/theme.h": "07176f73e5e037450f74c753dff5d026ffce7725f945239c44f53663644b80d9",
+  "fw2/ui/theme.h": "3608e60412ec9d55b94d2c9818913e259755f40a0cb1d9ae14a70d9b07c40d65",
   "tools/meters/preview/wasm/sound_map_wasm.c": "525bd6486091528ee973a13efd6da11833485e2eeea51acff850bb365a5edd04"
  }
 }META*/

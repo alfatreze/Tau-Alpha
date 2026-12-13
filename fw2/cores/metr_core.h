@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright 2026 alfatreze
-/* fw2/cores/metr_core.h -- the METR section of tau-assets.bin (docs/THEME_FILE_FORMAT.md; written by tools/tau_assets.py): per-meter preset sets that REPLACE a meter's built-in presets. Pure, host-tested
+/* fw2/cores/metr_core.h -- the METR section of tau-assets.bin (docs/specs/reference/THEME_FILE_FORMAT.md; written by tools/tau_assets.py): per-meter preset sets that REPLACE a meter's built-in presets. Pure, host-tested
  * (sim/test_p2_metr.py reads files the Python writer produced). Layout: "TMTR" | version u16 = 1 | 2 pad | crc32 of the rest | count u16 | count x { len u16 | id u8 | schema u8 | flags u8 | order u8 | npre u8 |
  * nparams u8 | npre x { name[16] | values } | default u8 }; a value is one byte, two (little endian) for a number whose range goes above 255. A meter whose entry does not fit (unknown id, newer schema, a
  * different parameter count, a size that does not add up, 0 or more than 8 presets, a default outside the set) is skipped alone; every value is clamped to the compiled range. */

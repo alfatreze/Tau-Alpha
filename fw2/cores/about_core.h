@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright 2026 alfatreze
-/* fw2/cores/about_core.h -- the About page: what a person wants to know about the player, in words (docs/features/ABOUT_PAGE_SPEC.md, decisions D-U01/D-U02). Pure: the caller fills an `about_in_t` from the player's state;
+/* fw2/cores/about_core.h -- the About page: what a person wants to know about the player, in words (docs/specs/features/settings-ui/ABOUT_PAGE_SPEC.md, decisions D-U01/D-U02). Pure: the caller fills an `about_in_t` from the player's state;
  * `about_get` returns the i-th visible row (sections that do not apply, such as PLAYING NOW with no track, are skipped). Host-tested by sim/test_p2_about.py with a fixture for every state of every row. */
 #ifndef ABOUT_CORE_H
 #define ABOUT_CORE_H

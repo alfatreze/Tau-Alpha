@@ -1,16 +1,59 @@
-# fw2: Player 2 firmware (work in progress)
+# fw2: Player 2 firmware
 
-Specification: `docs/features/PLAYER_V2_SPEC.md`. Nothing here boots yet. What exists is the **pure, host-tested logic** the spec rests on, in `cores/`:
+The firmware of the Tau player: it boots on the Pocket and is what ships. Specification: `docs/specs/reference/PLAYER_V2_SPEC.md` (module layout: its section 4).
 
-| Core | Spec | Test |
-|---|---|---|
-| `cores/timeline_core.h` | sections 3 (P2, P3, P4) and 5: segments, the heard position, swap events, sample accounting | `sim/test_p2_timeline.py` (model + 9 mutants) |
-| `cores/governor_core.h` | section 9.2: what the ring level buys | `sim/test_p2_governor.py` (twin + 3 mutants + a scheduling simulation) |
-| `cores/counters_core.h` | principle P9, section 12.2: the counter registry that generates Info and the reports | `sim/test_p2_counters.py` (5 mutants) |
+## Build
 
-The module directories of spec section 4 (`app platform stream decode aout transport queue ui gfx settings diagnostics`) are created as each stage lands; The generic counter registry is `cores/counters_core.h`; the Player 2 table instance lives in `diagnostics/info_counters.c`. `tools/check_deps.py` enforces the dependency rule between them (`sim/test_check_deps.py`). The existing `fw/*_core.h` cores move here unchanged when a stage first needs them (spec section 4).
+```
+bash fw2/build.sh DIAG=0 PACKS=1      # the normal build
+bash fw2/build.sh DIAG=1 PACKS=1      # the Diagnostic Build (DIAG=1 is the default)
+```
 
-## Player 2 keys (Now Playing; the old player's assignments where the feature exists)
+Options are `NAME=value` arguments or environment variables; anything else is an error. `PACKS=1` turns on loadable meters (the meter bin and its packs);
+`FLAC=0` and `LPC=0` leave out FLAC or its LPC unit; `TAU_BUILD_OUT=<dir>` writes somewhere other than `work/diagnostics`; `RISCV_TOOLCHAIN_BIN` names the
+toolchain (else `tools/toolchain.py` finds it). Output: `<out>/player2/tau.rom` and `tau-cold.bin`.
+
+One link makes two images. `tau.rom` is the hot code in on-chip RAM (decoders, the audio refill, drawing primitives). `tau-cold.bin` is the cold image:
+`platform/link.ld` places the cold objects (UI, diagnostics, art, library, settings) by file name in PSRAM, loaded at boot from data slot 6 and run through
+the instruction alias. `tools/pack_cold.py` stamps the layout id into the ROM, so an image built for another ROM is refused (`stream/cold.c`).
+
+## Modules
+
+| Folder | What it holds |
+|---|---|
+| `app/` | `main_player.c`: start-up and the main loop; the only module that may include every other one |
+| `platform/` | start-up assembly, the register map (`mmio.h`), timers, the link script, a minimal libc |
+| `stream/` | data slots, the cold-image loader, the library, assets, the pack file, the skip list |
+| `decode/` | Mera, the MP3 decoder (`decode/mp3v2/`), the FLAC unit, and the drivers of the hardware window and LPC units |
+| `transport/` | playback: MP3 play, the browser, the player state |
+| `aout/` | the audio output ring, rate handling, the Halcyon equaliser |
+| `gfx/` | drawing primitives over the Talos engine, fonts, icons, scrolling |
+| `ui/` | the views (Now Playing, library, Settings, meter list, help), the meters and their pack wrappers, themes |
+| `art/` | cover art, meter presets read from files |
+| `settings/` | the saved settings |
+| `diagnostics/` | Info, Check, Report and About pages, the counter table, probes; a leaf that nothing else includes |
+| `cores/` | pure logic shared by everything above (see below) |
+| `generated/` | written by `tools/gen_*` and `tools/player2/gen_*`; never edited by hand |
+
+**Dependency rule.** `tools/check_deps.py` (tested by `sim/test_check_deps.py`) enforces the allowed-include table of spec section 4: `app` may include
+everything and nothing includes `app`; `cores` and `platform` include only `cores`; `diagnostics` is a leaf. A meter (`ui/meter_<key>.c`) may include only
+gfx, cores, generated tables, `meter.h`, `meter_grid.h`, `theme.h` and the register map, so the same source builds the firmware, its pack and its WebAssembly
+twin (`tools/meters/preview/wasm/build_wasm.py`).
+
+## Pure cores and host tests
+
+`cores/*_core.h` are header-only, pure C: no registers and no player state of their own; the caller passes the state in. Each has a host test in `sim/` that
+compiles it with the host compiler and checks it against an independent model and a set of mutants (for example `cores/timeline_core.h` with
+`sim/test_p2_timeline.py`, `cores/about_core.h` with `sim/test_p2_about.py`). `make test-host` runs them all; none needs a Pocket.
+
+## Diagnostic-only code
+
+What only the Diagnostic Build carries is registered in `diag_features.json`: the sources left out at `DIAG=0`, the Settings rows hidden, and the counter rows
+inside `#if P2_DIAG`. New diagnostic-only code goes there, never behind a bare `#if`; `sim/test_p2_diag_split.py` checks the register against the build
+(rule 5 of `docs/project/PROJECT_RULES.md`, details in `docs/specs/features/build-release/DIAG_FEATURES.md`).
+
+## Keys (Now Playing)
+
 | Key | Action |
 |---|---|
 | A | Play / pause (starts the track when stopped) |
@@ -30,4 +73,5 @@ The module directories of spec section 4 (`app platform stream decode aout trans
 | Select + X | Next preset of the current meter (saved per meter) |
 | Select + B | Info page |
 | Select + Start | Pixel-grid report (any of A/B/X/Y/Up/Down returns) |
+
 Select and Start act on release, and not at all if another key was pressed while they were down.

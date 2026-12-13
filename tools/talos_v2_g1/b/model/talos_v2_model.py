@@ -3,7 +3,7 @@
 # Copyright 2026 alfatreze
 """Talos engine v2: behavioural reference model of contract v0.2 (G1 cold rebuild, author B). MIT licence.
 
-Written from docs/features/TALOS_ENGINE_V2_CONTRACT.md alone (plus the public SDK artefacts it names). Python 3,
+Written from docs/specs/features/talos/TALOS_ENGINE_V2_CONTRACT.md alone (plus the public SDK artefacts it names). Python 3,
 standard library only. Transaction level: one "step" is one unit of engine work (a dispatch, one memory request of a
 command, one fill line, or a retirement); there is no cycle timing. Where the contract is silent the choice made is
 marked "CHOICE" and listed in REPORT.md.

@@ -2,9 +2,9 @@
 // Copyright 2026 alfatreze
 /* Mera (MP3 decoder v2), WP-16: alias reduction, IMDCT, windowing, overlap-add, frequency inversion. Own code (Tau Alpha).
  * Derived from the formulas of ISO/IEC 11172-3 Layer III and our float64 model (tools/mp3v2/ref_backend.py); no other decoder's code was read.
- * The derivation, the format of every intermediate, the no-wrap proofs and the error bound: docs/features/MP3_V2_IMDCT_DERIVATION.md (section numbers below).
+ * The derivation, the format of every intermediate, the no-wrap proofs and the error bound: docs/specs/features/mera/MP3_V2_IMDCT_DERIVATION.md (section numbers below).
  *
- * Arithmetic (WP-12, docs/features/MP3_V2_FIXED_POINT_FORMATS.md 3.6; derivation section 6):
+ * Arithmetic (WP-12, docs/specs/features/mera/MP3_V2_FIXED_POINT_FORMATS.md 3.6; derivation section 6):
  *   - every int32 intermediate is proven wrap-free (section 5) or saturated symmetrically at +-(2^31-1) and counted;
  *   - single products are exact 32x32->64 products rounded once (rh1);
  *   - sums of two products on the hot path (alias butterflies, pre-twiddles, inner twiddles, post-twiddle x window) are, by default, the floor of

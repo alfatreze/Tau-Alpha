@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: Apache-2.0
 # Copyright 2026 alfatreze
-"""Theme data for the firmware (docs/THEME_SPEC.md, roadmap item 0, step 0b).
+"""Theme data for the firmware (docs/specs/features/settings-ui/THEME_SPEC.md, roadmap item 0, step 0b).
 
 themes/<name>.json  ->  fw/theme_data.h   (built-in themes, both polarities, RGB565)
 

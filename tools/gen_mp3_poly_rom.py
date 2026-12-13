@@ -5,7 +5,7 @@
 
 Sources of truth (nothing is typed in by hand; no Helix data since B-1168):
   * the 264 window coefficients and the tap map: derived by tools/mp3_window_derive.py from the MPEG-1 synthesis window D[i] of ISO/IEC 11172-3
-    (tools/data/mp3_synthesis_window.txt, extracted from lieff/minimp3, CC0 1.0, by tools/extract_mp3_window.py; docs/features/MP3_WINDOW_TABLE_PROVENANCE_2026-11-25.md).
+    (tools/data/mp3_synthesis_window.txt, extracted from lieff/minimp3, CC0 1.0, by tools/extract_mp3_window.py; docs/research/provenance/MP3_WINDOW_TABLE_PROVENANCE_2026-11-25.md).
     sim/test_mp3_poly_derive.py checks the structure of the window and that the result equals the committed ROM include (B-1168 proved it identical to what Helix's
     trigtabs.c and its FDCT32 gave; Helix was removed in B-1265).
 

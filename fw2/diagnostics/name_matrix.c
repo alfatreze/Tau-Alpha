@@ -33,7 +33,7 @@ P2_COLD_TEXT static uint32_t nibble_of(uint32_t fid, const char *path, uint32_t 
     *code = 0;
     if (slot_open_path(NM_SLOT, path)) return check_open(fid);
     *code = slot_err == SLOT_E_OPEN ? (uint32_t)(slot_errcode & 7u) : 8u + slot_err;
-    return slot_err == SLOT_E_TOOLONG ? 6u : slot_err == SLOT_E_TIMEOUT ? 7u : (slot_err == SLOT_E_OPEN && slot_errcode == 4u) ? 4u : 5u;      /* 4 = the target's code 4, MALFORMED PATH (docs/host-target-commands: 3 not found, 4 malformed path, 5 general error); 5 = any other code, nm_cod has it */
+    return slot_err == SLOT_E_TOOLONG ? 6u : slot_err == SLOT_E_TIMEOUT ? 7u : (slot_err == SLOT_E_OPEN && slot_errcode == 4u) ? 4u : 5u;      /* 4 = the target's code 4, MALFORMED PATH (APF host-target command docs: 3 not found, 4 malformed path, 5 general error); 5 = any other code, nm_cod has it */
 }
 
 P2_COLD_TEXT uint32_t name_matrix_run(void)

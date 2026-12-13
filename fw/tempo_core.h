@@ -5,7 +5,7 @@
  * Between the decoder and the audio FIFO: decoded frames are cut into 64-sample chunks, each chunk is written to a staging ring (in the firmware: the PSRAM window, so
  * the stretcher's small on-chip footprint is kept) and fed to the tempo core v2 (fw/wsola_core.h), and after every chunk the funnel steps the stretcher as long as
  * it can, handing each output pair to TEMPO_PUSH (in the firmware: cymo_push(), which blocks on a full FIFO and so paces everything at the native rate).
- * Stepping after every chunk keeps the core's ring inside the span a step reads (docs/features/CYMO_TEMPO_INTEGRATION.md section 4).
+ * Stepping after every chunk keeps the core's ring inside the span a step reads (docs/specs/features/audio/CYMO_TEMPO_INTEGRATION.md section 4).
  *
  * The includer provides: TEMPO_PS_L and TEMPO_PS_R (volatile uint32_t pointers to the two planar staging rings, TEMPO_RING/2 words each), TEMPO_PUSH(l, r) (returns 0 to
  * abort, as cymo_push() does on a pending reload) and optionally TEMPO_METER(l, r, n) (n output pairs of one hop, for the meters).

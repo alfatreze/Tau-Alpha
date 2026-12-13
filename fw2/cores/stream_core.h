@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright 2026 alfatreze
-/* fw2/cores/stream_core.h -- Player 2 compressed-stream reader (docs/features/PLAYER_V2_SPEC.md section 9.3). Pure logic, host-tested (sim/test_p2_stream.py).
+/* fw2/cores/stream_core.h -- Player 2 compressed-stream reader (docs/specs/reference/PLAYER_V2_SPEC.md section 9.3). Pure logic, host-tested (sim/test_p2_stream.py).
  *
  * One circular byte ring (the protected 24 KB) is filled by READ commands of the single APF target channel. Rules:
  *   - ONE request in flight, ever. Its completion carries the generation it was issued under; open/seek bump the generation, and a completion of an older

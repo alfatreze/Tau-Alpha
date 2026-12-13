@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright 2026 alfatreze
-/* fw2/cores/theme_core.h -- the arithmetic of the Player 2 themes (docs/THEME_SPEC.md): the accent the user picked from the 19 Analogue Pocket colours, as it is shown on a dark or a light theme, and the wrap
+/* fw2/cores/theme_core.h -- the arithmetic of the Player 2 themes (docs/specs/features/settings-ui/THEME_SPEC.md): the accent the user picked from the 19 Analogue Pocket colours, as it is shown on a dark or a light theme, and the wrap
  * rule of the colour pick. Pure: host-tested (sim/test_p2_theme.py) against an independent statement. In the Light polarity a bright pick would vanish on a light ramp, so it is scaled down to TH_LIGHT_ACC_MAX_L
  * luma (hue kept); tools/gen_themes.py mirrors this to check contrast. */
 #ifndef THEME_CORE_H

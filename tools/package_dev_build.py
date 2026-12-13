@@ -27,8 +27,8 @@ VARIANTS = {   # fw/build.sh target -> (ROM dir, kind text, default note)
     "diagnostic": ("library-diagnostic", "diagnostic build with the media library", "Check, Tests and Stress pages"),
     # B-558: the release-style firmware (settings menu, Info page, no Check) built for the 192 KB link with the Cymo tempo funnel (TEMPO=1): fw/build.sh release
     # writes to work/ram192k/release when RAM_192K=1, so dist/ is never touched. Needs --build-flags with RAM_192K=1.
-    # Player 2 (docs/features/PLAYER_V2_SPEC.md): built by fw2/build.sh, not fw/build.sh. Needs --build-flags (any KEY=VAL, e.g. PLAYER2=1) so the package is always built right here.
-    "player2":    ("player2", "Player 2 build (new player, docs/features/PLAYER_V2_SPEC.md)", "new player, S2 platform page"),
+    # Player 2 (docs/specs/reference/PLAYER_V2_SPEC.md): built by fw2/build.sh, not fw/build.sh. Needs --build-flags (any KEY=VAL, e.g. PLAYER2=1) so the package is always built right here.
+    "player2":    ("player2", "Player 2 build (new player, docs/specs/reference/PLAYER_V2_SPEC.md)", "new player, S2 platform page"),
     "tempo":      ("release", "release-style build with Cymo tempo for MP3 (Settings > Playback > TEMPO)", "pitch-preserving MP3 speed, release-style",
                    "release", "work/ram192k"),
 }
@@ -68,11 +68,11 @@ def main():
                          "variant diagnostic, needs --rbf/--rbf-sha256, no --number/--semver")
     ap.add_argument("--diagnostic-core", action="store_true",
                     help="with --variant player2 --semver: the Diagnostic Build of a Player 2 release ('TAU Diagnostics' or 'TAU Preview Diagnostics' by the version's channel), built with DIAG=1; "
-                         "without it the core is the normal build (DIAG=0 in the flags): docs/DECISIONS.md D-U02, make_release.py --player2 builds both")
+                         "without it the core is the normal build (DIAG=0 in the flags): docs/project/DECISIONS.md D-U02, make_release.py --player2 builds both")
     ap.add_argument("--cover-slot", action="store_true", help="(kept for old command lines; data slot 7, the TIM1 cover image, is always declared now)")
     ap.add_argument("--hang-pack", metavar="KEY[:MODE]", help="a TEST package for the pack watchdog (W4): that meter's pack is replaced by its hang variant (needs --variant player2 and PACKS=1; the core's description says so)")
-    ap.add_argument("--preset-probe", action="store_true", help="a TEST package for the preset-read measurement (docs/features/METER_PRESETS_EXTERNAL.md step 0b, B-963): writes preset-probe.bin (200 bytes: \"TPRB\" then byte i = (i*37+11) & 255) into the core's Assets folder, which the Diagnostic Build of this firmware opens and reads on every new track (Report rows PP ...)")
-    ap.add_argument("--save-probe", action="store_true", help="a TEST package for the meter save file's S1 spike (docs/features/meters/METER_SAVE_FILE_SPEC.md, METER_SAVE_FILE_TEST.md): declares the nonvolatile data slot 11 (tau-save-probe.bin, 8,192 bytes, address "
+    ap.add_argument("--preset-probe", action="store_true", help="a TEST package for the preset-read measurement (docs/specs/features/meters/METER_PRESETS_EXTERNAL.md step 0b, B-963): writes preset-probe.bin (200 bytes: \"TPRB\" then byte i = (i*37+11) & 255) into the core's Assets folder, which the Diagnostic Build of this firmware opens and reads on every new track (Report rows PP ...)")
+    ap.add_argument("--save-probe", action="store_true", help="a TEST package for the meter save file's S1 spike (docs/specs/features/meters/METER_SAVE_FILE_SPEC.md, the S1 ladder in section 7.2): declares the nonvolatile data slot 11 (tau-save-probe.bin, 8,192 bytes, address "
                     "0x30000000) and ships a ZEROED seed file in Saves/<platform>/<core>/ (the installer creates it when missing and never overwrites it). Needs --variant player2, a Diagnostic Build (DIAG=1) and a bitstream built with TAU_SAVE")
     ap.add_argument("--save-file", action="store_true", help="declare the REAL meter-settings save slot (data slot 11, tau-meter-settings.bin, 8,192 bytes, address 0x30000000) and ship a ZEROED seed in Saves/<platform>/<core>/ (never overwritten by the installer). "
                     "Needs --variant player2, --rbf with a fit manifest that lists TAU_SAVE, and NO SAVE_PROBE=1 in --build-flags (the probe would overwrite the settings). Works for the normal build (DIAG=0) and the Diagnostic Build")
@@ -183,7 +183,7 @@ def main():
     if args.save_probe:
         man_probe = Path(str(rbf) + ".json") if args.rbf else None
         if args.variant != "player2" or "DIAG=1" not in (args.build_flags or "").split(",") or args.release_diagnostic or args.diagnostic_core:
-            sys.exit("--save-probe needs --variant player2 and a Diagnostic Build (--build-flags DIAG=1,PACKS=1: the flag is required so that the firmware built here is the one packaged): the self-test and its SV rows are diagnostic-only (docs/features/meters/METER_SAVE_FILE_TEST.md)")
+            sys.exit("--save-probe needs --variant player2 and a Diagnostic Build (--build-flags DIAG=1,PACKS=1: the flag is required so that the firmware built here is the one packaged): the self-test and its SV rows are diagnostic-only (docs/specs/features/meters/METER_SAVE_FILE_SPEC.md section 7.2)")
         if man_probe is None or not man_probe.is_file():
             sys.exit("--save-probe needs --rbf with its fit manifest (<rbf>.json from tools/vm_fit.py collect): a bitstream without the save RAM would run the probe on nothing")
         if "TAU_SAVE" not in json.loads(man_probe.read_text()).get("macros", []):

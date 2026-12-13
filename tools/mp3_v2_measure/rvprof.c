@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright 2026 alfatreze
 /* rvprof: an RV32IM instruction-set simulator with a per-PC profile and a documented VexRiscv-like cycle model.
- * Written from the RISC-V unprivileged spec for the MP3 v2 scoping (docs/features/MP3_DECODER_V2_SCOPING_2026-11-25.md).
+ * Written from the RISC-V unprivileged spec for the MP3 v2 scoping (docs/specs/features/mera/MP3_DECODER_V2_SCOPING_2026-11-25.md).
  * MEASUREMENT TOOL ONLY: it contains no decoder. Usage: rvprof <elf> <datafile> <profile-out> [--cache] [--imiss N] [--dmiss N] [--icache-bytes N] [--dcache-bytes N]
  * MMIO (same as tools/rv32sim.py): 0xF0000000 putchar, +4 exit, +0x10/0x14/0x18 DMA dst/src/len, +0x1C file size.
  * Cycle model (an ESTIMATE; parameters below): ALU/LUI/AUIPC/store 1; load 1, +1 if the next instruction uses the loaded
@@ -14,7 +14,7 @@
  * Each miss adds a penalty (default 12 cycles, the review's 10-15; --imiss / --dmiss) to the instruction's cycles. Without --cache the model is the old cacheless one.
  * Addresses of the MMIO window (0xF0000000 and up) are never cached. Instruction counts do not depend on the cache model.
  * COLD IMAGE (Mera WP-20; both off by default, so every earlier use is unchanged): --cold-text LO HI marks [LO, HI) as code fetched from PSRAM through the I$ (Player 2's
- * .cold_text, docs/features/PHASE_G_SPEC.md B-047: a line fill about 253 cycles, 31.6 per instruction word measured in RTL simulation): an I$ miss there costs
+ * .cold_text, docs/project/AUDIT_TRAIL.md B-047: a line fill about 253 cycles, 31.6 per instruction word measured in RTL simulation): an I$ miss there costs
  * --cold-imiss N (default 253) instead of --imiss. --cold-data LO HI marks [LO, HI) as the UNCACHED PSRAM data window (.cold_data at 0xA4800000: 32 cycles per read,
  * KB-040): a load there costs --cold-load N cycles in all (default 32) and never touches the D$. Cold fills and cold loads are counted separately.
  * WINDOW-UNIT BUSY TIME (Mera WP-20 follow-up; off by default, so every earlier use is unchanged): --unit-base A names the stub's RAM register array (CTL at A, PUSH A+4,

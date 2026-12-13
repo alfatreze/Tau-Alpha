@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: Apache-2.0
 # Copyright 2026 alfatreze
-"""Build tau-packs.bin: the shipped meters of Player 2 as a v2 meter bin (docs/features/meters/EXTERNAL_METERS_SPEC.md section 2, tools/meter_bin.py), the file a PACKS=1 core ships next to tau.rom and tau-cold.bin
+"""Build tau-packs.bin: the shipped meters of Player 2 as a v2 meter bin (docs/specs/features/meters/EXTERNAL_METERS_SPEC.md section 2, tools/meter_bin.py), the file a PACKS=1 core ships next to tau.rom and tau-cold.bin
 (data slot 9, the core's own folder). The firmware reads only its TOC at boot and one pack at a time, when its meter is selected.
 
   python3 tools/player2/build_packs.py OUT.bin [--hang KEY[:MODE]]
@@ -11,7 +11,7 @@ is linked for the ONE execution window (0x24970000, the 64 KiB slot P0 proved on
 fallback). The TOC row takes the meter's name from its pack's own descriptor and params_rev, version and tau_min from the manifest (the single source; fw2/cores/shipped_meter_ids.h is generated from it, tools/gen_shipped_meter_ids.py).
 The pack header's `meter id` is the low 16 bits of the id hash (informational). `build_entries` (the same bin straight from the sources) stays as the reference: sim/test_meter_package.py proves the two give the same bytes.
 
---hang swaps one meter's pack for its hang test variant (fw2/ui/meter_pack_<KEY>_hang.c, the pack watchdog's Pocket test, docs/features/PACK_WATCHDOG_PLAN.md W4; MODE 0 = plain endless loop, 1 = endless loop issuing
+--hang swaps one meter's pack for its hang test variant (fw2/ui/meter_pack_<KEY>_hang.c, the pack watchdog's Pocket test, docs/specs/features/meters/PACK_WATCHDOG_PLAN.md W4; MODE 0 = plain endless loop, 1 = endless loop issuing
 engine commands; default 0). Only a test package asks for it; no release does.
 
 The packs are built from the CURRENT source, so call this from the same tree and commit as the firmware it ships with (tools/package_dev_build.py does, for a PACKS=1 build): a pack is linked against the host table of the

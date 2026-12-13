@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: Apache-2.0
 # Copyright 2026 alfatreze
-"""Cymo C3 slice 2 host model: the hardware gain stage (docs/features/CYMO_GAIN_STAGE_DESIGN.md, B-615). Integer-exact reference for src/fpga/core/tau_gain_stage.sv.
+"""Cymo C3 slice 2 host model: the hardware gain stage (docs/specs/features/audio/CYMO_GAIN_STAGE_DESIGN.md, B-615). Integer-exact reference for src/fpga/core/tau_gain_stage.sv.
 
 Per output sample pair (one `tick` of pcm_fifo's fractional-rate strobe), in this order, which is exactly fw/pcm_push.h's pcm_gain_apply() moved to the FIFO output:
   1. ramp:  cur moves toward target by at most `ramp` (default 149; the target is capped at unity 32768: the stage only attenuates)

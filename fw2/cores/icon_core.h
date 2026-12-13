@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright 2026 alfatreze
-/* fw2/cores/icon_core.h -- the player icons (TICN record, docs/features/FONT_SPEC.md 13): finding an icon in the record, walking its rows as runs of equal coverage, and the 16-entry colour table that turns 4-bit
+/* fw2/cores/icon_core.h -- the player icons (TICN record, docs/specs/features/graphics/FONT_SPEC.md 13): finding an icon in the record, walking its rows as runs of equal coverage, and the 16-entry colour table that turns 4-bit
  * coverage into real colours between a background and a foreground. Pure, host-tested (sim/test_p2_icon.py against the engine model). */
 #ifndef ICON_CORE_H
 #define ICON_CORE_H

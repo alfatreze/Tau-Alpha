@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright 2026 alfatreze
-/* fw2/cores/queue_core.h -- Player 2 play queue (docs/features/PLAYER_V2_SPEC.md section 10). Pure logic, host-tested (sim/test_p2_queue.py).
+/* fw2/cores/queue_core.h -- Player 2 play queue (docs/specs/reference/PLAYER_V2_SPEC.md section 10). Pure logic, host-tested (sim/test_p2_queue.py).
  *
  * The queue knows nothing about playing: transport asks it for a track id. It holds the play order (u16 library track ids in a caller-owned array), the position,
  * repeat mode, a seeded shuffle and a short history of what was actually played (so "previous" in shuffle mode goes back to what was heard, not to the neighbour in

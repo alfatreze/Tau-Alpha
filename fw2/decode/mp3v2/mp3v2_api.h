@@ -2,11 +2,11 @@
 // Copyright 2026 alfatreze
 /* fw2/decode/mp3v2/mp3v2_api.h -- MP3 decoder v2 ("Mera"): the decoder interface (work package WP-10; state layout version 2 from WP-18).
  *
- * The behaviour behind every declaration is docs/features/MP3_V2_CONTRACT.md (rules M-xxx); a field or function whose comment cites a rule means that rule.
+ * The behaviour behind every declaration is docs/specs/reference/MP3_V2_CONTRACT.md (rules M-xxx); a field or function whose comment cites a rule means that rule.
  * Implemented by fw2/decode/mp3v2/mp3v2_decode.c (WP-18) with the stages front_a/b/c.c, imdct.c, dct32.c and unit_glue.c; no firmware build includes it yet
  * (WP-19; sim/test_mp3v2_api_header.py checks that nothing outside Mera's own sources does). It must compile standalone with -std=c11 on the
  * host and on rv32 (riscv-none-elf-gcc -march=rv32im -mabi=ilp32); it includes nothing but <stdint.h> and <stddef.h>, and it holds no definitions.
- * Changing a type, a constant or an enum value here is a contract change: bump MP3V2_API_VERSION and record it in docs/AUDIT_TRAIL.md.
+ * Changing a type, a constant or an enum value here is a contract change: bump MP3V2_API_VERSION and record it in docs/project/AUDIT_TRAIL.md.
  *
  * Layers (contract section 2): the FRAME DRIVER (fw2/cores/mp3_frames_core.h: tags, sync, Xing/Info/LAME, trim, skip, seek plan, P3) calls this DECODER with one whole
  * frame in a linear buffer; the decoder writes one frame of untrimmed int16 PCM and reports a status. The driver's output block is mp3v2_blk_t below. */
@@ -172,7 +172,7 @@ typedef struct {
  * Version 2 (WP-18): the regions of the back end as WP-16/WP-17 built it. spec, overlap and sub are typed by the stage headers (spectrum.h, imdct.h), which this
  * header may not include; mp3v2_decode.c maps them with static asserts on size and alignment, and only the decoder touches them (one type per region).
  * The budget of plan 2.3 (10,240 B) assumed a half-storage overlap and an in-place back end; the built back end needs 4,624 B of overlap and a 2,304-B subband
- * buffer, so the state is over that budget and under the cap (docs/features/MP3_V2_GRANULE_LOOP_NOTES.md, an owner decision). */
+ * buffer, so the state is over that budget and under the cap (docs/specs/features/mera/MP3_V2_GRANULE_LOOP_NOTES.md, an owner decision). */
 typedef struct {
     int32_t  spec[MP3V2_GRANULE_WORDS];                  /* 4,628 B: mp3v2_granule_t: the current granule's spectrum and metadata; the IMDCT consumes it in place */
     int32_t  overlap[MP3V2_MAX_CH][MP3V2_IMDCT_STATE_WORDS]; /* 4,624 B: mp3v2_imdct_state_t per channel */

@@ -173,7 +173,7 @@ const cnt_t counters_table[] = {
     { "PP READ MAX",  CK_U32, CU_CYC,    &pp_read_max },
     { "PP FILL MIN",  CK_U32, CU_PAIRS,  &pp_fill_min },            /* audio ring fill (pairs) when a probe started; 48,672 pairs = 1.10 s */
     { "PP DRY",       CK_U32, CU_NONE,   &pp_dry },                 /* times the audio fell behind during a probe: must stay 0 */
-    { "SV PRESENT",   CK_U32, CU_NONE,   &sv_state.present },       /* save-slot self-test (S1 spike, docs/features/meters/METER_SAVE_FILE_TEST.md): 1 = the bitstream has the save RAM (TAU_SAVE) */
+    { "SV PRESENT",   CK_U32, CU_NONE,   &sv_state.present },       /* save-slot self-test (S1 spike, docs/specs/features/meters/METER_SAVE_FILE_SPEC.md section 7.2): 1 = the bitstream has the save RAM (TAU_SAVE) */
     { "SV LOAD WORDS",    CK_U32, CU_NONE,   &sv_state.bridge_words },  /* WORDS the Pocket's bridge wrote into the RAM at the load; 2,048 = the whole 8 KB file arrived, 0 = nothing was loaded (file missing, slot not declared) */
     { "SV TABLE",     CK_U32, CU_BYTES,  &sv_state.table_bytes },   /* the size APF's slot table holds for the save slot: what the Quit writes back (8,192 expected; 0 = slot not in the table) */
     { "SV BOOTS",     CK_U32, CU_NONE,   &sv_state.boots },         /* this boot's number from the file: 1 first boot, then +1 per boot whose predecessor's write came back through a Quit */
@@ -515,7 +515,7 @@ void counters_init(void)
 {
     mc_update(&counters_up_clk, cycles(), CLK_HZ);
 #if P2_DIAG
-    save_probe_run();      /* S1 spike of the meter save file (docs/features/meters/METER_SAVE_FILE_SPEC.md): once per boot, here because this file is cold code (the self-test adds nothing to the hot image); does nothing without TAU_SAVE */
+    save_probe_run();      /* S1 spike of the meter save file (docs/specs/features/meters/METER_SAVE_FILE_SPEC.md): once per boot, here because this file is cold code (the self-test adds nothing to the hot image); does nothing without TAU_SAVE */
 #endif
 }
 

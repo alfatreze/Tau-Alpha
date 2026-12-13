@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright 2026 alfatreze
-/* fw2/cores/save_probe_core.h -- the self-test of the meter-settings save slot (S1 spike of docs/features/meters/METER_SAVE_FILE_SPEC.md; test: docs/features/meters/METER_SAVE_FILE_TEST.md).
+/* fw2/cores/save_probe_core.h -- the self-test of the meter-settings save slot (S1 spike of docs/specs/features/meters/METER_SAVE_FILE_SPEC.md; test: section 7.2 there).
  * Pure logic, host-tested (sim/test_p2_save_probe.py) and run on the real CPU in simulation (sim/fw_save/main.c with sim/tb_save_soc.v): the RAM is reached only through the small
  * accessor struct `svp_io_t`, so the same code runs against a model, against the simulated SoC and on the Pocket.
  *

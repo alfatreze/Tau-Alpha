@@ -1,5 +1,5 @@
 /* fw/pcm_ring_fw.inc -- gapless step G1: the decoders write into the hardware PCM ring instead of the audio FIFO (B-746; hardware src/fpga/core/tau_pcm_ring.sv, MMIO 0x184-0x198;
- * design docs/features/PCM_RING_HW_DESIGN.md; the pure put side is fw/pcm_ring_hw.h, host-tested). Everything here is behind TAU_PCM_RING_FW (default 0) and inert unless the boot
+ * design docs/specs/features/audio/PCM_RING_HW_DESIGN.md; the pure put side is fw/pcm_ring_hw.h, host-tested). Everything here is behind TAU_PCM_RING_FW (default 0) and inert unless the boot
  * probe finds the unit AND the hardware gain stage owns the gain (the ring carries RAW samples: the gain is applied at the FIFO output, so a software gain would be skipped).
  * With the ring on: the CPU stores pairs into the PSRAM window and publishes an index; the hardware keeps the FIFO topped up by itself, so no firmware stall shorter than the ring's
  * fill underruns. The clock and the software meters follow the HEARD position (what the FIFO has released), not the decoded one. Pause HOLDS the reader; a natural end plays the ring out
@@ -111,7 +111,7 @@ COLD_FN2 static void rg_meter_feed(void)
 /* Pairs decoded but not yet heard, for the clock. */
 COLD_FN2 static uint32_t rg_lead(void) { return prh_lead(&rg, REG(R_RING_RIDX), PCM_LEVEL(REG(R_PCM_ST))); }
 
-/* ============================ G2b: the gapless boundary (docs/features/GAPLESS_SPEC.md section 11) ============================
+/* ============================ G2b: the gapless boundary (docs/specs/features/audio/GAPLESS_SPEC.md section 11) ============================
  * The next track is opened and decoded while the old one still plays out of the ring; the screen, the clock base and the ReplayGain follow when the old track has been HEARD to its end.
  * Same sample rate and same codec only (MP3 to MP3, FLAC to FLAC, via the library queue); everything else falls back to today's play-out and flush path (gp_abort). */
 typedef struct {

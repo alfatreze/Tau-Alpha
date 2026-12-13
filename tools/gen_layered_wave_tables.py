@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: Apache-2.0
 # Copyright 2026 alfatreze
-"""Layered Wave meter tables (docs/features/meters/LAYERED_WAVE_METER_SPEC.md): ONE generator for the firmware (fw2/generated/layered_wave_tables.h, cold
+"""Layered Wave meter tables (docs/specs/features/meters/LAYERED_WAVE_METER_SPEC.md): ONE generator for the firmware (fw2/generated/layered_wave_tables.h, cold
 data) and the JS twin (tools/meters/preview/lw_tables.js), so the two can never disagree. All integer at run time; floating point exists only here.
 
     python3 tools/gen_layered_wave_tables.py          # write both

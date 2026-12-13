@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: Apache-2.0
 # Copyright 2026 alfatreze
-"""TPG: Tau pixel grid, a screenshot-native container for a Tau report (docs/features/BARCODE_STUDY.md).
+"""TPG: Tau pixel grid, a screenshot-native container for a Tau report (docs/research/studies/BARCODE_STUDY.md).
 
 The Pocket's screenshot is a lossless 400x360 PNG whose pixels are exact RGB565 values (hardware-confirmed 2026-10-04: four
 dense test patterns and a real Check report came back 100% exact). TPG puts the report's binary record straight into those

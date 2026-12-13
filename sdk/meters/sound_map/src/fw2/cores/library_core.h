@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright 2026 alfatreze
-/* Media library: portable core (spec: docs/MEDIA_LIBRARY_0.4_SPEC.md).
+/* Media library: portable core (spec: docs/specs/features/library/MEDIA_LIBRARY_0.4_SPEC.md).
  *
  * Pure logic, no MMIO and no firmware globals, so the SAME code is included by fw/player.c (behind TAU_LIBRARY) and
  * compiled into tools/host/library_harness.c, which runs it under tools/rv32sim.py against indexes built by

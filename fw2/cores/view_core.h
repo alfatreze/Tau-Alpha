@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright 2026 alfatreze
-/* fw2/cores/view_core.h -- Player 2 views (docs/features/PLAYER_V2_SPEC.md section 11, HELIOS_SPEC section 11). A view is { enter, exit, input, draw, invalidates }. There is ONE place a view is left,
+/* fw2/cores/view_core.h -- Player 2 views (docs/specs/reference/PLAYER_V2_SPEC.md section 11, HELIOS_SPEC section 11). A view is { enter, exit, input, draw, invalidates }. There is ONE place a view is left,
  * vw_switch(): it calls the old view's exit, the new view's enter, then marks the Helios regions the new view repaints dirty (`invalidates`, a bit per region). Nothing else changes what is on screen
  * when a view changes, so a hand-written repaint flag cannot be forgotten at a call site (the B-349 class of bug). A view's input returns VW_STAY or the view to switch to (VW_BACK = the one before).
  * Pure: no drawing, no registers. Host-tested (sim/test_p2_views.py). */

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright 2026 alfatreze
-/* Mera (MP3 decoder v2), WP-17: the window-unit glue (unit_glue.h). Own code (Tau Alpha). Protocol facts from docs/features/MP3_WINDOW_UNIT_ABI_2026-11-25.md
+/* Mera (MP3 decoder v2), WP-17: the window-unit glue (unit_glue.h). Own code (Tau Alpha). Protocol facts from docs/specs/features/mera/MP3_WINDOW_UNIT_ABI_2026-11-25.md
  * section 6 and fw/mp3_poly_hw.h: every _start() must be preceded by the previous slot's _finish() (the unit ignores pushes while busy); _start() returns 0 only
  * when the unit is disabled; _finish() returns 0 on a timeout (the unit is then disabled for the session and pcm is untouched). */
 #include "unit_glue.h"

@@ -207,7 +207,7 @@ def slack(runs, nch):
     return dict(slots=g, wait=w * F_CACHE / g, idle=i * F_CACHE / g) if g else None
 
 
-# the review's five files (docs/features/MP3_DECODER_V2_EXPERT_REVIEW_2026-11-25.md Q1): (label, file relative to the owner's library, which is not in the repo)
+# the review's five files (docs/research/reviews/MP3_DECODER_V2_EXPERT_REVIEW_2026-11-25.md Q1): (label, file relative to the owner's library, which is not in the repo)
 REVIEW_ROWS = [
     ("02 MacCunn 128 k 44.1 st", "Test Album/02 MacCunn MP3 128 44k.mp3"),
     ("05 MacCunn 320 k 48 st", "Test Album/05 MacCunn MP3 320 48k.mp3"),

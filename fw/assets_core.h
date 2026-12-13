@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright 2026 alfatreze
-/* tau-assets.bin reader, portable part (no MMIO, no libc). Format and writer: tools/tau_assets.py, docs/THEME_FILE_FORMAT.md.
+/* tau-assets.bin reader, portable part (no MMIO, no libc). Format and writer: tools/tau_assets.py, docs/specs/reference/THEME_FILE_FORMAT.md.
  * Container: "TAUA" | version u16 | section_count u16 | crc32 of the section table | table of (tag[4], offset, length, crc32 of the
  * section) | sections. THEM section: "TTHM" | version u16 | role_count u8 | theme_count u8 | crc32 of the rest | themes of
  * name[16] | bg_luma dark, light | 2 pad | dark[role_count] u16 | light[role_count] u16 (all little endian).
@@ -129,7 +129,7 @@ static int as_themes(const uint8_t *d, uint32_t n, uint32_t cap, uint32_t max, a
     return AS_OK;
 }
 
-/* ---- METR: per-meter preset sets (tools/tau_assets.py pack_meters, docs/THEME_FILE_FORMAT.md) ---------------------------------------
+/* ---- METR: per-meter preset sets (tools/tau_assets.py pack_meters, docs/specs/reference/THEME_FILE_FORMAT.md) ---------------------------------------
  * "TMTR" | version u16 | 2 pad | crc32 of the rest | count u16 | count x { len u16 | id u8 | schema u8 | flags u8 | order u8 | npre u8 | nparams u8 |
  * npre x { name[16] | nparams values, u16 parameters two bytes } | default_preset u8 }.
  * Rules: a meter the firmware does not know, a newer schema, a different parameter count, a size that does not add up or a preset count outside

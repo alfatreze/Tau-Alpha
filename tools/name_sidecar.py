@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: Apache-2.0
 # Copyright 2026 alfatreze
-"""Reference implementation of docs/features/NAME_SIDECAR_SPEC.md: the original-name sidecar (tau-names.json + tau-names.bin)
+"""Reference implementation of docs/specs/features/library/NAME_SIDECAR_SPEC.md: the original-name sidecar (tau-names.json + tau-names.bin)
 and the display rule the firmware will implement. Host-tested by sim/test_name_sidecar.py; the firmware does not read it yet.
 
   clean_text(s, limit)                  spec 3: NFC, no controls, no surrogates, cut at a character boundary

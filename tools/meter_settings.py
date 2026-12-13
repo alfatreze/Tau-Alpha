@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: Apache-2.0
 # Copyright 2026 alfatreze
-"""Reference implementation of the meter-settings save file `tau-meter-settings.bin` v1 (docs/features/meters/METER_SAVE_FILE_SPEC.md section 4).
+"""Reference implementation of the meter-settings save file `tau-meter-settings.bin` v1 (docs/specs/features/meters/METER_SAVE_FILE_SPEC.md section 4).
 
 It is written independently of the firmware's C code (fw2/cores/mset_file_core.h) and sim/test_p2_mset_file.py checks the two against each other byte for byte. A Mac-side tool (Tau Omega, a checker) uses
 this module to READ a file and to create the zeroed seed; it must never rewrite a file that holds a valid generation (the one-writer rule, section 4.4): `apply_change` is for tests and for tools that only ever

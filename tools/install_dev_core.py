@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: Apache-2.0
 # Copyright 2026 alfatreze
-"""Install a packaged Tau core onto the Pocket SD card, following docs/CARD_INSTALL_PROCEDURE.md.
+"""Install a packaged Tau core onto the Pocket SD card, following docs/project/CARD_INSTALL_PROCEDURE.md.
 
 One command instead of a hand-typed shell sequence. Default is a DRY RUN that prints the plan and touches
 nothing; add --yes to write. Every step that could lose data is preceded by a verified backup, and the
@@ -11,7 +11,7 @@ script stops on the first failed check (nothing is removed unless the new core c
   python3 tools/install_dev_core.py work/diagnostics/tau-0_5_0_a_14/pocket \\
       --carry-from alfatreze.TAU_0_5_0_A_13 --remove alfatreze.TAU_0_5_0_A_13 --yes
 
-Steps (docs/CARD_INSTALL_PROCEDURE.md): 1 back up everything about to be removed or replaced, verified;
+Steps (docs/project/CARD_INSTALL_PROCEDURE.md): 1 back up everything about to be removed or replaced, verified;
 2 copy the new core, verify every file by SHA-256; 3 (--carry-from) copy the media and REBUILD the library
 index for the new core's own path (B-136); 4 remove the named cores; 5 delete the five Pocket catalog caches
 (B-143 -- a new core does not appear without this); 6 remove AppleDouble/.DS_Store junk in the touched paths;

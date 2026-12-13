@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright 2026 alfatreze
-/* fw2/cores/mset_file_core.h -- the meter-settings save file `tau-meter-settings.bin` v1 (docs/features/meters/METER_SAVE_FILE_SPEC.md section 4). PURE: it works through a word-stream accessor (seek / read / write of the
+/* fw2/cores/mset_file_core.h -- the meter-settings save file `tau-meter-settings.bin` v1 (docs/specs/features/meters/METER_SAVE_FILE_SPEC.md section 4). PURE: it works through a word-stream accessor (seek / read / write of the
  * save RAM, little-endian file order, every access steps the index), so the same code runs on the Pocket (MMIO 0x1F0/0x1F4), against a RAM model on the host (sim/p2_mset_file_harness.c) and is checked byte for byte against
  * the Python reference (tools/meter_settings.py) by sim/test_p2_mset_file.py.
  *

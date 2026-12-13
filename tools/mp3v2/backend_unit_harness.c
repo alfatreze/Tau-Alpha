@@ -3,7 +3,7 @@
 /* Mera WP-17 host harness (own code, Tau Alpha): the back end from the spectrum interface to PCM, through the REAL firmware glue and driver:
  *   fw2/decode/mp3v2/imdct.c (WP-16) -> dct32.c + unit_glue.c (WP-17) -> fw2/decode/poly_hw.c (the existing driver, built with P2_HOST) -> a register-level model
  *   of the window unit (this file) whose arithmetic is the unit's golden model sim/mp3_poly_model_core.h (unchanged; tables from tools/gen_mp3_poly_rom.py).
- * The register model keeps the RTL protocol of docs/features/MP3_WINDOW_UNIT_ABI_2026-11-25.md section 6: CTL bit 0 clear (busy while it clears), bit 1 go
+ * The register model keeps the RTL protocol of docs/specs/features/mera/MP3_WINDOW_UNIT_ABI_2026-11-25.md section 6: CTL bit 0 clear (busy while it clears), bit 1 go
  * (accepted only with 64 words pending and the unit idle), PUSH ignored while busy and after 64 words, ST bit 1 busy, IDX/OUT {R, L}. Protocol slips are counted.
  *
  *   backend_unit_harness IN.rec [--pcm F.s16] [--wide F.f64] [--selftest] [--absent] [--never N] [--never-clear] [--corrupt] [--busy B] [--randbusy SEED]

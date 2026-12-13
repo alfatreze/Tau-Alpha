@@ -8,7 +8,7 @@
  *
  * Used by fw/helios.inc's helios_fill_excl() to let a meter's fill calls skip a reserved area (an
  * overlay like the fullscreen CPU% label) instead of drawing over it and relying on the overlay to
- * repaint itself every frame -- see docs/HELIOS_SPEC.md section 4 and the fullscreen label glitch
+ * repaint itself every frame -- see docs/specs/features/graphics/HELIOS_SPEC.md section 4 and the fullscreen label glitch
  * this was built for.
  *
  * The decomposition (top strip, bottom strip, left-middle strip, right-middle strip) is the

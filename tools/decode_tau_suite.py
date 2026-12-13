@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: Apache-2.0
 # Copyright 2026 alfatreze
-"""Decoder (and reference encoder) for the Tau diagnostics report (fw/suite_core.h, docs/TEST_SUITE_SPEC.md).
+"""Decoder (and reference encoder) for the Tau diagnostics report (fw/suite_core.h, docs/archive/finished/TEST_SUITE_SPEC.md).
 
   decode_tau_suite.py --text 'TAUD1:...'          full report from the QR text (also reads it from stdin with '-')
   decode_tau_suite.py --grid screenshot.png       decode a Tau pixel grid (TPG1, tools/tpg.py) in a screenshot; needs only numpy and Pillow
@@ -314,7 +314,7 @@ def qr_text(path: str) -> str:
 
 
 def grid_record(path: str) -> bytes:
-    import tpg                                    # tools/tpg.py: the TPG1 container (docs/features/BARCODE_STUDY.md)
+    import tpg                                    # tools/tpg.py: the TPG1 container (docs/research/studies/BARCODE_STUDY.md)
     return tpg.decode_file(path)
 
 

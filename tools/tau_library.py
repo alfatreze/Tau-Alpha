@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: Apache-2.0
 # Copyright 2026 alfatreze
-"""Tau media library index builder, validator and reference reader (spec: docs/MEDIA_LIBRARY_0.4_SPEC.md).
+"""Tau media library index builder, validator and reference reader (spec: docs/specs/features/library/MEDIA_LIBRARY_0.4_SPEC.md).
 
   tau_library.py build  COMMON_DIR | --core ID [--card /Volumes/Pock] [--out FILE] [--cache FILE] [--playlists]
   tau_library.py verify INDEX [--root COMMON_DIR]      # parse, every invariant, optionally every path exists
@@ -56,7 +56,7 @@ _TYPO = {0x2018: "'", 0x2019: "'", 0x201A: "'", 0x201B: "'", 0x201C: '"', 0x201D
 
 
 def latin1_text(s, limit=63):
-    """Display text for the index (docs/features/FONT_SPEC.md 3.6): Latin-1, one byte per character. Code points up to U+00FF stay (the firmware draws the accented letters as their plain letter until the font memory
+    """Display text for the index (docs/specs/features/graphics/FONT_SPEC.md 3.6): Latin-1, one byte per character. Code points up to U+00FF stay (the firmware draws the accented letters as their plain letter until the font memory
     carries them), the common typographic ones are folded (curly quotes, dashes, the ellipsis), a letter that decomposes to a Latin-1 letter loses only its mark, anything else (a run of Cyrillic, Greek, CJK, a Turkish dotless i ...) is transliterated like a card name (sync_media._translit; emoji dropped), and only if that is not possible '?'. A text with no real
     character left (only '?' and spaces) is empty, so the caller falls back to the file name. Never splits a character; the limit counts characters."""
     out, run = [], []
@@ -84,7 +84,7 @@ def latin1_text(s, limit=63):
 
 
 def path_bytes(s):
-    """a path (or one name) as the Pocket reads it (BUG-001, docs/issues/001): code page 437, one byte per character, from the PRECOMPOSED (NFC) form (a file written decomposed is stored precomposed on the card: B-1000).
+    """a path (or one name) as the Pocket reads it (BUG-001, docs/project/issues/001-unicode-playlist-paths.md): code page 437, one byte per character, from the PRECOMPOSED (NFC) form (a file written decomposed is stored precomposed on the card: B-1000).
     Raises UnicodeEncodeError for a character outside code page 437: such a name cannot be opened by any path (Cyrillic, CJK, emoji, Latin letters like A-acute capital or O-slash), sync_media folds it."""
     return unicodedata.normalize("NFC", s).encode("cp437")
 
@@ -296,7 +296,7 @@ def scan(common, cache=None, playlists=False):
         if not p.is_file() or p.name.startswith("._") or p.suffix.lower() not in AUDIO:
             continue
         rel = p.relative_to(common).as_posix()
-        if not reachable(rel):                                   # a character outside code page 437: no path opens this file on the Pocket (docs/issues/001)
+        if not reachable(rel):                                   # a character outside code page 437: no path opens this file on the Pocket (docs/project/issues/001-unicode-playlist-paths.md)
             warns.append(f"{rel}: the name has a character outside code page 437, the Pocket cannot open it (sync_media.py folds such names); left out")
             continue
         st = p.stat()
@@ -387,7 +387,7 @@ def _align(b, n=16):
 
 def build_index(entries, pls=(), warns=None, root_prefix=ROOT_PREFIX, side=None):
     """entries -> index bytes. Raises LibError(14/15) for cap or path violations. `side`, when a dict, is filled with the ORIGINAL (unfolded) text of everything the
-    index displays, by index id, for the name sidecar (docs/features/NAME_SIDECAR_SPEC.md): tracks [{rel, file, title, artist, album, idx_title, idx_artist, idx_album}],
+    index displays, by index id, for the name sidecar (docs/specs/features/library/NAME_SIDECAR_SPEC.md): tracks [{rel, file, title, artist, album, idx_title, idx_artist, idx_album}],
     albums [{title, artist, idx_title, idx_artist}], artists [{name, idx_name}]. The artist of a track is the one the index shows (the album artist)."""
     warns = warns if warns is not None else []
     albums = {}
@@ -756,7 +756,7 @@ def write_verified(data, out, root=None):
 
 
 def write_names(data, side, folder, origins=None, quiet=False):
-    """Writes tau-names.json and tau-names.bin next to the index (docs/features/NAME_SIDECAR_SPEC.md), or removes stale ones when the library has nothing the index
+    """Writes tau-names.json and tau-names.bin next to the index (docs/specs/features/library/NAME_SIDECAR_SPEC.md), or removes stale ones when the library has nothing the index
     cannot show. `origins` maps a card path (relative to common) to the original path it was converted from (sync_media.py); records of an earlier run are kept for
     files that are still there and not mapped now. Written via a temp file and verified by re-reading (header, bind to this index, counts)."""
     import name_sidecar as NS

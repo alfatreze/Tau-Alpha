@@ -7,7 +7,7 @@
   img_format_lab.py covers/*.jpg --size 96 --size 128        # several thumbnail sizes
   img_format_lab.py cover.jpg --variants pal64,bc1,jpg75     # a subset
   img_format_lab.py cover.jpg --sheet out.png                # side-by-side sheet (original then each variant)
-  img_format_lab.py cover.jpg --markdown                     # table ready to paste into docs/IMAGE_FORMATS.md
+  img_format_lab.py cover.jpg --markdown                     # table ready to paste into docs/specs/reference/IMAGE_FORMATS.md
 
 The codecs live in tools/tau_image.py; add a variant there and it shows up here. PSNR is against the resized
 original quantised to RGB565 (what the screen can show). Load times are model estimates: see tau_image.py.

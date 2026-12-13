@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright 2026 alfatreze
-/* Diagnostics report record (docs/TEST_SUITE_SPEC.md sections 2, 7, 8). Portable C, no libc, no globals: the caller
+/* Diagnostics report record (docs/archive/finished/TEST_SUITE_SPEC.md sections 2, 7, 8). Portable C, no libc, no globals: the caller
  * supplies the buffers. Built into the firmware by fw/suite.inc and into tools/host/suite_harness.c, which
  * sim/test_suite.py checks against tools/decode_tau_suite.py.
  *
@@ -58,7 +58,7 @@ enum { SR_T_BUILD = 1, SR_T_MEM, SR_T_TEST, SR_T_SDRAM, SR_T_PSRAM, SR_T_COLD, S
  * tag's meaning. Present only when MP3_PROFILE/FLAC_PROFILE are compiled in, same gate as SR_T_DECPROF;
  * an old decoder skips it unrecognised; a decoder built for the 6-field shape (before B-381) will
  * refuse the new 7-field record (tools/decode_tau_suite.py handles both widths explicitly). */
-/* SR_T_METERSWEEP (B-301, docs/METER_MODULE_SPEC.md section 15 "meter sweep as a standing
+/* SR_T_METERSWEEP (B-301, docs/specs/features/meters/METER_MODULE_SPEC.md section 15 "meter sweep as a standing
  * regression"): ONE entry per selectable meter (repeatable, same convention as SR_T_DECSWEEP),
  * appended in viz_order[] order while music keeps playing underneath -- the real point is that each
  * meter's own normal tick()/draw runs for real during its window, so the numbers are a real cost
@@ -83,11 +83,11 @@ enum { SR_T_BUILD = 1, SR_T_MEM, SR_T_TEST, SR_T_SDRAM, SR_T_PSRAM, SR_T_COLD, S
 /* SR_T_TRACKINFO (tag 28, repeatable, grid reports): one field of the track-details page for the track that is playing (which = 0) or the one played before it
  * (which = 1): which(u8), field(u8, the details page order), label (ASCII), 0, value (UTF-8, no terminator; the entry length ends it, cut at 100 bytes). Empty fields are
  * left out. Self-describing, like SR_T_INFOTEXT: a new details field needs no decoder change. */
-/* SR_T_METERCFG (M2, docs/METER_MODULE_SPEC.md section 5): generic replacement for SR_T_WVIZCFG. A one-off export of the meter being edited on
+/* SR_T_METERCFG (M2, docs/specs/features/meters/METER_MODULE_SPEC.md section 5): generic replacement for SR_T_WVIZCFG. A one-off export of the meter being edited on
  * the Configure page, for ANY meter that has parameters: meter_id(u8, the VIZ_* id), schema(u8, 1), preset_idx(u8, 0xFF = custom),
  * nparams(u8), then the values in manifest order, one byte per u8/bool/enum parameter and two (u16 LE) per u16 parameter. Widths and
  * names come from tools/meters_schema.json, so a new meter needs no decoder change. */
-/* SR_T_METERTRACE (M3, docs/METER_MODULE_SPEC.md section 15 "traces as test assets"): what the meters saw on real audio, for replay in the preview
+/* SR_T_METERTRACE (M3, docs/specs/features/meters/METER_MODULE_SPEC.md section 15 "traces as test assets"): what the meters saw on real audio, for replay in the preview
  * lab, the golden-frame tests and the native harnesses. Repeatable, one entry per DISPLAYED meter frame in order: dt_ms(u16 LE, since the previous
  * captured frame, 0 for the first), spec_lvl[16] (u8, after the firmware ballistics), wav_v[64] (i8). 82 bytes each, 20 frames per record. */
 /* SR_T_WVIZCFG (B-218, superseded by SR_T_METERCFG; still decodable): a one-off export of the Winamp Bars/Scope config page's live wviz_cfg
@@ -102,13 +102,13 @@ enum { SR_T_BUILD = 1, SR_T_MEM, SR_T_TEST, SR_T_SDRAM, SR_T_PSRAM, SR_T_COLD, S
  * decoder never has to hardcode that constant. Present on every Check run (not gated on CHK_DEV,
  * unlike most `SR_T_*` extras) since it answers a safety question relevant to every build, not just
  * developer diagnostics. */
-/* SR_T_DECPROF (B-088/B-089, docs/TEST_SUITE_SPEC.md section 11): u16 x 4 --
+/* SR_T_DECPROF (B-088/B-089, docs/archive/finished/TEST_SUITE_SPEC.md section 11): u16 x 4 --
  * h_pct, i_pct, s_pct (MP3 Huffman/IMDCT/Subband, percent of the CT_AUD
  * window's real time, uncapped), r_pct (FLAC bit-reader share of channel 0's
  * decode, 0-100). Present only when MP3_PROFILE/FLAC_PROFILE are compiled in
  * -- a normal Check build never emits this tag, and an old decoder skips it
  * unrecognised either way. */
-/* SR_T_DECSWEEP (B-090/B-091, docs/TEST_SUITE_SPEC.md section 12): ONE entry
+/* SR_T_DECSWEEP (B-090/B-091, docs/archive/finished/TEST_SUITE_SPEC.md section 12): ONE entry
  * PER TRACK of a Decode Profile Sweep, repeated -- track_idx u8, speed_pct u8
  * (the active playback speed as a percent, e.g. 125 = 1.25x; B-092), then
  * h_pct/i_pct/s_pct/r_pct u16 each (10 bytes fixed), then a TRUNCATED TITLE

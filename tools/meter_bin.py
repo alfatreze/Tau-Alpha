@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: Apache-2.0
 # Copyright 2026 alfatreze
 """The meter bin: compose a v2 bin (`tau-meters.bin`, `tau-packs.bin`) from meter packages, read and validate a v1 or v2 bin. The independent Python reference of fw2/cores/meterbin_core.h, written from
-docs/features/meters/EXTERNAL_METERS_SPEC.md sections 2, 3 and 7 and docs/features/TAU_PACKS_FORMAT.md (v1), the way tools/tau_packs_info.py stands beside the firmware's pack reader. No code is taken from any other project.
+docs/specs/features/meters/EXTERNAL_METERS_SPEC.md sections 2, 3 and 7 and docs/specs/reference/TAU_PACKS_FORMAT.md (v1), the way tools/tau_packs_info.py stands beside the firmware's pack reader. No code is taken from any other project.
 
   python3 tools/meter_bin.py compose OUT.bin PKG [PKG ...] [--fallback ID] [--hide ID]     PKG = a directory holding meter.json + meter.bin (+ source/), in display order
   python3 tools/meter_bin.py info BIN [--fw-abi 1.2] [--tau 0.8]                           JSON on stdout (exit 1 when the bin is refused: the code and its name are in the JSON)

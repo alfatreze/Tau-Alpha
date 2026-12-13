@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: Apache-2.0
 # Copyright 2026 alfatreze
-"""Golden vectors for the meter-settings save file `tau-meter-settings.bin` v1 (docs/features/meters/METER_SAVE_FILE_SPEC.md section 4), for Tau Omega's reader (message 028, O026/3).
+"""Golden vectors for the meter-settings save file `tau-meter-settings.bin` v1 (docs/specs/features/meters/METER_SAVE_FILE_SPEC.md section 4), for Tau Omega's reader (message 028, O026/3).
 
     python3 tools/meter_settings_vectors.py [OUT_DIR]       default docs/research/meter_settings   (deterministic: no clock, no toolchain)
 
@@ -93,7 +93,7 @@ README = """# Golden vectors for the meter-settings save file `tau-meter-setting
 
 Made by `tools/meter_settings_vectors.py` (deterministic: no clock, no toolchain) with the Python reference `tools/meter_settings.py`; `sim/test_p2_mset_vectors.py` proves that the firmware's own C code (`fw2/cores/mset_file_core.h`) answers every file the same way, regenerates this folder byte for byte, and that a reader which compares `seq` as a plain number fails on the wrap files.
 
-Format and rules: `docs/features/meters/METER_SAVE_FILE_SPEC.md` section 4. In short: two generations of 4,096 bytes; a generation is a 20-byte header (`TMSF`, version 1, count, seq, used, CRC-32 of header bytes 0..15 and the records) and `used` bytes of records (`id_hash u32, params_rev u16, preset u8, n u8, n x (index u8, value u16)`, little-endian, oldest first). A generation is valid when magic, version 1, `used <= 4076`, the records exactly filling `used` and the CRC all hold; the valid generation with the larger `seq` in **serial arithmetic** (`(a - b)` read as a signed 32-bit number is positive) is the active one; none valid = defaults; a version above 1 in EITHER generation = `locked`: the whole file is ignored (no records are used, not even those of the other generation) and nothing is written.
+Format and rules: `docs/specs/features/meters/METER_SAVE_FILE_SPEC.md` section 4. In short: two generations of 4,096 bytes; a generation is a 20-byte header (`TMSF`, version 1, count, seq, used, CRC-32 of header bytes 0..15 and the records) and `used` bytes of records (`id_hash u32, params_rev u16, preset u8, n u8, n x (index u8, value u16)`, little-endian, oldest first). A generation is valid when magic, version 1, `used <= 4076`, the records exactly filling `used` and the CRC all hold; the valid generation with the larger `seq` in **serial arithmetic** (`(a - b)` read as a signed 32-bit number is positive) is the active one; none valid = defaults; a version above 1 in EITHER generation = `locked`: the whole file is ignored (no records are used, not even those of the other generation) and nothing is written.
 
 ## What `expected.json` says for each file
 `status` (`ok` = a valid generation exists, `none` = defaults, `locked` = a newer version is present, `size` = not an 8,192-byte file), `active_bank` (0 or 1, null when none), `seq`, `count`, `records` (in file order), `generations` (valid and seq of bank A and bank B), and `lookups`: for each (`id_hash`, `params_rev`) whether the **active** generation holds a record usable for it. A record of another `params_rev` is **not** found (it is ignored on read and dropped at that meter's next write). A file that is not 8,192 bytes is never loaded by the Pocket (`size_exact`), so for the two `wrong_size` files the answer is `size` and no lookups.

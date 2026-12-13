@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: Apache-2.0
 # Copyright 2026 alfatreze
-"""Cymo C5 Sound Shaping host model (docs/features/CYMO_HALCYON_SPEC.md): six fixed biquad stages, six perceptual controls, default presets.
+"""Cymo C5 Sound Shaping host model (docs/specs/features/audio/CYMO_HALCYON_SPEC.md): six fixed biquad stages, six perceptual controls, default presets.
 
 Uses the project's own coefficient generator (tools/gen_eq_coeffs.py: RBJ cookbook, the same quantiser the RTL model checks), so what is verified here is the real
 filter maths. Everything here is DATA that the firmware tables and Tau Omega share; the numbers are the proposed first voicing, to be tuned by ear.

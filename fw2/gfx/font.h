@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright 2026 alfatreze
-/* Player 2 fonts (docs/features/FONT_SPEC.md): choosing a font loads its Tau font record (cold image) into the drawing engine's writable font memory and switches the advance table. Cold code. */
+/* Player 2 fonts (docs/specs/features/graphics/FONT_SPEC.md): choosing a font loads its Tau font record (cold image) into the drawing engine's writable font memory and switches the advance table. Cold code. */
 #ifndef P2_FONT_H
 #define P2_FONT_H
 #include <stdint.h>

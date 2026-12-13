@@ -75,7 +75,7 @@ void gfx_bar(uint32_t x, uint32_t y, uint32_t w, uint32_t h, uint32_t lit, uint1
 void gfx_rect_stash(uint32_t x, uint32_t y, uint32_t w, uint32_t h, uint16_t color) { if (w && h) rect_raw(x, y, w, h, color); }      /* the off-screen stash (rows 360.., columns 400..): not clipped to the screen */
 
 
-/* Text is Latin-1, one byte per character (docs/features/FONT_SPEC.md 3.6). The font memory holds U+0020..U+007E and U+00A0..U+00FF (191 glyphs; the engine takes the code as 8 bits, bit 7 on R_FB_GO bit 15);
+/* Text is Latin-1, one byte per character (docs/specs/features/graphics/FONT_SPEC.md 3.6). The font memory holds U+0020..U+007E and U+00A0..U+00FF (191 glyphs; the engine takes the code as 8 bits, bit 7 on R_FB_GO bit 15);
  * every other code (controls, 0x7F..0x9F) draws as a space. The advance of each glyph is in font_adv_cur, which belongs to the font in the memory: the power-up font's table until fw2/gfx/font.c loads another. */
 uint8_t font_adv_cur[FONT_GLYPHS] = FONT_DEFAULT_ADV;
 static uint32_t glyph_of(char ch)

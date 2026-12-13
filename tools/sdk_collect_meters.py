@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: Apache-2.0
 # Copyright 2026 alfatreze
-"""Collect the seven shipped meters as SDK projects: sdk/meters/<key>/ (the collection repository `tau-alpha-meters`, see docs/features/meters/RELEASE_075_PLAN.md W3).
+"""Collect the seven shipped meters as SDK projects: sdk/meters/<key>/ (the collection repository `tau-alpha-meters`, see docs/archive/finished/RELEASE_075_PLAN.md W3).
 
   python3 tools/sdk_collect_meters.py [OUT_DIR]        default sdk/meters; writes meters/<key>/{meter.json, presets.json, thumb.json, LICENSE, README.md, src/fw2/...}
 

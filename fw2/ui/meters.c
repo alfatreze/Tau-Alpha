@@ -370,7 +370,7 @@ void meters_keep_preset(uint32_t pos, uint32_t id1) { keep_pos = pos; keep_id = 
 static void keep_capture(void) { if (shown_is_saved()) { keep_pos = act.want_id ? 0u : act.pre; keep_id = act.want_id; } }      /* the committed meter is about to leave the screen: its preset stays what is saved until another meter commits */
 
 #ifdef P2_PACKS
-/* The meter bin and the window (docs/features/meters/EXTERNAL_METERS_SPEC.md sections 2 and 3, plan P2.2 and P2.4). At boot the v2 bin (the user's tau-meters.bin, data slot 10, else the core's tau-packs.bin, slot 9) is read ONCE:
+/* The meter bin and the window (docs/specs/features/meters/EXTERNAL_METERS_SPEC.md sections 2 and 3, plan P2.2 and P2.4). At boot the v2 bin (the user's tau-meters.bin, data slot 10, else the core's tau-packs.bin, slot 9) is read ONCE:
  * the header, the TOC and the previews go to PSRAM (cores/meterbin_core.h checks toc_crc and every row from that copy); no pack is read. A row is read from that copy (256 bytes) whenever its name, flags or limits are needed.
  * A pack is read from the bin only when its meter is selected, into the ONE window (slot 7, 64 KiB incl. pstate: the path P0 proved on a Pocket): header against its TOC row, image through the uncached alias with the CRC
  * summed, fence.i, pstate zeroed, run under the watchdog. A refusal or a strike falls back to the built-in Winamp Bars. */
@@ -976,7 +976,7 @@ void meters_tick(int allowed)
     } else
 #endif
     mdef(cur)->tick(&in);
-    /* Beam exposure (docs/features/meters/METER_FRAMEWORK_FINDINGS.md finding 7): a meter that draws straight onto the shown buffer (not composed, not inside a view's idle-buffer frame) is seen mid-picture when the beam was inside the rows
+    /* Beam exposure (docs/logs/results/METER_FRAMEWORK_FINDINGS.md finding 7): a meter that draws straight onto the shown buffer (not composed, not inside a view's idle-buffer frame) is seen mid-picture when the beam was inside the rows
      * it wrote (helios_core.h, the rule every region uses). Only counted: whether to hold such ticks back is the owner's call once the Pocket shows how often it happens. */
     const uint32_t rows = gfx_touch_rows();
     meter_stats.rows = rows;

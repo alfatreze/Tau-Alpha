@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: Apache-2.0
 # Copyright 2026 alfatreze
-"""Instruction-cache sweep over the packs (docs/features/LAYERED_WAVE_PERF_PLAN.md, section 2: "Chladni is the next candidate to look at, cheaply, with the same tool").
+"""Instruction-cache sweep over the packs (docs/specs/features/meters/LAYERED_WAVE_PERF_PLAN.md, section 2: "Chladni is the next candidate to look at, cheaply, with the same tool").
 
-The CPU runs pack code from PSRAM through a 4 KiB direct-mapped instruction cache (128 lines of 32 bytes); each miss costs about 253 cycles [MODEL, docs/PHASE_G_SPEC.md]. For every pack with a trace in
+The CPU runs pack code from PSRAM through a 4 KiB direct-mapped instruction cache (128 lines of 32 bytes); each miss costs about 253 cycles [MODEL, docs/specs/features/meters/LAYERED_WAVE_PERF_PLAN.md]. For every pack with a trace in
 sim/p2_pack_trace.h (Winamp Bars, Winamp Scope, Master VU, Chladni, Layered Wave, Waterfall Grid, and Sound Map on the generic trace) this runs the pack as shipped (linked at the simulator slot, 4 KiB aligned, so the cache
 indices equal the Pocket's) through a copy of tools/rv32sim.py that models the cache, and prints per picture: instructions, misses, the modelled cycles (instructions x 1.65 + misses x 253), the share of the
 cycles that are misses, and the worst CONFLICTS: pairs of functions whose lines evict each other, with how often (per picture). The marginal cost is (13 frames - 3 frames) / 10 so the load drops out.

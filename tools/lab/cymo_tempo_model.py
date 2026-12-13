@@ -3,7 +3,7 @@
 # Copyright 2026 alfatreze
 """Cymo C7 host prototype: speech-tuned WSOLA tempo (pitch-preserving), pause shortening, and objective scores (B-535).
 
-Why this exists: docs/features/CYMO_AUDIO_ENGINE.md section 7 says the first step for audiobook tempo is a host prototype scored with objective measures and an
+Why this exists: docs/specs/features/audio/CYMO_AUDIO_ENGINE.md section 7 says the first step for audiobook tempo is a host prototype scored with objective measures and an
 owner listening pass BEFORE any firmware or RTL. This is that prototype. Nothing here runs on the Pocket.
 
 What it does

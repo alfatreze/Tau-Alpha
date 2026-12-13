@@ -1,12 +1,12 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright 2026 alfatreze
 /* fw2/decode/mp3v2/front_b.h -- MP3 decoder v2 ("Mera"), front end B (work package WP-14): Huffman decoding of one granule-channel FUSED with the requantisation to the
- * spectrum format (int32 Q4.28 in the standard's scale, docs/features/MP3_V2_FIXED_POINT_FORMATS.md section 3.2). Integer C for rv32im: no float, no libm, no division, 32x32->64
+ * spectrum format (int32 Q4.28 in the standard's scale, docs/specs/features/mera/MP3_V2_FIXED_POINT_FORMATS.md section 3.2). Integer C for rv32im: no float, no libm, no division, 32x32->64
  * products (mul + mulhu), every stream load is a single byte. Not included by any firmware build yet.
  *
  * Provenance: the Huffman walk (first-level lookup with a pointer second level, count1 quadruples, linbits escapes, regions, rzero) follows the structure of lieff/minimp3's
  * L3_huffman (CC0 1.0, third_party/minimp3/); the requantiser is our own (WP-12's method, tools/mp3v2/fixed_model.c). The adapted functions and what changed are listed in
- * docs/features/MP3_V2_FRONT_B_NOTES.md (for the WP-24 provenance close-out). Helix (RPSL) and GPL code were not read.
+ * docs/specs/features/mera/MP3_V2_FRONT_B_NOTES.md (for the WP-24 provenance close-out). Helix (RPSL) and GPL code were not read.
  *
  * ---------------------------------------------------------------------------------------------------------------------------------------------------------------------
  * WHAT mp3v2_fb_decode DOES (one granule-channel, called after front end A's mp3v2_fa_plan_granule / _read_scalefactors / _bands):

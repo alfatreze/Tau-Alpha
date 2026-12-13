@@ -3,7 +3,7 @@
 # Copyright 2026 alfatreze
 """MP3 decoder v2, WP-06: float64 reference model of the Layer III BACK END, written from the formulas of ISO/IEC 11172-3 (Layer III decoding, annex C synthesis).
 Own code (Tau Alpha). Input: a requantised spectrum (the oracle's stage dump, tools/mp3_v2/oracle.c --stage). Output: PCM in the standard's units (1.0 = 16-bit full scale)
-and, in the second variant, what the hardware window unit would output from the same subband samples (docs/features/MP3_WINDOW_UNIT_ABI_2026-11-25.md).
+and, in the second variant, what the hardware window unit would output from the same subband samples (docs/specs/features/mera/MP3_WINDOW_UNIT_ABI_2026-11-25.md).
 
 Formulas (all indices as in the standard; X = 18 spectral values of one subband, long blocks, n = 36; 6 values per window, short blocks, n = 12):
   alias reduction, for each of the 31 (long) subband boundaries sb | sb+1 (only the first boundary of a mixed block) and i = 0..7:

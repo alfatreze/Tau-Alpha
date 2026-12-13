@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: Apache-2.0
 # Copyright 2026 alfatreze
-"""Cymo resampler design model (docs/features/CYMO_AUDIO_ENGINE.md section 15 / Appendix).
+"""Cymo resampler design model (docs/specs/features/audio/CYMO_AUDIO_ENGINE.md section 15 / Appendix).
 
 Purpose: pick a tap count and window for a real hardware polyphase FIR resampler (44.1 kHz ->
 48 kHz, exact ratio 160:147 -- the neoge/pocket-mp3 architecture, github.com/neoge/pocket-mp3)

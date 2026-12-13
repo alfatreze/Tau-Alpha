@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: Apache-2.0
 # Copyright 2026 alfatreze
-"""Layered Wave as a pack against the built-in meter: instructions per picture under tools/rv32sim.py (docs/features/meters/METER_PACKS_PLAYER2.md, "Pack cost").
+"""Layered Wave as a pack against the built-in meter: instructions per picture under tools/rv32sim.py (docs/specs/features/meters/METER_PACKS_PLAYER2.md, "Pack cost").
 
 Both run the same input trace (sim/p2_pack_trace.h, -DTR_NOHASH so an engine call costs the same few instructions either way): the built-in compiled straight in (tools/host/p2_builtin_harness.c) and the pack loaded
 through the firmware's loader and called through the host table (tools/host/p2_pack_harness.c). The per-picture cost is the marginal one, (run of 90 frames - run of 10 frames) / frames, so the trace generator and the

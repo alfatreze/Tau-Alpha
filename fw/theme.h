@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright 2026 alfatreze
-/* Theme roles (docs/THEME_SPEC.md, step 0a of docs/ROADMAP.md item 0).
+/* Theme roles (docs/specs/features/settings-ui/THEME_SPEC.md, step 0a of docs/project/ROADMAP.md item 0).
  *
  * Every named UI colour is read through th_role[] instead of being a literal, so a theme can replace the whole set.
  * In step 0a the table holds today's colours and nothing writes to it: the screen is pixel-identical to before.
@@ -9,7 +9,7 @@
  * runtime variables in 0a and their table slots are unused until 0b: bg/top (ui_grad_top_c, derived from the accent),
  * accent (ui_accent, the user's pick), on-accent (chosen by luma where needed) and accent-2 (no user yet).
  * Roles 12.. are named colours the code already used that the twelve do not cover; the survey (B-310) found them, and
- * whether they stay as roles, merge into the twelve or become derived is an owner decision recorded in docs/ROADMAP.md. */
+ * whether they stay as roles, merge into the twelve or become derived is an owner decision recorded in docs/project/ROADMAP.md. */
 #ifndef TAU_THEME_H
 #define TAU_THEME_H
 

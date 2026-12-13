@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: Apache-2.0
 # Copyright 2026 alfatreze
-"""Host side of the Tau debug port (docs/features/AUTOMATED_POCKET_TESTING_PLAN.md steps 4-6).
+"""Host side of the Tau debug port (docs/specs/features/build-release/AUTOMATED_POCKET_TESTING_PLAN.md steps 4-6).
 
 Bit layouts (src/fpga/core/tau_dbg_port.sv and tau_dbg_watch.sv, both behind TAU_DBG_PORT; a build without the macro has no port):
   port source (ISSP "DBGP", 32 bits): [15:0] pad bits, [16] override enable, [17] clear counters

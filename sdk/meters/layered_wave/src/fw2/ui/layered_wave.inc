@@ -1,7 +1,7 @@
 #include "diag_features.h"
 #include "../cores/histring_core.h"          /* the ring arithmetic (B-814): the head, the word read-modify-write push and the unwrap */
 /* ==================================================================== LAYERED WAVE meter (VIZ_LAYERED_WAVE)
- * Nested, mirrored envelope layers on a solid background (docs/features/meters/LAYERED_WAVE_METER_SPEC.md). Inputs are hardware only: the 16 band
+ * Nested, mirrored envelope layers on a solid background (docs/specs/features/meters/LAYERED_WAVE_METER_SPEC.md). Inputs are hardware only: the 16 band
  * levels from the spectrum bank (in->spec) and, for the DYNAMICS split, the capture's waveform peak (in->wave). Draws with plain fb_rect().
  *
  * This is the C twin of tools/meters/preview/meters/layered_wave.js: the same integer operations in the same order, so both issue the same engine
@@ -81,7 +81,7 @@ COLD_FN3 LW_HOT static void lw_rect(uint32_t x, uint32_t y, uint32_t w, uint32_t
 #endif
 #ifdef LW_TIMED
 /* Where the figure is drawn is not this file's business (B-521): helios_meter() (fw/player.c) points RECT-class commands at the right buffer and presents
- * the finished box, the same for every context (docs/issues/022, B-520). What is measured here is what only this file knows: commands issued, the CPU time to
+ * the finished box, the same for every context (docs/archive/finished/022-layered-wave-flicker.md, B-520). What is measured here is what only this file knows: commands issued, the CPU time to
  * issue them, and how much of that was reading the PSRAM history. Info > LW COST. */
 static uint32_t lw_t_cpu, lw_t_unw, lw_cmd_last;
 static uint8_t lw_calm;                       /* consecutive cheap redraws (lw_guard_step_t) */

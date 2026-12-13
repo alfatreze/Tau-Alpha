@@ -4,7 +4,7 @@
 """Reference implementation (Python) of Player 2's persisted-settings layout and of the migration from the legacy layout, for Tau Omega and other tools.
 
 The authority is the firmware: fw2/cores/settings_core.h (the table, `sf_migrate_*`) and fw2/settings/settings.c. This file is a second statement of the same layout, proven equal to the C
-code over random register files by sim/test_persist_layout.py, with golden vectors in docs/research/persist_layout/golden_vectors.json. Meaning of the words: docs/features/PERSISTENCE_LAYOUT.md,
+code over random register files by sim/test_persist_layout.py, with golden vectors in docs/research/persist_layout/golden_vectors.json. Meaning of the words: docs/specs/reference/PERSISTENCE_LAYOUT.md,
 what each persist id means by release: tools/persist_registry.json.
 
 A card keeps the settings of each core in its own folder: Settings/<core id>/Interact/_core/interact_persist.json (APF's file: {"interact_persist": {"variables": [{"id", "type", "val"}]}}). A value is
