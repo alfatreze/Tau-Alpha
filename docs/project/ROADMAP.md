@@ -26,11 +26,31 @@ Where things stand: `docs/project/CURRENT_STATUS.md`. Evidence and history: `doc
 
 Candidate contents: Mera as the default decoder (D-C19), the Talos v2 engine and SoC rewrites, Apache-2.0, the items of row 6, the relabelled inputs. Needs, in order:
 1. The owner's listening pass and extended testing of Mera, and a decision on the 20 % load gate (Mera is at about 26 %; D-C17 parked further speed-ups) *(owner)*.
-2. Seed 2 closed (item 1) and DEV 253 recorded (item 2).
+2. Seed 2 closed (item 1); DEV 253 is recorded (B-1309); the required rows of section 2a done, including the second code review (C9).
 3. The version number and scope *(owner)*; the version bump in `core.json`, README, CHANGELOG and firmware; `--previous` the v0.7.5 zip.
 4. `tools/make_release.py --player2` builds both zips (normal and Diagnostic Build), `tau-compat.json` and `SHA256SUMS.txt`; `min_omega` must name a published Omega version (rule: never a number no released Omega satisfies).
 5. The owner's approval to publish; after publishing, compare the assets with `release/SHA256SUMS.txt` (rule 8).
 6. **Then the GitHub cleanup (owner decision 2026-12-13: only when 0.8 releases):** delete the 5 other branches (`diagrams-v060`, `halcyon-tab-data`, `meter-builder`, `sched-v-v1.2-rc1`, `test/720`) and the 30 tags, re-create the releases that are wanted on the new history (tags on the new commit), and ask GitHub support about the forks and pull-request refs. The old history stays reachable until then.
+
+## 2a. Re-architecture close-out (Player 2): the acceptance list for 0.8 *(owner sets the order)*
+
+Player 2 (`docs/specs/reference/PLAYER_V2_SPEC.md`) is the application re-architecture. Stages S0 to S8 are built and S2 to S8 have run on a Pocket; S9 (retire, release) closes with 0.8. Review of 2026-12-13 (B-1310): structure is modular (`tools/check_deps.py` OK, 54 pure cores), but not yet clean. **0.8 ships when the REQUIRED rows are done and the proof rows are either run or accepted by the owner.**
+
+**Code cleanup (from the 2026-12-13 review; firmware edits need a build and a wasm rebuild, batch with the next firmware build):**
+| # | Item | For 0.8 |
+|---|---|---|
+| C1 | Licence strings: About page (`about_core.h` MIT lines), "Own code (Tau Alpha, MIT)" comments in `mp3v2/dct32_core.h`, `imdct_tables.h`, `dct32.h`; SPDX headers on the 35 `fw2/` and 10 `fw/` files without one; lint so it stays true | REQUIRED |
+| C2 | Dead doc paths in code comments (31 of 39 cited paths); a link check for code comments; rewrite `fw2/README.md` ("work in progress") | REQUIRED |
+| C3 | `fw/`: move the 20 live headers into `fw2/`, delete the 4 byte-identical duplicates, archive the unused ones with their tests, fix `Makefile:839` (`fw/build.sh` is gone), reconcile the diverged `meter.h` and `theme.h` forks | REQUIRED |
+| C4 | One `cores/bytes_core.h` (CRC-32, little- and big-endian readers) replacing the hand-written copies | REQUIRED |
+| C5 | Split `ui/meters.c`, `cores/flac2_core.h`, `transport/mp3play.c` (merge `P2_FLAC`/`P2_FLAC2`), `diagnostics/info_counters.c` | optional |
+| C6 | Hidden coupling: `extern`s into owners' headers, `check_deps.py` to cover `fw/` includes, one `linker_syms.h`; setters for `assets_boot`, `th_changed`, `mp3play_accept_all` | optional |
+| C7 | Test-only `#if BUG` mutation hooks out of shipping sources (inject from the harness) | optional |
+| C8 | Comments that narrate history, magic numbers in the MP3 pump, 687 lines over 200 characters | optional |
+| C9 | **A second full code review once C1 to C4 (and any optional rows done) are finished**, by a cold reviewer who does not read our notes; its list is the last gate | REQUIRED |
+
+**Proof still missing against the spec's own gates (run on a Pocket, or the owner accepts without):**
+clock within 0.1 s at a track swap; gapless level and phase analysis of an MP3 pair and a FLAC pair, and the mixed-pair fallback; press-to-sound and input latency; hard-FLAC CPU idle (target at least 20 %); upgrade from each released version; fallbacks (cold image missing, corrupt tag, truncated file, card pulled); the Check profiles. Planned and never built (decide: build or park): cross-rate gapless, FLAC tempo, the Figma UI redesign, the LTO measurement.
 
 ## 3. Needs an owner call first *(owner)*
 
