@@ -1,6 +1,6 @@
 /* GENERATED FILE: do not edit. Written by tools/mp3v2/gen_imdct_tables.py (Mera WP-16); `--check` reproduces it byte for byte.
  * Source: the formulas of ISO/IEC 11172-3 Layer III (alias-reduction c_i, IMDCT, windows) and the factorisation in docs/features/MP3_V2_IMDCT_DERIVATION.md.
- * Own code (Tau Alpha, MIT). Every value is round(c * 2^31), |c| < 1 (Q31), except the *_u32 tables: round(c * 2^32), 0 < c < 1 (unsigned Q32). */
+ * Own code (Tau Alpha, Apache-2.0). Every value is round(c * 2^31), |c| < 1 (Q31), except the *_u32 tables: round(c * 2^32), 0 < c < 1 (unsigned Q32). */
 #ifndef FW2_DECODE_MP3V2_IMDCT_TABLES_H
 #define FW2_DECODE_MP3V2_IMDCT_TABLES_H
 #include <stdint.h>

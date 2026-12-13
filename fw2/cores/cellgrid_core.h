@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 alfatreze
 /* fw2/cores/cellgrid_core.h -- the geometry and the state store of a grid of square cells with a one pixel gap (the Waterfall; any meter made of cells). Pure: no drawing. Host-tested (sim/test_p2_meter_helpers.py).
  *
  * cg_fit() fits as many whole cells as the box holds (capped at the state store's size), and centres the grid: what does not fit a whole cell is split between the sides, so the grid fills the box at any cell size.

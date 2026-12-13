@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 alfatreze
 /* Player 2 register map (hardware facts: docs/MMIO_ALLOCATION.md). Only what a stage uses is listed; a stage adds its registers here and nowhere else. */
 #ifndef P2_MMIO_H
 #define P2_MMIO_H

@@ -1,4 +1,6 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 alfatreze
 """Meter presets as separate files (docs/features/METER_PRESETS_EXTERNAL.md, B-966): the writer, the reader and the factory generator for the two file kinds that fw2/cores/mpreset_core.h reads.
 
   <folder>/index.tpi    the presets of one meter in list order (id, hidden flag, name); the folder is the first 8 lower-case hex digits of the meter's id (its id_hash, external meters P2.4;

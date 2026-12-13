@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 alfatreze
 /* fw2/cores/histring_core.h -- a ring of byte samples kept in WORD-addressed memory (the PSRAM window takes word accesses only; the history of a time-series meter lives there, off the scarce on-chip RAM). Pure: the
  * memory is a `volatile uint32_t` array the caller places (a pack's .pstate, Layered Wave's ring). Host-tested (sim/test_p2_meter_helpers.py); Layered Wave's six layers use it.
  *

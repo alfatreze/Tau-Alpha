@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright 2026 alfatreze
 /* MP3 decoder v2, WP-12: host C model of the FIXED-POINT pipeline (requantisation, stereo, alias reduction, IMDCT + window + overlap + frequency inversion,
- * DCT32 to the window unit's words). Own code (Tau Alpha, MIT), written from the formulas of ISO/IEC 11172-3 as transcribed in tools/mp3v2/ref_backend.py and
+ * DCT32 to the window unit's words). Own code (Tau Alpha, Apache-2.0), written from the formulas of ISO/IEC 11172-3 as transcribed in tools/mp3v2/ref_backend.py and
  * docs/features/MP3_V2_FIXED_POINT_FORMATS.md (the format decisions this model is the executable form of). Tables: fw2/decode/mp3v2/tables.h (WP-09) where they
  * exist; everything else from the formulas at start-up. Host only: __int128 and double are used for the exact references and for wrap detection, never for the
  * modelled fixed-point results themselves.

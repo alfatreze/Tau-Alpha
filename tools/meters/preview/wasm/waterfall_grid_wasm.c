@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 alfatreze
 /* WATERFALL GRID for the meter lab (Tau Omega's Meter Lab, tools/meters/preview/index.html): the pack's OWN drawing source (fw2/ui/meter_waterfall_grid.c, as the pack builds it with P2_PACK) compiled to WebAssembly, so the
  * preview is the firmware's code, not a port that can drift (the same approach as SOUND MAP and LAYERED WAVE, B-959, B-975). The engine calls the pack makes through the host table become imports of the module: rect, the
  * off-screen stash (rect_stash), the palette (clut_load: a pointer into the module's memory) and the palette blit (cblit) that shows the entering row, and the two scrolls (scroll_down, scroll_left). The lab's framebuffer

@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 alfatreze
 /* fw2/cores/audio_stats_core.h -- the audio statistics every meter may read (mtr_in_t: rms_l/rms_r, corr, centroid, crest, flux, onset), as pure integer functions.
  * Host-tested against float models (sim/test_p2_audio_stats.py); no 64-bit division (the core has none): sums are shifted down until a 32-bit divide or square root is exact enough.
  *

@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 alfatreze
 /* fw2/cores/pack_strike_core.h -- per-pack cycle limits (decision D-M20, B-811). Pure: no registers. Host-tested (sim/test_p2_pack_strike.py).
  *
  * A pack is code from the card that runs with full access to the hardware, and the host cannot interrupt a tick that is already running (no watchdog in the bitstream): what it CAN do is notice afterwards. A drawn tick of a

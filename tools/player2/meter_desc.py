@@ -1,4 +1,6 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 alfatreze
 """The meter descriptor a pack carries (B-812, roadmap item 4): everything the firmware needs to list, configure and preview a meter whose drawing code is only in its pack: the display name, the Configure page's
 parameter descriptors, the presets, the preview (palette spec + run-length stream), the compose rule and the draw limits. Built from meters/<key>/meter.json + thumb.json, linked into the pack as section .mtr_desc
 (fw2/ui/meter_pack.ld), read by fw2/cores/meter_desc_core.h. This module also has the manifest -> descriptor rows that tools/player2/gen_meters_p2.py uses for the built-in tables, so both come from one place.

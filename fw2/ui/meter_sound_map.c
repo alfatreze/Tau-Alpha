@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 alfatreze
 /* SOUND MAP (meters/sound_map/meter.json): a PACK-ONLY meter that shows what the sound IS, not only how loud each band is. It reads the audio statistics (mtr_in_t ABI 1.1, fw2/cores/audio_stats_core.h):
  *   STEREO FIELD  a sound field made of cells: the left channel's level swells a blob from the centre to the left, the right channel's to the right, what the channels share (correlation > 0)
  *                 glows in the middle; the two top rows are a width gauge (the marker sits at the correlation: far right = mono, centre = wide, far left, in red = out of phase).

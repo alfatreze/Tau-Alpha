@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 alfatreze
 /* fw2/ui/meter_grid.h -- drawing a grid of cells (the Waterfall, any meter made of cells): header-only so it uses whatever gfx_rect the including file has (a pack's is redirected to the host table).
  * The geometry and the state store are fw2/cores/cellgrid_core.h. Include after meter.h, theme.h, gfx.h and ramp_core.h (and, in a pack, after the gfx_rect redirect). */
 #ifndef METER_GRID_H

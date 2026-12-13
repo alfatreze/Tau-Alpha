@@ -67,7 +67,7 @@ static inline void ab_fill(const about_in_t *in, uint32_t r, about_row_t *o)
     case AR_HW: LBL("HARDWARE"); { static const char hx[] = "0123456789ABCDEF"; for (int s = 28; s >= 0; s -= 4) v[n++] = hx[(in->core_version >> s) & 15u]; v[n] = 0; } break;
     case AR_MADE: LBL("MADE BY"); ab_str(v, 0, C, "ALFATREZE"); break;
     case AR_WEB: LBL("WEBSITE"); ab_str(v, 0, C, "GITHUB.COM/ALFATREZE/TAU-ALPHA"); break;
-    case AR_LICENCE: LBL("LICENCE"); ab_str(v, 0, C, "MIT, PARTS KEEP THEIR OWN"); break;
+    case AR_LICENCE: LBL("LICENCE"); ab_str(v, 0, C, "APACHE-2.0, PARTS KEEP THEIR OWN"); break;
     case AR_NOW_H: HEAD("PLAYING NOW"); break;
     case AR_FORMAT: LBL("FORMAT"); ab_str(v, 0, C, in->quality[0] ? in->quality : "-"); break;
     case AR_GAIN: LBL("REPLAYGAIN"); ab_str(v, 0, C, in->rg_mode == 1u ? "TRACK" : in->rg_mode == 2u ? "ALBUM" : "OFF"); break;
@@ -122,7 +122,7 @@ static inline void ab_fill(const about_in_t *in, uint32_t r, about_row_t *o)
         else { n = ab_num(v, 0, C, in->uptime_s / 3600u); n = ab_str(v, n, C, " H "); n = ab_num(v, n, C, (in->uptime_s / 60u) % 60u); ab_str(v, n, C, " MIN"); }
         break;
     case AR_CRED_H: HEAD("CREDITS AND LICENCES"); break;
-    case AR_C1: TEXT("MP3 DECODER: MERA (OWN CODE, MIT)"); break;
+    case AR_C1: TEXT("MP3 DECODER: MERA (OWN CODE, APACHE-2.0)"); break;
     case AR_C2: TEXT("FONTS: TAMZEN, SPACE GROTESK (OPEN)"); break;
     case AR_C3: TEXT("PLAYER BASE: HARPMUDD (MIT)"); break;
     case AR_C4: TEXT("PLATFORM: ANALOGUE POCKET"); break;

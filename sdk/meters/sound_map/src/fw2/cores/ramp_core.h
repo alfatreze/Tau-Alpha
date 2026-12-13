@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 alfatreze
 /* fw2/cores/ramp_core.h -- linear colour ramps in RGB565 (pure, host-tested by sim/test_p2_ramp.py against an independent statement).
  *
  * Specification: the colour at step t of n (0 <= t <= n) between a and b has each of its three channels (5, 6 and 5 bits) at a + (b - a) * t / n, computed channel by channel in integers with every

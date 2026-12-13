@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 alfatreze
 /* Chladni meter core (B-271): portable, host-testable logic with no MMIO and no floating point.
  * Fixed point throughout (Q14 field, Q12 weights, Q8 energy); an rv32im core without an FPU runs it.
  * Design and the numbers behind every constant: docs/CHLADNI_METER_SPEC.md and tools/lab/chladni_lab.html.

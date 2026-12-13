@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: Apache-2.0
 # Copyright 2026 alfatreze
 """MP3 decoder v2 (Mera), WP-16: writes fw2/decode/mp3v2/imdct_tables.h, the coefficient tables of the back end's alias reduction and IMDCT, from the FORMULAS of
-ISO/IEC 11172-3 (Layer III) and the factorisation derived in docs/features/MP3_V2_IMDCT_DERIVATION.md. Own code (Tau Alpha, MIT); no decoder's tables are read.
+ISO/IEC 11172-3 (Layer III) and the factorisation derived in docs/features/MP3_V2_IMDCT_DERIVATION.md. Own code (Tau Alpha, Apache-2.0); no decoder's tables are read.
 
   gen_imdct_tables.py           write the header
   gen_imdct_tables.py --check   exit 1 if the header in the tree differs from what this script writes
@@ -106,7 +106,7 @@ def render():
     T = tables()
     L = ["/* GENERATED FILE: do not edit. Written by tools/mp3v2/gen_imdct_tables.py (Mera WP-16); `--check` reproduces it byte for byte.",
          " * Source: the formulas of ISO/IEC 11172-3 Layer III (alias-reduction c_i, IMDCT, windows) and the factorisation in docs/features/MP3_V2_IMDCT_DERIVATION.md.",
-         " * Own code (Tau Alpha, MIT). Every value is round(c * 2^31), |c| < 1 (Q31), except the *_u32 tables: round(c * 2^32), 0 < c < 1 (unsigned Q32). */",
+         " * Own code (Tau Alpha, Apache-2.0). Every value is round(c * 2^31), |c| < 1 (Q31), except the *_u32 tables: round(c * 2^32), 0 < c < 1 (unsigned Q32). */",
          "#ifndef FW2_DECODE_MP3V2_IMDCT_TABLES_H", "#define FW2_DECODE_MP3V2_IMDCT_TABLES_H", "#include <stdint.h>", ""]
     doc = {
         "mp3v2_aa_cs": "alias reduction cs_i = 1/sqrt(1 + c_i^2), i = 0..7 (derivation section 1)",

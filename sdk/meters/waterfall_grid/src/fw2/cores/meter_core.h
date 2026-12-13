@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 alfatreze
 /* Shared meter core, tranche 1 (docs/METER_MODULE_SPEC.md sections 13 and 17, M1.5): the transversal functions that were written
  * inside the Winamp meters and are needed by the next meter. Portable: no MMIO, no engine calls, no float, no player.c state
  * (tools/check_meter_deps.py enforces it), so it is tested natively (sim/test_meter_core.py) and has a JS twin

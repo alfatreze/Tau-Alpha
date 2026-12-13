@@ -1,4 +1,6 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 alfatreze
 """The meter bin: compose a v2 bin (`tau-meters.bin`, `tau-packs.bin`) from meter packages, read and validate a v1 or v2 bin. The independent Python reference of fw2/cores/meterbin_core.h, written from
 docs/features/meters/EXTERNAL_METERS_SPEC.md sections 2, 3 and 7 and docs/features/TAU_PACKS_FORMAT.md (v1), the way tools/tau_packs_info.py stands beside the firmware's pack reader. No code is taken from any other project.
 
