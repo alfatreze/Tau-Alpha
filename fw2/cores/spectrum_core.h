@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright 2026 alfatreze
-/* fw2/cores/spectrum_core.h -- the spectrum meter's arithmetic (the hardware filter bank gives 16 window means; this turns them into bar levels). Pure, host-tested (sim/test_p2_spectrum.py). Calibration and scale are the old
- * player's, measured on hardware (fw/player.c: per-band gains so a typical track lands near 150 of 255, a logarithmic scale of 16 units per octave over a 50-unit (about 19 dB) window above a floor). */
+/* fw2/cores/spectrum_core.h -- the spectrum meter's arithmetic (the hardware filter bank gives 16 window means; this turns them into bar levels). Pure, host-tested (sim/test_p2_spectrum.py). Calibration and scale were
+ * measured on hardware (per-band gains so a typical track lands near 150 of 255, a logarithmic scale of 16 units per octave over a 50-unit (about 19 dB) window above a floor). */
 #ifndef SPECTRUM_CORE_H
 #define SPECTRUM_CORE_H
 #include <stdint.h>
@@ -22,7 +22,7 @@ static inline uint32_t spec_log(uint32_t v)
     uint32_t m = (e >= 4u) ? ((v >> (e - 4u)) & 0xFu) : ((v << (4u - e)) & 0xFu);
     return (e << 4) | m;
 }
-/* The 0..255 level of band `b` (0 = lowest; the bank's means are scaled by the gain of the mirrored band, as the old player did). */
+/* The 0..255 level of band `b` (0 = lowest; the bank's means are scaled by the gain of the mirrored band). */
 static inline uint32_t spec_level(uint32_t mean, uint32_t b)
 {
 #if BUG == 1

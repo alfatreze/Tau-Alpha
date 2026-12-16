@@ -24,7 +24,7 @@
 #include "mera_stages.h"
 
 #if MERA_STAGES
-uint32_t mera_st_cyc[MERA_ST_N];                          /* B-1219, Diagnostic Build only: the stage cycles (mera_stages.h) */
+uint32_t mera_st_cyc[MERA_ST_N];                          /* Diagnostic Build only: the stage cycles (mera_stages.h) */
 #endif
 
 /* ---- the typed views of the state's regions (one type per region; only this file touches them) */
@@ -203,7 +203,7 @@ static void fill_info(mp3v2_frame_info_t *fi, const mp3v2_hdr_t *h)
 }
 
 #if MERA_STAGES
-/* B-1219 (Diagnostic Build): the frame call is timed here (MERA_ST_FRAME) by a wrapper of the same name, so the frame driver in cores/ needs no decoder header
+/* Diagnostic Build: the frame call is timed here (MERA_ST_FRAME) by a wrapper of the same name, so the frame driver in cores/ needs no decoder header
  * beyond the API (tools/check_deps.py); the body below is the unchanged frame call */
 #define DECODE_FRAME_FN decode_frame_body
 static mp3v2_status_t decode_frame_body(mp3v2_state_t *st, const uint8_t *in, uint32_t avail, uint32_t in_flags, int16_t *pcm, mp3v2_frame_info_t *fi);

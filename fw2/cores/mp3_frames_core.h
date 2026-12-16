@@ -4,7 +4,7 @@
  *
  * It owns the framing between the stream (a circular byte ring) and the decoder (which needs one whole frame in a linear buffer): the ID3v2 tag is skipped by a stream seek,
  * sync words are searched in a small window, the Xing/Info frame is parsed for the frame count and the LAME delay/padding (gapless trim, mp3_trim.h), a corrupt frame
- * is skipped one byte at a time (as the old player did), and every call decodes AT MOST ONE frame, so the longest atomic step is one frame decode.
+ * is skipped one byte at a time, and every call decodes AT MOST ONE frame, so the longest atomic step is one frame decode.
  * It never blocks: with too few bytes it says NEED_DATA. The output is a block of already-trimmed interleaved int16 pairs (spec 7.3). */
 #ifndef MP3_FRAMES_CORE_H
 #define MP3_FRAMES_CORE_H
@@ -12,7 +12,7 @@
 #include "stream_core.h"
 #include "mp3_trim.h"
 #include "lame_tag.h"
-/* The decoder is Mera (WP-19; the only decoder since the Helix removal, B-1265) (fw2/decode/mp3v2/mp3v2_api.h, docs/specs/reference/MP3_V2_CONTRACT.md section 9): the sync search and the
+/* The decoder is Mera (WP-19) (fw2/decode/mp3v2/mp3v2_api.h, docs/specs/reference/MP3_V2_CONTRACT.md section 9): the sync search and the
  * two-header confirmation use mp3v2_hdr_parse / mp3v2_hdr_same_stream, the Xing/Info/VBRI frame is passed as a tag frame (M-402, M-707, M-708), a frame accepted
  * only by the end-of-stream rule is passed UNCONFIRMED (M-308), a seek restarts with mp3v2_reset and a per-file pre-roll (M-604), `errors` counts CONCEALED + DROPPED
  * (M-807), and the block is mp3v2_blk_t (pcm_blk_t's four fields first, M-902). The decoder state (14,100 B) comes from the arena: one codec at a time. */

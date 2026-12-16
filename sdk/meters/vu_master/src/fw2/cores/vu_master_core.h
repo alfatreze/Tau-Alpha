@@ -2,7 +2,7 @@
 // Copyright 2026 alfatreze
 /* MASTER VU meter core (docs/specs/features/meters/METER_VU_MASTERING_SPEC.md): portable, host-testable logic with no MMIO, no engine
  * calls and no floating point (rv32im has none) -- same discipline as fw2/cores/meter_core.h and fw2/cores/chladni_core.h.
- * The firmware module (fw/vu_master.inc) supplies drawing; sim/test_vu_master.py tests this file natively.
+ * The meter (fw2/ui/meter_vu_master.c) supplies drawing; sim/test_vu_master.py tests this file natively.
  *
  * Two independent pieces:
  *   1. vum_peak_to_segments() -- a peak magnitude (the MTR_HEADROOM-scaled 16-bit peak_l/peak_r accumulators,

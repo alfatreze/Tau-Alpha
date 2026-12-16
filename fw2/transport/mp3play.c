@@ -12,7 +12,7 @@
 #include "../cores/nowplaying_core.h"
 #include "../cores/lastplayed_core.h"
 #include "../stream/skiplist.h"
-#include "../decode/mp3v2/mera_stages.h"                  /* B-1219: the stage counters (Diagnostic Build only; empty otherwise) */
+#include "../decode/mp3v2/mera_stages.h"                  /* the stage counters (Diagnostic Build only; empty otherwise) */
 #if P2_FLAC2
 #include "../decode/flac2_unit.h"
 #if TAU_LPC_FW
@@ -83,7 +83,7 @@ static mp3d_t dec;
 #define dec_live 1
 #endif
 #if MERA_STAGES
-/* B-1219 (Diagnostic Build of Mera): fold one mp3d_step's stage cycles (mera_st_cyc, read and cleared) into mp.st_* in units of 64 cycles / 64 instructions, the
+/* Diagnostic Build of Mera: fold one mp3d_step's stage cycles (mera_st_cyc, read and cleared) into mp.st_* in units of 64 cycles / 64 instructions, the
  * remainder carried so the sums are exact (mp3play.h). The order of v[] is the order of the fields from st_step on. */
 _Static_assert(__builtin_offsetof(mp_t, st_dct) - __builtin_offsetof(mp_t, st_step) == 8u * sizeof(uint32_t), "the nine st_* fields are contiguous, in v[]'s order");
 static uint8_t stage_rem[9];
@@ -126,7 +126,7 @@ SMALL void mp3play_init(int cymo_present)
     stream_init(&lp_stream, RING_SZ, 5u * CLK_HZ);
     library_load();
     aout_gain_unity();
-    mp.volume = 94u; mp.rg_mode = RG_TRACK; mp.tempo_idx = 2u; mp.speed_idx = 2u; mp.sel_pitch = 2u; mp.sel_stretch = 0u; mp.seek_idx = 1u;                              /* the old player's default volume; ReplayGain on Track for the first hardware listening */
+    mp.volume = 94u; mp.rg_mode = RG_TRACK; mp.tempo_idx = 2u; mp.speed_idx = 2u; mp.sel_pitch = 2u; mp.sel_stretch = 0u; mp.seek_idx = 1u;                              /* the default volume; ReplayGain on Track */
     gain_apply_heard(); REG_WR(R_GAIN_CTRL, 1u | (3u << 4) | 2u);       /* snap to the volume target: no ramp from a stale value */
     aout_snap_t s = aout_snap(); tl_init(&mp_tl, s.cnt); gov_init(&mp_gov, AOUT_USABLE);
     if (lib_state != 1) return;

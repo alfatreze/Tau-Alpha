@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright 2026 alfatreze
-/* B-370: firmware-side glue for the FLAC LPC reconstruction unit (tau_flac_lpc.sv, TAU_LPC,
+/* Firmware-side glue for the FLAC LPC reconstruction unit (tau_flac_lpc.sv, TAU_LPC,
  * docs/specs/features/flac/FLAC_LPC_KERNEL_DESIGN.md). Kept out of fw/flac.c on purpose -- flac.c only calls this
  * thin, host-testable API (no MMIO register addresses in flac.c itself), same separation
  * fw/mp3_poly_hw.h uses for subband.c's own redirect. */

@@ -7,7 +7,7 @@
 #include "../generated/meter_presets.h"
 #include "../cores/ramp_core.h"
 #include "../cores/meter_core.h"
-#include "meter_grid.h"                              /* the cell grid: geometry, nibble state, delta drawing (B-814) */
+#include "meter_grid.h"                              /* the cell grid: geometry, nibble state, delta drawing */
 
 /* Waterfall (meters/waterfall_grid/meter.json): a grid of small cells lit by the spectrum. The grid is ALWAYS visible: an unlit cell is a dim cell, never the background.
  * SPECTROGRAM: frequency across, time down. The grid scrolls smoothly, a few pixels every picture at a set pixel speed (so the speed does not depend on the cell size), by the engine's copy (gfx_scroll_down, a

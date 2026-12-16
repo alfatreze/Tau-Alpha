@@ -26,10 +26,10 @@
 #endif
 #endif
 #ifdef P2_PACKS
-#include "../cores/mpreset_host.h"                                   /* the preset files of the meter on screen (B-967) */
+#include "../cores/mpreset_host.h"                                   /* the preset files of the meter on screen */
 #endif
 
-#define R_SCAN      0x800000E8u            /* B-267 beam position: bit 9 = present, bits 8:0 = the video line counter (helios.c) */
+#define R_SCAN      0x800000E8u            /* beam position: bit 9 = present, bits 8:0 = the video line counter (helios.c) */
 #define R_SPEC_IDX  0x800000DCu
 #define R_SPEC_DATA 0x800000E0u
 _Static_assert(MTR_BANDS == SPEC_BANDS, "the meter inputs carry one value per hardware band");
@@ -319,7 +319,7 @@ void meters_tune_apply(const uint32_t *wp, uint32_t newer)    /* the persisted w
     }
     tune_reapply();
 }
-/* ---- what is remembered of a preset (B-968): a preset FILE by its id (7 bits, SF_METER_PRE_ID; the list can be reordered or replaced and the choice follows the id), a preset of the pack's own list by its position (SF_METER_PRE_POS) ---- */
+/* ---- what is remembered of a preset: a preset FILE by its id (7 bits, SF_METER_PRE_ID; the list can be reordered or replaced and the choice follows the id), a preset of the pack's own list by its position (SF_METER_PRE_POS) ---- */
 uint32_t meters_preset_pos_saved(uint32_t m) { return m == cur && !act.want_id ? act.pre : 0u; }
 uint32_t meters_preset_id_saved(uint32_t m) { return m == cur ? act.want_id : 0u; }
 static void apply_id(void)                                          /* the meter runs on files: its remembered id becomes the selected preset; an id that is no longer in the list is forgotten and the meter goes to its defaults */
@@ -573,7 +573,7 @@ static void pack_tick(const void *vin)                                          
 }
 #endif
 
-/* ---- the TOC rows and the loaded meter's descriptors (descriptors from the pack in the window; B-812) -------------------------------------------------------------------------------------------------------------- */
+/* ---- the TOC rows and the loaded meter's descriptors (descriptors from the pack in the window) -------------------------------------------------------------------------------------------------------------- */
 #ifdef P2_PACKS
 static void dyn_stub_tick(const mtr_in_t *in) { if (in->force) gfx_text(in->x + 8u, in->y + in->h / 2u - 8u, "PACK NOT RUNNING", UI_RED, in->bg); }
 static int desc_rd(void *ctx, uint32_t off, uint8_t *dst, uint32_t n)       /* the loaded pack's descriptor, straight out of the window, a word at a time */
@@ -632,14 +632,14 @@ static int dyn_register(uint32_t m)
     dyn_cache_build();
     return 0;
 }
-static void dyn_set_pre(uint32_t p)                                  /* a pack meter has one preset in itself, DEFAULT: the default of every parameter (the descriptor carries no preset table, B-970) */
+static void dyn_set_pre(uint32_t p)                                  /* a pack meter has one preset in itself, DEFAULT: the default of every parameter (the descriptor carries no preset table) */
 {
     (void)p; md_hdr_t h; md_param_t q;
     if (!md_header(desc_rd, &act, act.len, &h)) return;
     for (uint32_t i = 0; i < h.np && i < DYN_MAX_P; i++) if (md_param(desc_rd, &act, &h, i, &q)) act_mv[i] = q.def;
 }
 static const char *dyn_pre_name(uint32_t p) { (void)p; return "DEFAULT"; }
-/* ---- the preset files (B-967; fw2/art/mpreset_host.c, formats in fw2/cores/mpreset_core.h): the folder is named by the meter's id (first 8 hex digits), the decimal manifest-index folder of older cards is the fallback for the shipped seven ------------------------ */
+/* ---- the preset files (fw2/art/mpreset_host.c, formats in fw2/cores/mpreset_core.h): the folder is named by the meter's id (first 8 hex digits), the decimal manifest-index folder of older cards is the fallback for the shipped seven ------------------------ */
 #ifndef MPH_REAL                                                      /* a host test that does not run the preset files (the real ones are in fw2/art/mpreset_host.c): nothing found */
 __attribute__((weak)) uint32_t mph_enter(uint32_t hash, uint32_t mid) { (void)hash; (void)mid; return 0u; }
 __attribute__((weak)) void mph_name(uint32_t pos, char *out) { (void)pos; out[0] = 0; }
@@ -856,7 +856,7 @@ static void select_row(uint32_t r, uint32_t boot)
 }
 #endif
 void meters_select(uint32_t idx) { select_row(idx, 0u); }
-/* ---- Configure of a meter that is NOT the set one (release 0.7.5, D-M25) ----
+/* ---- Configure of a meter that is NOT the set one (D-M25) ----
  * The page works on the meter on screen (`cur`), so opening it for another row LOADS that row for the page (the same select_row as everywhere: quiesce, counted card reads, one forced repaint, strikes and refusals as for any
  * pack) and leaving it loads the set meter back. It goes through select_row's boot path (boot = 1): no commit rule, no pending selection, no abort count, nothing reaches the saved word, so a Configure NEVER changes which
  * meter the card remembers; only A in the list (meters_select) does. What is saved of the page's meter is its tuning, through the settings interface, like any other. */

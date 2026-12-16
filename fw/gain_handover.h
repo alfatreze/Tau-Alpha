@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright 2026 alfatreze
-/* fw/gain_handover.h -- who applies the gain (B-653): the firmware (before the FIFO) or the hardware stage (after it), and how to hand it from one to the other without a click.
+/* fw/gain_handover.h -- who applies the gain: the firmware (before the FIFO) or the hardware stage (after it), and how to hand it from one to the other without a click.
  *
  * The two owners sit at opposite ends of the 23-46 ms FIFO. While the stage owns the gain the firmware pushes UNSCALED samples; while the firmware owns it the stage is a unity pass-through.
  * Flip the owner and everything already in the FIFO is wrong for the new owner (full scale played with no gain, or scaled twice). At maximum volume the two are the same, which is why only the

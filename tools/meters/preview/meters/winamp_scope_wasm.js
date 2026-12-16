@@ -8,9 +8,9 @@
  "sources": {
   "fw2/generated/meter_presets.h": "4d40c2e925bb9b7389473b51a0260dcd4ac1236d1f5a59fe34d0dc1f94e4dc62",
   "fw2/gfx/gfx.h": "e68985521816798da2f051912e773f6a60d1cf3ffa8552a4286b2a1d63983f56",
-  "fw2/platform/mmio.h": "373f20af50c085e07f460e290d56ee3108c02804ffd9422cf9414553beeb6e98",
-  "fw2/ui/meter.h": "c5090bc022619421f3f9ae1201004c66555deba54e18009c8bfc2c123075a96a",
-  "fw2/ui/meter_winamp_scope.c": "643988776525eb8bbde4a23aedb1dedfdf1a6fbc3b0891c76b6e870b8605516d",
+  "fw2/platform/mmio.h": "d94288bd59cc92e6a95b31a295abffe0737f8fe05802fd23186bb2a9c3cac8d5",
+  "fw2/ui/meter.h": "310efb80dcab32d7dbcaa90e997ef945b09503603d307c7797df6008d9a4de4e",
+  "fw2/ui/meter_winamp_scope.c": "a730390a052ae8f081c7cec7403e86c977632b259d4318358e1da814a2d2d2dd",
   "fw2/ui/theme.h": "3608e60412ec9d55b94d2c9818913e259755f40a0cb1d9ae14a70d9b07c40d65",
   "tools/meters/preview/wasm/winamp_scope_wasm.c": "0fbc1036d7941055aa3a6446f7ada7842778335c6df1e979f7f86298d4eec64a"
  }

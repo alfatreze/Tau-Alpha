@@ -19,11 +19,11 @@
 
 #include "library_core.h"
 
-/* The ABI numbers a pack and the firmware agree on (fw2/ui/meter_pack.h adds the host table). Player 2 restarted the ABI at 1 (ABI 2 added text, the stash rectangle and the blend calls for Scope and VU Master; ABI 3 the mailbox, fence and blit calls for Chladni; ABI 4 mtr_in_t.degrade and the bar and scroll methods; ABI 5 the palette load and blit; then versioned: major 1, minor 0 = all of that): the table is a thin layer over gfx_* (not the old player's engine calls).
+/* The ABI numbers a pack and the firmware agree on (fw2/ui/meter_pack.h adds the host table). Player 2 restarted the ABI at 1 (ABI 2 added text, the stash rectangle and the blend calls for Scope and VU Master; ABI 3 the mailbox, fence and blit calls for Chladni; ABI 4 mtr_in_t.degrade and the bar and scroll methods; ABI 5 the palette load and blit; then versioned: major 1, minor 0 = all of that): the table is a thin layer over gfx_* (not raw engine calls).
  *   scratch: MTR_PACK_SCRATCH_SIZE bytes of hot RAM at a fixed address just under the tag landing zone (fw2/platform/link.ld reserves it in a PACKS build); the active meter's .data and .bss live there.
  *   slots:   MTR_PACK_SLOTS slots of MTR_PACK_SLOT_SIZE in free PSRAM after the cold image (8 MiB + 1 MiB), executed at the 0x24xx_xxxx alias and written through the 0xA4xx_xxxx data alias.
  *            Slot i belongs to meter slot_ids[i] (the manifest's p2.pack id: the meter's index in the registry table). Host tests override the bases (the simulator has no PSRAM window). */
-/* Versioned ABI (B-803): the u16 in the pack header is major << 8 | minor. A MAJOR change breaks packs (a field removed, reordered or resized, a call's meaning changed): old packs are refused. A MINOR change only APPENDS (a host table
+/* Versioned ABI: the u16 in the pack header is major << 8 | minor. A MAJOR change breaks packs (a field removed, reordered or resized, a call's meaning changed): old packs are refused. A MINOR change only APPENDS (a host table
  * entry, an mtr_in_t field): the firmware runs every pack whose minor is not above its own, because the pack never touches what it was not built against. A pack declares the minor it NEEDS (the highest appended entry it
  * uses: `#define MTR_PACK_NEEDS_MINOR n` in its source, default 0), not the firmware's current one, so it keeps running on firmware that predates later additions. sim/test_p2_meter_pack.py fails until the tracked
  * prefix fingerprints and the minor agree with the two structs. */

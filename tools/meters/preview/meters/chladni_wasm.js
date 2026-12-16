@@ -6,13 +6,13 @@
  "bytes": 8847,
  "clang": "Apple clang version 21.0.0 (clang-2100.4.1.1)",
  "sources": {
-  "fw2/cores/chladni_core.h": "133754413b8dafa1c63937dc651ddf74104d38e4965b0e2ddb4b6e8a40b2598a",
+  "fw2/cores/chladni_core.h": "c7ecb3eac6a97d0a389ca05305a7a36c5aeca28ce141db4dbaebdbd473ee142f",
   "fw2/cores/ramp_core.h": "e82fbbf9b88437487dc428792d61d178b0fe421ffaa494d067271279c58a2719",
   "fw2/generated/meter_presets.h": "4d40c2e925bb9b7389473b51a0260dcd4ac1236d1f5a59fe34d0dc1f94e4dc62",
   "fw2/gfx/gfx.h": "e68985521816798da2f051912e773f6a60d1cf3ffa8552a4286b2a1d63983f56",
-  "fw2/platform/mmio.h": "373f20af50c085e07f460e290d56ee3108c02804ffd9422cf9414553beeb6e98",
-  "fw2/ui/meter.h": "c5090bc022619421f3f9ae1201004c66555deba54e18009c8bfc2c123075a96a",
-  "fw2/ui/meter_chladni.c": "3b1288ac02d1f3b70ae0cfa456ddc212ef4dd46768638b73acf7afba20ecb094",
+  "fw2/platform/mmio.h": "d94288bd59cc92e6a95b31a295abffe0737f8fe05802fd23186bb2a9c3cac8d5",
+  "fw2/ui/meter.h": "310efb80dcab32d7dbcaa90e997ef945b09503603d307c7797df6008d9a4de4e",
+  "fw2/ui/meter_chladni.c": "fde30c3a62921019c665d02e6ebbbcf5d5bdec9e469605fb6bbe363f04fb5852",
   "fw2/ui/theme.h": "3608e60412ec9d55b94d2c9818913e259755f40a0cb1d9ae14a70d9b07c40d65",
   "tools/meters/preview/wasm/chladni_wasm.c": "7c75e3d2b0b6465754dd6faf1823556fb7a820862bbf60104f4375cbb0676ae7"
  }

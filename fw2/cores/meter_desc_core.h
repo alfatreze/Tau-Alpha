@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright 2026 alfatreze
-/* fw2/cores/meter_desc_core.h -- reads the meter descriptor a pack carries (layout and builder: tools/player2/meter_desc.py; B-812). Pure: every byte comes through a reader callback, so the firmware can read the
+/* fw2/cores/meter_desc_core.h -- reads the meter descriptor a pack carries (layout and builder: tools/player2/meter_desc.py). Pure: every byte comes through a reader callback, so the firmware can read the
  * descriptor straight out of the PSRAM slot (a little at a time, never a copy of all of it) and the host test can read a file and check that no read goes outside the descriptor. md_check() validates EVERYTHING the
  * accessors will later trust (offsets, string terminators, ranges, the preview stream): a descriptor that fails it is not used and the meter does not appear. Host-tested (sim/test_p2_meter_desc.py). */
 #ifndef METER_DESC_CORE_H

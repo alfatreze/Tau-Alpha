@@ -1,21 +1,21 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright 2026 alfatreze
-/* fw/pcm_push.h -- the pure part of the one shared PCM push path (Cymo C1, B-533).
+/* fw/pcm_push.h -- the pure part of the one shared PCM push path (Cymo C1).
  *
  * MP3 (the decode loop) and FLAC (flac_emit) each carried their own copy of: volume, then the discontinuity fade-in, then pack and write. They had already drifted
  * apart once (FLAC shipped with no volume at all). This header holds the arithmetic exactly as it was in both copies, so it can be host-tested against the old
  * formula; the FIFO wait and the MMIO write stay in player.c's cymo_push(). Volume first, then the fade, so a fade-in at low volume stays at low volume. Capped
- * at unity: it only ever attenuates, so no clamp is needed (volume, below, is a dB taper with a ramp since B-598). */
+ * at unity: it only ever attenuates, so no clamp is needed (volume, below, is a dB taper with a ramp). */
 #ifndef PCM_PUSH_H
 #define PCM_PUSH_H
 #include <stdint.h>
 
-/* ---- Volume (Cymo C1, B-598): a dB taper and a click-free ramp ----------------------------------------------------------------------------------------
+/* ---- Volume (Cymo C1): a dB taper and a click-free ramp ----------------------------------------------------------------------------------------
  * Volume is a position 0..100. Position 100 is 0 dB, each position below it is 0.6 dB quieter (position 1 is -59.4 dB) and position 0 is mute: gain(v) = 10^((v-100)*0.6/20)
  * as a Q15 factor (32768 = unity; a 16-bit sample times a Q15 gain stays inside int32). The table is the formula rounded to the nearest integer (sim/test_pcm_push.py recomputes it).
  * A change of volume does not jump: `cur` moves toward `target` by PCM_VOL_RAMP per sample pair (full scale in about 220 pairs, 5 ms at 44.1 kHz), so a step is a short smooth
  * slope instead of a click. Steady state is one compare per pair. Boot snaps `cur` to `target` (vol_apply_snap in player.c) so the first samples are not a ramp from full volume. */
-typedef struct { int32_t cur, target; uint8_t hw; } pcm_vol_t;   /* hw: the hardware gain stage (B-615, src/fpga/core/tau_gain_stage.sv) owns volume, ramp and fade: this path must not touch the samples (a second application would apply the gain twice) */
+typedef struct { int32_t cur, target; uint8_t hw; } pcm_vol_t;   /* hw: the hardware gain stage (src/fpga/core/tau_gain_stage.sv) owns volume, ramp and fade: this path must not touch the samples (a second application would apply the gain twice) */
 #define PCM_VOL_UNITY 32768
 #define PCM_VOL_RAMP  149
 static const uint16_t pcm_vol_tab[101] = {
@@ -35,7 +35,7 @@ static inline int32_t pcm_vol_target(uint32_t step) { return step > 100u ? PCM_V
 
 static inline void pcm_gain_apply(int32_t *l, int32_t *r, pcm_vol_t *v, uint32_t *fade_left, uint32_t fade_samples)
 {
-    if (v->hw) return;                              /* B-615: applied in hardware at the FIFO output; the single owner of the gain */
+    if (v->hw) return;                              /* applied in hardware at the FIFO output; the single owner of the gain */
     if (v->cur != v->target) {
         int32_t d = v->target - v->cur;
         if (d > PCM_VOL_RAMP) d = PCM_VOL_RAMP; else if (d < -PCM_VOL_RAMP) d = -PCM_VOL_RAMP;
@@ -58,7 +58,7 @@ static inline uint32_t pcm_pack(int32_t l, int32_t r)
     return ((uint32_t)(uint16_t)(int16_t)r << 16) | (uint32_t)(uint16_t)(int16_t)l;
 }
 
-/* ---- Burst push for the MP3 loop (Cymo C0 follow-up, B-592) ----------------------------------------------------------------------------------------------
+/* ---- Burst push for the MP3 loop ----------------------------------------------------------------------------------------------
  * The per-pair path reads the FIFO status register for EVERY pair (an MMIO access of tens of cycles) and waits whenever the FIFO has no room for that one pair, so in the
  * steady state (decoder ahead of the DAC, FIFO nearly full) each pair costs a status read, the gain maths and the write: measured about 166 cycles a pair, 11% of the CPU
  * (B-591). Here the status is read once per burst: wait until there is room for `need` pairs (the whole remaining frame, or `burst` pairs if more), then push as many pairs

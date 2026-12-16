@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright 2026 alfatreze
-/* B-307: firmware-side glue for the MP3 window unit (tau_mp3_poly.sv, TAU_POLY, docs/specs/features/mera/MP3_WINDOW_UNIT_ABI_2026-11-25.md). Kept out of the
+/* Firmware-side glue for the MP3 window unit (tau_mp3_poly.sv, TAU_POLY, docs/specs/features/mera/MP3_WINDOW_UNIT_ABI_2026-11-25.md). Kept out of the
  * decoder on purpose -- the decoder only calls this thin, host-testable API (no MMIO register
  * addresses in the decoder), same separation player.c already uses for wave_hw/spec_hw's own probe registers. */
 #ifndef MP3_POLY_HW_H
@@ -26,14 +26,14 @@ void tau_poly_hw_clear(void);
 int tau_poly_hw_slot(const int *w0, const int *w1, short *pcm);
 
 
-/* Split form of tau_poly_hw_slot() (Cymo C0 follow-up, B-587): _start() pushes both channels and triggers compute but does NOT wait, so the CPU can run the next slot's
+/* Split form of tau_poly_hw_slot(): _start() pushes both channels and triggers compute but does NOT wait, so the CPU can run the next slot's
  * FDCT32 while the unit works (the unit needs about 4,400 clocks per slot; blocking on it was most of the measured 5,300 cycles per slot). _finish() waits (bounded)
  * and reads the 32 stereo PCM words into pcm[64]; returns 1, or 0 on a timeout (the unit is then disabled for the session and pcm is untouched). The unit accepts
  * no pushes while busy, so every _start() must be preceded by the previous slot's _finish(). _start() returns 0 only when the unit is disabled. */
 int tau_poly_hw_start(const int *w0, const int *w1);
 int tau_poly_hw_finish(short *pcm);
 
-/* Mera only (fw2/decode/poly_hw.c): a mono slot's read (pushed as both channels, B-1172): the left half of the 32 words into pcm[32]. */
+/* Mera only (fw2/decode/poly_hw.c): a mono slot's read (pushed as both channels): the left half of the 32 words into pcm[32]. */
 int tau_poly_hw_finish_left(short *pcm);
 
 #endif

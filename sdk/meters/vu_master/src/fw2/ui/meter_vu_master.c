@@ -10,8 +10,8 @@
 #include "../generated/vu_segment_table.h"
 
 /* Master VU (docs/specs/features/meters/METER_VU_MASTERING_SPEC.md): mastering-style segmented dB peak ladders, L above R, 24 segments each (-48..0 dBFS, 2 dB a segment), green / yellow / red zones (the theme's OK, WARN and
- * DANGER roles), a held-peak marker per channel. The dB-to-segment table and the "at most three coalesced rectangles" rule are the old player's host-tested core. The technical-info overlay of the old meter
- * (format, rate, CPU, decode share, SDRAM busy) is not ported: those readings are on the Info page. */
+ * DANGER roles), a held-peak marker per channel. The dB-to-segment table and the "at most three coalesced rectangles" rule are a host-tested core. The meter has no technical-info overlay
+ * (format, rate, CPU, decode share, SDRAM busy): those readings are on the Info page. */
 #define LABEL_W 18u
 #define LABEL_PAD 2u
 #define ROW_H 12u

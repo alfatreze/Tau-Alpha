@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright 2026 alfatreze
-/* fw/replaygain.h -- ReplayGain (Cymo C6, B-599). Pure code, host-tested by sim/test_replaygain.py; fw/player.c and fw/flac.c only call it.
+/* fw/replaygain.h -- ReplayGain (Cymo C6). Pure code, host-tested by sim/test_replaygain.py; fw/player.c and fw/flac.c only call it.
  *
  * What it does: read the ReplayGain gain tags a file already carries (ID3v2 TXXX "REPLAYGAIN_TRACK_GAIN" / "REPLAYGAIN_ALBUM_GAIN", FLAC Vorbis comments of the same names,
  * values like "-6.48 dB"), turn the one the setting asks for into a Q15 factor, and fold it into the volume target. The result is ATTENUATE-ONLY: the target never exceeds
  * unity (0 dB), so a positive ReplayGain can only bring a quiet volume setting back toward full volume and can never clip; at volume position 100 only negative gains
- * act. B-720: ABOVE unity (up to +6 dB, hardware stage only) the target is capped by the file's own PEAK tag, so a boost can never clip by construction; no peak tag, no boost. Values are kept in centi-dB (hundredths of a dB) as int32: "-6.48 dB" is -648.
+ * act. ABOVE unity (up to +6 dB, hardware stage only) the target is capped by the file's own PEAK tag, so a boost can never clip by construction; no peak tag, no boost. Values are kept in centi-dB (hundredths of a dB) as int32: "-6.48 dB" is -648.
  * Not read: iTunNORM, ID3 RVA2, APE tags, R128 tags (a later step if the library needs them). */
 #ifndef REPLAYGAIN_H
 #define REPLAYGAIN_H
@@ -20,7 +20,7 @@
 #define RG_CDB_MAX ( 1800)       /* +18 dB */
 enum { RG_OFF = 0, RG_TRACK, RG_ALBUM, RG_MODES };
 
-/* B-720: have bit 2 / 3 = REPLAYGAIN_TRACK_PEAK / ALBUM_PEAK found; the peaks are linear sample peaks in Q15 (1.0 = 32768), rounded UP (conservative). A positive total gain is only allowed against a peak. */
+/* have bit 2 / 3 = REPLAYGAIN_TRACK_PEAK / ALBUM_PEAK found; the peaks are linear sample peaks in Q15 (1.0 = 32768), rounded UP (conservative). A positive total gain is only allowed against a peak. */
 typedef struct { int32_t track_cdb, album_cdb; uint8_t have; uint32_t track_peak, album_peak; } rg_t;   /* have: bit 0 track gain found, bit 1 album gain found, bit 2 track peak, bit 3 album peak */
 static inline void rg_clear(rg_t *r) { r->track_cdb = r->album_cdb = 0; r->have = 0; r->track_peak = r->album_peak = 0; }
 #define RG_PEAK_NUM   1013608448u   /* 30934 * 32768: the headroom ceiling is 30934/32768 = 0.944 = -0.5 dB of full scale (inter-sample peaks the sample-peak tag cannot show) */
@@ -105,7 +105,7 @@ static RG_COLD uint32_t rg_pick_peak(uint32_t mode, const rg_t *r)
     return 0u;
 }
 
-/* B-720: the largest total gain (Q15, 32768 = unity) this track may have: unity unless boosting is possible (the hardware stage owns the gain and has the boost range, `boost_ok`)
+/* The largest total gain (Q15, 32768 = unity) this track may have: unity unless boosting is possible (the hardware stage owns the gain and has the boost range, `boost_ok`)
  * AND the file carries the peak that matches the chosen gain; then 0.944 / peak, never below unity, never above the stage's +6.02 dB. */
 static RG_COLD uint32_t rg_cap_q15(uint32_t peak_q15, uint32_t boost_ok)
 {

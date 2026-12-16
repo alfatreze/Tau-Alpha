@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright 2026 alfatreze
-/* fw/tempo_core.h -- the tempo funnel (Cymo C7 T2, B-557): decoded PCM in, stretched PCM out. Portable and host-testable.
+/* fw/tempo_core.h -- the tempo funnel (Cymo C7 T2): decoded PCM in, stretched PCM out. Portable and host-testable.
  *
  * Between the decoder and the audio FIFO: decoded frames are cut into 64-sample chunks, each chunk is written to a staging ring (in the firmware: the PSRAM window, so
  * the stretcher's small on-chip footprint is kept) and fed to the tempo core v2 (fw/wsola_core.h), and after every chunk the funnel steps the stretcher as long as

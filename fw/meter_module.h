@@ -36,7 +36,7 @@ typedef struct {
     const char        **pre_names;
     char              (*pre_buf)[16]; /* storage for names that come from a file */
     uint16_t           *pre;         /* npre x n values, row major */
-    uint16_t           *val;         /* the live values, one array per meter (state is per meter, B-234) */
+    uint16_t           *val;         /* the live values, one array per meter (state is per meter) */
     uint8_t            *pre_idx;     /* current preset, or MTR_CUSTOM */
     uint8_t             cold;        /* 1: p[] and pre[] are read-only COLD_DATA (no RAM copy; pre_buf is empty and a tau-assets METR section is ignored for it) */
 } mtr_data_t;

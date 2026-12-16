@@ -206,7 +206,7 @@ void gfx_sblit(uint32_t sx, uint32_t sy, uint32_t dx, uint32_t dy, uint32_t w, u
 }
 uint32_t gfx_cur_buf(void) { return cpu_buf; }
 int gfx_mb_write_buf(uint32_t a, uint32_t d) { return gfx_mb_write(a + (cpu_buf && a < GFX_STRIDE * GFX_H ? DBUF_BASE1_W : 0u), d); }      /* the mailbox write that follows the drawing buffer (visible rows only: the stash is shared) */
-/* A frame's flip is requested at gfx_frame_end() and lands at the next vblank (0 to one frame later). The CPU no longer spins for it there (that was about 10 ms per whole-screen frame, B-890): the wait is paid
+/* A frame's flip is requested at gfx_frame_end() and lands at the next vblank (0 to one frame later). The CPU does not spin for it there (that would cost about 10 ms per whole-screen frame, B-890): the wait is paid
  * by whoever next needs to know which buffer is shown (frame_begin, compose_begin, front_buf, the crossfade step), and then only for what is left of it. Until the flip lands cpu_buf is already the buffer that will be shown,
  * so drawing issued meanwhile goes where the new picture is. */
 static uint8_t flip_open;

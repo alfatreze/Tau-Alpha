@@ -2,7 +2,7 @@
 // Copyright 2026 alfatreze
 /* Player 2 persistence (spec section 10): the register file APF reads back every frame and saves to its own interact_persist.json. The table is cores/settings_core.h. APF saving
  * disturbs the card stream (it drops the slot's fragment cache), so values are published only when nothing is streaming; the Core Settings menu is watched and a changed word adopted.
- * NEVER replace this with a file write (fw/settings.inc has the history: two such mechanisms destroyed libraries). */
+ * NEVER replace this with a file write (a file write of the settings has destroyed libraries twice). */
 #ifndef P2_SETTINGS_H
 #define P2_SETTINGS_H
 #include <stdint.h>

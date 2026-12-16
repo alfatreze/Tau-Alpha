@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright 2026 alfatreze
-/* fw2/cores/halcyon_sel_core.h -- which Halcyon preset is selected, and how the keys and the saved value move it (the rules of the previous player's fw/halcyon.inc and fw/halcyon_page.inc, as pure
+/* fw2/cores/halcyon_sel_core.h -- which Halcyon preset is selected, and how the keys and the saved value move it (the selection rules, as pure
  * arithmetic). Selection: 0 = OFF, 1..8 the built-in presets, 9.. the user presets of the PRST section, 200 = CUSTOM (the six sliders of the page are the user's own, not a preset). The saved value
  * (persist id 16, 0..30) is never CUSTOM: CUSTOM keeps the last preset on file. Host-tested (sim/test_p2_halcyon_sel.py). */
 #ifndef HALCYON_SEL_CORE_H

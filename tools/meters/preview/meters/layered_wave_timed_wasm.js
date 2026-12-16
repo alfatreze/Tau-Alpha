@@ -11,10 +11,10 @@
   "fw2/generated/layered_wave_tables.h": "0fc375b489bca6f85e24a17e393064c88fbda27b682156770bd61b6d7a4705b4",
   "fw2/generated/lw_presets.h": "19f744608fa22c90f47b8621ad2fe06a3e712a28dadebd61ae4e2abf00714d57",
   "fw2/gfx/gfx.h": "e68985521816798da2f051912e773f6a60d1cf3ffa8552a4286b2a1d63983f56",
-  "fw2/platform/mmio.h": "373f20af50c085e07f460e290d56ee3108c02804ffd9422cf9414553beeb6e98",
-  "fw2/ui/layered_wave.inc": "0f7ccf13602c07013190dc3ff36a1f238292291bb822c8730f0c53b1d96edf57",
-  "fw2/ui/meter.h": "c5090bc022619421f3f9ae1201004c66555deba54e18009c8bfc2c123075a96a",
-  "fw2/ui/meter_layered_wave.c": "bcd7da611381d2eb7a769f2460efd35b162c045b88a82c9a8d10c70f077607c9",
+  "fw2/platform/mmio.h": "d94288bd59cc92e6a95b31a295abffe0737f8fe05802fd23186bb2a9c3cac8d5",
+  "fw2/ui/layered_wave.inc": "29656a2e31cc0f88acf996caa3ff4eae4c15d8a9166b7956f769ba89f5387131",
+  "fw2/ui/meter.h": "310efb80dcab32d7dbcaa90e997ef945b09503603d307c7797df6008d9a4de4e",
+  "fw2/ui/meter_layered_wave.c": "5061adcf7b6125a8c9456a1e6185677b4d2eaf0c7622a4571df707e56651afe6",
   "fw2/ui/theme.h": "3608e60412ec9d55b94d2c9818913e259755f40a0cb1d9ae14a70d9b07c40d65",
   "tools/meters/preview/wasm/layered_wave_wasm.c": "79e5d43d79341aaf6939dd0ea1a38f7a65b0055298e9209b2007bc2b35023e53"
  }

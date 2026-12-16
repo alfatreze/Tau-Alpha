@@ -5,7 +5,7 @@
  * (tools/check_meter_deps.py enforces it), so it is tested natively (sim/test_meter_core.py) and has a JS twin
  * (tools/meters/preview/tau_core.js) checked against the same vectors.
  *
- * These are the exact functions and arithmetic that fw/player.c's wviz_bars_tick() carried; moving them here changed no behaviour
+ * These functions keep the arithmetic of the Winamp bars meter bit for bit
  * (sim/test_meter_core.py compares them with the original code over exhaustive and randomised inputs).
  * Rule 3 of the spec: a function enters the core when a second meter needs it; the Winamp pair is the first user, the first
  * additional user of each is listed below. */

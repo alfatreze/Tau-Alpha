@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright 2026 alfatreze
-/* fw2/cores/blank_core.h -- Player 2 screen blank (the old player's feature): after N minutes with no button press the screen goes black; playback is untouched, only drawing stops; the first press wakes
+/* fw2/cores/blank_core.h -- Player 2 screen blank: after N minutes with no button press the screen goes black; playback is untouched, only drawing stops; the first press wakes
  * the screen and is swallowed (reaching for a sleeping player must not pause it or skip a track). The Pocket's backlight cannot be reached from a core, so this is a dark screen, not a power saving.
  * Time is kept in whole seconds from a one-second cycle-counter deadline: a minutes-times-clock multiply would overflow the 32-bit cycle counter (it wraps every ~64 s at 66.7 MHz). Pure, host-tested
  * (sim/test_p2_blank.py). */

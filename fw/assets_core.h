@@ -38,7 +38,7 @@ static uint32_t as_total_size(const uint8_t *b, uint32_t have)
     return end;
 }
 
-/* Loads the whole file (B-628, parallel plan A5: the 1 KiB cap is lifted).
+/* Loads the whole file, with no size cap.
  *   rd       reads `len` bytes at file offset `off` into the caller's window (the firmware's reader lands them in the tag buffer, which is `win`)
  *   win      4-byte aligned, LIB_WIN (4 KiB) bytes
  *   scratch  PSRAM staging area of `cap` bytes, only used for files larger than one window

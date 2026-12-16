@@ -13,7 +13,7 @@
 #if P2_DIAG
 #include "../diagnostics/preset_probe.h"
 #include "../diagnostics/name_matrix.h"
-/* The preset-read probe no longer runs at every track start (that was a failed open at each track change, B-1293): it runs once per boot, with the name matrix, when the Report is opened. */
+/* The preset-read probe runs once per boot, with the name matrix, when the Report is opened; not at every track start, where it costs a failed open at each track change (B-1293). */
 #endif
 #if P2_DIAG
 #include "../diagnostics/check_page.h"

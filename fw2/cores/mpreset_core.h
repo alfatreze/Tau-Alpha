@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright 2026 alfatreze
-/* fw2/cores/mpreset_core.h -- meter presets as separate files (docs/specs/features/meters/METER_PRESETS_EXTERNAL.md, B-966). Pure and host-tested (sim/test_p2_mpreset.py against the Python writer tools/player2/mpreset.py): every byte
+/* fw2/cores/mpreset_core.h -- meter presets as separate files (docs/specs/features/meters/METER_PRESETS_EXTERNAL.md). Pure and host-tested (sim/test_p2_mpreset.py against the Python writer tools/player2/mpreset.py): every byte
  * comes from a buffer the caller read (the firmware reads one small file at a time from the card, like a cover), nothing is allocated and no read goes outside the buffer.
  *
  * Two kinds of file per meter, under <media root>/tau-presets/<meter id>/ (the manifest's `index`, e.g. 12; NOT the meter key; written by Omega; the factory set by tools/player2/mpreset.py):
@@ -20,7 +20,7 @@
 #define MP_VERSION 1u
 #define MP_NAME 16u
 #define MP_IDX_ENTRY (2u + MP_NAME)
-#define MP_ID_MAX 126u                                        /* the largest preset id: the choice is persisted in 7 bits as id + 1 (SF_MPID*, B-968) */
+#define MP_ID_MAX 126u                                        /* the largest preset id: the choice is persisted in 7 bits as id + 1 (SF_MPID*) */
 #define MP_IDX_MAX 127u                                       /* presets per meter: ids 0..126 (14 + 127 x 18 = 2,300 bytes, one read into the 4,096-byte tag buffer) */
 #define MP_IDX_MAX_BYTES (14u + MP_IDX_MAX * MP_IDX_ENTRY)
 #define MP_PRE_MAX_BYTES (14u + 15u + 4u * 64u)

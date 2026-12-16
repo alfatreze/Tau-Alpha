@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright 2026 alfatreze
 /* Player 2 side of the MP3 window unit (tau_mp3_poly.sv, MMIO 0x100-0x110): the small API Mera's unit glue (fw2/decode/mp3v2/unit_glue.c) calls,
- * declared in fw/mp3_poly_hw.h). Same behaviour as the old player's fw/mp3_poly_hw.inc, which ran 404,712 slots on a Pocket with 0 mismatches and 0 timeouts (B-309):
+ * declared in fw/mp3_poly_hw.h). The protocol is the one proven on a Pocket with 404,712 slots, 0 mismatches and 0 timeouts (B-309):
  * any real anomaly (a clear or a compute that never finishes) disables the unit for the session and the software window takes over. */
 #include "../platform/mmio.h"
 #include "../../fw/mp3_poly_hw.h"
@@ -72,7 +72,7 @@ POLY_HOT("d7") int tau_poly_hw_finish(short *pcm)
     tau_poly_stat_slots++;
     return 1;
 }
-/* mono through the unit (B-1172, D-C06): the channel was pushed as both, so only the left half of each word is read, straight into one value per sample */
+/* mono through the unit (D-C06): the channel was pushed as both, so only the left half of each word is read, straight into one value per sample */
 POLY_HOT("d1") int tau_poly_hw_finish_left(short *pcm)
 {
     if (!poly_wait()) return 0;

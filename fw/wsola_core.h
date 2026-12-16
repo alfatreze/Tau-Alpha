@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright 2026 alfatreze
-/* fw/wsola_core.h -- fixed-point WSOLA tempo core: pitch-preserving speed change for speech (Cymo C7, B-549).
+/* fw/wsola_core.h -- fixed-point WSOLA tempo core: pitch-preserving speed change for speech (Cymo C7).
  *
  * Portable and host-testable: no MMIO, no floating point, no libc. int32 arithmetic everywhere except one 64-bit multiply and divide per candidate in the search.
  * The design and the numbers behind it: docs/specs/features/audio/CYMO_AUDIO_ENGINE.md section 7, tools/lab/cymo_tempo_model.py (the float quality reference) and
@@ -278,7 +278,7 @@ WS_FN uint32_t ws_step(ws_t *s, const int16_t *xl, const int16_t *xr, uint32_t s
 }
 
 /* ===================================================================================================================================================================
- * Core v2 (Cymo C7 T1, B-556): the same algorithm and the same output sample for sample, restructured so it needs little on-chip memory and no contiguous window.
+ * Core v2 (Cymo C7 T1): the same algorithm and the same output sample for sample as the reference, structured so it needs little on-chip memory and no contiguous window.
  *
  *   - The input is decimated ONCE, as it is fed in (ws2_feed): the stage-2-rate mono mix goes into a ring of WS2_RING entries (2 KB). Every decimated value v1 recomputed
  *     from the raw samples on each grain (about four times each) is now a ring read, and the values are identical, because they are defined on the same absolute grid.

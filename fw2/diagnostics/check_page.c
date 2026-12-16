@@ -72,7 +72,7 @@ static uint32_t icon_check(void)
     uint32_t bad = 0;
     for (uint32_t k = 0; k < 3u; k++) {
         ti_icon_t ic; if (ti_find(icon_rec, icon_rec_len, ids[k], &ic)) return 0xFFFFu;
-        const uint32_t x0 = 200u, y0 = 600u;                         /* off the live icon planes (stash rows 560..587, columns 0..488): until B-870 this drew over the Select and Start planes at (300, 560) and left them as colours, so every icon drawn after a Check showed garbage */
+        const uint32_t x0 = 200u, y0 = 600u;                         /* off the live icon planes (stash rows 560..587, columns 0..488): drawing over the Select and Start planes at (300, 560) leaves them as colours, and every icon drawn after a Check shows garbage (B-870) */
         if (k) gfx_rect_stash(x0, y0, 32, 28, 0x0001u);                                 /* a known background: nothing stale can pass */
         if (icon_draw_stash(ids[k], x0, y0, 0xFFFFu, 0x0000u)) return 0xFFFFu;
         gfx_fence();
@@ -122,7 +122,7 @@ static void next_test(void) { publish(); if (cur + 1u >= T_N) finish(2u); else b
 static uint32_t secs(void) { return (uint32_t)(cycles() - t0) / CLK_HZ; }
 
 void check_page_repaint(void) { dirty = 1; gfx_rect(0, 0, GFX_W, GFX_H, BG); }
-void check_page_enter(void) { dirty = 1; gfx_rect(0, 0, GFX_W, GFX_H, BG); }   /* the results of the last run stay (page, Info CHECK MASK, BLIT BAD) until the next run starts: DEV 187 wiped them on entry (B-867) */
+void check_page_enter(void) { dirty = 1; gfx_rect(0, 0, GFX_W, GFX_H, BG); }   /* the results of the last run stay (page, Info CHECK MASK, BLIT BAD) until the next run starts, so entering the page does not clear them */
 void check_page_exit(void) { if (state == 1u) finish(2u); }
 int check_page_key(uint32_t edge)
 {

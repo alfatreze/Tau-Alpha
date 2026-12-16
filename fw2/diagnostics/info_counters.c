@@ -156,7 +156,7 @@ const cnt_t counters_table[] = {
     { "ART PROBE RAW", CK_HEX32, CU_NONE, &art_probe_raw },    /* what the palette probe read back: 1004..1007 (low or high half) means it worked */
     { "ART CLUT",     CK_U32, CU_NONE,   &art_clut_start },         /* palette load start index the probe chose: 0 registered, 255 legacy */
 #ifdef P2_PACKS
-    { "MPX IDX",      CK_U32, CU_NONE,   &mph_idx_ok },             /* preset files (B-967): indexes read, preset files read, failures, the last error code, the worst open and read in cycles */
+    { "MPX IDX",      CK_U32, CU_NONE,   &mph_idx_ok },             /* preset files: indexes read, preset files read, failures, the last error code, the worst open and read in cycles */
     { "MPX READS",    CK_U32, CU_NONE,   &mph_reads },
     { "MPX FAILS",    CK_U32, CU_NONE,   &mph_fails },
     { "MPX ERR",      CK_U32, CU_NONE,   &mph_err },                /* 1 no path, 2 index too long, 3 preset too long, 10 governor busy, 11 open, 12 read, 2x index check, 3x preset check */
@@ -506,7 +506,7 @@ const cnt_t counters_table[] = {
     U32("PACK ERR",     CU_NONE,   &v.pack_err),              /* the first refusal code of a pack (21 header, 22 ABI, 23 id, 24 origin, 25 size, 26 CRC, 27 entry, 28/29 scratch); 0 none */
     U32("PACK FILE",    CU_NONE,   &v.pack_file),             /* the bin: 0 in use, 255 none found, else why the last one was refused (see MTOC ERR) */
     U32("PACKS SEEN",   CU_NONE,   &v.pack_seen),             /* rows in the TOC */
-    U32("PACK SRC",     CU_NONE,   &v.pack_src),              /* where the meter bin came from: 0 none, 1 the user's tau-meters.bin (data slot 10), 2 the core's own tau-packs.bin (slot 9, the release); the MPKB section of tau-assets.bin is retired */
+    U32("PACK SRC",     CU_NONE,   &v.pack_src),              /* where the meter bin came from: 0 none, 1 the user's tau-meters.bin (data slot 10), 2 the core's own tau-packs.bin (slot 9, the release); the MPKB section of tau-assets.bin is not read */
 #endif
 };
 const uint32_t counters_count = sizeof counters_table / sizeof counters_table[0];

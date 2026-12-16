@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright 2026 alfatreze
-/* fw/pcm_ring_hw.h -- the CPU side of the hardware PCM ring reader (gapless, B-746; hardware: src/fpga/core/tau_pcm_ring.sv, design: docs/specs/features/audio/PCM_RING_HW_DESIGN.md).
+/* fw/pcm_ring_hw.h -- the CPU side of the hardware PCM ring reader (gapless; hardware: src/fpga/core/tau_pcm_ring.sv, design: docs/specs/features/audio/PCM_RING_HW_DESIGN.md).
  *
  * The CPU stores decoded pairs ({right << 16 | left}, RAW: the gain stage sits at the FIFO output) into a ring in the PSRAM through the uncached window and publishes a WRITE INDEX
  * (RING_WPTR). The reader (hardware) only sees pairs up to the published index, so the data word must be stored before the index that exposes it. The ring never fills completely

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright 2026 alfatreze
-/* fw/track_details.h -- the text of the track details page (B-727, docs/specs/features/library/TRACK_DETAILS_SPEC.md). Pure code, no firmware dependencies: host-tested by sim/test_track_details_fw.py
+/* fw/track_details.h -- the text of the track details page (docs/specs/features/library/TRACK_DETAILS_SPEC.md). Pure code, no firmware dependencies: host-tested by sim/test_track_details_fw.py
  * against an independent Python formatter; fw/library.inc only calls it. All text lives in ONE list (TDET_STRINGS): the firmware stores it as a single cold-data blob and the test
  * as an array, so the ids can never drift. The includer defines TDET_S(id) (a const char * for a string id) before including this file. */
 #ifndef TAU_TRACK_DETAILS_H

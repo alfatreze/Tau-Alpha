@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright 2026 alfatreze
-/* Start-button gesture resolution (B-522): Start opens Settings on RELEASE, and only if nothing else claimed the press.
+/* Start-button gesture resolution: Start opens Settings on RELEASE, and only if nothing else claimed the press.
  *
  * Pure logic, no hardware: fw/player.c's poll_input() calls sg_step() once per poll with the rising edges, falling edges and held keys, and gets back the
  * edges to act on and whether the Start+Y chord fired. Host-tested by sim/test_start_gesture.py. Tagged as a structural input item for the Helios GUI

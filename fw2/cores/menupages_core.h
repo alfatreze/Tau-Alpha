@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright 2026 alfatreze
-/* fw2/cores/menupages_core.h -- Player 2 Settings: the previous player's menu structure (Home > Appearance / Audio / Playback / Diagnostics / Info), as data, with the navigation as pure logic.
+/* fw2/cores/menupages_core.h -- Player 2 Settings: the menu structure (Home > Appearance / Audio / Playback / Diagnostics / Info), as data, with the navigation as pure logic.
  * Rows come in six kinds: GROUP (opens a page), CHOICE (A or Right opens a list of its options; A picks one and goes back), TOGGLE (A, Left or Right flips it), VOL (Left/Right changes by 3),
- * ACTION (A runs it) and SOON (a feature of the previous player not ported yet: shown dimmed so the structure is the one you know, does nothing). B or Left goes back a level; on the Home page it
+ * ACTION (A runs it) and SOON (a feature not built yet: shown dimmed so the structure stays complete; it does nothing). B or Left goes back a level; on the Home page it
  * closes Settings. Up/Down wrap (Helios's wrap rule). Values live with the caller; this module only says what changed.
  * Pure: no drawing, no registers. Host-tested (sim/test_p2_menupages.py). */
 #ifndef MENUPAGES_CORE_H
@@ -12,8 +12,8 @@
 #ifndef BUG
 #define BUG 0
 #endif
-/* 0.7.5 (D-M25): METERS is its own row of Home, directly below APPEARANCE; it is a CHOICE row of the V_METER value, so A or Right opens the METER list on the ACTIVE meter (and even over one row: the only meter must still be configurable). The list is handled by ui/settings_view.c
- * (A sets the meter, X configures the highlighted one); Appearance no longer has METER or METER: CONFIGURE rows. */
+/* METERS is its own row of Home (D-M25), directly below APPEARANCE; it is a CHOICE row of the V_METER value, so A or Right opens the METER list on the ACTIVE meter (and even over one row: the only meter must still be configurable). The list is handled by ui/settings_view.c
+ * (A sets the meter, X configures the highlighted one); Appearance has no METER or METER: CONFIGURE rows. */
 /* Value ids: 0..6 mirror PREF_* (cores/settings_core.h, asserted in ui/settings_view.c); 7 and up are view-level flags that are not persisted. */
 enum { V_VOLUME = 0, V_RG, V_STRETCH, V_REPEAT, V_SHUFFLE, V_SEEKSTEP, V_SKIPSIL, V_SPEED, V_ART, V_ACCEPT_ALL, V_COLOUR, V_THEME, V_MODE, V_METER, V_BLANK, V_CYMO, V_A16, V_FONT, V_COUNT };
 enum { RK_GROUP = 0, RK_CHOICE, RK_TOGGLE, RK_VOL, RK_ACTION, RK_SOON };

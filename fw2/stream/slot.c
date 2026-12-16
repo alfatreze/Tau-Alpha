@@ -62,7 +62,7 @@ static inline void dt_wr(uint32_t w, uint32_t v) { REG_WR(R_DT_ADDR, w); REG_WR(
 static inline uint32_t dt_rd(uint32_t w) { REG_WR(R_DT_ADDR, w); return REG_RD(R_DT_DATA); }
 
 /* The 0192 parameter struct is built from a template APF itself produced (0190 on a slot that already holds a file): the printable path in it is replaced by ours and
- * the length word immediately before it is patched when it holds the old length. This is the mechanism the old player proved on hardware (fw/playlist.inc). */
+ * the length word immediately before it is patched when it holds the old length. The mechanism is hardware-proven. */
 int slot_open_path(uint32_t slot, const char *path)
 {
     uint32_t t0 = cycles();

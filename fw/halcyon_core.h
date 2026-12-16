@@ -1,12 +1,12 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright 2026 alfatreze
-/* fw/halcyon_core.h -- the Halcyon macro layer, portable part (B-631, parallel plan A5; docs/specs/features/audio/CYMO_HALCYON_SPEC.md). No MMIO, no libc, no trigonometry: host-tested against tools/lab/halcyon_model.py.
+/* fw/halcyon_core.h -- the Halcyon macro layer, portable part (docs/specs/features/audio/CYMO_HALCYON_SPEC.md). No MMIO, no libc, no trigonometry: host-tested against tools/lab/halcyon_model.py.
  *
  * Six control positions (warmth, bass, vocal, punch, sibilance, air) become six stage gains in half-dB steps (the integer form of halcyon_model.stage_gains: every product with 0.9 or
  * 0.8 is a rounded multiple of 0.1 dB, so it is exact in tenths and no rounding tie can occur), each gain selects a row of the generated tables (fw/halcyon_tab.h: Q2.22 coefficients of the
  * analog-matched design), and the peak-safe preamp comes from adding the stages' magnitude rows in dB on a 40-point log grid (cascade magnitudes add in dB exactly): the largest sum is the
  * boost to give back, rounded UP to 1/8 dB plus a 0.25 dB margin for the points between grid frequencies. Attenuate only: with no boost the preamp is unity.
- * Nothing here writes hardware: fw/halcyon_hw.h (B-640) does, through the Halcyon engine's MMIO (tau_halcyon.sv, mp3_soc.v registers 0x178-0x180). */
+ * Nothing here writes hardware: fw/halcyon_hw.h does, through the Halcyon engine's MMIO (tau_halcyon.sv, mp3_soc.v registers 0x178-0x180). */
 #ifndef TAU_HALCYON_CORE_H
 #define TAU_HALCYON_CORE_H
 #include <stdint.h>

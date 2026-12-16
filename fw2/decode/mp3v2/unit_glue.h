@@ -2,7 +2,7 @@
 // Copyright 2026 alfatreze
 /* Mera (MP3 decoder v2), WP-17: the glue between the back end and the hardware window unit (tau_mp3_poly.sv) through the existing driver API of
  * fw2/decode/poly_hw.c (fw/mp3_poly_hw.h): per granule and channel the 18 slots' DCT32 words, pushed with one-slot pipelining (the next slot's DCT32 runs while
- * the unit computes), mono through the unit (B-1172, D-C06: the channel's words pushed as both channels, the left half read), the contract's failure rule (M-208:
+ * the unit computes), mono through the unit (D-C06: the channel's words pushed as both channels, the left half read), the contract's failure rule (M-208:
  * a missing, disabled or never-finishing unit gives counted silence) and the unit self-test (M-209, ABI section 9). Own code (Tau Alpha).
  * Pre-gain (D-C04): applied in the requantiser's band scale (WP-12 section 3.3), so nothing here scales; unity is bit-identical to no pre-gain because the
  * spectrum is (tested end to end by sim/test_mp3v2_backend_unit.py). Linked by fw2/build.sh (WP-19). */

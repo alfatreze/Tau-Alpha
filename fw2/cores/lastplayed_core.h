@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright 2026 alfatreze
-/* fw2/cores/lastplayed_core.h -- the last played track, kept across a power cycle (B-808). Pure: no registers. Host-tested (sim/test_p2_lastplayed.py).
+/* fw2/cores/lastplayed_core.h -- the last played track, kept across a power cycle. Pure: no registers. Host-tested (sim/test_p2_lastplayed.py).
  *
  * Every word is at most 31 bits: the Pocket's interact variables for these words are 0..2,147,483,647 (interact.json), and a value above that is clamped or refused by the Pocket, which is how the first version (a flag in
  * bit 31, a full 32-bit check word) never came back on TAU DEV 178. Two words of the persisted register file (settings_core.h SF_LAST0..1, words 19 and 20 = persist ids 31 and 32): how the queue was made (kind and parent: an album, a list, everything), the track (14 bits) and a check. The queue is rebuilt in

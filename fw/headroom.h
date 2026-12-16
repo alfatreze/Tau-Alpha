@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright 2026 alfatreze
-/* fw/headroom.h -- decode headroom, and how fast the audio could be consumed (Cymo C0a, B-538). Pure arithmetic, host-tested.
+/* fw/headroom.h -- decode headroom, and how fast the audio could be consumed (Cymo C0a). Pure arithmetic, host-tested.
  *
  * The question the tempo feature needs answered: with this track, on this build, how much spare CPU is there, and what speed does that allow? The raw
  * material is already measured by the player: `idle` is the share of each second the decode loop spent blocked on a FULL audio FIFO, i.e. spare CPU
@@ -45,7 +45,7 @@ static inline uint32_t hr_max_speed_x100(uint32_t idle, uint32_t num, uint32_t d
     return ((100u - extra_pct) * 100u * num) / (busy * den);
 }
 
-/* ---- Every underrun, not just the first (B-546) ----------------------------------------------------------------------------------------------------------
+/* ---- Every underrun, not just the first ----------------------------------------------------------------------------------------------------------
  * The hardware `underrun` flag is sticky until the next flush and the firmware's shadow of it (under_shadow) is cleared only by a flush, so the Info
  * UNDERRUNS row counts at most ONE event per track start, seek or resume: the start-of-track transient normally uses it up, and an audible underrun later in
  * the same stretch is invisible. The FIFO's own EMPTY bit is not sticky, and every push already reads the status word, so a stall shows as "the FIFO is empty

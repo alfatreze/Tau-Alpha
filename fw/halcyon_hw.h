@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright 2026 alfatreze
-/* fw/halcyon_hw.h -- the Halcyon loader (B-640): builds a coefficient bank from the six controls (fw/halcyon_core.h) or from raw biquads and writes it to the
+/* fw/halcyon_hw.h -- the Halcyon loader: builds a coefficient bank from the six controls (fw/halcyon_core.h) or from raw biquads and writes it to the
  * Halcyon engine's shadow bank through the MMIO of mp3_soc.v (docs/specs/reference/MMIO_ALLOCATION.md, 0x178-0x180), then commits it. Portable: the includer provides
  * R_HAL_CTRL / R_HAL_IDX / R_HAL_DATA, REG(a) for the one read, and may override HAL_WR(a, v) (the host test logs the writes with it).
  * Stage order in the bank: stage 0.. are the stages that are written (the six tone stages for a control preset; raw biquads for an imported profile); the engine runs

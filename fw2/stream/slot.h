@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright 2026 alfatreze
 /* Player 2 card-slot driver (spec 9.3): the APF target commands behind one narrow interface. Reads are asynchronous (start, then poll); open-by-path and the identity query
- * are blocking and are called only from the transport's OPEN state (the old player blocks there too; with no audio running in S4 nothing is starved, and from S6 the
- * PCM ring covers the open). Exactly one command is ever in flight: callers must not start anything while slot_busy(). */
+ * are blocking and are called only from the transport's OPEN state (the PCM ring covers the
+ * open, so the audio is not starved). Exactly one command is ever in flight: callers must not start anything while slot_busy(). */
 #ifndef P2_SLOT_H
 #define P2_SLOT_H
 #include <stdint.h>

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright 2026 alfatreze
-/* Throttle for the heavy full-repaint meter (B-524/B-525): redraw at most every `min_cyc` cycles, and not at all while the audio FIFO is low, adding the time
+/* Throttle for the heavy full-repaint meter: redraw at most every `min_cyc` cycles, and not at all while the audio FIFO is low, adding the time
  * that was skipped to the next call's dt so the history still scrolls at the right speed.
  *
  * Pure logic, host-tested (sim/test_meter_policy.py). The accumulated dt is CLAMPED to MP_MAX_DT_MS: Layered Wave multiplies dt by speed (<= 240), the

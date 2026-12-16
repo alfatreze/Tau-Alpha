@@ -13,7 +13,7 @@
 
 uint8_t halcyon_sel, halcyon_saved, halcyon_user_n, halcyon_present, halcyon_cmp;
 static hal_ctl_t hal_c;                                     /* the six controls the page works on */
-#define HAL_PRST_PSRAM 0xA4540000u                          /* 1,536 bytes: 12 + 8 entries of at most 172 bytes (the old player's address) */
+#define HAL_PRST_PSRAM 0xA4540000u                          /* 1,536 bytes: 12 + 8 entries of at most 172 bytes */
 #define HAL_PRST_CAP   1536u
 #define HAL_USER       ((const uint8_t *)(uintptr_t)HAL_PRST_PSRAM)
 static uint16_t hal_user_off[HP_MAX_PRESETS];

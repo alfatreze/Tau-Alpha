@@ -374,7 +374,7 @@ MP3V2_HOT("i2") void mp3v2_imdct_channel(mp3v2_imdct_state_t *st, int32_t xr[576
     if (nb > sbz) nb = sbz;                                          /* a boundary between two zero subbands is a no-op */
     int lim = nb > 0 && nb + 1 > sbz ? nb + 1 : sbz;                 /* boundary nb-1 carries energy into subband nb; nb <= 31 */
 #endif
-    { MERA_T(ta); alias(xr, nb, &st->sat); MERA_LAP(MERA_ST_ALIAS, ta); }      /* B-1219: Diagnostic Build only (mera_stages.h) */
+    { MERA_T(ta); alias(xr, nb, &st->sat); MERA_LAP(MERA_ST_ALIAS, ta); }      /* Diagnostic Build only (mera_stages.h) */
     for (int sb = 0; sb < lim; sb++) {
         const int32_t *x = xr + 18 * sb;
         uint32_t m = 0;

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright 2026 alfatreze
-/* fw/halcyon_prst.h -- the PRST section reader (B-641): Halcyon user presets from tau-assets.bin. Portable (no MMIO, no libc); format and writer: tools/halcyon_assets.py,
+/* fw/halcyon_prst.h -- the PRST section reader: Halcyon user presets from tau-assets.bin. Portable (no MMIO, no libc); format and writer: tools/halcyon_assets.py,
  * docs/specs/reference/HALCYON_DATA_FORMAT.md. Section: "TPRS" | version u16 | 0 u8 | count u8 | crc32 of everything after the 12-byte header, then `count` entries
  *   type u8 | name[16] | flags u8 | payload     type 0 (control): 6 x int8 warmth, bass, vocal, punch, sibilance, air
  *                                                type 1 (raw): nstages u8 (1..10) | preamp int24 | nstages x 5 x int24 (b0 b1 b2 a1 a2, Q2.22 little endian)

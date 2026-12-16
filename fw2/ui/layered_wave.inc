@@ -1,5 +1,5 @@
 #include "diag_features.h"
-#include "../cores/histring_core.h"          /* the ring arithmetic (B-814): the head, the word read-modify-write push and the unwrap */
+#include "../cores/histring_core.h"          /* the ring arithmetic: the head, the word read-modify-write push and the unwrap */
 /* ==================================================================== LAYERED WAVE meter (VIZ_LAYERED_WAVE)
  * Nested, mirrored envelope layers on a solid background (docs/specs/features/meters/LAYERED_WAVE_METER_SPEC.md). Inputs are hardware only: the 16 band
  * levels from the spectrum bank (in->spec) and, for the DYNAMICS split, the capture's waveform peak (in->wave). Draws with plain fb_rect().
@@ -12,7 +12,7 @@
  * Cost: one command per run of equal-height cells per layer plus the background. A self-scaling `stride` (the width of one evaluation cell) widens
  * when the previous frame needed more than LW_BUDGET commands and narrows when it needed less than half, so a 6-layer 400-column setting degrades
  * to coarser steps instead of starving the audio loop (the B-299 lesson). The meter is COLD code; its 6 x 404-byte history is a RING in PSRAM
- * (MTR_PSRAM, B-509, see below), the rest -- 6 x 16 band words and a few dozen scalars, plus a 404-byte unwrap scratch -- is plain RAM. */
+ * (MTR_PSRAM, see below), the rest -- 6 x 16 band words and a few dozen scalars, plus a 404-byte unwrap scratch -- is plain RAM. */
 #include "../generated/layered_wave_tables.h"
 
 /* Code placement in a pack (plan P1, B-944): the CPU's 4 KiB direct-mapped instruction cache evicts any two hot pieces of code that are a multiple of 4 KiB apart. The pack build (meter_layered_wave.c, P2_PACK)
@@ -33,7 +33,7 @@
 
 typedef struct { uint8_t view, layers, split, outer, nest, draw, speed, response, taper, tcurve, dir, thead, ttail, color_mode, grad, color_outer, color_inner, color_bg, xo[5], hstyle, aa, bmode, balpha, guard; int8_t g[6]; uint16_t res, custom_outer, custom_inner, custom_bg; } lw_p_t;   /* hstyle..g[]: the experimental group (zero unless TAU_DIAGNOSTIC) */
 
-/* HISTORY lives in PSRAM as a ring (B-509, the meter framework's rule for mutable state, fw/meter.h / METER_MODULE_SPEC.md D-M14): 6 x 404 bytes
+/* HISTORY lives in PSRAM as a ring (the meter framework's rule for mutable state, fw/meter.h / METER_MODULE_SPEC.md D-M14): 6 x 404 bytes
  * (2,424 B) off the scarce on-chip RAM. The old design SHIFTED up to 400 bytes per layer per push, free in SRAM and ruinous through a ~32-cycle
  * window; a ring turns a push into one word read-modify-write per layer. `lw_head` is the ring index of the newest sample and is shared, because
  * every layer pushes together (a layer-count change resets, see lw_key). Sample j (0 = newest) is at ring index (lw_head + j) mod LW_HMAX. A frame
@@ -48,7 +48,7 @@ static uint16_t lw_head;
 static int16_t  lw_band[LW_MAXL][LW_NB];
 static int32_t  lw_s[LW_MAXL], lw_e[LW_NB], lw_key[6], lw_geo[4], lw_soft[17], lw_acc, lw_cnt;   /* lw_key: sizes and geometry (a change resets), lw_soft: everything else (a change only repaints) */
 static uint8_t  lw_ebounds[LW_MAXL + 1u], lw_ebounds_ok, lw_etick, lw_stride, lw_init, lw_dirty;
-/* The history view's per-column constants (P2, B-951): the source position, the taper window and the age band of a cell depend only on the width, the resolution, the taper, the cell width and the draw style, not on the layer or the
+/* The history view's per-column constants (P2): the source position, the taper window and the age band of a cell depend only on the width, the resolution, the taper, the cell width and the draw style, not on the layer or the
  * frame, so they are worked out once (three divisions by the width per column) and kept, instead of once per cell per layer per frame. One word per cell column: source (17 bits) << 11 | window (8) << 3 | age band (3). */
 static uint32_t lw_col[LW_HMAX - 4u];
 static int32_t  lw_ck[9];
@@ -76,12 +76,12 @@ COLD_FN3 static uint32_t lw_isqrt(uint64_t n)
 COLD_FN3 LW_HOT static void lw_rect(uint32_t x, uint32_t y, uint32_t w, uint32_t h, uint16_t c) { fig_rect(x, y, w, h, c); lw_cnt++; }
 
 #if defined(LW_STATS) || defined(LW_TIME_GUARD)
-/* LW_TIME_GUARD (B-948): the cost guard counts CPU time, not commands, wherever the code runs on the real CPU (Player 2, built-in and pack); LW_STATS (the old player) also measures it. The host builds define neither and keep the command-count rule. */
+/* LW_TIME_GUARD: the cost guard counts CPU time, not commands, wherever the code runs on the real CPU (built-in and pack); LW_STATS (an optional statistics build) also measures it. The host builds define neither and keep the command-count rule the golden test compares. */
 #define LW_TIMED 1
 #endif
 #ifdef LW_TIMED
-/* Where the figure is drawn is not this file's business (B-521): helios_meter() (fw/player.c) points RECT-class commands at the right buffer and presents
- * the finished box, the same for every context (docs/archive/finished/022-layered-wave-flicker.md, B-520). What is measured here is what only this file knows: commands issued, the CPU time to
+/* Where the figure is drawn is not this file's business: the caller points RECT-class commands at the right buffer and presents
+ * the finished box, the same for every context (docs/archive/finished/022-layered-wave-flicker.md). What is measured here is what only this file knows: commands issued, the CPU time to
  * issue them, and how much of that was reading the PSRAM history. Info > LW COST. */
 static uint32_t lw_t_cpu, lw_t_unw, lw_cmd_last;
 static uint8_t lw_calm;                       /* consecutive cheap redraws (lw_guard_step_t) */
@@ -236,7 +236,7 @@ static inline uint32_t lw_u8(int32_t v) { return (uint32_t)lw_min(255, (v * 255 
 /* ---- shape --------------------------------------------------------------------------------------------------------------------- */
 static int32_t lw_tc;                                                   /* the taper curve profile of this picture (0 NORMAL, 1 SHORT, 2 SHORTER, 3 SHARP), set by lw_tick */
 /* ... lw_winh is defined after lw_win below */
-/* The taper curve profiles (B-957; the same integer operations as the JS twin's profile()): the window value 0..255 of a column is reshaped. SHORT and SHORTER cut the faintest part of the tail (the wave ends sooner, the
+/* The taper curve profiles (the same integer operations as the JS twin's profile()): the window value 0..255 of a column is reshaped. SHORT and SHORTER cut the faintest part of the tail (the wave ends sooner, the
  * rest is stretched back to full height); SHARP squares it (the wave narrows faster, the tail stays thin). */
 static inline int32_t lw_prof(int32_t w, int32_t c)
 {
@@ -251,7 +251,7 @@ COLD_FN3 LW_HOT static int32_t lw_win(const uint8_t (*tab)[65], int32_t q, int32
     return lw_prof((int32_t)tab[q - 1][i0] + ((((int32_t)tab[q - 1][i1] - (int32_t)tab[q - 1][i0]) * fr) >> 8), lw_tc);
 }
 
-/* The HISTORY / SCROLL window with the length controls (B-961): `pk` is the table's peak (the end of the head ramp, in table steps). `head` > 0 sets the head ramp's length to that many percent of the width (0 = the original, short
+/* The HISTORY / SCROLL window with the length controls: `pk` is the table's peak (the end of the head ramp, in table steps). `head` > 0 sets the head ramp's length to that many percent of the width (0 = the original, short
  * ramp); `tail` < 100 makes the tail narrow over only that percent of the width that remains after the head (100 = the original, across all of it). pos is the position in Q8 table steps (0 .. 16384). */
 static int32_t lw_wpk(const uint8_t (*tab)[65], int32_t q) { int32_t pk = 0; for (int32_t i = 1; i <= 64; i++) if (tab[q - 1][i] > tab[q - 1][pk]) pk = i; return pk; }
 COLD_FN3 static int32_t lw_winh(int32_t q, int32_t pos, int32_t pk, int32_t head, int32_t tail)
@@ -262,7 +262,7 @@ COLD_FN3 static int32_t lw_winh(int32_t q, int32_t pos, int32_t pk, int32_t head
     if (tail < 100 && pm > pkp) { const int32_t rem = full - pkp, d = pm - pkp, start = rem * (100 - tail) / 100; pm = pkp + (d <= start ? 0 : ((d - start) * 100) / tail); }
     return lw_win(lw_win_hist, q, pm);
 }
-COLD_FN3 LW_HOT static int32_t lw_cr8(const uint8_t *h, int32_t n, int32_t i, int32_t f)       /* Catmull-Rom on 0..255 samples, f in Q8: the four weights from the powers of f (B-958; the same integers as the JS twin's cr8) */
+COLD_FN3 LW_HOT static int32_t lw_cr8(const uint8_t *h, int32_t n, int32_t i, int32_t f)       /* Catmull-Rom on 0..255 samples, f in Q8: the four weights from the powers of f (the same integers as the JS twin's cr8) */
 {
     int32_t p0, p1, p2, p3;
     if (i >= 1 && i + 2 < n) { p0 = h[i - 1]; p1 = h[i]; p2 = h[i + 1]; p3 = h[i + 2]; }          /* the common case: no end of the history to clamp at */
@@ -590,11 +590,11 @@ static inline uint8_t lw_guard_step(uint8_t stride, uint32_t m, uint32_t hi)
     return (uint8_t)(m > hi ? lw_min(16, (int32_t)stride + 1) : (m < (hi >> 1) && stride > 1u ? (int32_t)stride - 1 : (int32_t)stride));
 }
 #ifdef LW_SCROLL_VIEW
-/* SCROLL view (P3, B-952; Player 2 only: it needs the engine's copy, `lw_scroll_left`, which the old player's build and the golden test do not have). The picture scrolls itself: the engine moves the box left by the pixels that
+/* SCROLL view (P3; it needs the engine's copy, `lw_scroll_left`, which the golden test does not have). The picture scrolls itself: the engine moves the box left by the pixels that
  * the scroll speed asks for this time, and only the new columns on the right edge are drawn (newest on the right), one flat colour per layer, the height of each column stepping linearly from the previous picture's value to
  * the current one. About 8 commands per layer per picture at 240 px/s, whatever the width or the Resolution, so it can scroll as smoothly as the engine copy allows. The history ring is kept up to date as in HISTORY (same
  * cadence) and is what a full repaint (a forced one, a parameter change, a new box) is drawn from, in cells of the guard's width. Not drawn here: the age colours (a copy cannot recolour), anti-aliasing, blending and the Draw style. The tail taper is applied by covering (lw_scroll_taper), without the head ramp. */
-/* A move RIGHT, the engine's copy mirrored (B-965): chunks of at most 120 columns, RIGHT TO LEFT, because a chunk's destination only covers columns that were already moved (the engine reads every row whole before it writes it, so one
+/* A move RIGHT, the engine's copy mirrored: chunks of at most 120 columns, RIGHT TO LEFT, because a chunk's destination only covers columns that were already moved (the engine reads every row whole before it writes it, so one
  * chunk is exact whatever the overlap; fw2/gfx/scroll.c does the same for a move left). It is made of the plain blit every pack already has (ABI 1.0), so no new interface is needed. */
 COLD_FN3 static void lw_scroll_right(uint32_t x, uint32_t y, uint32_t w, uint32_t h, uint32_t d)
 {
@@ -605,7 +605,7 @@ COLD_FN3 static void lw_scroll_right(uint32_t x, uint32_t y, uint32_t w, uint32_
         rem -= n;
     }
 }
-/* The taper of the SCROLL view (B-958). A copy cannot reshape what it moved, so the tail is narrowed by covering: after the new columns are drawn, the part of every cell above and below the taper window's height (the window
+/* The taper of the SCROLL view. A copy cannot reshape what it moved, so the tail is narrowed by covering: after the new columns are drawn, the part of every cell above and below the taper window's height (the window
  * along the history, newest end on the right, with the Taper curve profile) is painted with the background, in runs of equal height. The window only ever falls along the motion, so what was covered stays covered and
  * what scrolls into a narrower window is covered further: the picture ends up as if each column had been drawn with the window of its place. The head ramp (the window's rise over the first eighth) is not applied: a
  * column that has been drawn cannot grow. The edge is quantised to steps of LW_TAPER_STEP (3) pixels so it costs at most about 2 x (half height / 3 + 1) commands (about 44 in a 122-pixel box), none with the taper off. */
@@ -726,11 +726,10 @@ COLD_FN3 static int lw_tick(const mtr_in_t *in)
     /* The history ring is in PSRAM: nothing may be stored there until the window is proven (fw/meter.h). A bitstream without it leaves the box a flat
      * background, never a write to an address that is not RAM. Constant 1 on the host build. */
     if (!mtr_psram_ready()) { if (in->force) fb_rect(in->x, in->y, in->w, in->h, cl.bg); wviz_force = 0u; return in->force ? 1 : 0; }   /* 1: it drew (the box was filled) */
-    /* Only the history/band array sizes force a reset (B-523). Everything else just repaints on the next frame and KEEPS the history, so changing a setting,
-     * forcing a repaint (a view switch, entering fullscreen) or moving the box never makes the meter restart: that is what the owner saw as "the meter
-     * restarts once or twice, particularly when I go fullscreen". The reset used to include the box geometry and any forced repaint, and then filled the box
-     * directly on screen with one unclipped rectangle, which also erased the fullscreen label corner whenever a preset change caused a reset. The frame's own
-     * draw wipes the whole box (inside helios_meter's compose), so no separate wipe is needed here. */
+    /* Only the history/band array sizes force a reset. Everything else just repaints on the next frame and KEEPS the history, so changing a setting,
+     * forcing a repaint (a view switch, entering fullscreen) or moving the box never makes the meter
+     * restart. A reset never fills the box directly on screen with one unclipped rectangle, which would erase the fullscreen label corner. The frame's own
+     * draw wipes the whole box (inside the caller's compose), so no separate wipe is needed here. */
     const int32_t key[6] = { p.layers, p.res, 0, 0, 0, 0 };
     const int32_t geo[4] = { in->w, in->h, in->x, in->y };
     const int32_t soft[17] = { p.view, p.draw, p.split, p.outer, p.nest, p.taper, cl.co, cl.ci, cl.bg, p.aa, p.bmode, p.balpha, p.hstyle, p.tcurve, p.dir, p.thead, p.ttail };

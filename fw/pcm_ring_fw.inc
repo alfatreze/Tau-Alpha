@@ -1,4 +1,4 @@
-/* fw/pcm_ring_fw.inc -- gapless step G1: the decoders write into the hardware PCM ring instead of the audio FIFO (B-746; hardware src/fpga/core/tau_pcm_ring.sv, MMIO 0x184-0x198;
+/* fw/pcm_ring_fw.inc -- gapless step G1: the decoders write into the hardware PCM ring instead of the audio FIFO (hardware src/fpga/core/tau_pcm_ring.sv, MMIO 0x184-0x198;
  * design docs/specs/features/audio/PCM_RING_HW_DESIGN.md; the pure put side is fw/pcm_ring_hw.h, host-tested). Everything here is behind TAU_PCM_RING_FW (default 0) and inert unless the boot
  * probe finds the unit AND the hardware gain stage owns the gain (the ring carries RAW samples: the gain is applied at the FIFO output, so a software gain would be skipped).
  * With the ring on: the CPU stores pairs into the PSRAM window and publishes an index; the hardware keeps the FIFO topped up by itself, so no firmware stall shorter than the ring's

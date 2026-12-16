@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright 2026 alfatreze
-/* Chladni meter core (B-271): portable, host-testable logic with no MMIO and no floating point.
+/* Chladni meter core: portable, host-testable logic with no MMIO and no floating point.
  * Fixed point throughout (Q14 field, Q12 weights, Q8 energy); an rv32im core without an FPU runs it.
  * Design and the numbers behind every constant: docs/specs/features/meters/CHLADNI_METER_SPEC.md and tools/lab/chladni_lab.html.
- * The firmware module (fw/chladni.inc) supplies drawing; sim/test_chladni_core.py tests this file natively.
+ * The meter (fw2/ui/meter_chladni.c) supplies drawing; sim/test_chladni_core.py tests this file natively.
  *
  * The figure is the zero set of  F(x,y) = sum_k w_k ( cos(m pi x) cos(n pi y) + s_k cos(n pi x) cos(m pi y) ).
  * Every active mode has m and n of the same parity, and all modes share one parity class, so F changes only its

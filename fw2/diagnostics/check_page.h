@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright 2026 alfatreze
-/* Player 2 Check (Settings > Diagnostics > CHECK): the audio tests that come back from the old player, run while a track plays. The verdicts also feed two rows of the counter registry (Info and the report grid). */
+/* Player 2 Check (Settings > Diagnostics > CHECK): the audio tests, run while a track plays. The verdicts also feed two rows of the counter registry (Info and the report grid). */
 #ifndef P2_CHECK_PAGE_H
 #define P2_CHECK_PAGE_H
 #include <stdint.h>

@@ -2,7 +2,7 @@
 // Copyright 2026 alfatreze
 /* Media library: portable core (spec: docs/specs/features/library/MEDIA_LIBRARY_0.4_SPEC.md).
  *
- * Pure logic, no MMIO and no firmware globals, so the SAME code is included by fw/player.c (behind TAU_LIBRARY) and
+ * Pure logic, no MMIO and no firmware globals, so the SAME code is included by the firmware (fw2/stream/library.c) and
  * compiled into tools/host/library_harness.c, which runs it under tools/rv32sim.py against indexes built by
  * tools/tau_library.py. The reference reader is tools/tau_library.py `parse`; the two must agree on every E-code.
  *
@@ -45,7 +45,7 @@ typedef struct {
     uint32_t size, build_id, flags;
     uint32_t off[LIB_S_COUNT], len[LIB_S_COUNT];
     uint32_t root;                      /* string offset of the path root */
-    uint32_t det_off;                   /* B-727: offset of the first 32-byte track details record (0 = the index has none, or it is malformed: details are optional) */
+    uint32_t det_off;                   /* offset of the first 32-byte track details record (0 = the index has none, or it is malformed: details are optional) */
     uint16_t n_artists, n_albums, n_tracks, n_lists;
 } lib_t;
 
@@ -147,7 +147,7 @@ static int lib_load(lib_t *l, lib_read_fn rd, void *ctx, uint8_t *win, volatile 
         l->len[LIB_S_LETTERS] != 162u) return LIB_E_RANGE;
     if (l->len[LIB_S_STRINGS] > LIB_MAX_STRINGS) return LIB_E_COUNT;
 
-    /* B-727: the optional track details section, a ninth section entry in header bytes 112..119 that a version 1 loader never read: 'TDET', version, record size 32, count = n_tracks.
+    /* The optional track details section, a ninth section entry in header bytes 112..119 that a version 1 loader never read: 'TDET', version, record size 32, count = n_tracks.
      * Anything unexpected simply means "no details" (they are not worth refusing a library for). */
     l->det_off = 0;
     {
@@ -195,7 +195,7 @@ static void lib_track(const lib_t *l, uint32_t id, lib_track_t *o)
     o->fmt = r[14]; o->flags = r[15];
 }
 
-/* B-727: the technical details of a track (tools/tau_details.py documents the record). Returns 0 when the index has no details. */
+/* The technical details of a track (tools/tau_details.py documents the record). Returns 0 when the index has no details. */
 typedef struct { uint8_t codec, ch, bits, flags; uint32_t rate, size; uint16_t kbps, cover_kib; int16_t tg, ag; uint16_t tp, ap, delay, pad; uint32_t enc; } lib_det_t;
 static int lib_details(const lib_t *l, uint32_t id, lib_det_t *o)
 {
