@@ -7,6 +7,7 @@ import random, subprocess, sys, tempfile
 from datetime import datetime, timedelta
 from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT / "sim")); import mutate     # mutant builds (sim/mutants/)
 fails = 0
 def check(name, ok, extra=""):
     global fails
@@ -17,7 +18,7 @@ def words(dt, dow=3): return bcd(dt.year, 4) << 16 | bcd(dt.month, 2) << 8 | bcd
 def run(d, bug, lines):
     exe = d / f"r{bug}"
     if not exe.exists():
-        r = subprocess.run(["cc", "-O1", "-Wall", "-Werror", f"-DBUG={bug}", "-I", str(ROOT / "fw2/cores"), "-o", str(exe), str(ROOT / "sim/p2_rtc_harness.c")], capture_output=True, text=True)
+        r = subprocess.run(mutate.argv(["cc", "-O1", "-Wall", "-Werror", "-I", str(ROOT / "fw2/cores"), "-o", str(exe), str(ROOT / "sim/p2_rtc_harness.c")], bug), capture_output=True, text=True)
         if r.returncode: print(r.stderr); sys.exit(1)
     return subprocess.run([str(exe)], input="\n".join(lines) + "\n", capture_output=True, text=True).stdout.split("\n")[:len(lines)]
 rnd = random.Random(7)

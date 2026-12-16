@@ -2,9 +2,6 @@
 // Copyright 2026 alfatreze
 /* Host run of fw2/cores/marquee_core.h: a 30-character string in a box that holds 10 characters (10 px each); prints k at times. */
 #include <stdio.h>
-#ifndef BUG
-#define BUG 0
-#endif
 #include "../fw2/cores/marquee_core.h"
 int main(void)
 {

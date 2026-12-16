@@ -10,6 +10,7 @@ against the independent Python reference (tools/meter_settings.py), byte for byt
 import random, subprocess, sys, tempfile
 from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT / "sim")); import mutate     # mutant builds (sim/mutants/)
 sys.path.insert(0, str(ROOT / "tools"))
 import meter_settings as ms
 import toolchain
@@ -20,7 +21,7 @@ def check(name, ok, extra=""):
     if not ok: fails += 1
 def build(td, bug=0):
     exe = Path(td) / f"mset{bug}"
-    r = subprocess.run(["cc", "-std=gnu11", "-O1", "-Wall", "-Wextra", "-Werror", f"-DBUG={bug}", "-o", str(exe), str(ROOT / "sim/p2_mset_file_harness.c")], capture_output=True, text=True, env=toolchain.host_env())
+    r = subprocess.run(mutate.argv(["cc", "-std=gnu11", "-O1", "-Wall", "-Wextra", "-Werror", "-o", str(exe), str(ROOT / "sim/p2_mset_file_harness.c")], bug), capture_output=True, text=True, env=toolchain.host_env())
     if r.returncode: print(r.stderr); sys.exit(1)
     return exe
 class H:

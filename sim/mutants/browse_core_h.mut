@@ -1,0 +1,14 @@
+# Mutants of fw2/cores/browse_core.h (red-then-green: a host test builds each one and must fail; sim/mutate.py applies them).
+# Each edit's find text must occur exactly once in the source (sim/test_mutants_integrity.py).
+file: fw2/cores/browse_core.h
+macro: BUG
+=== mutant 1
+<<< find
+    if (l->sel < l->top) l->top = l->sel;
+    if (l->sel >= l->top + b->rows) l->top = l->sel + 1u - b->rows;
+>>> replace
+=== mutant 2
+<<< find
+    b->depth--;
+>>> replace
+    b->depth--; br_cur(b)->sel = 0; br_cur(b)->top = 0;                 /* forgets where you were */

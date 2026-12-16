@@ -7,15 +7,12 @@
 #ifndef SDRAM_SOAK_CORE_H
 #define SDRAM_SOAK_CORE_H
 #include <stdint.h>
-#ifndef BUG
-#define BUG 0
-#endif
 typedef struct { uint32_t base, pairs, i, pass, seed, phase, ops, fails, tmo, first_addr, first_exp, first_got; } sk_t;
 typedef int (*sk_wr_t)(uint32_t a, uint32_t d);               /* 0 ok */
 typedef int (*sk_rd_t)(uint32_t a, uint32_t *d);
 static inline uint32_t sk_pat(uint32_t seed, uint32_t i)
 {
-    uint32_t x = (BUG == 2 ? 0u : i) * 0x9E3779B1u + seed;      /* BUG 2 (mutant): the pattern does not depend on the address, so an address fault cannot show */
+    uint32_t x = i * 0x9E3779B1u + seed;
     x ^= x >> 15; x *= 0x85EBCA6Bu; x ^= x >> 13; x *= 0xC2B2AE35u; x ^= x >> 16;
     return x;
 }
@@ -30,11 +27,11 @@ static inline void sk_step(sk_t *s, sk_wr_t wr, sk_rd_t rd, uint32_t n)
         if (s->phase == 0u) { if (wr(a, sk_pat(s->seed, s->i))) s->tmo++; }
         else {
             uint32_t g = 0; const uint32_t e = sk_pat(s->seed, s->i);
-            if (rd(BUG == 3 ? a + 2u : a, &g)) s->tmo++;      /* BUG 3 (mutant): reads the next pair */
-            else if (BUG != 1 && g != e) { if (!s->fails) { s->first_addr = a; s->first_exp = e; s->first_got = g; } s->fails++; }      /* BUG 1 (mutant): no comparison */
+            if (rd(a, &g)) s->tmo++;
+            else if (g != e) { if (!s->fails) { s->first_addr = a; s->first_exp = e; s->first_got = g; } s->fails++; }
         }
         s->ops++;
-        if (++s->i >= s->pairs) { s->i = 0; if (s->phase) { s->pass++; if (BUG != 4) s->seed = s->seed * 1664525u + 1013904223u; } s->phase ^= 1u; }     /* BUG 4 (mutant): the seed never changes */
+        if (++s->i >= s->pairs) { s->i = 0; if (s->phase) { s->pass++; s->seed = s->seed * 1664525u + 1013904223u; } s->phase ^= 1u; }
     }
 }
 #endif

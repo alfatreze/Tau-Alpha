@@ -8,9 +8,6 @@
 #define METR_CORE_H
 #include <stdint.h>
 #include "bytes_core.h"      /* the shared LE/BE loads and CRC-32 */
-#ifndef BUG
-#define BUG 0
-#endif
 #define METR_MAX_PRE 8u
 #define METR_NAME 16u
 typedef struct { uint16_t min, max; uint8_t wide, enum_n, kind; } metr_p_t;           /* what a value needs: kind 0 number, 1 choice (enum_n values), 2 on/off */
@@ -83,11 +80,7 @@ static inline void metr_values(const uint8_t *d, const metr_e_t *e, uint32_t p, 
     for (uint32_t i = 0; i < np; i++) {
         uint32_t v = *s++; if (ps[i].wide) v |= (uint32_t)(*s++) << 8;
         uint32_t lo = ps[i].min, hi = ps[i].max;
-#if BUG == 1
-        (void)lo; (void)hi;                                                                  /* mutant: no clamp */
-#else
         if (v < lo) v = lo; else if (v > hi) v = hi;
-#endif
         vals[i] = (uint16_t)v;
     }
 }

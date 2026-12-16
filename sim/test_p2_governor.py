@@ -8,6 +8,7 @@ and a decoder slower than real time cannot be saved by any scheduling (the model
 import random, subprocess, sys, tempfile
 from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT / "sim")); import mutate     # mutant builds (sim/mutants/)
 fails = 0
 def check(name, ok):
     global fails
@@ -50,7 +51,7 @@ def fills(seed):
 
 def build(d, bug):
     exe = d / f"g{bug}"
-    r = subprocess.run(["cc", "-O1", "-Wall", "-Werror", f"-DBUG={bug}", "-I", str(ROOT / "fw2/cores"), "-o", str(exe), str(ROOT / "sim/p2_governor_harness.c")], capture_output=True, text=True)
+    r = subprocess.run(mutate.argv(["cc", "-O1", "-Wall", "-Werror", "-I", str(ROOT / "fw2/cores"), "-o", str(exe), str(ROOT / "sim/p2_governor_harness.c")], bug), capture_output=True, text=True)
     if r.returncode: print(r.stderr); sys.exit(1)
     return exe
 

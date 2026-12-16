@@ -1,0 +1,9 @@
+# Mutants of fw2/cores/ramp_core.h (red-then-green: a host test builds each one and must fail; sim/mutate.py applies them).
+# Each edit's find text must occur exactly once in the source (sim/test_mutants_integrity.py).
+file: fw2/cores/ramp_core.h
+macro: BUG
+=== mutant 1
+<<< find
+        out |= (((ca * (n - t) + cb * t) / n) << shift[c]);
+>>> replace
+        out |= (((ca * (n - t) + cb * t + n / 2u) / n) << shift[c]);                  /* rounds to nearest: one step off in half of the cases */

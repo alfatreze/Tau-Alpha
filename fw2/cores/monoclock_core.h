@@ -6,24 +6,13 @@
 #ifndef MONOCLOCK_CORE_H
 #define MONOCLOCK_CORE_H
 #include <stdint.h>
-#ifndef BUG
-#define BUG 0
-#endif
 typedef struct { uint32_t last, rem, sec; uint8_t started; } mc_t;
 static inline uint32_t mc_update(mc_t *m, uint32_t now, uint32_t hz)
 {
     if (!m->started) { m->started = 1; m->last = now; return m->sec; }
-#if BUG == 1
-    uint32_t d = now > m->last ? now - m->last : 0u;                 /* a wrap loses the whole delta */
-#else
     uint32_t d = now - m->last;                                      /* unsigned: correct across the wrap */
-#endif
     m->last = now;
-#if BUG == 2
-    m->rem = d;                                                      /* the remainder is dropped */
-#else
     m->rem += d;
-#endif
     while (m->rem >= hz) { m->rem -= hz; m->sec++; }
     return m->sec;
 }

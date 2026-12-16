@@ -13,9 +13,6 @@
 #include <stdint.h>
 #include "bytes_core.h"      /* the shared LE/BE loads and CRC-32 */
 #include <stddef.h>
-#ifndef BUG
-#define BUG 0
-#endif
 
 enum { F2_OK = 0, F2_NEED = 1, F2_ERR = 2 };
 
@@ -46,11 +43,7 @@ static inline int f2_get(f2_br_t *b, uint32_t n, uint32_t *v)
     if (n > 16u) {                                        /* two halves: the reservoir only guarantees 25 bits after a refill */
         f2_br_t s = *b; uint32_t hi, lo;
         if (!f2_get(b, n - 16u, &hi) || !f2_get(b, 16u, &lo)) { *b = s; return 0; }
-#if BUG == 6
-        *v = (lo << 16) | hi; return 1;                       /* halves swapped */
-#else
         *v = (hi << 16) | lo; return 1;
-#endif
     }
     f2_refill(b);
     if (b->nb < n) return 0;
@@ -87,22 +80,14 @@ static inline int f2_res_begin(f2_br_t *b, f2_res_t *r, uint32_t bs, uint32_t or
 static inline int f2_res_done(const f2_res_t *r) { return r->part >= r->parts && r->left == 0; }
 
 /* One Rice value, atomic: F2_OK (value in *out), F2_NEED (logical position unchanged) or F2_ERR. A value must fit 32 bits before the zigzag fold: q < 2^(32-k) for k >= 1. */
-#if BUG == 4
-static inline int32_t f2_unzig(uint32_t u) { return (u & 1u) ? -(int32_t)(u >> 1) : (int32_t)(u >> 1); }      /* off by one for odd values */
-#else
 static inline int32_t f2_unzig(uint32_t u) { return (int32_t)((u >> 1) ^ (0u - (u & 1u))); }
-#endif
 static inline int f2_rice_one(f2_br_t *b, uint32_t k, int32_t *out)
 {
     f2_refill(b);
     if (b->w != 0u) {                                         /* fast path: the unary run and the remainder are both inside the reservoir */
         uint32_t q = f2_clz(b->w);
         if (q + 1u + k <= b->nb) {
-#if BUG == 2
-            uint32_t rem = k ? f2_shl(b->w, q) >> (32u - k) : 0u;                  /* forgets the stop bit */
-#else
             uint32_t rem = k ? f2_shl(b->w, q + 1u) >> (32u - k) : 0u;
-#endif
             f2_drop(b, q + 1u + k);
             *out = f2_unzig((q << k) | rem);                  /* q <= 31 and q + 1 + k <= 32 here, so q << k cannot pass 32 bits */
             return F2_OK;
@@ -111,11 +96,7 @@ static inline int f2_rice_one(f2_br_t *b, uint32_t k, int32_t *out)
     {   /* slow path: scan the unary run bit by bit, restoring the reader if the window runs dry */
         f2_br_t s = *b; uint32_t q = 0, bit, rem = 0;
         for (;;) {
-#if BUG == 7
-            if (!f2_get(b, 1, &bit)) { return F2_NEED; }                       /* the reader is not restored */
-#else
             if (!f2_get(b, 1, &bit)) { *b = s; return F2_NEED; }
-#endif
             if (bit) break;
             if (++q > F2_QCAP) { *b = s; return F2_ERR; }
         }
@@ -138,11 +119,7 @@ static inline uint32_t f2_rice_fast(f2_br_t *b, uint32_t k, int32_t *out, uint32
         uint32_t q = f2_clz(w), used = q + 1u + k;
         if (used > nb) break;
         uint32_t t = (w << q) << 1;                                   /* the zeros and the stop bit dropped */
-#if BUG == 2
-        uint32_t u = (q << k) | ((w << q) >> 1 >> (31u - k));         /* forgets the stop bit */
-#else
         uint32_t u = (q << k) | ((t >> 1) >> (31u - k));              /* k = 0 gives 0 */
-#endif
         w = t << k; nb -= used;                                       /* used <= nb <= 32 keeps both shifts below 32 */
         out[i] = f2_unzig(u);
     }
@@ -161,29 +138,16 @@ static inline int f2_res_run(f2_br_t *b, f2_res_t *r, int32_t *out, uint32_t n, 
             f2_br_t s = *b; uint32_t par, raw = 0;
             if (!f2_get(b, r->pbits, &par)) { *b = s; rc = F2_NEED; break; }
             r->is_esc = (par == r->esc);
-#if BUG == 3
-            if (r->is_esc && !f2_get(b, 5, &raw)) { rc = F2_NEED; break; }     /* partial header consumed */
-#else
             if (r->is_esc && !f2_get(b, 5, &raw)) { *b = s; rc = F2_NEED; break; }
-#endif
             r->k = (uint8_t)par; r->raw = (uint8_t)raw;
-#if BUG == 5
-            r->left = r->per;                                                   /* ignores the predictor order */
-#else
             r->left = r->per - (r->part == 0u ? r->order : 0u);
-#endif
             r->part++;
             continue;                                                           /* (an empty partition loops straight to the next header) */
         }
         if (r->is_esc) {
             uint32_t v;
-#if BUG == 1
-            if (!f2_get(b, r->raw ? r->raw : 1u, &v)) { rc = F2_NEED; break; }   /* raw width 0 read as 1 bit */
-            out[d++] = (int32_t)f2_sext(v, r->raw ? r->raw : 1u); r->left--;
-#else
             if (!f2_get(b, r->raw, &v)) { rc = F2_NEED; break; }
             out[d++] = (int32_t)f2_sext(v, r->raw); r->left--;
-#endif
         } else {
             uint32_t m = r->left < n - d ? r->left : n - d, got = f2_rice_fast(b, r->k, out + d, m);
             d += got; r->left -= got;
@@ -213,11 +177,7 @@ static inline int f2_lpc_fits32(const int32_t *coef, uint32_t order, uint32_t b)
     uint32_t S = 0;
     if (b >= 32u) return 0;
     for (uint32_t j = 0; j < order; j++) { uint32_t a = coef[j] < 0 ? 0u - (uint32_t)coef[j] : (uint32_t)coef[j]; S += a; }
-#if BUG == 8
-    return S <= (1u << (32u - b));                                  /* off by one: the extreme operands can reach +2^31 */
-#else
     return S < (1u << (32u - b));
-#endif
 }
 static inline void f2_pred_fixed_set(f2_pred_t *p, uint32_t order) { p->type = 1; p->order = (uint8_t)order; p->shift = 0; p->tier = F2_TIER_32; }
 /* force: 0 = choose by the bound, 1 = 64-bit, 2 = 32-bit (tests only: forcing 32 on a predictor that does not fit must be wrong, which is what the bound prevents) */
@@ -279,11 +239,7 @@ static const uint16_t f2_crc16_tab[256] = {
 static inline uint16_t f2_crc16(uint16_t c, const uint8_t *p, uint32_t n)
 {
     for (uint32_t i = 0; i < n; i++) {
-#if BUG == 10
-        c = (uint16_t)((c << 8) ^ f2_crc16_tab[((c >> 8) ^ p[i] ^ (i == 3)) & 0xFFu]);          /* a corrupted lookup */
-#else
         c = (uint16_t)((c << 8) ^ f2_crc16_tab[((c >> 8) ^ p[i]) & 0xFFu]);
-#endif
     }
     return c;
 }
@@ -324,9 +280,6 @@ static inline int f2_coded_number(const uint8_t *p, uint32_t avail, uint64_t *v)
     else if ((b0 & 0xFEu) == 0xFCu) { len = 6; x = b0 & 0x01u; }
     else if (b0 == 0xFEu) { len = 7; x = 0; }
     else return -1;                                                 /* 10xxxxxx (a continuation byte) or 0xFF */
-#if BUG == 11
-    if (len > 6) return -1;                                         /* the 7-byte form (36 bits) refused */
-#endif
     for (uint32_t i = 1; i < len; i++) {
         if (i >= avail) return 0;
         if ((p[i] & 0xC0u) != 0x80u) return -1;
@@ -392,11 +345,7 @@ static inline uint32_t f2_pred_at(const f2_pred_t *p, const int32_t *x, uint32_t
     }
     int64_t acc = 0;
     for (uint32_t j = 0; j < order; j++) acc += (int64_t)p->coef[j] * (int64_t)(x[i - 1u - j] >> ws);
-#if BUG == 9
-    return (uint32_t)(int32_t)(acc >> (p->shift + 1u));                         /* shift off by one */
-#else
     return (uint32_t)(int32_t)(acc >> p->shift);
-#endif
 }
 /* Predicts samples from..to-1 in place (from >= order): residuals in x[], the prediction added. One implementation serves both channels (the 192 KB link cannot afford two copies of the tap loops). */
 static inline void f2_pred_run(const f2_pred_t *p, int32_t *x, uint32_t from, uint32_t to)
@@ -437,11 +386,7 @@ static inline void f2_pred_block(f2_dec_t *d, uint32_t from, uint32_t to)
         for (uint32_t i = from; i < to; i++) {
             int ok = 0; int32_t sm = d->hw->sample(d->buf[i], &ok);
             if (!ok) { d->hw_on = 0; d->hw = 0; d->hw_fails++; f2_pred_run(&d->pr, d->buf, i, to); return; }
-#if BUG == 51
-            d->buf[i] = sm + (int32_t)(i & 1u);                                       /* a corrupted unit answer */
-#else
             d->buf[i] = sm;
-#endif
             d->hw_samples++;
         }
     } else f2_pred_run(&d->pr, d->buf, from, to);
@@ -452,11 +397,7 @@ static inline void f2_pair(uint32_t assign, int32_t a, int32_t s, int32_t *l, in
     if (assign == F2_CH_LEFT_SIDE) { *l = a; *r = (int32_t)((uint32_t)a - (uint32_t)s); }
     else if (assign == F2_CH_SIDE_RIGHT) { *r = s; *l = (int32_t)((uint32_t)s + (uint32_t)a); }
     else if (assign == F2_CH_MID_SIDE) {
-#if BUG == 12
-        int32_t mid = (int32_t)((uint32_t)a << 1);                  /* the dropped low bit of the sum */
-#else
         int32_t mid = (int32_t)(((uint32_t)a << 1) | ((uint32_t)s & 1u));
-#endif
         *l = (int32_t)((uint32_t)mid + (uint32_t)s) >> 1; *r = (int32_t)((uint32_t)mid - (uint32_t)s) >> 1;
     } else { *l = a; *r = s; }
 }
@@ -502,11 +443,7 @@ static inline int f2_dec_step(f2_dec_t *d, const uint8_t *in, uint32_t avail, in
             f2_br_t sv = *b; uint32_t zb, ty, wf, q = 0;
             if (!f2_get(b, 1, &zb) || !f2_get(b, 6, &ty) || !f2_get(b, 1, &wf)) { *b = sv; st = F2_NEED; break; }
             if (wf) { int r = f2_unary(b, 64u, &q); if (r != F2_OK) { *b = sv; if (r == F2_ERR) { d->err = F2E_SUBFRAME; } st = r; break; } q++; }
-#if BUG == 17
-            uint32_t bch = d->fh.bps;                                           /* the side channel's extra bit forgotten */
-#else
             uint32_t bch = d->fh.bps + ((d->ch == 0 && d->fh.assign == F2_CH_SIDE_RIGHT) || (d->ch == 1 && (d->fh.assign == F2_CH_LEFT_SIDE || d->fh.assign == F2_CH_MID_SIDE)) ? 1u : 0u);
-#endif
             if (zb || q >= bch) { d->err = F2E_SUBFRAME; st = F2_ERR; break; }
             d->wasted = (uint8_t)q; d->bps_sub = bch - q; d->sub_type = (uint8_t)ty;
             if (ty == 0u || ty == 1u) d->order = 0;
@@ -529,11 +466,7 @@ static inline int f2_dec_step(f2_dec_t *d, const uint8_t *in, uint32_t avail, in
                         for (k = 0; k < order && ok; k++) { ok = f2_get(b, prec, &v); coef[k] = (int32_t)f2_sext(v, prec); }
                         if (ok) {
                             f2_pred_lpc_set(&d->pr, order, sh, coef, bp, 0);
-#if BUG == 52
-                            d->hw_on = d->hw ? (uint8_t)(d->hw->begin(order, (int32_t)sh, coef, d->warm) ? 1 : 0) : 0;                   /* the unit also takes the 32-bit tier */
-#else
                             d->hw_on = (d->hw && d->pr.tier == F2_TIER_64) ? (uint8_t)(d->hw->begin(order, (int32_t)sh, coef, d->warm) ? 1 : 0) : 0u;
-#endif
                         }
                     }
                 }
@@ -561,11 +494,7 @@ static inline int f2_dec_step(f2_dec_t *d, const uint8_t *in, uint32_t avail, in
                     if (r == F2_NEED) { st = F2_NEED; goto leave; }
                 }
                 if (ty >= 8u && !f2_res_done(&d->rs)) { d->err = F2E_RESIDUAL; st = F2_ERR; break; }
-#if BUG == 13
-                if (0) for (uint32_t k = 0; k < bs; k++) d->buf[k] = (int32_t)((uint32_t)d->buf[k] << ws);      /* wasted bits of the buffered channel never restored */
-#else
                 if (ws) for (uint32_t k = 0; k < bs; k++) d->buf[k] = (int32_t)((uint32_t)d->buf[k] << ws);
-#endif
                 if (d->nch == 1u) { d->phase = F2_PH_EMIT; d->emit_i = 0; } else { d->ch = 1; d->phase = F2_PH_SUB; }
             } else {                                                            /* the streaming channel: residual slice -> prediction -> decorrelate -> output pair, one after the other */
                 while (d->i < bs) {
@@ -591,11 +520,7 @@ static inline int f2_dec_step(f2_dec_t *d, const uint8_t *in, uint32_t avail, in
                                 else { d->hw_on = 0; d->hw = 0; d->hw_fails++; u = (int32_t)((uint32_t)u + f2_pred_at(&d->pr, d->buf, idx, ws)); }
                             } else u = (int32_t)((uint32_t)u + f2_pred_at(&d->pr, d->buf, idx, ws));
                         }
-#if BUG == 15
-                        int32_t sv2 = u, L, R;                                      /* wasted bits of the streaming channel ignored */
-#else
                         int32_t sv2 = (int32_t)((uint32_t)u << ws), L, R;
-#endif
                         f2_pair(d->fh.assign, d->buf[idx], sv2, &L, &R);
                         out[2u * np] = L; out[2u * np + 1u] = R; np++; d->buf[idx] = sv2;
                     }
@@ -611,19 +536,11 @@ static inline int f2_dec_step(f2_dec_t *d, const uint8_t *in, uint32_t avail, in
             if (d->emit_i < d->fh.bs) { st = F2_OK; break; }
             d->phase = F2_PH_TRAILER;
         } else {                                                                /* F2_PH_TRAILER: pad to a byte, then the CRC-16 */
-#if BUG == 16
-            f2_giveback(b);                                                     /* no padding to the byte boundary */
-#else
             f2_drop(b, b->nb & 7u); f2_giveback(b);
-#endif
             if (b->end - b->p < 2) { st = F2_NEED; break; }
             uint16_t want = (uint16_t)(((uint16_t)b->p[0] << 8) | b->p[1]); (void)want;
             if (d->flags & F2_FLAG_CRC16) d->crc = f2_crc16(d->crc, in, (uint32_t)(b->p - in));
-#if BUG == 14
-            int ok = 1;                                                         /* the CRC-16 is never checked */
-#else
             int ok = !(d->flags & F2_FLAG_CRC16) || d->crc == want;
-#endif
             b->p += 2; folded = 1; d->crc = 0; d->frame_done = 1; d->frame_ok = (uint8_t)ok; d->phase = F2_PH_HDR;
             if (ok) { d->frames_ok++; st = F2_OK; } else { d->frames_bad++; d->err = F2E_CRC16; st = F2_ERR; }
             break;
@@ -662,11 +579,7 @@ static inline int f2_find_frame(const uint8_t *in, uint32_t avail, uint32_t from
         if (r != F2_OK) continue;
         if (want_var >= 0 && (int)h.variable != want_var) continue;     /* the 0xFFF8 / 0xFFF9 sync codes must not mix within a stream */
         uint32_t smp;
-#if BUG == 19
-        (void)smp; (void)tl;                                             /* no timeline check: any valid header is taken */
-#else
         { int fs = f2_frame_sample(si, &h, &smp); if (fs < 0) continue; if (tl && tl->have && fs > 0) { if (smp < tl->next || smp - tl->next > F2_MAXGAP_SAMPLES) continue; } }
-#endif
         *off = i; return F2_OK;
     }
     *off = avail > 16u ? avail - 16u : 0u;                              /* the last 15 bytes could start a header */
@@ -729,17 +642,9 @@ static inline int f2_rec_step(f2_rec_t *r, const uint8_t *in, uint32_t avail, in
         if (r->want_var == 0xFFu) r->want_var = h.variable;
         else if (r->want_var != h.variable) { r->frame_errors++; r->fails++; r->mode = F2_RM_SCAN; r->skip_first = 1; return F2_OK; }
         if (r->frame_known) {
-#if BUG == 31
-            if (!r->tl.have) { r->tl.have = 1; r->tl.next = smp; }                 /* an unverified header sets the timeline */
-#else
             if (!r->tl.have) { r->tl_pending = 1; }
-#endif
-#if BUG == 19
-            else if (smp > r->tl.next) { r->owed = smp - r->tl.next; r->tl.next = smp; return F2_OK; }
-#else
             else if (smp > r->tl.next + F2_MAXGAP_SAMPLES) { r->frame_errors++; r->fails++; if (r->fails > F2_MAX_FAILS) { r->mode = F2_RM_DEAD; *ev = F2_EV_GIVEUP; return F2_ERR; } r->mode = F2_RM_SCAN; r->skip_first = 1; return F2_OK; }   /* a start that far ahead is a false sync, not 22 seconds of lost audio */
             else if (smp > r->tl.next) { r->owed = smp - r->tl.next; r->tl.next = smp; return F2_OK; }          /* the lost audio goes out first */
-#endif
             else if (smp < r->tl.next) { r->frame_errors++; r->fails++; r->mode = F2_RM_SCAN; r->skip_first = 1; return F2_OK; }   /* behind the timeline: not ours */
             r->frame_start_s = smp;
         }
@@ -747,21 +652,13 @@ static inline int f2_rec_step(f2_rec_t *r, const uint8_t *in, uint32_t avail, in
     }
     int st = f2_dec_step(d, in, avail, out, outcap, maxres, used, np);
     if (d->frame_done && d->frame_ok) {
-#if BUG == 21
-        *ev = F2_EV_FRAME_OK; r->in_frame = 0; if (r->frame_known)       /* the failure counter is never cleared */
-#else
         *ev = F2_EV_FRAME_OK; r->in_frame = 0; r->fails = 0; if (r->frame_known)
-#endif
         { r->tl.have = 1; r->tl_pending = 0; r->tl.next = r->frame_start_s + r->frame_bs; }
         return F2_OK;
     }
     if (st == F2_ERR) {                                                 /* the frame failed: its pairs so far are void, its duration is owed as silence, and we look for the next frame */
         *ev = F2_EV_FRAME_BAD; r->frame_errors++; r->fails++;
-#if BUG == 18
-        if (r->in_frame && r->tl.have) { if (r->frame_known) r->tl.next = r->frame_start_s + r->frame_bs; }       /* the damaged frame's duration is never owed */
-#else
         if (r->in_frame && r->tl.have) { r->owed += r->frame_bs; if (r->frame_known) r->tl.next = r->frame_start_s + r->frame_bs; }
-#endif
         r->tl_pending = 0;
         r->in_frame = 0; f2_dec_abort(d);
         if (r->fails > F2_MAX_FAILS) { r->mode = F2_RM_DEAD; *ev |= F2_EV_GIVEUP; return F2_ERR; }
@@ -795,11 +692,7 @@ static inline int f2_open_finish_block(f2_open_t *o)
 {
     if (o->last) {
         if (!o->have_si || f2_streaminfo(o->si_raw, &o->si) != F2_OK) { o->err = 1; return F2_ERR; }
-#if BUG == 25
-        o->audio_off = o->pos - 1u; o->state = F2_OP_DONE;
-#else
         o->audio_off = o->pos; o->state = F2_OP_DONE;
-#endif
     } else { o->state = F2_OP_BHDR; o->hn = 0; }
     return F2_OK;
 }
@@ -816,9 +709,7 @@ static inline int f2_open_step(f2_open_t *o, const uint8_t *in, uint32_t avail, 
             if (o->hn >= 3u && o->hdr[0] == 'I' && o->hdr[1] == 'D' && o->hdr[2] == '3') { if (o->hn == 10u) {
                     if ((o->hdr[6] | o->hdr[7] | o->hdr[8] | o->hdr[9]) & 0x80u) { o->err = 2; *used = i; return F2_ERR; }
                     o->left = ((uint32_t)o->hdr[6] << 21) | ((uint32_t)o->hdr[7] << 14) | ((uint32_t)o->hdr[8] << 7) | o->hdr[9];
-#if BUG != 23
                     if (o->hdr[5] & 0x10u) o->left += 10u;                                  /* a footer */
-#endif
                     o->state = F2_OP_ID3; o->hn = 0; } }
             else if (o->hn == 4u) { if (o->hdr[0] == 'f' && o->hdr[1] == 'L' && o->hdr[2] == 'a' && o->hdr[3] == 'C') { o->state = F2_OP_BHDR; o->hn = 0; } else { o->err = 3; *used = i; return F2_ERR; } }
             break;
@@ -834,11 +725,7 @@ static inline int f2_open_step(f2_open_t *o, const uint8_t *in, uint32_t avail, 
             o->hdr[o->hn++] = c; i++; o->pos++;
             if (o->hn == 4u) {
                 o->last = o->hdr[0] >> 7; o->btype = o->hdr[0] & 0x7Fu; 
-#if BUG == 22
-                o->blen = ((uint32_t)o->hdr[2] << 8) | o->hdr[3];                       /* the top length byte ignored */
-#else
                 o->blen = ((uint32_t)o->hdr[1] << 16) | ((uint32_t)o->hdr[2] << 8) | o->hdr[3];
-#endif
                 o->hn = 0;
                 if (o->btype == 127u || (!o->have_si && (o->btype != 0u || o->blen != 34u)) || (o->btype == 0u && (o->have_si || o->blen != 34u))) { o->err = 4; *used = i; return F2_ERR; }
                 if (o->btype == 3u && o->blen % 18u) { o->err = 5; *used = i; return F2_ERR; }
@@ -853,9 +740,7 @@ static inline int f2_open_step(f2_open_t *o, const uint8_t *in, uint32_t avail, 
             uint32_t n = o->left < avail - i ? o->left : avail - i; const uint8_t *src = in + i;
             if (o->btype == 0u) { for (uint32_t k = 0; k < n; k++) o->si_raw[34u - o->left + k] = src[k]; if (o->left == n) o->have_si = 1; }
             else if (o->btype == 3u) { for (uint32_t k = 0; k < n; k++) { if (o->seek_len < o->seek_cap) o->seek_buf[o->seek_len++] = src[k];
-#if BUG != 24
                     else o->seek_trunc = 1;
-#endif
                      } }
             else { for (uint32_t k = 0; k < n; k++) { if (o->vc_len < o->vc_cap) o->vc_buf[o->vc_len++] = src[k]; else o->vc_trunc = 1; } }
             i += n; o->left -= n; o->pos += n;
@@ -947,20 +832,10 @@ static inline int f2_seek_feed(f2_seek_t *k, const f2_info_t *si, const uint8_t 
         if (f2_find_frame(win, avail, from, si, k->want_var, 0, &off) != F2_OK) break;
         if (f2_frame_header(win + off, avail - off, si, &h) != F2_OK || f2_frame_sample(si, &h, &smp) <= 0) { from = off + 1u; continue; }
         uint32_t aoff = k->probe + off;
-#if BUG != 27
         if (smp < k->lo_s || smp >= k->hi_s || aoff <= k->lo_off || aoff >= k->hi_off) { from = off + 1u; continue; }         /* implausible: a false sync */
-#endif
         if (smp <= k->target && k->target < smp + h.bs) { k->found_off = aoff; k->found_s = smp; k->state = F2_SEEK_DONE; return F2_SEEK_DONE; }
-#if BUG == 29
-        if (smp + h.bs > k->target) { k->lo_off = aoff; k->lo_s = smp; k->found_off = aoff; k->found_s = smp; progressed = 1; from = off + 1u; continue; }
-        k->hi_off = aoff; k->hi_s = smp; progressed = 1; break;                                                               /* the sides swapped */
-#elif BUG == 30
-        if (smp + h.bs <= k->target) { k->lo_off = aoff; k->lo_s = smp; progressed = 1; from = off + 1u; continue; }       /* the fallback frame is not remembered */
-        k->hi_off = aoff; k->hi_s = smp; progressed = 1; break;
-#else
         if (smp + h.bs <= k->target) { k->lo_off = aoff; k->lo_s = smp; k->found_off = aoff; k->found_s = smp; progressed = 1; from = off + 1u; continue; }   /* wholly before the target */
         k->hi_off = aoff; k->hi_s = smp; progressed = 1; break;                                                               /* wholly after */
-#endif
     }
     if (k->ceil > k->hi_off) k->ceil = k->hi_off;
     if (!progressed) {                                                  /* nothing usable in this window: step on, or, at the end of the range, look EARLIER (the frame starts before where this run began) */

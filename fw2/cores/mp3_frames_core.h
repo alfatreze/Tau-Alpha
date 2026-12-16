@@ -19,15 +19,8 @@
  * (M-807), and the block is mp3v2_blk_t (pcm_blk_t's four fields first, M-902). The decoder state (14,100 B) comes from the arena: one codec at a time. */
 #include <stdlib.h>
 #include "../decode/mp3v2/mp3v2_api.h"
-#ifndef BUG
-#define BUG 0
-#endif
 
-#if BUG == 3
-#define MP3D_WIN 1200u
-#else
 #define MP3D_WIN 1536u               /* a frame is at most 1441 bytes: the rest is look-ahead for the sync search */
-#endif
 #define MP3D_WIN_UNUSED 0                 /* a frame is at most 1441 bytes; the rest is look-ahead for sync search and the Xing parse */
 typedef enum { MS_BLOCK = 0, MS_NEED_DATA, MS_EOF, MS_ERROR } mp3d_step_t;
 typedef mp3v2_blk_t pcm_blk_t;     /* M-902: pcm, pairs, ch, src_pos first (the player reads only those), then rate_hz, spf, flags, pregain_q15, fmt */
@@ -140,9 +133,6 @@ static inline int mp3d_confirm(mp3d_t *d, const uint8_t *f, uint32_t left, int a
     if (mp3v2_hdr_parse(f, &h) != MP3V2_ST_OK) return 0;
     uint32_t len = h.frame_bytes;
     if (left < len + 4u) return at_end ? 2 : -1;
-#if BUG == 7
-    return 1;                                                            /* no confirmation: a false sync is trusted */
-#endif
     if (mp3v2_hdr_same_stream(f, f + len)) return 1;
     return (at_end && left - len < 400u) ? 2 : 0;
 }
@@ -162,11 +152,7 @@ static inline mp3d_step_t mp3d_step(mp3d_t *d, stream_t *s, const uint8_t *ring,
 
     if (d->state == D_TAGHDR) {                                        /* the first 10 bytes decide whether a tag must be skipped */
         if (d->wn < 10u) return s->eof ? (d->state = D_RUN, MS_NEED_DATA) : MS_NEED_DATA;
-#if BUG == 1
-        if (0) {
-#else
         if (d->win[0] == 'I' && d->win[1] == 'D' && d->win[2] == '3') {
-#endif
             uint32_t sz = ((uint32_t)(d->win[6] & 0x7Fu) << 21) | ((uint32_t)(d->win[7] & 0x7Fu) << 14) | ((uint32_t)(d->win[8] & 0x7Fu) << 7) | (d->win[9] & 0x7Fu);
             uint32_t total = 10u + sz + ((d->win[5] & 0x10u) ? 10u : 0u);
             d->tag_bytes = total; d->wn = d->wp = 0;
@@ -210,13 +196,7 @@ static inline mp3d_step_t mp3d_step(mp3d_t *d, stream_t *s, const uint8_t *ring,
         if (!d->ch) {
             d->ch = fi.ch; d->rate = fi.rate_hz; d->kbps = fi.kbps; d->spf = fi.spf;
             { mp3v2_hdr_t h0; if (mp3v2_hdr_parse(d->win + d->wp - fi.consumed, &h0) == MP3V2_ST_OK) d->warm = mp3v2_preroll_frames(&h0, d->vbr || !d->xing_frames); }   /* untagged: VBR assumed (the safe pre-roll) */
-#if BUG == 4
-            d->warm = 0;
-#endif
             d->trimmed = (uint8_t)mp3_trim_cfg(&d->trim, d->xing_frames, d->spf, d->delay, d->pad);
-#if BUG == 2
-            d->trimmed = 0;
-#endif
             d->pairs_total = d->trimmed ? d->trim.P : (d->xing_frames ? d->xing_frames * d->spf : 0u);
         }
         const uint32_t fch = fi.ch;                                     /* the layout of THIS frame's PCM (M-202; a channel change mid-track, M-904) */
@@ -225,7 +205,7 @@ static inline mp3d_step_t mp3d_step(mp3d_t *d, stream_t *s, const uint8_t *ring,
             mp3_trim_range(&d->trim, fidx, &first, &count);
             if ((fidx * d->spf) >= d->trim.S + d->trim.P) { d->state = D_DONE; return MS_EOF; }      /* the padding frames are never decoded to the end */
         }
-        if (count && d->skip_before && BUG != 5) {                                  /* a seek's exact landing: drop the warm-up pairs */
+        if (count && d->skip_before) {                                  /* a seek's exact landing: drop the warm-up pairs */
             uint32_t a0 = fidx * d->spf + first;
             if (a0 + count <= d->skip_before) count = 0;
             else if (a0 < d->skip_before) { uint32_t dl = d->skip_before - a0; first += dl; count -= dl; }
@@ -247,16 +227,12 @@ static inline mp3d_step_t mp3d_step(mp3d_t *d, stream_t *s, const uint8_t *ring,
 /* Where to restart to hear source pair `target` (the track's own coordinates: after the gapless trim) exactly. The restart is a few frames BEFORE the target so the decoder's bit reservoir
  * and overlap state are rebuilt from real data; those frames are decoded and dropped (skip_before). The landing frame comes from the Xing TOC when there is one (a TOC entry is
  * the encoder's own position of a frame, so the frame index is exact), else from the constant frame size of a CBR file. Returns 0 when the file gives nothing to seek with. */
-#if BUG == 4
-#define MP3D_WARM 0u                    /* no warm-up: the bit reservoir and overlap are empty at the target */
-#else
 #define MP3D_WARM 5u                    /* frames decoded and dropped before the target: the bit reservoir (up to 511 bytes back) and the overlap need two, and the landing can be a frame or two late (a false sync skipped), so five */
-#endif
 static inline int mp3d_plan_seek(const mp3d_t *d, uint32_t target, mp3_seek_t *o)
 {
     if (!d->spf || !d->ch) return 0;
     uint32_t abs = target + (d->trimmed ? d->trim.S : 0u);
-    const uint32_t warm = (d->warm || BUG == 4) ? d->warm : MP3D_WARM;              /* M-604: the file's own pre-roll (MPEG-1 128 kb/s CBR: 3; low-rate VBR up to the cap of 24) */
+    const uint32_t warm = d->warm ? d->warm : MP3D_WARM;              /* M-604: the file's own pre-roll (MPEG-1 128 kb/s CBR: 3; low-rate VBR up to the cap of 24) */
     uint32_t f = abs / d->spf, fw = f > warm ? f - warm : 0u;
     uint32_t span = d->xing_bytes ? d->xing_bytes : (d->file_size > d->first_off ? d->file_size - d->first_off : 0u);
     if (!span) return 0;
@@ -283,11 +259,7 @@ static inline int mp3d_plan_seek(const mp3d_t *d, uint32_t target, mp3_seek_t *o
 static inline int mp3d_set_tail(mp3d_t *d, uint32_t tail)
 {
     if (!tail || !d->spf || !d->pairs_total || tail >= d->pairs_total) return 0;
-#if BUG == 6
-    d->end_at = (d->trimmed ? d->trim.S : 0u) + d->pairs_total;                    /* forgets the tail */
-#else
     d->end_at = (d->trimmed ? d->trim.S : 0u) + d->pairs_total - tail;
-#endif
     d->pairs_total -= tail;                                                        /* the P3 expectation follows */
     return 1;
 }

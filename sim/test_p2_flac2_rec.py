@@ -15,6 +15,7 @@ import numpy as np
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import flac2_enc as enc
 ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT / "sim")); import mutate     # mutant builds (sim/mutants/)
 fails = 0
 def check(name, ok, extra=""):
     global fails
@@ -24,7 +25,7 @@ N = int(os.environ.get("FLAC2_REC_N", "40"))
 def build(d, bug, san=False):
     exe = d / f"r{bug}{'s' if san else ''}"
     fl = ["-fsanitize=undefined,address", "-fno-sanitize-recover=all"] if san else []
-    r = subprocess.run(["cc", "-std=gnu11", "-O1", "-Wall", "-Wextra", "-Werror", "-Wno-unused-function", "-Wno-misleading-indentation", f"-DBUG={bug}", *fl, "-I", str(ROOT / "fw2/cores"), "-o", str(exe), str(ROOT / "sim/p2_flac2_rec_harness.c")], capture_output=True, text=True)
+    r = subprocess.run(mutate.argv(["cc", "-std=gnu11", "-O1", "-Wall", "-Wextra", "-Werror", "-Wno-unused-function", "-Wno-misleading-indentation", *fl, "-I", str(ROOT / "fw2/cores"), "-o", str(exe), str(ROOT / "sim/p2_flac2_rec_harness.c")], bug), capture_output=True, text=True)
     if r.returncode: print(r.stderr); sys.exit(1)
     return exe
 def run(exe, d, data, si, chunks="1000000", slices="1000000", caps="65536", tag="x"):

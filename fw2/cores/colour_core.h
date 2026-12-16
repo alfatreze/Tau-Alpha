@@ -5,9 +5,6 @@
 #ifndef COLOUR_CORE_H
 #define COLOUR_CORE_H
 #include <stdint.h>
-#ifndef BUG
-#define BUG 0
-#endif
 typedef struct { uint16_t orig, v; uint8_t ch; } cp_t;
 enum { CPE_NONE = 0, CPE_CHANGED, CPE_ACCEPT, CPE_CANCEL };
 #define CP_UP 1u
@@ -33,11 +30,7 @@ static inline int cp_input(cp_t *p, uint32_t keys)
     if (keys & (CP_UP | CP_DOWN)) { p->ch = (uint8_t)((keys & CP_DOWN) ? (p->ch + 1u) % 3u : (p->ch + 2u) % 3u); return CPE_NONE; }
     if (keys & (CP_LEFT | CP_RIGHT)) {
         uint32_t x = cp_get(p->v, p->ch);
-#if BUG == 1
-        if (keys & CP_RIGHT) x = x >= cp_max(p->ch) ? 0u : x + 1u; else x = x ? x - 1u : cp_max(p->ch);        /* mutant: wraps instead of clamping */
-#else
         if (keys & CP_RIGHT) { if (x < cp_max(p->ch)) x++; } else if (x) x--;
-#endif
         const uint16_t nv = cp_set(p->v, p->ch, x);
         if (nv == p->v) return CPE_NONE;
         p->v = nv; return CPE_CHANGED;

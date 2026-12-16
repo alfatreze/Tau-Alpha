@@ -1,0 +1,27 @@
+# Mutants of fw2/cores/helios_core.h (red-then-green: a host test builds each one and must fail; sim/mutate.py applies them).
+# Each edit's find text must occur exactly once in the source (sim/test_mutants_integrity.py).
+file: fw2/cores/helios_core.h
+macro: BUG
+=== mutant 1
+<<< find
+    if (y1 <= by + 1u) return 1;                                                /* (b) already passed or prefetched */
+>>> replace
+    if (y1 <= by + 2u) return 1;                                                /* passed: one row too eager (the prefetched row is still being read) */
+=== mutant 2
+<<< find
+    if (y0 >= by + 2u + HL_LEAD) return 1;                                      /* (c) safely ahead */
+>>> replace
+    if (y0 >= by + 2u) return 1;                                                /* ahead: no lead */
+=== mutant 3
+<<< find
+    return up ? (idx ? idx - 1u : count - 1u) : (idx + 1u < count ? idx + 1u : 0u);
+>>> replace
+    return up ? (idx ? idx - 1u : 0u) : (idx + 1u < count ? idx + 1u : count - 1u);     /* clamps instead of wrapping */
+=== mutant 4
+<<< find
+        if (h->r[i].y1 != HL_WHOLE
+            ) {
+>>> replace
+        if (h->r[i].y1 != HL_WHOLE
+            && 0
+            ) {

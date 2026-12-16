@@ -10,9 +10,6 @@
 #ifndef PACK_STRIKE_CORE_H
 #define PACK_STRIKE_CORE_H
 #include <stdint.h>
-#ifndef BUG
-#define BUG 0
-#endif
 #define PS_MAX_STRIKES 3u
 #define PS_FORGIVE_TICKS 64u
 typedef struct { uint8_t strikes, clean; } ps_t;
@@ -24,11 +21,7 @@ typedef struct { uint8_t strikes, clean; } ps_t;
 static inline uint32_t wd_limit(uint32_t soft)
 {
     if (!soft) return WD_CEIL;
-#if BUG == 4
-    uint32_t v = soft * WD_MULT;                                           /* no overflow guard: a huge soft limit wraps to a tiny window */
-#else
     uint32_t v = soft > WD_CEIL / WD_MULT ? WD_CEIL : soft * WD_MULT;
-#endif
     return v < WD_FLOOR ? WD_FLOOR : v;
 }
 static inline void ps_reset(ps_t *p) { p->strikes = 0; p->clean = 0; }
@@ -36,23 +29,13 @@ static inline void ps_reset(ps_t *p) { p->strikes = 0; p->clean = 0; }
 static inline int ps_judge(ps_t *p, uint32_t spent, uint32_t limit)
 {
     if (!limit) return 0;
-#if BUG == 1
-    if (spent >= limit)                                                    /* off by one: exactly at the limit is a strike */
-#else
     if (spent > limit)
-#endif
     {
         p->clean = 0;
         if (p->strikes < 255u) p->strikes++;
-#if BUG == 2
-        return p->strikes > PS_MAX_STRIKES;                                 /* one strike too many allowed */
-#else
         return p->strikes >= PS_MAX_STRIKES;
-#endif
     }
-#if BUG != 3
     if (p->strikes && ++p->clean >= PS_FORGIVE_TICKS) { p->strikes--; p->clean = 0; }
-#endif
     return 0;
 }
 #endif

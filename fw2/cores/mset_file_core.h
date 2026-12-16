@@ -15,9 +15,6 @@
 #ifndef MF_FN
 #define MF_FN static inline
 #endif
-#ifndef BUG
-#define BUG 0                /* the host test builds mutants (sim/test_p2_mset_file.py); the firmware never defines it */
-#endif
 #define MF_MAGIC       0x46534D54u        /* bytes 54 4D 53 46 */
 #define MF_VERSION     1u
 #define MF_BANK_WORDS  1024u
@@ -88,7 +85,7 @@ MF_FN void mf_scan(const mf_io_t *io, mf_scan_t *s)
 {
     mf_check(io, 0, &s->g[0]); mf_check(io, 1, &s->g[1]);
     s->locked = s->g[0].newer || s->g[1].newer;
-    if (s->g[0].valid && s->g[1].valid) s->active = ((BUG == 5) ? (s->g[1].seq > s->g[0].seq) : ((int32_t)(s->g[1].seq - s->g[0].seq) > 0)) ? 1 : 0;
+    if (s->g[0].valid && s->g[1].valid) s->active = ((int32_t)(s->g[1].seq - s->g[0].seq) > 0) ? 1 : 0;
     else s->active = s->g[0].valid ? 0 : (s->g[1].valid ? 1 : -1);
 }
 /* The record of id_hash in the active generation: 1 = found (out filled, *rev_ok = whether its params_rev equals `rev`), 0 = none. A record of another revision is reported with rev_ok 0 and is not used. */
@@ -140,11 +137,10 @@ MF_FN int mf_put(const mf_io_t *io, uint32_t id_hash, uint32_t rev, uint32_t pre
     mf_scan_t s; mf_scan(io, &s);
     if (s.locked) return 0;
     if (n > MF_MAXN) n = MF_MAXN;
-    const uint32_t dst = (s.active < 0) ? 0u : (uint32_t)((BUG == 3) ? s.active : 1 - s.active), base = dst * MF_BANK_WORDS;
+    const uint32_t dst = (s.active < 0) ? 0u : (uint32_t)(1 - s.active), base = dst * MF_BANK_WORDS;
     const uint32_t seq = (s.active < 0) ? 1u : s.g[s.active].seq + 1u;
     const uint32_t newsize = n ? MF_REC_HDR + 3u * n : 0u;
     uint32_t kc, ku, excess; mf_plan(io, &s, id_hash, newsize, &kc, &ku, &excess);
-    if (BUG == 4) excess = 0;
     const uint32_t count = kc + (n ? 1u : 0u), used = ku + newsize;
     /* header fields first into the CRC (not yet into the file) */
     mf_wr_t x; mf_wr_open(&x, io, base, MF_HDR_BYTES);
@@ -172,8 +168,8 @@ MF_FN int mf_put(const mf_io_t *io, uint32_t id_hash, uint32_t rev, uint32_t pre
         for (uint32_t k = 0; k < n; k++) { mf_wr_u8(&x, idx[k]); mf_wr_u16(&x, val[k]); }
     }
     while (x.nb) mf_wr_byte(&x, 0, 0);                                                   /* finish the word, then zero to the end of the bank */
-    while (BUG != 1 && x.w < base + MF_BANK_WORDS) { io->seek(x.w); io->wr(0); x.w++; }
-    io->seek(base + 1u); io->wr(hw[1]); io->wr(hw[2]); io->wr(hw[3]); io->wr(BUG == 2 ? x.crc : ~x.crc);   /* the header last ... */
+    while (x.w < base + MF_BANK_WORDS) { io->seek(x.w); io->wr(0); x.w++; }
+    io->seek(base + 1u); io->wr(hw[1]); io->wr(hw[2]); io->wr(hw[3]); io->wr(~x.crc);   /* the header last ... */
     io->seek(base); io->wr(MF_MAGIC);                                                   /* ... the magic word last of all */
     return 1;
 }

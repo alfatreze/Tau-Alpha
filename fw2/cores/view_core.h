@@ -8,9 +8,6 @@
 #define VIEW_CORE_H
 #include <stdint.h>
 #include "helios_core.h"
-#ifndef BUG
-#define BUG 0
-#endif
 #define VW_STAY (-1)
 #define VW_BACK (-2)
 typedef struct {
@@ -45,31 +42,16 @@ static inline void vw_switch(vw_t *v, hl_t *h, int to)
     if (to == (int)v->cur) return;
     v->busy = 1;
     if (v->frame_begin) v->frame_begin();
-#if BUG != 1
     if (v->tab[v->cur].exit) v->tab[v->cur].exit();
-#endif
-#if BUG != 6
     const int leaving_overlay = v->cur == v->overlay;
     if (to == (int)v->overlay && !leaving_overlay) v->saved = v->prev;              /* opening the overlay: remember where Back from the view underneath leads */
-#else
-    const int leaving_overlay = 0;
-#endif
     v->prev = v->cur; v->cur = (uint8_t)to;
     if (leaving_overlay) v->prev = v->saved;                                          /* closing it: the view underneath goes back to what it went back to before */
-#if BUG != 3
     hl_clear(h);                                                                    /* regions the old view still had pending (deferred by the beam) must not draw over the new view */
-#endif
     if (v->tab[to].enter) v->tab[to].enter();
-#if BUG == 5
-    if (v->frame_end) v->frame_end();                                                /* mutant: the frame ends before the new view's regions are marked */
-#endif
-#if BUG != 2
     hl_dirty_mask(h, v->tab[to].invalidates);
-#endif
     v->switches++;
-#if BUG != 5
     if (v->frame_end) v->frame_end();
-#endif
     v->busy = 0;
     if (v->pending != 0xFFu) { uint8_t p = v->pending; v->pending = 0xFFu; vw_switch(v, h, p); }
 }

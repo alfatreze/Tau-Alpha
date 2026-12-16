@@ -13,9 +13,6 @@
 #define MPRESET_CORE_H
 #include <stdint.h>
 #include "bytes_core.h"      /* the shared LE/BE loads and CRC-32 */
-#ifndef BUG
-#define BUG 0
-#endif
 #define MP_IDX_MAGIC 0x49525054u      /* "TPRI" little endian */
 #define MP_PRE_MAGIC 0x53525054u      /* "TPRS" */
 #define MP_VERSION 1u
@@ -91,10 +88,8 @@ static inline uint32_t mp_preset_apply(const uint8_t *d, const mp_param_t *ps, u
         for (uint32_t i = 0; i < np; i++) {
             if (ps[i].key != key) continue;
             uint32_t x = v;
-#if BUG != 1
             if (x < ps[i].min) x = ps[i].min;
             if (x > ps[i].max) x = ps[i].max;
-#endif
             vals[i] = (uint16_t)x; hit++;
             break;
         }

@@ -8,9 +8,6 @@
 #ifndef QUEUE_CORE_H
 #define QUEUE_CORE_H
 #include <stdint.h>
-#ifndef BUG
-#define BUG 0
-#endif
 
 #define Q_NONE   0xFFFFu
 #define Q_HIST   32u
@@ -58,18 +55,13 @@ static inline void queue_shuffle(queue_t *q, uint32_t seed, int keep_current)
     uint32_t from = 0;
     if (keep_current && q->n) {
         uint16_t t = q->ids[0]; q->ids[0] = q->ids[q->pos]; q->ids[q->pos] = t;
-#if BUG != 1
         from = 1;
-#endif
         q->pos = 0;
     }
     q->seed = seed; q->shuffled = 1;
     uint32_t m = q->n - from;
     for (uint32_t i = m; i > 1u; i--) {
         uint32_t j = q_rng(&seed) % i;
-#if BUG == 2
-        j = q_rng(&seed) % (i + 1u > m ? i : i + 1u);                 /* biased/overrun index */
-#endif
         uint16_t t = q->ids[from + i - 1u]; q->ids[from + i - 1u] = q->ids[from + j]; q->ids[from + j] = t;
     }
 }
@@ -89,17 +81,13 @@ static inline void queue_restore(queue_t *q, const uint16_t *orig, uint32_t n)
 static inline uint16_t queue_next(queue_t *q, int auto_advance)
 {
     if (!q->n) return Q_NONE;
-#if BUG == 3
-    if (q->repeat == RPT_ONE)                                   /* a manual next also repeats */
-#else
     if (auto_advance && q->repeat == RPT_ONE)
-#endif
     { q->advances++; return q->ids[q->pos]; }
     if (q->pos + 1u >= q->n) {
         if (q->repeat == RPT_OFF) return Q_NONE;
         q->wraps++;
         if (q->shuffled) { uint16_t last = q->ids[q->pos]; queue_shuffle(q, q->seed + 0x9E3779B9u, 0);
-            if (BUG != 5 && q->n > 1u && q->ids[0] == last) { uint16_t t = q->ids[0]; q->ids[0] = q->ids[1]; q->ids[1] = t; }          /* the same track must not play twice across the seam */
+            if (q->n > 1u && q->ids[0] == last) { uint16_t t = q->ids[0]; q->ids[0] = q->ids[1]; q->ids[1] = t; }          /* the same track must not play twice across the seam */
             q->pos = 0; q_hist_push(q, last); q->advances++; return q->ids[0]; }
         q_hist_push(q, q->ids[q->pos]); q->pos = 0; q->advances++; return q->ids[0];
     }
@@ -113,11 +101,7 @@ static inline uint16_t queue_prev(queue_t *q)
 {
     if (!q->n) return Q_NONE;
     if (q->shuffled && q->hist_n) {
-        #if BUG == 4
-        uint16_t id = q->hist[q->hist_n - 1u];
-#else
         uint16_t id = q->hist[--q->hist_n];
-#endif
         for (uint32_t i = 0; i < q->n; i++) if (q->ids[i] == id) { q->pos = i; q->backs++; return id; }
     }
     if (q->pos == 0) {

@@ -7,9 +7,6 @@
 #define METER_DESC_CORE_H
 #include <stdint.h>
 #include "bytes_core.h"      /* the shared LE/BE loads and CRC-32 */
-#ifndef BUG
-#define BUG 0
-#endif
 #define MD_MAGIC 0x4353444Du
 #define MD_TRAILER 0x31435344u
 #define MD_VERSION 3u                 /* 3 (B-970): no preset table (npre and the presets offset are 0); 2 (B-967): each parameter record also carries the hash of its manifest key and its default value (docs/specs/features/meters/METER_PRESETS_EXTERNAL.md) */
@@ -87,9 +84,7 @@ static inline int md_check(md_rd_fn rd, void *ctx, uint32_t len, uint32_t roles,
         if (!md_param(rd, ctx, &h, i, &p)) return 4;
         if (md_string(rd, ctx, &h, p.label, s, sizeof s) < 1) return 3;
         if (p.type > 3u || p.hidden > 1u || p.min > p.max || p.step == 0u) return 4;
-#if BUG != 1
         if (p.def < p.min || p.def > p.max) return 4;                                        /* the default must be inside the range */
-#endif
         for (uint32_t j = 0; j < i; j++) { md_param_t q; if (md_param(rd, ctx, &h, j, &q) && q.key == p.key) return 4; }      /* two parameters with one key hash would make a preset ambiguous */
         if (p.when_idx != 255u && p.when_idx >= h.np) return 4;
         if (p.type == 1u && (p.nval < 2u || p.nval > MD_MAX_NVAL || p.max != p.nval - 1u || p.min != 0u)) return 4;
@@ -103,11 +98,7 @@ static inline int md_check(md_rd_fn rd, void *ctx, uint32_t len, uint32_t roles,
     }
     uint32_t px = 0;
     for (uint32_t i = 0; i < h.rle_len; i++) { uint8_t v; if (!md_rle_byte(rd, ctx, &h, i, &v)) return 7; px += (uint32_t)(v & 31u) + 1u; }
-#if BUG != 2
     if (px != 56u * 32u) return 7;                                                        /* the preview must be exactly 56 x 32 */
-#else
-    (void)px;
-#endif
     if (hout) *hout = h;
     return 0;
 }

@@ -1,0 +1,19 @@
+# Mutants of fw2/cores/gain_core.h (red-then-green: a host test builds each one and must fail; sim/mutate.py applies them).
+# Each edit's find text must occur exactly once in the source (sim/test_mutants_integrity.py).
+file: fw2/cores/gain_core.h
+macro: BUG
+=== mutant 1
+<<< find
+    r.have = (uint8_t)((det_flags >> 4) & 15u);
+>>> replace
+    r.have = (uint8_t)(det_flags >> 3 & 15u);                       /* the flag bits shifted by one */
+=== mutant 2
+<<< find
+    g.cap = rg_cap_q15(rg_pick_peak(mode, &r), boost_ok);
+>>> replace
+    g.cap = RG_BOOST_MAX;                                           /* the peak cap is ignored */
+=== mutant 3
+<<< find
+    return (uint32_t)rg_target(pcm_vol_target(volume), g->factor, g->cap);
+>>> replace
+    return (uint32_t)rg_target(pcm_vol_target(volume), g->factor, 0xFFFFFFFFu);

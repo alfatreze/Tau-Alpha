@@ -6,6 +6,7 @@ Mutant: a channel wraps instead of clamping."""
 import subprocess, sys, tempfile
 from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT / "sim")); import mutate     # mutant builds (sim/mutants/)
 fails = 0
 def check(name, ok):
     global fails
@@ -14,7 +15,7 @@ def check(name, ok):
 UP, DOWN, LEFT, RIGHT, A, B = 1, 2, 4, 8, 16, 32
 def build(td, bug):
     exe = Path(td) / f"p{bug}"
-    r = subprocess.run(["cc", "-O1", "-Wall", "-Werror", f"-DBUG={bug}", "-I", str(ROOT / "fw2/cores"), "-o", str(exe), str(ROOT / "sim/p2_colour_harness.c")], capture_output=True, text=True)
+    r = subprocess.run(mutate.argv(["cc", "-O1", "-Wall", "-Werror", "-I", str(ROOT / "fw2/cores"), "-o", str(exe), str(ROOT / "sim/p2_colour_harness.c")], bug), capture_output=True, text=True)
     if r.returncode: print(r.stderr); sys.exit(1)
     return exe
 def run(exe, text): return [tuple(int(x) for x in l.split()) for l in subprocess.run([str(exe)], input=text, capture_output=True, text=True).stdout.strip().split("\n") if l]

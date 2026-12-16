@@ -1,0 +1,27 @@
+# Mutants of fw2/cores/flac2_track_core.h (red-then-green: a host test builds each one and must fail; sim/mutate.py applies them).
+# Each edit's find text must occur exactly once in the source (sim/test_mutants_integrity.py).
+file: fw2/cores/flac2_track_core.h
+macro: BUG
+=== mutant 40
+<<< find
+                    uint32_t d = t->skip_left < n ? (uint32_t)t->skip_left : n;
+                    if (d) { n = f2t_drop_front(out, n, d); t->skip_left -= d; }
+>>> replace
+                    uint32_t d = t->skip_left < n ? (uint32_t)t->skip_left : n;
+                    if (d && t->skip_left > 1u) d--;                                               /* one pair too many kept at the front of a seek */
+                    if (d) { n = f2t_drop_front(out, n, d); t->skip_left -= d; }
+=== mutant 41
+<<< find
+        uint32_t bn = f2t_gather(t, s, ring);
+        st = f2_rec_step(r, t->bridge, bn, out, outcap, maxres, &used, &n, &e);
+        if (used) stream_skip(s, used);
+>>> replace
+=== mutant 42
+<<< find
+            if (total && got < total && r->owed == 0u) { r->owed = total - got; return F2T_WORK; }
+>>> replace
+=== mutant 43
+<<< find
+        else if (e & F2_EV_FRAME_BAD) t->staged = 0;
+>>> replace
+        else if (e & F2_EV_FRAME_BAD) { t->put += t->staged; t->staged = 0; }                  /* a failed frame's pairs counted as delivered */

@@ -14,6 +14,7 @@ Mutants: a selection commits at once; a strike leaves the pending selection aliv
 import re, struct, subprocess, sys, tempfile
 from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT / "sim")); import mutate     # mutant builds (sim/mutants/)
 sys.path.insert(0, str(ROOT / "tools")); sys.path.insert(0, str(ROOT / "tools/player2"))
 import meter_bin as mb, build_packs as bp, make_synthetic_meter_bin as sy, tune_capacity as tc, meter_manifest as mm
 fails = 0
@@ -23,7 +24,7 @@ def check(name, ok, info=""):
     fails += 0 if ok else 1
 FB = 0x7DDDFE63
 def build(d, mutant=None):
-    src = (ROOT / "fw2/ui/meters.c").read_text(); flags = []
+    src = (ROOT / "fw2/ui/meters.c").read_text()
     def sub(a, b):
         nonlocal src
         assert a in src, a[:60]; src = src.replace(a, b, 1)
@@ -32,7 +33,6 @@ def build(d, mutant=None):
     if mutant == "refusal_commits": sub("if (refused) { msel_aborts++; return; }", "if (refused) { msel_aborts++; commit_now(); return; }")
     if mutant == "hidden_ok": sub("if (fb || (av && vis)) toc_sel", "if (fb || av) toc_sel")
     if mutant == "unavail_ok": sub("if (fb || (av && vis)) toc_sel", "if (fb || vis) toc_sel")
-    if mutant == "collide_ignored": flags = ["-DBUG=9"]
     if mutant == "hidden_listed": sub("if (fb || vis) toc_lst", "if (fb || av) toc_lst")
     if mutant == "step_all": sub("if (r != row && meters_present(r)) return r;", "if (r != row) return r;")
     if mutant == "cfg_commits": sub("    select_row(row, 1u);\n    cfv_on = 1u;", "    select_row(row, 0u);\n    cfv_on = 1u;")
@@ -59,15 +59,15 @@ def build(d, mutant=None):
     ui = d / "fw2/ui"; ui.mkdir(parents=True)
     for sub_ in ("gfx", "platform", "cores", "generated", "diagnostics"): (d / "fw2" / sub_).mkdir()
     (ui / "meters.c").write_text(src); (ui / "meterlist_view.c").write_text(vsrc); (ui / "meters_settings.c").write_text(ms)
-    for f in ("ui/meterlist_thumb.c", "ui/meterlist_thumb.h", "ui/meterlist_view.h", "ui/meters_settings.c", "ui/meters_settings.h", "cores/bytes_core.h", "cores/mset_file_core.h", "generated/meter_thumbs.h", "ui/meter.h", "ui/meters_toc.h", "ui/theme.h", "ui/meter_pack.h", "ui/appearance.h", "ui/appearance.c", "gfx/gfx.h", "gfx/font.h", "platform/mmio.h", "platform/platform.h", "cores/spectrum_core.h", "cores/metr_core.h", "cores/tune_core.h", "cores/meter_budget_core.h", "cores/pack_strike_core.h",
+    bug = 9 if mutant == "collide_ignored" else 0      # mutant 9 of the copied sources (sim/mutants/meterbin_core_h.mut)
+    rels = [f for f in ("ui/meterlist_thumb.c", "ui/meterlist_thumb.h", "ui/meterlist_view.h", "ui/meters_settings.c", "ui/meters_settings.h", "cores/bytes_core.h", "cores/mset_file_core.h", "generated/meter_thumbs.h", "ui/meter.h", "ui/meters_toc.h", "ui/theme.h", "ui/meter_pack.h", "ui/appearance.h", "ui/appearance.c", "gfx/gfx.h", "gfx/font.h", "platform/mmio.h", "platform/platform.h", "cores/spectrum_core.h", "cores/metr_core.h", "cores/tune_core.h", "cores/meter_budget_core.h", "cores/pack_strike_core.h",
               "cores/helios_core.h", "cores/shipped_meter_ids.h", "cores/meter_desc_core.h", "cores/mpreset_core.h", "cores/mpreset_host.h", "cores/meter_pack_core.h", "cores/meterbin_core.h", "cores/library_core.h", "cores/audio_stats_core.h",
-              "cores/settings_core.h", "generated/meter_presets.h", "generated/meter_registry.h", "cores/gfx_touch_core.h", "cores/ramp_core.h"):
-        pth = ROOT / "fw2" / f
-        if not pth.exists(): continue
-        if (d / "fw2" / f).exists(): continue
-        (d / "fw2" / f).parent.mkdir(parents=True, exist_ok=True); (d / "fw2" / f).write_text(pth.read_text())
+              "cores/settings_core.h", "generated/meter_presets.h", "generated/meter_registry.h", "cores/gfx_touch_core.h", "cores/ramp_core.h")
+            if (ROOT / "fw2" / f).exists() and not (d / "fw2" / f).exists()]
+    for f, text in mutate.texts(["fw2/" + f for f in rels], bug).items():
+        (d / f).parent.mkdir(parents=True, exist_ok=True); (d / f).write_text(text)
     (d / "sim").mkdir(); (d / "sim/h.c").write_text((ROOT / "sim/p2_meter_window_harness.c").read_text()); (d / "sim/p2_host_regs.h").write_text((ROOT / "sim/p2_host_regs.h").read_text())
-    r = subprocess.run(["cc", "-std=gnu11", "-O1", "-w", "-DP2_HOST", "-DWD_HOST_CUT", *flags, "-include", str(d / "sim/p2_host_regs.h"), "-o", str(d / "h"), str(d / "sim/h.c")], capture_output=True, text=True)
+    r = subprocess.run(["cc", "-std=gnu11", "-O1", "-w", "-DP2_HOST", "-DWD_HOST_CUT", "-include", str(d / "sim/p2_host_regs.h"), "-o", str(d / "h"), str(d / "sim/h.c")], capture_output=True, text=True)
     if r.returncode: print(r.stderr[:3000]); sys.exit(1)
     return d / "h"
 def run(exe, script): return subprocess.run([str(exe)], input="cut 0\n" + script, capture_output=True, text=True, timeout=120).stdout.strip().splitlines()      # the watchdog model runs the packs unless a script says `cut 1`

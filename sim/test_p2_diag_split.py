@@ -41,7 +41,7 @@ with tempfile.TemporaryDirectory() as t0, tempfile.TemporaryDirectory() as t1:
     check(f"the normal build is smaller: hot image {rom0} against {rom1} bytes, cold image {cold0} against {cold1}", rom0 <= rom1 and cold0 < cold1)
 def mbuild(td, diag):
     exe = Path(td) / f"m{diag}"
-    r = subprocess.run(["cc", "-std=gnu11", "-O1", "-Wall", "-Wextra", "-Werror", "-Wno-unused-function", "-Wno-unused-variable", f"-DP2_DIAG={diag}", "-DBUG=0", "-I", str(ROOT / "fw2/cores"), "-o", str(exe), str(ROOT / "sim/p2_menupages_harness.c")], capture_output=True, text=True)
+    r = subprocess.run(["cc", "-std=gnu11", "-O1", "-Wall", "-Wextra", "-Werror", "-Wno-unused-function", "-Wno-unused-variable", f"-DP2_DIAG={diag}", "-I", str(ROOT / "fw2/cores"), "-o", str(exe), str(ROOT / "sim/p2_menupages_harness.c")], capture_output=True, text=True)
     if r.returncode: print(r.stderr); sys.exit(1)
     return exe
 def mrun(exe, keys):

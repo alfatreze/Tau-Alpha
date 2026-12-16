@@ -1,0 +1,14 @@
+# Mutants of fw2/cores/gfx_touch_core.h (red-then-green: a host test builds each one and must fail; sim/mutate.py applies them).
+# Each edit's find text must occur exactly once in the source (sim/test_mutants_integrity.py).
+file: fw2/cores/gfx_touch_core.h
+macro: BUG
+=== mutant 1
+<<< find
+        const uint32_t ve = e < GT_VISIBLE_ROWS ? e : GT_VISIBLE_ROWS;
+>>> replace
+        const uint32_t ve = e;                                  /* no clip: a command that runs on into the stash counts those rows as visible */
+=== mutant 2
+<<< find
+        if (s < t->s0) t->s0 = (uint16_t)s;
+>>> replace
+        if (s < t->s0) t->s0 = (uint16_t)y;                     /* the stash start taken from the command, not clipped to the stash */

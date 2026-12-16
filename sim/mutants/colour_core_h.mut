@@ -1,0 +1,9 @@
+# Mutants of fw2/cores/colour_core.h (red-then-green: a host test builds each one and must fail; sim/mutate.py applies them).
+# Each edit's find text must occur exactly once in the source (sim/test_mutants_integrity.py).
+file: fw2/cores/colour_core.h
+macro: BUG
+=== mutant 1: wraps instead of clamping
+<<< find
+        if (keys & CP_RIGHT) { if (x < cp_max(p->ch)) x++; } else if (x) x--;
+>>> replace
+        if (keys & CP_RIGHT) x = x >= cp_max(p->ch) ? 0u : x + 1u; else x = x ? x - 1u : cp_max(p->ch);        /* mutant: wraps instead of clamping */

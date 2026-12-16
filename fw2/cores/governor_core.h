@@ -14,9 +14,6 @@
 #ifndef GOVERNOR_CORE_H
 #define GOVERNOR_CORE_H
 #include <stdint.h>
-#ifndef BUG
-#define BUG 0
-#endif
 
 typedef enum { GOV_NORMAL = 0, GOV_SHED_UI = 1, GOV_AUDIO_ONLY = 2, GOV_PANIC = 3 } gov_mode_t;
 
@@ -44,11 +41,7 @@ static inline void gov_init(gov_t *g, uint32_t usable_pairs)
 /* The mode the level asks for, with no memory. */
 static inline gov_mode_t gov_raw(const gov_t *g, uint32_t fill)
 {
-#if BUG == 1
-    if (fill > g->t50) return GOV_NORMAL;              /* strict: a level exactly at the threshold falls a mode */
-#else
     if (fill >= g->t50) return GOV_NORMAL;
-#endif
     if (fill >= g->t25) return GOV_SHED_UI;
     if (fill >= g->t10) return GOV_AUDIO_ONLY;
     return GOV_PANIC;
@@ -60,17 +53,10 @@ static inline gov_mode_t gov_update(gov_t *g, uint32_t fill)
     gov_mode_t want = gov_raw(g, fill);
     if (want > g->mode) { g->mode = want; g->entered[want]++; return g->mode; }          /* worse: immediately */
     if (want < g->mode) {
-#if BUG == 2
-        uint32_t margin = 0;                                                               /* no hysteresis: the mode flaps around a threshold */
-#else
         uint32_t margin = g->hyst;
-#endif
         uint32_t thr = (g->mode == GOV_PANIC) ? g->t10 : (g->mode == GOV_AUDIO_ONLY) ? g->t25 : g->t50;
         if (fill >= thr + margin) {
             gov_mode_t up = (gov_mode_t)(g->mode - 1);                                    /* one step per call: recovery is gradual */
-#if BUG == 3
-            up = want;                                                                    /* jumps straight to the wanted mode */
-#endif
             g->mode = up; g->entered[up]++;
         }
     }
@@ -84,11 +70,7 @@ static inline uint32_t gov_degrade(const gov_t *g, gov_mode_t mode, uint32_t fil
 {
     if (mode != GOV_NORMAL) return 3u;
     const uint32_t span = g->hi - g->t50, above = fill > g->t50 ? fill - g->t50 : 0u;
-#if BUG == 4
-    return above >= span / 2u ? 0u : above >= span / 4u ? 1u : 2u;                       /* wrong thirds */
-#else
     return above >= span * 2u / 3u ? 0u : above >= span / 3u ? 1u : 2u;
-#endif
 }
 
 /* What the rest of the player sees (mode and meter degrade level). While nothing is decoding (idle, stopped, between tracks) the audio is not at risk, so both read 0 at once instead of keeping the last value
@@ -96,9 +78,7 @@ static inline uint32_t gov_degrade(const gov_t *g, gov_mode_t mode, uint32_t fil
 static inline void gov_publish(gov_t *g, int decoding, uint32_t fill, uint32_t *mode, uint32_t *degrade)
 {
     if (!decoding) {
-#if BUG != 5
         *mode = 0u; *degrade = 0u;
-#endif
         return;
     }
     *mode = (uint32_t)gov_update(g, fill); *degrade = gov_degrade(g, g->mode, fill);

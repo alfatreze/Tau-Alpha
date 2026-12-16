@@ -7,6 +7,7 @@ ignores the address, reads of the next pair, a seed that never changes) must eac
 import subprocess, sys, tempfile
 from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT / "sim")); import mutate     # mutant builds (sim/mutants/)
 C = r'''
 #include <stdio.h>
 #include <stdlib.h>
@@ -52,7 +53,7 @@ int main(void)
 def run(bug):
     with tempfile.TemporaryDirectory() as td:
         d = Path(td); (d / "t.c").write_text(C)
-        r = subprocess.run(["cc", "-std=gnu11", "-O1", "-w", f"-DBUG={bug}", "-I", str(ROOT / "fw2/cores"), "-o", str(d / "t"), str(d / "t.c")], capture_output=True, text=True)
+        r = subprocess.run(mutate.argv(["cc", "-std=gnu11", "-O1", "-w", "-I", str(ROOT / "fw2/cores"), "-o", str(d / "t"), str(d / "t.c")], bug), capture_output=True, text=True)
         if r.returncode: print(r.stderr); sys.exit(1)
         out = subprocess.run([str(d / "t")], capture_output=True, text=True, timeout=60).stdout.strip().split("\n")
         return {l.split()[0]: l.split()[1:] for l in out}

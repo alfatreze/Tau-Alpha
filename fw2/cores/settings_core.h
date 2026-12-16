@@ -11,9 +11,6 @@
 #include <stdint.h>
 #include "tune_core.h"
 #include "shipped_meter_ids.h"
-#ifndef BUG
-#define BUG 0
-#endif
 typedef struct { uint8_t word, shift, width; uint32_t min, max, def; } sf_field_t;
 /* THE LAYOUT (docs/specs/reference/PERSISTENCE_LAYOUT.md): one register-file word per area, the persist ids unchanged (tools/persist_registry.json records what each id means by version):
  *   word 0  Playback + layout version  (layout version 4 bits: 0 = the legacy layout of TAU DEV 181 and older, 1 = the layout by area (TAU DEV 182 .. 219, v0.7.x), 2 = this one; which tuning slot is newer; room for shuffle, stretch, speed)
@@ -85,16 +82,8 @@ static inline uint32_t sf_mask(const sf_field_t *f) { return f->width >= 32u ? 0
 static inline uint32_t sf_unpack1(const uint32_t *words, uint32_t i)
 {
     const sf_field_t *f = &sf_table[i];
-#if BUG == 1
-    uint32_t v = (words[f->word] >> (f->shift + 1u)) & sf_mask(f);       /* shift off by one */
-#elif BUG == 2
-    uint32_t v = (words[f->word] >> f->shift);                           /* no mask: the neighbouring bits leak in */
-#else
     uint32_t v = (words[f->word] >> f->shift) & sf_mask(f);
-#endif
-#if BUG != 3
     if (v < f->min || v > f->max) v = f->def;                            /* a value out of range is not a setting */
-#endif
     return v;
 }
 static inline void sf_unpack(const uint32_t *words, uint32_t *vals) { for (uint32_t i = 0; i < SF_COUNT; i++) vals[i] = sf_unpack1(words, i); }
@@ -105,41 +94,25 @@ static inline void sf_pack(uint32_t *words, const uint32_t *vals)
         const sf_field_t *f = &sf_table[i];
         uint32_t v = vals[i]; if (v > f->max) v = f->max; if (v < f->min) v = f->min;
         const uint32_t m __attribute__((unused)) = sf_mask(f) << (f->shift & 31u);
-#if BUG == 4
-        words[f->word] = (v << f->shift);                                /* clobbers the neighbours (the theme polarity bit) */
-#else
         words[f->word] = (words[f->word] & ~m) | ((v << f->shift) & m);
-#endif
     }
     for (uint32_t k = 0; k < sizeof sf_mark_word; k++) words[sf_mark_word[k]] |= 1u << sf_mark_bit[k];             /* a packed word is in layout 2 (the resume marks) */
 }
 /* ---- migration from layout 0 or 1 (version 0 or 1 in word 0) to layout 2 ---- */
 static inline int sf_is_legacy(const uint32_t *words)
 {
-#if BUG == 5
-    return 0;                                                            /* mutant: a legacy card is never migrated (its volume word is read as the new layout) */
-#else
     return ((words[0] >> sf_table[SF_LAYOUT].shift) & sf_mask(&sf_table[SF_LAYOUT])) == 0u;
-#endif
 }
 static inline int sf_is_v1(const uint32_t *words) { return ((words[0] >> sf_table[SF_LAYOUT].shift) & sf_mask(&sf_table[SF_LAYOUT])) == 1u; }
 static inline int sf_needs_migration(const uint32_t *words) { return sf_is_legacy(words) || sf_is_v1(words); }
 /* the identity of a shipped meter by its layout-0/1 table index: the 31 bits that are persisted (0 = none for an index that is not a shipped meter), and the key of its tunings (TUNE_KEY_NONE for none) */
 static inline uint32_t sf_hash31_of_index(uint32_t i)
 {
-#if BUG == 7
-    return i < SHIPPED_METERS_N ? (shipped_meter_hash[i] & 0x7FFFFFFFu) >> 1 : 0u;           /* mutant: the hash loses a bit */
-#else
     return i < SHIPPED_METERS_N ? (shipped_meter_hash[i] & 0x7FFFFFFFu) : 0u;
-#endif
 }
 static inline uint32_t sf_key_of_index(uint32_t i)
 {
-#if BUG == 8
-    return i < SHIPPED_METERS_N ? (shipped_meter_hash[i] & 0xFFFFu) : TUNE_KEY_NONE;         /* mutant: the key forgets params_rev */
-#else
     return i < SHIPPED_METERS_N ? tune_key(shipped_meter_hash[i], shipped_meter_rev[i]) : TUNE_KEY_NONE;
-#endif
 }
 typedef const uint16_t *(*sf_max_of_t)(uint32_t meter, uint32_t *np);
 /* The values a LEGACY register file held, every field validated with its own ranges, the other fields at their default. The legacy meter index goes to *idx_out and the per-meter preset positions stay in local scratch (the
@@ -200,10 +173,8 @@ static inline void sf_migrate_words_t(const uint32_t *words, uint32_t *out, sf_m
 static inline void sf_migrate_resume_t(const uint32_t *words, uint32_t *out, sf_max_of_t max_of)
 {
     sf_migrate_words_t(words, out, max_of);
-#if BUG != 6
     if (sf_is_legacy(words)) for (uint32_t k = 0; k < 2u; k++) if (words[sf_mark_word[k]] & SF_WORD_NEW) out[sf_mark_word[k]] = words[sf_mark_word[k]];
     if (words[6] & SF_MARK6) { out[6] = words[6]; out[5] = sf_hash31_of_index((words[6] >> SF_SCRATCH_SHIFT) & 63u); }
-#endif
 }
 /* the entry points that existed before layout 2: no tuning table, so every layout-1 tuning is dropped */
 static inline void sf_migrate_words(const uint32_t *words, uint32_t *out) { sf_migrate_words_t(words, out, 0); }

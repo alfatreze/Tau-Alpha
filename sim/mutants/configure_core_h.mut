@@ -1,0 +1,9 @@
+# Mutants of fw2/cores/configure_core.h (red-then-green: a host test builds each one and must fail; sim/mutate.py applies them).
+# Each edit's find text must occur exactly once in the source (sim/test_mutants_integrity.py).
+file: fw2/cores/configure_core.h
+macro: BUG
+=== mutant 1: wraps instead of clamping
+<<< find
+    if (nv > (int32_t)p->max) nv = p->max;
+>>> replace
+    if (nv > (int32_t)p->max) nv = p->min;                                                 /* mutant: wraps instead of clamping */

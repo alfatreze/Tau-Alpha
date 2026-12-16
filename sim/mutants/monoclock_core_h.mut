@@ -1,0 +1,14 @@
+# Mutants of fw2/cores/monoclock_core.h (red-then-green: a host test builds each one and must fail; sim/mutate.py applies them).
+# Each edit's find text must occur exactly once in the source (sim/test_mutants_integrity.py).
+file: fw2/cores/monoclock_core.h
+macro: BUG
+=== mutant 1
+<<< find
+    uint32_t d = now - m->last;                                      /* unsigned: correct across the wrap */
+>>> replace
+    uint32_t d = now > m->last ? now - m->last : 0u;                 /* a wrap loses the whole delta */
+=== mutant 2
+<<< find
+    m->rem += d;
+>>> replace
+    m->rem = d;                                                      /* the remainder is dropped */

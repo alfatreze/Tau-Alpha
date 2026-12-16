@@ -5,16 +5,10 @@
 #ifndef NOWPLAYING_CORE_H
 #define NOWPLAYING_CORE_H
 #include <stdint.h>
-#ifndef BUG
-#define BUG 0
-#endif
 /* "M:SS", or "H:MM:SS" from an hour on. Returns the length. Seconds are the floor of pairs / rate (a clock that rounds up shows the next second early). */
 static inline uint32_t np_time(char *o, uint32_t pairs, uint32_t rate)
 {
     uint32_t s = rate ? pairs / rate : 0u, n = 0;
-#if BUG == 1
-    s = rate ? (pairs + rate / 2u) / rate : 0u;                       /* rounds up: the clock runs half a second fast */
-#endif
     uint32_t h = s / 3600u, m = (s / 60u) % 60u, sec = s % 60u;
     if (h) { o[n++] = (char)('0' + (h > 9u ? 9u : h)); o[n++] = ':'; o[n++] = (char)('0' + m / 10u); }
     else if (m >= 10u) o[n++] = (char)('0' + m / 10u);
@@ -25,12 +19,8 @@ static inline uint32_t np_time(char *o, uint32_t pairs, uint32_t rate)
 static inline uint32_t np_bar(uint32_t pos, uint32_t total, uint32_t w)
 {
     if (!total) return 0;
-#if BUG == 2
-    return (uint32_t)(((uint64_t)pos * w) / total);                   /* no clamp: a position past the end overflows the bar */
-#else
     if (pos >= total) return w;
     return (uint32_t)(((uint64_t)pos * w) / total);
-#endif
 }
 /* Tempo label from the Q8 speed: "1.25X" (two decimals, exact for the offered speeds). */
 static inline uint32_t np_speed(char *o, uint32_t q8)

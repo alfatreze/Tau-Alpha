@@ -7,23 +7,20 @@
 #ifndef METER_COST_CORE_H
 #define METER_COST_CORE_H
 #include <stdint.h>
-#ifndef BUG
-#define BUG 0
-#endif
 typedef struct { uint16_t cmd_max, cmd_avg16, n; uint32_t cyc_avg, stall_avg, fence_avg; } mcost_t;
 static inline uint32_t mcost_ema(uint32_t old, uint32_t x, uint32_t first)
 {
     if (first) return x;
-    return (uint32_t)((int32_t)old + (((int32_t)x - (int32_t)old) / (BUG == 1 ? 1 : 8)));       /* BUG 1 (mutant): no smoothing at all */
+    return (uint32_t)((int32_t)old + (((int32_t)x - (int32_t)old) / 8));
 }
 static inline void mcost_add(mcost_t *c, uint32_t cmds, uint32_t cyc, uint32_t stall, uint32_t fence)
 {
     if (cmds > 4095u) cmds = 4095u;
     const uint32_t first = c->n == 0u;
-    if (BUG != 2 && cmds > c->cmd_max) c->cmd_max = (uint16_t)cmds;                              /* BUG 2 (mutant): the maximum never rises */
+    if (cmds > c->cmd_max) c->cmd_max = (uint16_t)cmds;
     c->cmd_avg16 = (uint16_t)mcost_ema(c->cmd_avg16, cmds << 4, first);
     c->cyc_avg   = mcost_ema(c->cyc_avg, cyc, first);
-    c->stall_avg = mcost_ema(c->stall_avg, BUG == 3 ? 0u : stall, first);                        /* BUG 3 (mutant): the stall is not recorded */
+    c->stall_avg = mcost_ema(c->stall_avg, stall, first);
     c->fence_avg = mcost_ema(c->fence_avg, fence, first);
     if (c->n < 0xFFFFu) c->n++;
 }

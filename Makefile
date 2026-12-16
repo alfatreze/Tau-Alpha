@@ -170,6 +170,7 @@ test-host:
 	$(PYTHON) sim/test_p2_lw.py
 	$(PYTHON) tools/player2/gen_meters_p2.py --check
 	$(PYTHON) sim/test_p2_mpre.py
+	$(PYTHON) sim/test_mutants_integrity.py
 	$(PYTHON) sim/test_p2_ramp.py
 	$(PYTHON) sim/test_p2_meter_stats.py
 	$(PYTHON) sim/test_p2_meter_cmd_budget.py

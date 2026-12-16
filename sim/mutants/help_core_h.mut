@@ -1,0 +1,14 @@
+# Mutants of fw2/cores/help_core.h (red-then-green: a host test builds each one and must fail; sim/mutate.py applies them).
+# Each edit's find text must occur exactly once in the source (sim/test_mutants_integrity.py).
+file: fw2/cores/help_core.h
+macro: BUG
+=== mutant 1
+<<< find
+        h->page = (uint8_t)hl_wrap(h->page, HP_PAGES, (edge & 1u) != 0);
+>>> replace
+        h->page = (uint8_t)((edge & 1u) ? (h->page ? h->page - 1u : 0u) : (h->page + 1u < HP_PAGES ? h->page + 1u : HP_PAGES - 1u));       /* clamps instead of wrapping */
+=== mutant 2
+<<< find
+        return lib_err == FB_LIB_NOFILE ? FB_NOLIB : FB_UNREADABLE;
+>>> replace
+        (void)lib_err; return FB_UNREADABLE;                  /* a missing file shown as damaged */

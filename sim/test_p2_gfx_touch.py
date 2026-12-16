@@ -6,6 +6,7 @@ a reset empties them, a zero-height command touches nothing. Mutants: no clip at
 import subprocess, sys, tempfile
 from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT / "sim")); import mutate     # mutant builds (sim/mutants/)
 fails = 0
 def check(name, ok):
     global fails
@@ -15,7 +16,7 @@ SCRIPT = "N 100 20  N 50 10  N 300 30  R  N 780 200  N 790 5  N 340 40  N 0 0  R
 def run(bug):
     with tempfile.TemporaryDirectory() as td:
         exe = Path(td) / "h"
-        r = subprocess.run(["cc", "-std=gnu11", "-O1", "-w", "-DBUG=%d" % bug, "-o", str(exe), str(ROOT / "sim/p2_gfx_touch_harness.c")], capture_output=True, text=True)
+        r = subprocess.run(mutate.argv(["cc", "-std=gnu11", "-O1", "-w", "-o", str(exe), str(ROOT / "sim/p2_gfx_touch_harness.c")], bug), capture_output=True, text=True)
         if r.returncode: print(r.stderr); sys.exit(1)
         return subprocess.run([str(exe)], input=SCRIPT, capture_output=True, text=True).stdout.strip().split("\n")
 GOOD = ["vis 100-120 stash 65535-0 visible 1", "vis 50-120 stash 65535-0 visible 1", "vis 50-330 stash 65535-0 visible 1", "vis 65535-0 stash 65535-0 visible 0",

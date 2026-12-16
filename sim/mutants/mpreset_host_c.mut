@@ -1,0 +1,21 @@
+# Mutants of fw2/art/mpreset_host.c (red-then-green: a host test builds each one and must fail; sim/mutate.py applies them).
+# Each edit's find text must occur exactly once in the source (sim/test_mutants_integrity.py).
+file: fw2/art/mpreset_host.c
+macro: BUG
+=== mutant 11: the file is read and checked but not applied
+<<< find
+    mp_preset_apply(pb, ps, np, vals);
+>>> replace
+    mp_defaults(ps, np, vals);                                                              /* mutant: the file is read and checked but not applied */
+=== mutant 12
+<<< find
+    if (mp3play_degrade_now() != 0u) { mph_err = 10u; return 0; }                      /* the audio comes first: not now */
+>>> replace
+=== mutant 13: the remembered id taken for a list position
+<<< find
+    if (!id1) return -1;
+    for (uint32_t i = 1u; i <= idx_n; i++) if (mph_id1(i) == id1) return (int)i;
+>>> replace
+    if (!id1) return -1;
+    return (int)id1 <= (int)idx_n ? (int)id1 : -1;                                          /* mutant: the remembered id taken for a list position */
+    for (uint32_t i = 1u; i <= idx_n; i++) if (mph_id1(i) == id1) return (int)i;

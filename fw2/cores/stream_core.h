@@ -15,9 +15,6 @@
 #ifndef STREAM_CORE_H
 #define STREAM_CORE_H
 #include <stdint.h>
-#ifndef BUG
-#define BUG 0
-#endif
 
 #ifndef P2_STREAM_LAT
 #define P2_STREAM_LAT 0     /* 1 = keep the read latency histogram (B-879, answered: the slow reads were screenshots); off in the firmware to save hot bytes, on in sim/test_p2_stream.py */
@@ -87,11 +84,7 @@ static inline int stream_pump(stream_t *s, uint32_t now, io_result_t res, io_req
         uint32_t lat = now - s->fl.t0;
         int timed_out = res == IO_PENDING && (int32_t)(lat - s->timeout) >= 0;
         if (res == IO_PENDING && !timed_out) {                        /* still going: nothing else may be issued */
-#if BUG == 4
-            goto issue;
-#else
             return 0;
-#endif
         }
         if (timed_out) {                                              /* give up waiting, but the command is still owned by the platform */
             if (!s->fl.orphan) { s->timeouts++; s->err = SE_TIMEOUT; s->fl.orphan = 1; s->to_off = s->fl.r.off; s->to_len = s->fl.r.len; }
@@ -102,21 +95,13 @@ static inline int stream_pump(stream_t *s, uint32_t now, io_result_t res, io_req
         {
             const uint32_t ms = lat / (CLK_HZ_ST / 1000u); const int stale_rd = orphan || r.gen != s->gen;
             s->lat_hist[ms < 5u ? 0 : ms < 20u ? 1 : ms < 50u ? 2 : ms < 200u ? 3 : ms < 1000u ? 4 : ms < 3000u ? 5 : 6]++;
-#if BUG == 6
-            if (lat > s->max_lat_fresh) s->max_lat_fresh = lat;                                  /* stale reads are not told apart */
-#else
             if (stale_rd) { if (lat > s->max_lat_stale) s->max_lat_stale = lat; } else if (lat > s->max_lat_fresh) s->max_lat_fresh = lat;
-#endif
             if (lat > s->max_lat) { s->max_lat = lat; s->slow_off = r.off; s->slow_len = r.len; s->slow_stale = stale_rd ? 1u : 0u; }
         }
 #else
         if (lat > s->max_lat) s->max_lat = lat;
 #endif
-#if BUG == 1
-        if (0) { s->stale++; }                                        /* the generation check is missing */
-#else
         if (orphan || r.gen != s->gen) { s->stale++; }
-#endif
         else if (0) {}                /* an old generation's completion: dropped */
         else if (res == IO_OK) {
             s->reads++; s->bytes += r.len; s->wr = (s->wr + r.len) % s->cap; s->avail += r.len; s->pos += r.len; s->fails = 0; s->min_fails = 0;
@@ -127,28 +112,16 @@ static inline int stream_pump(stream_t *s, uint32_t now, io_result_t res, io_req
             s->fails++;
             if (s->size) {
                 if (s->fails >= ST_RETRIES) { s->err = SE_SHORT; s->eof = 1; } else s->retries++;
-            } else if (BUG != 5 && r.len > ST_MIN_READ) {
+            } else if (r.len > ST_MIN_READ) {
                 s->retries++;                                         /* halve toward the true boundary: a read across the end fails as a whole */
                 s->fail_len = r.len / 2u;
-            } else if (BUG == 5 || ++s->min_fails >= ST_RETRIES) { s->size = s->pos; s->eof = 1; }     /* three failures at the minimum length: the end */
+            } else if (++s->min_fails >= ST_RETRIES) { s->size = s->pos; s->eof = 1; }     /* three failures at the minimum length: the end */
             else s->retries++;
         }
     }
-#if BUG == 4
-issue:
-    if (!s->open || s->eof) return 0;
-#else
     if (!s->open || s->eof || s->fl.active) return 0;
-#endif
-#if BUG == 3
-    if (s->avail) return 0;                                       /* reads only once the ring is dry */
-#endif
     uint32_t ch = s->chunk ? s->chunk : ST_CHUNK, free_b = s->cap - s->avail;
-    #if BUG == 2
-    uint32_t len = st_min(ch, free_b);
-#else
     uint32_t len = st_min(ch, st_min(s->cap - s->wr, free_b));
-#endif
     if (s->fail_len) len = st_min(len, s->fail_len);
     uint32_t left = s->size ? s->size - s->pos : 0xFFFFFFFFu;
     int to_end = left <= len;
@@ -168,11 +141,7 @@ issue:
 static inline int stream_wait_idle(stream_t *s, uint32_t now, io_result_t res)
 {
     io_req_t rq;
-#if BUG == 60
-    stream_pump(s, now, res, &rq);                                /* the old quiesce: the returned request is dropped but stays marked in flight */
-#else
     if (stream_pump(s, now, res, &rq)) s->fl.active = 0;          /* nothing was started: cancel the request just marked */
-#endif
     return !s->fl.active;
 }
 static inline uint32_t stream_avail(const stream_t *s) { return s->avail; }

@@ -16,9 +16,6 @@
 #define SAVE_PROBE_CORE_H
 #include <stdint.h>
 #include "bytes_core.h"      /* the shared LE/BE loads and CRC-32 */
-#ifndef BUG
-#define BUG 0
-#endif
 #ifndef SVP_FN
 #define SVP_FN static inline        /* the firmware build places these in the cold image (fw2/diagnostics/save_probe.c) */
 #endif
@@ -54,11 +51,7 @@ typedef struct {
 SVP_FN uint32_t svp_crc_word(uint32_t crc, uint32_t w)       /* zlib CRC-32 (reflected 0xEDB88320), the four bytes of the word in file order (little-endian) */
 {
     for (uint32_t b = 0; b < 4u; b++) {
-#if BUG == 2
-        crc = bytes_crc32_byte(crc, w >> (24u - 8u * b));               /* mutant: the bytes in big-endian order */
-#else
         crc = bytes_crc32_byte(crc, w >> (8u * b));
-#endif
     }
     return crc;
 }
@@ -84,11 +77,7 @@ SVP_FN void svp_run(const svp_io_t *io, uint32_t epoch, svp_res_t *r)
         io->seek(SVP_HDR);
         for (uint32_t j = SVP_HDR; j < SVP_WORDS; j++) {
             const uint32_t w = io->rd();
-#if BUG == 3
-            if (j + 1u < SVP_WORDS && w == svp_pat(h[3], j)) hitE++;                    /* mutant: the early test compares word j, not j+1 */
-#else
             if (j + 1u < SVP_WORDS && w == svp_pat(h[3], j + 1u)) hitE++;
-#endif
             if (w == svp_pat(h[4], j)) hitA++;                                           /* ALIGNED: RAM[j] holds word j */
             if (j >= SVP_HDR + 1u && w == svp_pat(h[5], j - 1u)) hitL++;                  /* LATE: RAM[j] holds word j-1, from j = 9 */
         }
@@ -105,7 +94,7 @@ SVP_FN void svp_run(const svp_io_t *io, uint32_t epoch, svp_res_t *r)
         for (uint32_t i = SVP_HDR; i < SVP_WORDS; i++) { const uint32_t w = io->rd(); crc = svp_crc_word(crc, w); if (w != svp_pat(h[4], i)) bad++; }
         r->crc_state = ((crc ^ 0xFFFFFFFFu) == h[5]) ? SVP_CRC_OK : SVP_CRC_BAD; r->pat_bad = bad;
         r->prev_epoch = h[6]; r->last_value_loaded = h[3];
-        boots = h[2] + 1u; seed = h[4] + (BUG == 1 ? 0u : 1u); last = h[3];      /* BUG 1: the seed never advances */
+        boots = h[2] + 1u; seed = h[4] + 1u; last = h[3];
     }
     const uint32_t value = svp_next_value(last, boots);
     uint32_t crc = 0xFFFFFFFFu;

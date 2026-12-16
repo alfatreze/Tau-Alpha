@@ -8,6 +8,7 @@ Mutants: default ranges not checked; the preview size not checked."""
 import json, subprocess, sys, tempfile
 from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT / "sim")); import mutate     # mutant builds (sim/mutants/)
 sys.path.insert(0, str(ROOT / "tools/player2"))
 import meter_manifest as mm
 import meter_desc as md
@@ -18,7 +19,7 @@ def check(name, ok, info=""):
     fails += 0 if ok else 1
 def build(td, bug):
     exe = Path(td) / ("md%d" % bug)
-    r = subprocess.run(["cc", "-std=gnu11", "-O1", "-Wall", "-Wextra", "-Werror", "-DBUG=%d" % bug, "-I", str(ROOT / "fw2/cores"), "-o", str(exe), str(ROOT / "sim/p2_meter_desc_harness.c")], capture_output=True, text=True)
+    r = subprocess.run(mutate.argv(["cc", "-std=gnu11", "-O1", "-Wall", "-Wextra", "-Werror", "-I", str(ROOT / "fw2/cores"), "-o", str(exe), str(ROOT / "sim/p2_meter_desc_harness.c")], bug), capture_output=True, text=True)
     if r.returncode: print(r.stderr); sys.exit(1)
     return exe
 def run(exe, blob, tmp, *args):

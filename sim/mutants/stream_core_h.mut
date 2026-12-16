@@ -1,0 +1,55 @@
+# Mutants of fw2/cores/stream_core.h (red-then-green: a host test builds each one and must fail; sim/mutate.py applies them).
+# Each edit's find text must occur exactly once in the source (sim/test_mutants_integrity.py).
+file: fw2/cores/stream_core.h
+macro: BUG
+=== mutant 1
+<<< find
+        if (orphan || r.gen != s->gen) { s->stale++; }
+>>> replace
+        if (0) { s->stale++; }                                        /* the generation check is missing */
+=== mutant 2
+<<< find
+    uint32_t len = st_min(ch, st_min(s->cap - s->wr, free_b));
+>>> replace
+    uint32_t len = st_min(ch, free_b);
+=== mutant 3
+<<< find
+    if (!s->open || s->eof || s->fl.active) return 0;
+    uint32_t ch = s->chunk ? s->chunk : ST_CHUNK, free_b = s->cap - s->avail;
+>>> replace
+    if (!s->open || s->eof || s->fl.active) return 0;
+    if (s->avail) return 0;                                       /* reads only once the ring is dry */
+    uint32_t ch = s->chunk ? s->chunk : ST_CHUNK, free_b = s->cap - s->avail;
+=== mutant 4
+<<< find
+        if (res == IO_PENDING && !timed_out) {                        /* still going: nothing else may be issued */
+            return 0;
+        }
+>>> replace
+        if (res == IO_PENDING && !timed_out) {                        /* still going: nothing else may be issued */
+            goto issue;
+        }
+<<< find
+    if (!s->open || s->eof || s->fl.active) return 0;
+>>> replace
+issue:
+    if (!s->open || s->eof) return 0;
+=== mutant 5
+<<< find
+            } else if (r.len > ST_MIN_READ) {
+>>> replace
+            } else if (5 != 5 && r.len > ST_MIN_READ) {
+<<< find
+            } else if (++s->min_fails >= ST_RETRIES) { s->size = s->pos; s->eof = 1; }     /* three failures at the minimum length: the end */
+>>> replace
+            } else if (5 == 5 || ++s->min_fails >= ST_RETRIES) { s->size = s->pos; s->eof = 1; }     /* three failures at the minimum length: the end */
+=== mutant 6
+<<< find
+            if (stale_rd) { if (lat > s->max_lat_stale) s->max_lat_stale = lat; } else if (lat > s->max_lat_fresh) s->max_lat_fresh = lat;
+>>> replace
+            if (lat > s->max_lat_fresh) s->max_lat_fresh = lat;                                  /* stale reads are not told apart */
+=== mutant 60
+<<< find
+    if (stream_pump(s, now, res, &rq)) s->fl.active = 0;          /* nothing was started: cancel the request just marked */
+>>> replace
+    stream_pump(s, now, res, &rq);                                /* the old quiesce: the returned request is dropped but stays marked in flight */

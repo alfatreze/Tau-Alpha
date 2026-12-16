@@ -8,6 +8,7 @@ import subprocess, sys, tempfile
 from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "tools/player2"))
+sys.path.insert(0, str(ROOT / "sim")); import mutate     # mutant builds (sim/mutants/)
 fails = 0
 def check(name, ok, info=""):
     global fails
@@ -25,10 +26,10 @@ int main(void)
     return 0;
 }
 '''
-def core(d, flags=()):
+def core(d, bug=0):
     d.mkdir(parents=True, exist_ok=True)
     (d / "c.c").write_text(CORE)
-    r = subprocess.run(["cc", "-std=gnu11", "-O1", "-w", *flags, "-I", str(ROOT / "fw2/cores"), "-o", str(d / "c"), str(d / "c.c")], capture_output=True, text=True)
+    r = subprocess.run(mutate.argv(["cc", "-std=gnu11", "-O1", "-w", "-I", str(ROOT / "fw2/cores"), "-o", str(d / "c"), str(d / "c.c")], bug), capture_output=True, text=True)
     if r.returncode: print(r.stderr); sys.exit(1)
     return subprocess.run([str(d / "c")], capture_output=True, text=True).stdout.strip().splitlines()
 
@@ -37,7 +38,7 @@ with tempfile.TemporaryDirectory() as td:
     o = core(tmp / "core")
     want = [20000000, 2000000, 2000000, 2000000, 2400000, 20000000, 20000000, 20000000]
     check("hardware window = 4 x the soft limit, floor 2 M, ceiling 20 M, 0 (no limit) = ceiling", [int(x) for x in o[:8]] == want, o[:8])
-    check("mutant (no overflow guard in the window) is caught", [int(x) for x in core(tmp / "m4", ["-DBUG=4"])[:8]] != want)
+    check("mutant (no overflow guard in the window) is caught", [int(x) for x in core(tmp / "m4", 4)[:8]] != want)
 
     # the call site (a cut tick strikes the pack out at once, from the next picture Winamp Bars draws, the cut ignored is a mutant) moved with the loader: sim/test_p2_meter_window.py, built with -DWD_HOST_CUT
 print("PASSED" if not fails else "FAILED (%d)" % fails); sys.exit(1 if fails else 0)

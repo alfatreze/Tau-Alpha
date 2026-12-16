@@ -39,9 +39,7 @@ P2_COLD_TEXT static uint32_t build_path(char *out, uint32_t cap, uint32_t key, u
 /* Opens `path` and reads `len` bytes from 0 into the tag buffer; 1 when read. Governor NORMAL only; the stream is let finish first. Times go to the diagnostics. */
 P2_COLD_TEXT static int read_file(const char *path, uint32_t len)
 {
-#if BUG != 12                                                                               /* BUG: host-test mutants (sim/test_p2_mpreset_meters.py) */
     if (mp3play_degrade_now() != 0u) { mph_err = 10u; return 0; }                      /* the audio comes first: not now */
-#endif
     mp3play_io_quiesce();
     uint32_t t0 = cycles();
     if (!slot_open_path(MPH_SLOT, path)) { mph_err = 11u; return 0; }
@@ -119,9 +117,6 @@ P2_COLD_TEXT uint32_t mph_id1(uint32_t pos)
 P2_COLD_TEXT int mph_find(uint32_t id1)
 {
     if (!id1) return -1;
-#if BUG == 13
-    return (int)id1 <= (int)idx_n ? (int)id1 : -1;                                          /* mutant: the remembered id taken for a list position */
-#endif
     for (uint32_t i = 1u; i <= idx_n; i++) if (mph_id1(i) == id1) return (int)i;
     return -1;
 }
@@ -143,10 +138,6 @@ P2_COLD_TEXT int mph_values(uint32_t hash, uint32_t pos, const mp_param_t *ps, u
         if (e) { mph_err = 30u + (uint32_t)e; mph_fails++; return 0; }
         to_psram(PRE_AT, len); pre_id = id; pre_len = len; mph_reads++; mph_err = 0u;
     }
-#if BUG == 11
-    mp_defaults(ps, np, vals);                                                              /* mutant: the file is read and checked but not applied */
-#else
     mp_preset_apply(pb, ps, np, vals);
-#endif
     return 1;
 }

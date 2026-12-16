@@ -6,17 +6,12 @@
 #define ICON_CORE_H
 #include <stdint.h>
 #include "bytes_core.h"      /* the shared LE/BE loads and CRC-32 */
-#ifndef BUG
-#define BUG 0
-#endif
 typedef struct { uint8_t w, h; const uint8_t *data; uint32_t plane_x; } ti_icon_t;
 /* 0 = a record this firmware can use (magic, version, CRC, every icon's data length, exact size); *count = how many icons. */
 static inline int ti_check(const uint8_t *rec, uint32_t len, uint32_t *count)
 {
     if (len < 16u || rec[0] != 'T' || rec[1] != 'I' || rec[2] != 'C' || rec[3] != 'N' || bytes_ld16le(rec + 4) != 1u) return 1;
-#if BUG != 1
     if (bytes_crc32(rec + 12, len - 12u) != bytes_ld32le(rec + 8)) return 1;
-#endif
     uint32_t n = rec[12], off = 16u;
     for (uint32_t i = 0; i < n; i++) {
         if (off + 18u > len) return 1;
@@ -50,9 +45,6 @@ static inline uint32_t ti_run(const ti_icon_t *ic, uint32_t x, uint32_t y, uint3
 /* Colour table entry c (0..15): the background blended toward the foreground by c / 15, per RGB565 channel, rounded. */
 static inline uint16_t ti_colour(uint16_t bg, uint16_t fg, uint32_t c)
 {
-#if BUG == 2
-    c = c > 7u ? 15u : 0u;                                           /* mutant: the anti-aliasing steps collapse to two colours */
-#endif
     const uint32_t br = bg >> 11, bgc = (bg >> 5) & 63u, bb = bg & 31u, fr = fg >> 11, fgc = (fg >> 5) & 63u, fb = fg & 31u;
     const uint32_t r = (br * (15u - c) + fr * c + 7u) / 15u, g = (bgc * (15u - c) + fgc * c + 7u) / 15u, b = (bb * (15u - c) + fb * c + 7u) / 15u;
     return (uint16_t)((r << 11) | (g << 5) | b);

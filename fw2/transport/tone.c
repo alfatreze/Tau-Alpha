@@ -5,9 +5,6 @@
 #include "../platform/mmio.h"
 #include "../generated/sine.h"
 
-#ifndef TONE_BUG
-#define TONE_BUG 0
-#endif
 #define BLOCK 512u
 #define TONE_HZ 1000u
 #define PHASE_INC(rate) ((uint32_t)(((uint64_t)TONE_HZ << 32) / (rate)))     /* constants only: folded by the compiler */
@@ -46,9 +43,7 @@ static void restart_segments(void)
 {
     aout_flush();
     aout_snap_t s = aout_snap();                 /* the FIFO is empty and the ring dropped: heard == cnt */
-#if TONE_BUG != 5
     tl_flush(&tone_tl, s.cnt);                   /* the timeline restarts at the push count the flush left */
-#endif
     tone.seg_open = 0; tone.seg_left = 0;
 }
 
@@ -76,9 +71,6 @@ void tone_pump(void)
             tl_seg_t *g = tl_open(&tone_tl, ++tone.gen, 0u, tone.seg_pairs, 0u, 1u, 1u, 0u);
             if (!g) break;                                                  /* the queue is full: wait for the heard side to pop */
             tone.seg_open = 1; tone.seg_left = tone.seg_pairs; tone.src_pos = 0;
-#if TONE_BUG == 8
-            tone.seg_left--;                                                 /* every segment is one pair short */
-#endif
         }
         uint32_t n = tone.seg_left < BLOCK ? tone.seg_left : BLOCK;
         if (aout_room() < n) { tone.stalls++; break; }
@@ -90,9 +82,6 @@ void tone_pump(void)
         tl_put(&tone_tl, acc);
         tone.src_pos += acc; tone.seg_left -= acc; tone.blocks++;
         if (!tone.seg_left) {
-#if TONE_BUG == 6
-            tone.phase = 0;                                                      /* the phase restarts at every segment: a click at every boundary */
-#endif
             if (tl_close(&tone_tl)) tone.acct_bad++;
             tone.seg_open = 0;
         }
@@ -103,9 +92,7 @@ void tone_heard(void)
 {
     aout_snap_t s = aout_snap();
     uint32_t h = aout_heard(&s);
-#if TONE_BUG != 7
     tl_advance(&tone_tl, h);
-#endif
     const tl_seg_t *g = tl_current(&tone_tl, h);
     tone.cur_valid = g != 0;
     if (g) { tone.cur_gen = g->gen; tone.cur_pos = tl_pos(g, h); }

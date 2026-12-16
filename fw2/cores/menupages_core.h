@@ -9,9 +9,6 @@
 #define MENUPAGES_CORE_H
 #include <stdint.h>
 #include "helios_core.h"
-#ifndef BUG
-#define BUG 0
-#endif
 /* METERS is its own row of Home (D-M25), directly below APPEARANCE; it is a CHOICE row of the V_METER value, so A or Right opens the METER list on the ACTIVE meter (and even over one row: the only meter must still be configurable). The list is handled by ui/settings_view.c
  * (A sets the meter, X configures the highlighted one); Appearance has no METER or METER: CONFIGURE rows. */
 /* Value ids: 0..6 mirror PREF_* (cores/settings_core.h, asserted in ui/settings_view.c); 7 and up are view-level flags that are not persisted. */
@@ -69,11 +66,7 @@ typedef struct { uint8_t page[MG_DEPTH], sel[MG_DEPTH], top[MG_DEPTH], choice_va
 /* The rows visible on level d: the METER list shows fewer than any other page, so its scroll window must be that size (with 8 the seventh row below the top was selected but off screen). */
 static inline uint32_t mg_vis(const mg_t *m, uint32_t d)
 {
-#if BUG == 4
-    (void)m; (void)d; return MG_VIS;
-#else
     return m->page[d] == PG_CHOICE && m->choice_val[d] == V_METER ? MG_VIS_METER : MG_VIS;
-#endif
 }
 
 static inline void mg_open(mg_t *m) { m->depth = 0; m->page[0] = PG_HOME; m->sel[0] = 0; m->top[0] = 0; }
@@ -108,27 +101,16 @@ static inline mg_effect_t mg_input(mg_t *m, uint32_t edge, const uint32_t *vals)
     if (m->page[d] == PG_CHOICE) {                                       /* an option list: A picks, B or Left backs out without a change */
         if (edge & A) {
             e.kind = EF_SET; e.value = m->sel[d];
-#if BUG == 2
-            e.id = 0;                                                    /* the wrong value id */
-#else
             e.id = m->choice_val[d];
-#endif
             m->depth--; mg_fix(m); return e;
         }
         if (back) {
-#if BUG == 3
-            e.kind = EF_SET; e.id = m->choice_val[d]; e.value = m->sel[d];      /* backing out applies the highlighted option */
-#endif
             m->depth--; mg_fix(m);
         }
         return e;
     }
     const mg_row_t *r = &mg_pages[m->page[d]].rows[m->sel[d]];
-#if BUG == 1
-    if (back) {                                                          /* Left always goes back, even on the volume */
-#else
     if (back && !(r->kind == RK_VOL && (edge & LEFT)) && !(r->kind == RK_TOGGLE && (edge & LEFT))) {      /* Left changes a value on a toggle or the volume; elsewhere it is back */
-#endif      /* Left changes a value on a toggle or the volume; elsewhere it is back */
         if (d == 0) e.kind = EF_CLOSE; else { m->depth--; mg_fix(m); }
         return e;
     }

@@ -45,6 +45,8 @@ twin (`tools/meters/preview/wasm/build_wasm.py`).
 `cores/*_core.h` are header-only, pure C: no registers and no player state of their own; the caller passes the state in. Each has a host test in `sim/` that
 compiles it with the host compiler and checks it against an independent model and a set of mutants (for example `cores/timeline_core.h` with
 `sim/test_p2_timeline.py`, `cores/about_core.h` with `sim/test_p2_about.py`). `make test-host` runs them all; none needs a Pocket.
+The mutants are not in the sources: each lives in `sim/mutants/<source>.mut` as an exact find/replace edit, and `sim/mutate.py` builds a test's
+mutant from a scratch copy of the tree; `sim/test_mutants_integrity.py` fails if a find text no longer occurs exactly once in its source.
 
 This is the whole firmware tree: the cores the old player left in `fw/` (assets, cold image, Halcyon, ReplayGain, volume, tempo/WSOLA, the report record and
 pixel grid, key repeat, themes) now live in `cores/`, the window unit and LPC drivers in `decode/`, the Halcyon loader in `aout/`, and nothing includes a header

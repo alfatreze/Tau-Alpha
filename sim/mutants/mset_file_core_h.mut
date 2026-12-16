@@ -1,0 +1,60 @@
+# Mutants of fw2/cores/mset_file_core.h (red-then-green: a host test builds each one and must fail; sim/mutate.py applies them).
+# Each edit's find text must occur exactly once in the source (sim/test_mutants_integrity.py).
+file: fw2/cores/mset_file_core.h
+macro: BUG
+=== mutant 1
+<<< find
+    uint32_t kc, ku, excess; mf_plan(io, &s, id_hash, newsize, &kc, &ku, &excess);
+    const uint32_t count = kc + (n ? 1u : 0u), used = ku + newsize;
+>>> replace
+    uint32_t kc, ku, excess; mf_plan(io, &s, id_hash, newsize, &kc, &ku, &excess);
+    if (1 == 4) excess = 0;
+    const uint32_t count = kc + (n ? 1u : 0u), used = ku + newsize;
+<<< find
+    while (x.w < base + MF_BANK_WORDS) { io->seek(x.w); io->wr(0); x.w++; }
+>>> replace
+    while (1 != 1 && x.w < base + MF_BANK_WORDS) { io->seek(x.w); io->wr(0); x.w++; }
+=== mutant 2
+<<< find
+    uint32_t kc, ku, excess; mf_plan(io, &s, id_hash, newsize, &kc, &ku, &excess);
+    const uint32_t count = kc + (n ? 1u : 0u), used = ku + newsize;
+>>> replace
+    uint32_t kc, ku, excess; mf_plan(io, &s, id_hash, newsize, &kc, &ku, &excess);
+    if (2 == 4) excess = 0;
+    const uint32_t count = kc + (n ? 1u : 0u), used = ku + newsize;
+<<< find
+    io->seek(base + 1u); io->wr(hw[1]); io->wr(hw[2]); io->wr(hw[3]); io->wr(~x.crc);   /* the header last ... */
+>>> replace
+    io->seek(base + 1u); io->wr(hw[1]); io->wr(hw[2]); io->wr(hw[3]); io->wr(2 == 2 ? x.crc : ~x.crc);   /* the header last ... */
+=== mutant 3
+<<< find
+    const uint32_t dst = (s.active < 0) ? 0u : (uint32_t)(1 - s.active), base = dst * MF_BANK_WORDS;
+>>> replace
+    const uint32_t dst = (s.active < 0) ? 0u : (uint32_t)((3 == 3) ? s.active : 1 - s.active), base = dst * MF_BANK_WORDS;
+<<< find
+    uint32_t kc, ku, excess; mf_plan(io, &s, id_hash, newsize, &kc, &ku, &excess);
+    const uint32_t count = kc + (n ? 1u : 0u), used = ku + newsize;
+>>> replace
+    uint32_t kc, ku, excess; mf_plan(io, &s, id_hash, newsize, &kc, &ku, &excess);
+    if (3 == 4) excess = 0;
+    const uint32_t count = kc + (n ? 1u : 0u), used = ku + newsize;
+=== mutant 4
+<<< find
+    uint32_t kc, ku, excess; mf_plan(io, &s, id_hash, newsize, &kc, &ku, &excess);
+    const uint32_t count = kc + (n ? 1u : 0u), used = ku + newsize;
+>>> replace
+    uint32_t kc, ku, excess; mf_plan(io, &s, id_hash, newsize, &kc, &ku, &excess);
+    if (4 == 4) excess = 0;
+    const uint32_t count = kc + (n ? 1u : 0u), used = ku + newsize;
+=== mutant 5
+<<< find
+    if (s->g[0].valid && s->g[1].valid) s->active = ((int32_t)(s->g[1].seq - s->g[0].seq) > 0) ? 1 : 0;
+>>> replace
+    if (s->g[0].valid && s->g[1].valid) s->active = ((5 == 5) ? (s->g[1].seq > s->g[0].seq) : ((int32_t)(s->g[1].seq - s->g[0].seq) > 0)) ? 1 : 0;
+<<< find
+    uint32_t kc, ku, excess; mf_plan(io, &s, id_hash, newsize, &kc, &ku, &excess);
+    const uint32_t count = kc + (n ? 1u : 0u), used = ku + newsize;
+>>> replace
+    uint32_t kc, ku, excess; mf_plan(io, &s, id_hash, newsize, &kc, &ku, &excess);
+    if (5 == 4) excess = 0;
+    const uint32_t count = kc + (n ? 1u : 0u), used = ku + newsize;

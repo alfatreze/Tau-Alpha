@@ -9,18 +9,11 @@
 #ifndef MTR_BUDGET_CORE_H
 #define MTR_BUDGET_CORE_H
 #include <stdint.h>
-#ifndef BUG
-#define BUG 0
-#endif
 #define MB_MAX_LEVEL 2u
 #define MB_RECOVER 16u
 typedef struct { uint8_t level, clean; } mb_t;
 static inline void mb_reset(mb_t *m) { m->level = 0; m->clean = 0; }
-#if BUG == 1
-static inline int mb_over(uint32_t used, uint32_t limit) { return limit && used >= limit; }       /* off by one: a tick exactly at the ceiling counts as over */
-#else
 static inline int mb_over(uint32_t used, uint32_t limit) { return limit && used > limit; }
-#endif
 /* Judge one drawn tick (used commands against the ceiling); returns the meter's own degrade level afterwards. */
 static inline uint32_t mb_judge(mb_t *m, uint32_t used, uint32_t limit)
 {
@@ -29,11 +22,7 @@ static inline uint32_t mb_judge(mb_t *m, uint32_t used, uint32_t limit)
         m->clean = 0;
         if (m->level < MB_MAX_LEVEL) m->level++;
     } else if (m->level) {
-#if BUG == 2
-        m->level--; m->clean = 0;                                          /* no hysteresis: one good tick drops the level */
-#else
         if (++m->clean >= MB_RECOVER) { m->level--; m->clean = 0; }
-#endif
     }
     return m->level;
 }

@@ -1,0 +1,14 @@
+# Mutants of fw2/cores/cellgrid_core.h (red-then-green: a host test builds each one and must fail; sim/mutate.py applies them).
+# Each edit's find text must occur exactly once in the source (sim/test_mutants_integrity.py).
+file: fw2/cores/cellgrid_core.h
+macro: BUG
+=== mutant 1
+<<< find
+    g->x0 = (uint16_t)(bx + (bw - cols * pitch) / 2u); g->y0 = (uint16_t)(by + (bh - rows * pitch) / 2u);
+>>> replace
+    g->x0 = (uint16_t)bx; g->y0 = (uint16_t)by;                                          /* not centred: the leftover is all on the right and bottom */
+=== mutant 2
+<<< find
+    z[i >> 1] = (uint8_t)((z[i >> 1] & ~(15u << sh)) | ((v & 15u) << sh));
+>>> replace
+    z[i >> 1] = (uint8_t)(v << sh);                                                       /* clobbers the neighbour nibble */

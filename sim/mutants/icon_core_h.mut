@@ -1,0 +1,16 @@
+# Mutants of fw2/cores/icon_core.h (red-then-green: a host test builds each one and must fail; sim/mutate.py applies them).
+# Each edit's find text must occur exactly once in the source (sim/test_mutants_integrity.py).
+file: fw2/cores/icon_core.h
+macro: BUG
+=== mutant 1
+<<< find
+    if (bytes_crc32(rec + 12, len - 12u) != bytes_ld32le(rec + 8)) return 1;
+>>> replace
+=== mutant 2: the anti-aliasing steps collapse to two colours
+<<< find
+{
+    const uint32_t br = bg >> 11, bgc = (bg >> 5) & 63u, bb = bg & 31u, fr = fg >> 11, fgc = (fg >> 5) & 63u, fb = fg & 31u;
+>>> replace
+{
+    c = c > 7u ? 15u : 0u;                                           /* mutant: the anti-aliasing steps collapse to two colours */
+    const uint32_t br = bg >> 11, bgc = (bg >> 5) & 63u, bb = bg & 31u, fr = fg >> 11, fgc = (fg >> 5) & 63u, fb = fg & 31u;

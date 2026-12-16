@@ -1,0 +1,9 @@
+# Mutants of fw2/cores/blank_core.h (red-then-green: a host test builds each one and must fail; sim/mutate.py applies them).
+# Each edit's find text must occur exactly once in the source (sim/test_mutants_integrity.py).
+file: fw2/cores/blank_core.h
+macro: BUG
+=== mutant 1: a second counts as a minute
+<<< find
+    if (b->sec < 0xFFFFu) b->sec++;
+>>> replace
+    b->sec += 60u;                                                    /* mutant: a second counts as a minute */

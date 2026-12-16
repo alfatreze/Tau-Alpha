@@ -7,9 +7,6 @@
 #define FONT_CORE_H
 #include <stdint.h>
 #include "bytes_core.h"      /* the shared LE/BE loads and CRC-32 */
-#ifndef BUG
-#define BUG 0
-#endif
 #define FT_GLYPHS 191u
 #define FT_WORDS  (FT_GLYPHS * 32u)
 #define FT_HDR    44u                                    /* magic .. ranges; the advance table follows */
@@ -28,9 +25,7 @@ static inline int ft_parse(const uint8_t *rec, uint32_t len, ft_t *o)
     const uint32_t adv_pad = (FT_GLYPHS + 3u) & ~3u;
     if (len != FT_HDR + adv_pad + FT_WORDS * 4u || ((uintptr_t)rec & 3u)) return 1;
     if (rec[0] != 'T' || rec[1] != 'F' || rec[2] != 'N' || rec[3] != 'T' || bytes_ld16le(rec + 4) != 1u) return 1;
-#if BUG != 1
     if (bytes_crc32(rec + 12, len - 12u) != bytes_ld32le(rec + 8)) return 1;
-#endif
     const uint8_t *b = rec + 12;
     if (b[18] != 16 || b[19] != 16 || b[20] != 2 || bytes_ld16le(b + 24) != 0x20 || bytes_ld16le(b + 26) != 0x7E || bytes_ld16le(b + 28) != 0xA0 || bytes_ld16le(b + 30) != 0xFF) return 1;
     o->weight = (uint16_t)bytes_ld16le(b + 16); o->adv = rec + FT_HDR; o->words = (const uint32_t *)(const void *)(rec + FT_HDR + adv_pad);
@@ -41,17 +36,11 @@ static inline int ft_load(const ft_t *f, const ft_ops_t *ops, uint8_t *adv_out)
 {
     const uint32_t c0 = ops->rd_ctrl(ops->ctx);
     if (!(c0 >> 31) || (c0 & 0xFFFFu) != FT_WORDS) return FTE_NO_UNIT;
-#if BUG != 2
     ops->fence(ops->ctx);
-#endif
     ops->wr_ctrl(ops->ctx, 1u);
     for (uint32_t i = 0; i < FT_WORDS; i++) ops->wr_data(ops->ctx, f->words[i]);
     const uint32_t c1 = ops->rd_ctrl(ops->ctx);
-#if BUG != 3
     if (((c1 >> 16) & 0xFFFu) != (((c0 >> 16) + 1u) & 0xFFFu)) return FTE_LOAD;
-#else
-    (void)c1;                                                       /* mutant: the counter is not checked */
-#endif
     for (uint32_t i = 0; i < FT_GLYPHS; i++) adv_out[i] = f->adv[i];
     return FTE_OK;
 }

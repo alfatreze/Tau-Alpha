@@ -6,6 +6,7 @@ a bad CRC, a truncated file, a count over the limit and a missing name all mean 
 import random, struct, subprocess, sys, tempfile, zlib
 from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT / "sim")); import mutate     # mutant builds (sim/mutants/)
 fails = 0
 def check(name, ok, extra=""):
     global fails
@@ -22,7 +23,7 @@ def make(entries, magic=b"TSK1", bad_crc=False, count=None):
     return magic + struct.pack("<HHI", len(entries) if count is None else count, 0, crc) + body
 def build(d, bug):
     exe = d / f"k{bug}"
-    r = subprocess.run(["cc", "-O1", "-Wall", "-Werror", f"-DBUG={bug}", "-I", str(ROOT / "fw2/cores"), "-o", str(exe), str(ROOT / "sim/p2_skiptab_harness.c")], capture_output=True, text=True)
+    r = subprocess.run(mutate.argv(["cc", "-O1", "-Wall", "-Werror", "-I", str(ROOT / "fw2/cores"), "-o", str(exe), str(ROOT / "sim/p2_skiptab_harness.c")], bug), capture_output=True, text=True)
     if r.returncode: print(r.stderr); sys.exit(1)
     return exe
 def run(exe, cases):

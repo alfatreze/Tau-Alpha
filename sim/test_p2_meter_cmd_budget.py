@@ -7,6 +7,7 @@ judged; the governor's level wins when it is higher; the meter on screen has its
 import subprocess, sys, tempfile
 from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT / "sim")); import mutate     # mutant builds (sim/mutants/)
 fails = 0
 def check(name, ok):
     global fails
@@ -15,20 +16,19 @@ def check(name, ok):
 def build(td, mutant):
     d = Path(td)
     for sub in ("ui", "gfx", "platform", "cores", "generated", "sim"): (d / sub).mkdir()
-    src = (ROOT / "fw2/ui/meters.c").read_text(); flags = []
+    src = (ROOT / "fw2/ui/meters.c").read_text()
     if mutant == "nojudge": a = "mb_judge(&act.budget, meter_stats.cmds_last, cmd_limit_of(cur));"; assert a in src; src = src.replace(a, "")
     if mutant == "judgeforce": a = "if (!in.force) { mb_judge("; assert a in src; src = src.replace(a, "if (1) { mb_judge(")
     if mutant == "ownignored": a = "mb_effective(mp3play_degrade_now(), act.budget.level)"; assert a in src; src = src.replace(a, "mp3play_degrade_now()")
     if mutant == "noexpose": a = "if (!hl_rows_safe("; assert a in src; src = src.replace(a, "if (0 && !hl_rows_safe(")
     if mutant == "exposeall": a = "if (!hl_rows_safe("; assert a in src; src = src.replace(a, "if (1 || !hl_rows_safe(")
-    if mutant == "atceiling": flags = ["-DBUG=1"]
-    if mutant == "nohysteresis": flags = ["-DBUG=2"]
+    bug = {"atceiling": 1, "nohysteresis": 2}.get(mutant, 0)       # mutants 1 and 2 of the copied sources (sim/mutants/meter_budget_core_h.mut)
     (d / "ui/meters.c").write_text(src)
-    for f in ("ui/meters_settings.c", "ui/meters_settings.h", "cores/bytes_core.h", "cores/mset_file_core.h", "ui/meter_pack.h", "cores/meter_desc_core.h", "cores/mpreset_core.h", "cores/mpreset_host.h", "cores/meter_pack_core.h", "cores/meterbin_core.h", "cores/shipped_meter_ids.h", "cores/library_core.h", "ui/meter.h", "ui/meters_toc.h", "ui/theme.h", "gfx/gfx.h", "platform/mmio.h", "platform/platform.h", "cores/spectrum_core.h", "cores/metr_core.h", "cores/tune_core.h", "cores/meter_budget_core.h", "cores/pack_strike_core.h", "cores/audio_stats_core.h", "cores/helios_core.h", "cores/gfx_touch_core.h", "generated/meter_presets.h", "generated/lw_presets.h", "generated/meter_registry.h"):
-        (d / f).write_text((ROOT / "fw2" / f).read_text())
+    files = ("ui/meters_settings.c", "ui/meters_settings.h", "cores/bytes_core.h", "cores/mset_file_core.h", "ui/meter_pack.h", "cores/meter_desc_core.h", "cores/mpreset_core.h", "cores/mpreset_host.h", "cores/meter_pack_core.h", "cores/meterbin_core.h", "cores/shipped_meter_ids.h", "cores/library_core.h", "ui/meter.h", "ui/meters_toc.h", "ui/theme.h", "gfx/gfx.h", "platform/mmio.h", "platform/platform.h", "cores/spectrum_core.h", "cores/metr_core.h", "cores/tune_core.h", "cores/meter_budget_core.h", "cores/pack_strike_core.h", "cores/audio_stats_core.h", "cores/helios_core.h", "cores/gfx_touch_core.h", "generated/meter_presets.h", "generated/lw_presets.h", "generated/meter_registry.h")
+    for f, text in mutate.texts(["fw2/" + f for f in files], bug).items(): (d / f[4:]).write_text(text)
     (d / "sim/h.c").write_text((ROOT / "sim/p2_meter_budget_harness.c").read_text().replace('"../fw2/ui/meters.c"', '"../ui/meters.c"').replace('"../fw2/cores/gfx_touch_core.h"', '"../cores/gfx_touch_core.h"').replace('"../fw2/generated/meter_registry.h"', '"../generated/meter_registry.h"').replace('"../fw2/cores/meter_pack_core.h"', '"../cores/meter_pack_core.h"').replace('"../fw2/ui/meter.h"', '"../ui/meter.h"'))
     (d / "sim/p2_dyn_register.h").write_text((ROOT / "sim/p2_dyn_register.h").read_text())
-    r = subprocess.run(["cc", "-std=gnu11", "-O1", "-w", "-DP2_HOST"] + flags + ["-include", str(ROOT / "sim/p2_host_regs.h"), "-o", str(d / "h"), str(d / "sim/h.c")], capture_output=True, text=True)
+    r = subprocess.run(["cc", "-std=gnu11", "-O1", "-w", "-DP2_HOST", "-include", str(ROOT / "sim/p2_host_regs.h"), "-o", str(d / "h"), str(d / "sim/h.c")], capture_output=True, text=True)
     if r.returncode: print(r.stderr); sys.exit(1)
     return d
 sys.path.insert(0, str(ROOT / "tools/player2")); import meter_desc as _md

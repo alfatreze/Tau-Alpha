@@ -15,6 +15,7 @@ Host-simulated only (the card is a directory; the real read time is B-964's meas
 import json, os, shutil, subprocess, sys, tempfile
 from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT / "sim")); import mutate     # mutant builds (sim/mutants/)
 sys.path.insert(0, str(ROOT / "tools/player2"))
 import meter_manifest as mm
 import meter_desc as md, mpreset as mp
@@ -27,8 +28,8 @@ d = mm.load(ROOT / "meters/layered_wave/meter.json"); t = json.loads((ROOT / "me
 params = mp.params_of(d); keys = [p[0] for p in params]; mid = d["index"]; slot = d["p2"]["slot"]
 def build(td, mut=None):
     exe = Path(td) / ("h%s" % (mut or ""))
-    cmd = ["cc", "-std=gnu11", "-O1", "-w", "-DP2_HOST"] + (["-DBUG=%d" % mut] if mut else []) + ["-include", str(ROOT / "sim/p2_host_regs.h"), "-I", str(ROOT / "sim"), "-o", str(exe), str(ROOT / "sim/p2_mpreset_meters_harness.c")]
-    r = subprocess.run(cmd, capture_output=True, text=True)
+    cmd = ["cc", "-std=gnu11", "-O1", "-w", "-DP2_HOST", "-include", str(ROOT / "sim/p2_host_regs.h"), "-I", str(ROOT / "sim"), "-o", str(exe), str(ROOT / "sim/p2_mpreset_meters_harness.c")]
+    r = subprocess.run(mutate.argv(cmd, mut or 0), capture_output=True, text=True)
     if r.returncode: print(r.stderr[:1500]); sys.exit(1)
     return exe
 def run(exe, desc, root, degrade=0):

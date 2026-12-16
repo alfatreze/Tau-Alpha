@@ -6,6 +6,7 @@ Mutant 60 is the old quiesce (the pump's result ignored): the stream stays 'busy
 import subprocess, sys, tempfile
 from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT / "sim")); import mutate     # mutant builds (sim/mutants/)
 fails = 0
 def check(name, ok):
     global fails
@@ -14,7 +15,7 @@ def check(name, ok):
 def run(bug):
     with tempfile.TemporaryDirectory() as td:
         exe = Path(td) / "h"
-        r = subprocess.run(["cc", "-std=gnu11", "-O1", "-Wall", "-Wextra", "-Werror", f"-DBUG={bug}", "-I", str(ROOT / "fw2/cores"), "-o", str(exe), str(ROOT / "sim/p2_stream_idle_harness.c")], capture_output=True, text=True)
+        r = subprocess.run(mutate.argv(["cc", "-std=gnu11", "-O1", "-Wall", "-Wextra", "-Werror", "-I", str(ROOT / "fw2/cores"), "-o", str(exe), str(ROOT / "sim/p2_stream_idle_harness.c")], bug), capture_output=True, text=True)
         if r.returncode: print(r.stderr); sys.exit(1)
         return subprocess.run([str(exe)], capture_output=True, text=True).stdout.split("\n")
 o = run(0)

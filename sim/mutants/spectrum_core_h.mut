@@ -1,0 +1,15 @@
+# Mutants of fw2/cores/spectrum_core.h (red-then-green: a host test builds each one and must fail; sim/mutate.py applies them).
+# Each edit's find text must occur exactly once in the source (sim/test_mutants_integrity.py).
+file: fw2/cores/spectrum_core.h
+macro: BUG
+=== mutant 1
+<<< find
+    uint32_t v = (mean * spec_gain[SPEC_BANDS - 1u - b]) >> 4;
+>>> replace
+    uint32_t v = (mean * spec_gain[b]) >> 4;                                  /* the gain table is not mirrored */
+=== mutant 2
+<<< find
+    if (v >= cur) return v;
+    return cur - ((cur - v) / 4u + 1u);
+>>> replace
+    return v;                                                                 /* no release smoothing: the bars flicker */

@@ -7,19 +7,12 @@
 #define HALCYON_SEL_CORE_H
 #include <stdint.h>
 #include "helios_core.h"
-#ifndef BUG
-#define BUG 0
-#endif
 #define HS_CUSTOM 200u
 /* Y on Now Playing: the next preset; after the last, back to OFF. From CUSTOM the cycle restarts at OFF. n = built-in + user presets. */
 static inline uint32_t hs_cycle(uint32_t sel, uint32_t n)
 {
     if (sel >= HS_CUSTOM) sel = 0u;
-#if BUG == 1
-    return (sel + 1u) % n;                                       /* OFF is skipped */
-#else
     return (sel + 1u) % (n + 1u);
-#endif
 }
 /* L1/R1 on the Halcyon page: the next or previous PRESET, never OFF; from OFF or CUSTOM, the first (next) or the last (previous). */
 static inline uint32_t hs_step(uint32_t sel, uint32_t n, int dir)
@@ -30,20 +23,12 @@ static inline uint32_t hs_step(uint32_t sel, uint32_t n, int dir)
 /* A saved or Core Settings value arrives: anything that is not a preset this build has means OFF. */
 static inline uint32_t hs_restore(uint32_t v, uint32_t n)
 {
-#if BUG == 2
-    (void)n; return v;                                           /* a stale value from a build with more presets goes through */
-#else
     return (v > n || v >= HS_CUSTOM) ? 0u : v;
-#endif
 }
 /* What is written to the saved word: the selection, but CUSTOM keeps what was on file. */
 static inline uint32_t hs_saved(uint32_t sel, uint32_t on_file)
 {
-#if BUG == 3
-    (void)on_file; return sel > 30u ? 30u : sel;                 /* CUSTOM clamps to 30 and overwrites the preset on file */
-#else
     return sel < 31u ? sel : on_file;
-#endif
 }
 /* The page: row 0 is the preset area, rows 1..6 the six controls (warmth, bass, vocal, punch, sibilance, air). */
 static inline uint32_t hs_row(uint32_t row, int up) { return hl_wrap(row, 7u, up); }

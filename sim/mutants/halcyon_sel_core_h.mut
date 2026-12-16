@@ -1,0 +1,19 @@
+# Mutants of fw2/cores/halcyon_sel_core.h (red-then-green: a host test builds each one and must fail; sim/mutate.py applies them).
+# Each edit's find text must occur exactly once in the source (sim/test_mutants_integrity.py).
+file: fw2/cores/halcyon_sel_core.h
+macro: BUG
+=== mutant 1
+<<< find
+    return (sel + 1u) % (n + 1u);
+>>> replace
+    return (sel + 1u) % n;                                       /* OFF is skipped */
+=== mutant 2
+<<< find
+    return (v > n || v >= HS_CUSTOM) ? 0u : v;
+>>> replace
+    (void)n; return v;                                           /* a stale value from a build with more presets goes through */
+=== mutant 3
+<<< find
+    return sel < 31u ? sel : on_file;
+>>> replace
+    (void)on_file; return sel > 30u ? 30u : sel;                 /* CUSTOM clamps to 30 and overwrites the preset on file */

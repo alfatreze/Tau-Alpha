@@ -9,9 +9,6 @@
 #ifndef LASTPLAYED_CORE_H
 #define LASTPLAYED_CORE_H
 #include <stdint.h>
-#ifndef BUG
-#define BUG 0
-#endif
 typedef struct { uint32_t valid, kind, parent, id; } lastp_t;
 #define LASTP_WORDS 2u
 #define LASTP_MAGIC 0x4C505431u                 /* 'LPT1' */
@@ -29,20 +26,14 @@ static inline int lastp_unpack(const uint32_t *w, lastp_t *l)
 {
     l->valid = 0u; l->kind = l->parent = l->id = 0u;
     if (!(w[0] & 0x40000000u) || ((w[0] | w[1]) >> 31)) return 0;                         /* no record, or a word the Pocket could not have kept (bit 31) */
-#if BUG != 1
     if ((w[1] >> 4) != lastp_check(w[0], w[1] & 15u)) return 0;
-#endif
     l->valid = 1u; l->kind = (w[0] >> 26) & 15u; l->parent = (w[0] >> 10) & 0xFFFFu; l->id = ((w[1] & 15u) << 10) | (w[0] & 0x3FFu);
     return 1;
 }
 /* the position of track `id` in a queue of n tracks (the queue of this kind and parent as built now), or -1 */
 static inline int32_t lastp_find(const uint16_t *ids, uint32_t n, uint32_t id)
 {
-#if BUG == 2
-    for (uint32_t i = 0; i + 1u < n; i++) if (ids[i] == id) return (int32_t)i;          /* misses the last track */
-#else
     for (uint32_t i = 0; i < n; i++) if (ids[i] == id) return (int32_t)i;
-#endif
     return -1;
 }
 #endif

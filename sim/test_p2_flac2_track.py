@@ -15,6 +15,7 @@ import numpy as np
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import flac2_enc as enc
 ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT / "sim")); import mutate     # mutant builds (sim/mutants/)
 MUSIC = ROOT.parent / "test music"
 QUICK = os.environ.get("FLAC2_TRACK_QUICK", "0") == "1"                       # make test-host: fewer cases, no large music files
 fails = 0
@@ -25,7 +26,7 @@ def check(name, ok, extra=""):
 def build(d, bug, san=False):
     exe = d / f"t{bug}{'s' if san else ''}"
     fl = ["-fsanitize=undefined,address", "-fno-sanitize-recover=all"] if san else []
-    r = subprocess.run(["cc", "-std=gnu11", "-O1", "-Wall", "-Wextra", "-Werror", "-Wno-unused-function", "-Wno-misleading-indentation", f"-DBUG={bug}", *fl, "-I", str(ROOT / "fw2/cores"), "-o", str(exe), str(ROOT / "sim/p2_flac2_track_harness.c")], capture_output=True, text=True)
+    r = subprocess.run(mutate.argv(["cc", "-std=gnu11", "-O1", "-Wall", "-Wextra", "-Werror", "-Wno-unused-function", "-Wno-misleading-indentation", *fl, "-I", str(ROOT / "fw2/cores"), "-o", str(exe), str(ROOT / "sim/p2_flac2_track_harness.c")], bug), capture_output=True, text=True)
     if r.returncode: print(r.stderr); sys.exit(1)
     return exe
 def run(exe, d, data, cap=24576, seed=1, lat=1500, jit=3000, plan="", tag="t"):

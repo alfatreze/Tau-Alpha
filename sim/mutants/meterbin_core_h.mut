@@ -1,0 +1,53 @@
+# Mutants of fw2/cores/meterbin_core.h (red-then-green: a host test builds each one and must fail; sim/mutate.py applies them).
+# Each edit's find text must occur exactly once in the source (sim/test_mutants_integrity.py).
+file: fw2/cores/meterbin_core.h
+macro: BUG
+=== mutant 1
+<<< find
+    const int d = mb_first_dup(hashes, count);
+    if (d >= 0) return mb_bad(in, MB_E_DUP, d);
+>>> replace
+=== mutant 2
+<<< find
+    if (crc != bytes_ld32le(c)) return MB_E_FILECRC;
+>>> replace
+=== mutant 3
+<<< find
+    if (count > MB_MAX_METERS) return MB_E_COUNT;
+>>> replace
+    if (count > MB_MAX_METERS + 1u) return MB_E_COUNT;
+=== mutant 4
+<<< find
+    if ((uint32_t)(r->abi >> 8) != (fw_abi >> 8) || (uint32_t)(r->abi & 255u) > (fw_abi & 255u)) return MB_U_ABI;
+>>> replace
+    if ((uint32_t)(r->abi >> 8) != (fw_abi >> 8) || (uint32_t)(r->abi & 255u) >= (fw_abi & 255u)) return MB_U_ABI;
+=== mutant 5
+<<< find
+    if (pack_size < MB_PACK_HDR || (pack_off & 3u) || pack_off < in->packs_off || pack_off > end || pack_size > end - pack_off) return MB_E_PACK;
+>>> replace
+    (void)end;
+    if (pack_size < MB_PACK_HDR || (pack_off & 3u)) return MB_E_PACK;
+=== mutant 6
+<<< find
+    return size > 0u && size <= MB_WINDOW_SIZE && ps_off >= size && ps_off <= MB_WINDOW_SIZE && ps_size <= MB_WINDOW_SIZE - ps_off;
+>>> replace
+    (void)ps_off; (void)ps_size;
+    return size > 0u && size <= MB_WINDOW_SIZE;
+=== mutant 7
+<<< find
+    }
+    const int d = mb_first_dup(hashes, count);
+>>> replace
+    }
+    for (uint32_t i = 0; i < count; i++) { uint8_t p[MB_PACK_HDR]; int re = 0; mb_row_check(rd, ctx, in, i, &r, &re); if (!rd(ctx, r.pack_off, p, MB_PACK_HDR)) return mb_bad(in, MB_E_READ, (int)i); }
+    const int d = mb_first_dup(hashes, count);
+=== mutant 8
+<<< find
+    if (crc != toc_crc) return MB_E_CRC;
+>>> replace
+    (void)toc_crc;
+=== mutant 9
+<<< find
+    mb_sort64(k, n);
+    for (uint32_t i = 1; i < n; i++) if ((k[i] >> 8) == (k[i - 1u] >> 8)) { flag[k[i] & 255u] = 1u; flag[k[i - 1u] & 255u] = 1u; }
+>>> replace

@@ -7,9 +7,6 @@
 #ifndef CONFIGURE_CORE_H
 #define CONFIGURE_CORE_H
 #include <stdint.h>
-#ifndef BUG
-#define BUG 0
-#endif
 #define CF_MAX_ROWS 40u
 #define CF_PRESET 0xFEu                 /* row ids: a parameter index, or one of these */
 #define CF_RESET  0xFDu
@@ -46,11 +43,7 @@ static inline uint32_t cf_step_value(const cf_pd_t *p, uint32_t v, int dir)
     if (p->type == 2u) return v ? 0u : 1u;
     if (p->type == 1u) { const uint32_t n = p->nval ? p->nval : 1u; return dir > 0 ? (v + 1u) % n : (v + n - 1u) % n; }
     int32_t nv = (int32_t)v + dir * (int32_t)p->step;
-#if BUG == 1
-    if (nv > (int32_t)p->max) nv = p->min;                                                 /* mutant: wraps instead of clamping */
-#else
     if (nv > (int32_t)p->max) nv = p->max;
-#endif
     if (nv < (int32_t)p->min) nv = p->min;
     return (uint32_t)nv;
 }

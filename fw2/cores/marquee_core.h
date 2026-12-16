@@ -24,16 +24,8 @@ static inline uint32_t mq_update(mq_t *m, uint32_t sig, uint32_t now, int tail_f
 {
     if (m->sig != sig) { m->sig = sig; m->k = 0; m->t0 = now; }
     const uint32_t dt = now - m->t0;
-#if BUG == 1
-    if (!tail_fits && dt >= MQ_STEP_MS) { m->k++; m->t0 = now; }                  /* no pause before it starts */
-#else
     if (!tail_fits && dt >= (m->k ? MQ_STEP_MS : MQ_FIRST_MS)) { m->k++; m->t0 = now; }
-#endif
-#if BUG == 2
-    else if (tail_fits && dt >= MQ_END_MS) { m->t0 = now; }                       /* never starts over */
-#else
     else if (tail_fits && dt >= MQ_END_MS) { m->k = 0; m->t0 = now; }
-#endif
     return m->k;
 }
 #endif

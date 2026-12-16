@@ -6,9 +6,6 @@
 #ifndef GFX_TOUCH_CORE_H
 #define GFX_TOUCH_CORE_H
 #include <stdint.h>
-#ifndef BUG
-#define BUG 0
-#endif
 #define GT_VISIBLE_ROWS 360u
 typedef struct { uint16_t y0, y1, s0, s1; } gt_t;               /* visible span [y0, y1) and stash span [s0, s1); empty when y0 >= y1 (s0 >= s1) */
 static inline void gt_reset(gt_t *t) { t->y0 = 0xFFFFu; t->y1 = 0; t->s0 = 0xFFFFu; t->s1 = 0; }
@@ -17,21 +14,13 @@ static inline void gt_note(gt_t *t, uint32_t y, uint32_t h)     /* a command wro
     if (!h) return;
     const uint32_t e = y + h;
     if (y < GT_VISIBLE_ROWS) {
-#if BUG == 1
-        const uint32_t ve = e;                                  /* no clip: a command that runs on into the stash counts those rows as visible */
-#else
         const uint32_t ve = e < GT_VISIBLE_ROWS ? e : GT_VISIBLE_ROWS;
-#endif
         if (y < t->y0) t->y0 = (uint16_t)y;
         if (ve > t->y1) t->y1 = (uint16_t)ve;
     }
     if (e > GT_VISIBLE_ROWS) {
         const uint32_t s = y > GT_VISIBLE_ROWS ? y : GT_VISIBLE_ROWS;
-#if BUG == 2
-        if (s < t->s0) t->s0 = (uint16_t)y;                     /* the stash start taken from the command, not clipped to the stash */
-#else
         if (s < t->s0) t->s0 = (uint16_t)s;
-#endif
         if (e > t->s1) t->s1 = (uint16_t)e;
     }
 }

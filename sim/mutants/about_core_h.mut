@@ -1,0 +1,17 @@
+# Mutants of fw2/cores/about_core.h (red-then-green: a host test builds each one and must fail; sim/mutate.py applies them).
+# Each edit's find text must occur exactly once in the source (sim/test_mutants_integrity.py).
+file: fw2/cores/about_core.h
+macro: BUG
+=== mutant 1
+<<< find
+        if (k++ == i) { ab_fill(in, r, o);
+            return 1; }
+>>> replace
+        if (k++ == i) { ab_fill(in, r, o);
+            if (r == AR_AUDIO) ab_str(o->value, 0, sizeof o->value, "NO DROPOUTS");          /* the dropout count is never shown */
+            return 1; }
+=== mutant 2: the state is never shown
+<<< find
+        ab_str(v, 0, C, in->settings_file == 1u ? "NEWER VERSION: NOT USED" : in->settings_file == 2u ? "NOT LOADED: 2 METERS ONLY" : in->settings_file == 3u ? "NOT AVAILABLE: 2 METERS ONLY" : "ON: SAVED WHEN YOU QUIT");
+>>> replace
+        ab_str(v, 0, C, "ON: SAVED WHEN YOU QUIT");                                  /* mutant: the state is never shown */

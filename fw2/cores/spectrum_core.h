@@ -5,9 +5,6 @@
 #ifndef SPECTRUM_CORE_H
 #define SPECTRUM_CORE_H
 #include <stdint.h>
-#ifndef BUG
-#define BUG 0
-#endif
 #define SPEC_BANDS 16u
 #define SPEC_FLOOR 200u
 #define SPEC_SPAN  50u
@@ -25,11 +22,7 @@ static inline uint32_t spec_log(uint32_t v)
 /* The 0..255 level of band `b` (0 = lowest; the bank's means are scaled by the gain of the mirrored band). */
 static inline uint32_t spec_level(uint32_t mean, uint32_t b)
 {
-#if BUG == 1
-    uint32_t v = (mean * spec_gain[b]) >> 4;                                  /* the gain table is not mirrored */
-#else
     uint32_t v = (mean * spec_gain[SPEC_BANDS - 1u - b]) >> 4;
-#endif
     uint32_t lg = spec_log(v);
     v = lg > SPEC_FLOOR ? ((lg - SPEC_FLOOR) * 255u) / SPEC_SPAN : 0u;
     return v > 255u ? 255u : v;
@@ -37,11 +30,7 @@ static inline uint32_t spec_level(uint32_t mean, uint32_t b)
 /* Instant attack, smooth release (a quarter of the way down plus one per call). */
 static inline uint32_t spec_ballistics(uint32_t cur, uint32_t v)
 {
-#if BUG == 2
-    return v;                                                                 /* no release smoothing: the bars flicker */
-#else
     if (v >= cur) return v;
     return cur - ((cur - v) / 4u + 1u);
-#endif
 }
 #endif

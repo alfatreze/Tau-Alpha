@@ -1,0 +1,28 @@
+# Mutants of fw2/transport/tone.c (red-then-green: a host test builds each one and must fail; sim/mutate.py applies them).
+# Each edit's find text must occur exactly once in the source (sim/test_mutants_integrity.py).
+file: fw2/transport/tone.c
+macro: TONE_BUG
+=== mutant 5
+<<< find
+    tl_flush(&tone_tl, s.cnt);                   /* the timeline restarts at the push count the flush left */
+>>> replace
+=== mutant 6
+<<< find
+        if (!tone.seg_left) {
+            if (tl_close(&tone_tl)) tone.acct_bad++;
+>>> replace
+        if (!tone.seg_left) {
+            tone.phase = 0;                                                      /* the phase restarts at every segment: a click at every boundary */
+            if (tl_close(&tone_tl)) tone.acct_bad++;
+=== mutant 7
+<<< find
+    tl_advance(&tone_tl, h);
+>>> replace
+=== mutant 8
+<<< find
+            tone.seg_open = 1; tone.seg_left = tone.seg_pairs; tone.src_pos = 0;
+        }
+>>> replace
+            tone.seg_open = 1; tone.seg_left = tone.seg_pairs; tone.src_pos = 0;
+            tone.seg_left--;                                                 /* every segment is one pair short */
+        }

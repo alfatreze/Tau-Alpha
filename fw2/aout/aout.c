@@ -8,9 +8,6 @@
 #ifndef P2_RING_WINDOW
 #define P2_RING_WINDOW ((volatile uint32_t *)(uintptr_t)(0xA4000000u + 4u * RING_BASE_W))
 #endif
-#ifndef AOUT_BUG
-#define AOUT_BUG 0
-#endif
 
 aout_stats_t aout_stats;
 static uint32_t w;                       /* the write index: the one writer of this quantity (includes pairs staged but not yet published) */
@@ -87,11 +84,7 @@ uint32_t aout_room(void)
 {
     uint32_t ridx = REG_RD(R_RING_RIDX);
     uint32_t fill = w >= ridx ? w - ridx : w + AOUT_RING_PAIRS - ridx;
-#if AOUT_BUG == 3
-    return fill + 1u >= AOUT_RING_PAIRS ? 0u : AOUT_RING_PAIRS - 1u - fill;          /* no margin: the unread tail the meters and the FIFO need can be overwritten */
-#else
     return fill + AOUT_RING_MARGIN + 1u >= AOUT_RING_PAIRS ? 0u : AOUT_RING_PAIRS - 1u - AOUT_RING_MARGIN - fill;
-#endif
 }
 
 uint32_t aout_put(const int16_t *pcm, uint32_t pairs, int stereo)
@@ -102,17 +95,9 @@ uint32_t aout_put(const int16_t *pcm, uint32_t pairs, int stereo)
     for (uint32_t i = 0; i < n; i++) {
         int32_t l = pcm[stereo ? 2u * i : i], r = stereo ? pcm[2u * i + 1u] : l;
         win[w] = ((uint32_t)(uint16_t)(int16_t)r << 16) | (uint32_t)(uint16_t)(int16_t)l;
-#if AOUT_BUG == 2
-        w = (w + 1u) % (AOUT_RING_PAIRS + 1u);                  /* the index wraps one slot late */
-#else
         if (++w == AOUT_RING_PAIRS) w = 0u;
-#endif
     }
-#if AOUT_BUG == 4
-    /* the index is never published: the reader never sees the pairs */
-#else
     REG_WR(R_RING_WPTR, w);                                     /* once per block, after the data */
-#endif
     w_pub = w; staged = 0;                                      /* (publishes pairs staged earlier too) */
     aout_stats.put_blocks++; aout_stats.put_pairs += n;
     if (n < pairs) aout_stats.put_stalls++;
@@ -135,24 +120,17 @@ uint32_t aout_put_staged(const int16_t *pcm, uint32_t pairs, int stereo)
         if (++w == AOUT_RING_PAIRS) w = 0u;
     }
     staged += n;
-#if AOUT_BUG == 7
-    REG_WR(R_RING_WPTR, w); w_pub = w;                          /* published at once: the reader would play pairs of a frame that may still fail */
-#endif
     if (n < pairs) aout_stats.put_stalls++;
     return n;
 }
 void aout_commit(void)
 {
-#if AOUT_BUG != 5
     REG_WR(R_RING_WPTR, w);                                     /* one publish for the whole verified frame */
-#endif
     w_pub = w; aout_stats.put_blocks++; aout_stats.put_pairs += staged; aout_stats.staged_committed += staged; staged = 0;
 }
 void aout_rollback(void)
 {
-#if AOUT_BUG != 6
     w = w_pub;                                                  /* the working index back to the published one: the next put overwrites the failed frame's pairs */
-#endif
     aout_stats.rolled_back += staged; staged = 0;
 }
 uint32_t aout_staged(void) { return staged; }

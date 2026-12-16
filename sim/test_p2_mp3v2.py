@@ -10,12 +10,13 @@ REAL stream reader (card model with latency, jitter, odd ring sizes): (plan P4 e
   * odd rings and timings, junk between frames, a fake header, a truncated file;
   * seeks: output equals the whole-file decode from the target (landing within 3 frames), with the per-file pre-roll of mp3v2_preroll_frames (M-604) and
     mp3v2_reset (M-204); the pre-roll of each file is reported; skip silence (lead and tail);
-  * mutants of the driver (BUG 1..7 hooks in sim/p2_mp3_harness.c / mp3_frames_core.h, BUG 4 = no pre-roll) are each caught.
+  * mutants of the driver (mutants 1..7 of fw2/cores/mp3_frames_core.h in sim/mutants/, 4 = no pre-roll) are each caught.
 Needs the owner's test music (not in the repo): skipped when absent."""
 import subprocess, sys, tempfile
 from pathlib import Path
 import numpy as np
 ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT / "sim")); import mutate     # mutant builds (sim/mutants/)
 for d in ("tools", "tools/mp3_v2", "tools/mp3v2"):
     if str(ROOT / d) not in sys.path: sys.path.insert(0, str(ROOT / d))
 fails = 0
@@ -35,10 +36,10 @@ MERA = ["mp3v2_decode.c", "front_a.c", "front_b.c", "front_c.c", "imdct.c", "dct
 def build_mera(d, bug):
     pt = BC.poly_tables()
     exe = d / f"p2mera_{bug}"
-    cmd = ["cc", *DC._sdk(), "-std=gnu11", "-O2", "-w", f"-DBUG={bug}", "-DP2_HOST", "-include", str(ROOT / "tools/mp3v2/backend_host_regs.h"),
+    cmd = ["cc", *DC._sdk(), "-std=gnu11", "-O2", "-w", "-DP2_HOST", "-include", str(ROOT / "tools/mp3v2/backend_host_regs.h"),
            '-DTABLES_H="tables.h"', "-I", str(pt), "-I", str(ROOT / "sim"), "-I", str(ROOT), "-I", str(ROOT / "fw2/cores"), "-o", str(exe),
            str(ROOT / "sim/p2_mp3_harness.c"), str(ROOT / "sim/mp3v2_unit_regs.c"), str(ROOT / "fw2/decode/poly_hw.c")] + [str(ROOT / "fw2/decode/mp3v2" / n) for n in MERA]
-    r = subprocess.run(cmd, capture_output=True, text=True)
+    r = subprocess.run(mutate.argv(cmd, bug), capture_output=True, text=True)
     if r.returncode: print(r.stderr[-3000:]); sys.exit(1)
     return exe
 

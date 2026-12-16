@@ -7,6 +7,7 @@ into. Mutant: the colour steps collapsed to two (the expected colours are comput
 import subprocess, sys, tempfile
 from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT / "sim")); import mutate     # mutant builds (sim/mutants/)
 fails = 0
 def check(name, ok):
     global fails
@@ -14,7 +15,7 @@ def check(name, ok):
     if not ok: fails += 1
 def build(td, bug):
     exe = Path(td) / f"i{bug}"
-    r = subprocess.run(["cc", "-std=gnu11", "-O1", "-w", "-DP2_HOST", f"-DBUG={bug}", "-include", str(ROOT / "sim/p2_host_regs.h"), "-o", str(exe), str(ROOT / "sim/p2_icon_harness.c")], capture_output=True, text=True)
+    r = subprocess.run(mutate.argv(["cc", "-std=gnu11", "-O1", "-w", "-DP2_HOST", "-include", str(ROOT / "sim/p2_host_regs.h"), "-o", str(exe), str(ROOT / "sim/p2_icon_harness.c")], bug), capture_output=True, text=True)
     if r.returncode: print(r.stderr); sys.exit(1)
     return exe
 def run(exe, scen=""): return subprocess.run([str(exe), scen], capture_output=True, text=True).stdout.strip().split("\n")

@@ -1,0 +1,35 @@
+# Mutants of fw2/cores/view_core.h (red-then-green: a host test builds each one and must fail; sim/mutate.py applies them).
+# Each edit's find text must occur exactly once in the source (sim/test_mutants_integrity.py).
+file: fw2/cores/view_core.h
+macro: BUG
+=== mutant 1
+<<< find
+    if (v->tab[v->cur].exit) v->tab[v->cur].exit();
+>>> replace
+=== mutant 2
+<<< find
+    hl_dirty_mask(h, v->tab[to].invalidates);
+>>> replace
+=== mutant 3
+<<< find
+    hl_clear(h);                                                                    /* regions the old view still had pending (deferred by the beam) must not draw over the new view */
+>>> replace
+=== mutant 5: the frame ends before the new view's regions are marked
+<<< find
+    if (v->tab[to].enter) v->tab[to].enter();
+    hl_dirty_mask(h, v->tab[to].invalidates);
+    v->switches++;
+    if (v->frame_end) v->frame_end();
+    v->busy = 0;
+>>> replace
+    if (v->tab[to].enter) v->tab[to].enter();
+    if (v->frame_end) v->frame_end();                                                /* mutant: the frame ends before the new view's regions are marked */
+    hl_dirty_mask(h, v->tab[to].invalidates);
+    v->switches++;
+    v->busy = 0;
+=== mutant 6
+<<< find
+    const int leaving_overlay = v->cur == v->overlay;
+    if (to == (int)v->overlay && !leaving_overlay) v->saved = v->prev;              /* opening the overlay: remember where Back from the view underneath leads */
+>>> replace
+    const int leaving_overlay = 0;

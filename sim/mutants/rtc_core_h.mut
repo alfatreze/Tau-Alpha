@@ -1,0 +1,22 @@
+# Mutants of fw2/cores/rtc_core.h (red-then-green: a host test builds each one and must fail; sim/mutate.py applies them).
+# Each edit's find text must occur exactly once in the source (sim/test_mutants_integrity.py).
+file: fw2/cores/rtc_core.h
+macro: BUG
+=== mutant 1
+<<< find
+    return ((y % 4u) == 0u && (y % 100u) != 0u) || (y % 400u) == 0u;
+>>> replace
+    return (y % 4u) == 0u && (y % 100u) != 0u;                           /* the 400-year exception is missing: 2000 is not a leap year */
+=== mutant 2
+<<< find
+    return ((b >> 4) & 15u) * 10u + (b & 15u);
+>>> replace
+    return (b >> 4) * 16u + (b & 15u);                                   /* the tens digit counted as sixteens */
+=== mutant 3
+<<< find
+    static const uint8_t md[12] = { 31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31 };
+    return mo == 2u && rtc_leap(y) ? 29u : md[mo - 1u];
+>>> replace
+    static const uint8_t md[12] = { 31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31 };
+    if (mo == 2u) return 28u;                                            /* February never has a 29th */
+    return mo == 2u && rtc_leap(y) ? 29u : md[mo - 1u];

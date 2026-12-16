@@ -5,9 +5,6 @@
 #ifndef ABOUT_CORE_H
 #define ABOUT_CORE_H
 #include <stdint.h>
-#ifndef BUG
-#define BUG 0
-#endif
 enum { AB_HEAD = 0, AB_ROW, AB_TEXT };                         /* a section heading (label), a label and a value, a line of text (value) */
 typedef struct { uint8_t kind; char label[24]; char value[44]; } about_row_t;
 typedef struct {
@@ -101,11 +98,7 @@ static inline void ab_fill(const about_in_t *in, uint32_t r, about_row_t *o)
         break;
     case AR_SETTINGS: LBL("SETTINGS"); ab_str(v, 0, C, in->migrated ? "CARRIED OVER FROM AN OLDER VERSION" : "OK"); break;
     case AR_SETFILE: LBL("SETTINGS FILE");                    /* where every meter's own settings are kept (spec METER_SAVE_FILE_SPEC.md): "2 METERS ONLY" is the old pool, the fallback */
-#if BUG == 2
-        ab_str(v, 0, C, "ON: SAVED WHEN YOU QUIT");                                  /* mutant: the state is never shown */
-#else
         ab_str(v, 0, C, in->settings_file == 1u ? "NEWER VERSION: NOT USED" : in->settings_file == 2u ? "NOT LOADED: 2 METERS ONLY" : in->settings_file == 3u ? "NOT AVAILABLE: 2 METERS ONLY" : "ON: SAVED WHEN YOU QUIT");
-#endif
         break;
     case AR_HEALTH_H: HEAD("HEALTH"); break;
     case AR_AUDIO: LBL("AUDIO");
@@ -143,9 +136,6 @@ static inline int about_get(const about_in_t *in, uint32_t i, about_row_t *o)
     for (uint32_t r = 0; r < AR_COUNT; r++) {
         if (!ab_visible(in, r)) continue;
         if (k++ == i) { ab_fill(in, r, o);
-#if BUG == 1
-            if (r == AR_AUDIO) ab_str(o->value, 0, sizeof o->value, "NO DROPOUTS");          /* the dropout count is never shown */
-#endif
             return 1; }
     }
     return 0;
