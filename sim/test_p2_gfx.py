@@ -23,7 +23,7 @@ def build(td, mutant):
     if mutant == "bases": m("blit_op(sx, sy, dx, dy, w, h, OP_CBLIT, 0u, buf_base(cpu_buf))", "blit_op(sx, sy, dx, dy, w, h, OP_CBLIT, 0u, 0u)"); m("OP_SBLIT | (s << 10) | (s << 12), 0u, buf_base(cpu_buf))", "OP_SBLIT | (s << 10) | (s << 12), 0u, 0u)")
     if mutant == "setfence": m("    fence_why(3u);                                     /* the fields are read when a command EXECUTES: whatever is queued must run against the old pair first */\n", "")
     if mutant == "nosync": m("    for (uint32_t cx = 0; cx < GFX_W; cx += 120u) blit_op(cx, 0u, cx, 0u, 120u < GFX_W - cx ? 120u : GFX_W - cx, GFX_H, OP_BLIT, buf_base(front), buf_base(front ^ 1u));", "")
-    if mutant == "composesync": m("OP_BLIT, buf_base(front), buf_base(front ^ 1u)); }   /* the box starts", "OP_BLIT, buf_base(front), buf_base(front ^ 1u)); break; }   /* the box starts")
+    if mutant == "composesync": m("OP_BLIT, buf_base(front), buf_base(front ^ 1u)); }", "OP_BLIT, buf_base(front), buf_base(front ^ 1u)); break; }")
     if mutant == "nofence": m("    if (!active) return;\n    fence_why(1u);\n", "    if (!active) return;\n")
     if mutant == "blendfence": m("void gfx_blend_off(void) { fence_why(6u);", "void gfx_blend_off(void) {")
     if mutant == "present": m("buf_base(back), buf_base(front)); }", "buf_base(front), buf_base(back)); }")
