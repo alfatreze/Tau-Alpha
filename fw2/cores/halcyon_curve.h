@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright 2026 alfatreze
-/* fw/halcyon_curve.h -- the response curve of a control setting for the Halcyon page. Portable, no MMIO: the curve is the SUM of the six selected table rows
+/* fw2/cores/halcyon_curve.h -- the response curve of a control setting for the Halcyon page. Portable, no MMIO: the curve is the SUM of the six selected table rows
  * (cascade magnitudes add in dB exactly), the infrasonic stage, and the peak-safe preamp's attenuation, on the table's 40-point log grid (20 Hz to 20 kHz) in 1/64 dB.
  * No trigonometry on the CPU. Host-tested against the model's exact response (sim/test_halcyon_curve.py). */
 #ifndef TAU_HALCYON_CURVE_H

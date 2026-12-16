@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: Apache-2.0
 # Copyright 2026 alfatreze
 """RAM diet (docs/archive/finished/RAM_DIET_PLAN.md): the tempo core's sliced output (ws2_step_begin/_emit/_end) and the 512-entry stage-2 ring must give
-the SAME samples as the whole-hop call with the 1024-entry ring. Real fw/wsola_core.h compiled by sim/wsola2_harness.c; inputs are synthetic voice-like signals;
+the SAME samples as the whole-hop call with the 1024-entry ring. Real fw2/cores/wsola_core.h compiled by sim/wsola2_harness.c; inputs are synthetic voice-like signals;
 mutants (a slice that ignores its offset, a tail read at the wrong place, a ring that is too small) must each be caught. Red then green."""
 import random, subprocess, sys, tempfile, struct, math
 from pathlib import Path
@@ -56,7 +56,7 @@ with tempfile.TemporaryDirectory() as t:
         check(f"{name}: ring 512 + slice 64 == reference", got == ref and ov4 == 0)
 
     # mutants of the sliced path / the ring (the reference stays the unmutated whole-hop run)
-    src = (ROOT / "fw/wsola_core.h").read_text()
+    src = (ROOT / "fw2/cores/wsola_core.h").read_text()
     muts = [("slice ignores its offset in the Hann window", "ws_hann_q15[(a + i) * stp]", "ws_hann_q15[i * stp]"),
             ("slice ignores its offset in the tail", "c->pend[ch][a + i]", "c->pend[ch][i]"),
             ("slice reads the grain at the hop start", "rd(ctx, ch, cg + a, n, outs[ch]);", "rd(ctx, ch, cg, n, outs[ch]);"),
@@ -66,9 +66,9 @@ with tempfile.TemporaryDirectory() as t:
     ref, g, ov = run(whole, td, chans, 44100, 384, 64)
     for name, a, b in muts:
         assert a in src, a
-        md = td / "mut"; (md / "fw").mkdir(parents=True, exist_ok=True); (md / "sim").mkdir(exist_ok=True)
-        (md / "fw/wsola_core.h").write_text(src.replace(a, b, 1))
-        (md / "fw/wsola_tables.h").write_text((ROOT / "fw/wsola_tables.h").read_text())
+        md = td / "mut"; (md / "fw2/cores").mkdir(parents=True, exist_ok=True); (md / "sim").mkdir(exist_ok=True)
+        (md / "fw2/cores/wsola_core.h").write_text(src.replace(a, b, 1))
+        (md / "fw2/cores/wsola_tables.h").write_text((ROOT / "fw2/cores/wsola_tables.h").read_text())
         (md / "sim/wsola2_harness.c").write_text((ROOT / "sim/wsola2_harness.c").read_text())
         mexe = build(td, "mutexe", [], md)
         got, _, _ = run(mexe, td, chans, 44100, 384, 64, 64)

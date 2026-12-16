@@ -22,7 +22,7 @@ def build(td, mutant):
     for f in ("ui/meter.h", "ui/theme.h", "gfx/gfx.h", "platform/mmio.h", "generated/lw_presets.h", "generated/factory_presets.h"): (d / f).write_text((ROOT / "fw2" / f).read_text())
     (d / "sim/h.c").write_text((ROOT / "sim/p2_lw_harness.c").read_text().replace('"../fw2/ui/meter_layered_wave.c"', '"../ui/meter_layered_wave.c"'))
     exe = d / "h"
-    r = subprocess.run(["cc", "-std=gnu11", "-O1", "-w", "-DP2_HOST", "-include", str(ROOT / "sim/p2_host_regs.h"), "-I", str(ROOT / "fw"), "-o", str(exe), str(d / "sim/h.c")], capture_output=True, text=True)
+    r = subprocess.run(["cc", "-std=gnu11", "-O1", "-w", "-DP2_HOST", "-include", str(ROOT / "sim/p2_host_regs.h"), "-I", str(ROOT / "fw2/cores"), "-I", str(ROOT / "sim"), "-o", str(exe), str(d / "sim/h.c")], capture_output=True, text=True)
     if r.returncode: print(r.stderr); sys.exit(1)
     return exe
 def run(exe, seed, psram=1):

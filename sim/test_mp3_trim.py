@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: Apache-2.0
 # Copyright 2026 alfatreze
-"""fw/mp3_trim.h (gapless trim, B-737). (1) Arithmetic against an independent model over random (frames, spf, delay, padding): the kept pairs of all frames concatenate to
+"""fw2/cores/mp3_trim.h (gapless trim, B-737). (1) Arithmetic against an independent model over random (frames, spf, delay, padding): the kept pairs of all frames concatenate to
 exactly [S, S+P), nothing outside, no pair twice; refusal of absent/insane numbers. (2) When the owner's test music is present (not in the repo, so skipped otherwise): the real
 Mera decoder (tools/mp3v2/decode_harness.c, whole file) decodes four Test Album MP3s, the trim is applied with the firmware's own header, and the result must equal the FLAC of the same
 recording in length and line up with it at lag 0 at BOTH ends (a sample off in either direction is worse)."""
@@ -109,7 +109,7 @@ def real_files(fails):
 def main():
     fails = 0
     with tempfile.TemporaryDirectory() as d:
-        d = Path(d); base = (ROOT / "fw/mp3_trim.h").read_text()
+        d = Path(d); base = (ROOT / "fw2/cores/mp3_trim.h").read_text()
         r = run_c(base, d); sys.stdout.write(r.stdout); fails += r.returncode != 0
         for name, a, b in MUTANTS:
             assert a in base, name

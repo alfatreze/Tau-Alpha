@@ -62,7 +62,7 @@ with tempfile.TemporaryDirectory() as td:
     check(f"mp is 4 x 9 bytes larger in the Diagnostic Build ({s0.get('mp')} -> {s1.get('mp')}) and its size matches the header's field count", s1.get("mp", 0) - s0.get("mp", 0) == 36 and s1.get("mp") == 4 * len(names), (s0.get("mp"), s1.get("mp"), len(names)))
     # the copy without any use of the macros
     C = T / "copy"
-    for d in ("fw2", "fw", "third_party", "tools"): shutil.copytree(ROOT / d, C / d, ignore=shutil.ignore_patterns("__pycache__", "build", "dist"), symlinks=True)
+    for d in ("fw2", "third_party", "tools"): shutil.copytree(ROOT / d, C / d, ignore=shutil.ignore_patterns("__pycache__", "build", "dist"), symlinks=True)
     n_use = 0
     for f in list((C / "fw2").rglob("*.c")) + list((C / "fw2").rglob("*.h")):
         if f.name == "mera_stages.h": continue

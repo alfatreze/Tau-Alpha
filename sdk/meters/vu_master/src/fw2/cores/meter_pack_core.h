@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright 2026 alfatreze
-/* Loader for meter packs (.tmpk) and for the bundle file that carries them (tau-packs.bin), portable like fw/cold_core.h: no MMIO, no libc, tested on the host under
+/* Loader for meter packs (.tmpk) and for the bundle file that carries them (tau-packs.bin), portable like fw2/cores/cold_core.h: no MMIO, no libc, tested on the host under
  * tools/rv32sim.py against files made by tools/pack_meter.py. Pack header, 48 bytes little endian:
  *   0 magic 'TMPK'   4 abi u16   6 meter id u16   8 image size u32 (code + read-only data + the initial values of .data; copied into the slot, CRC'd)
  *   12 origin u32 (the slot address the pack was linked at)   16 entry offset u32   20 image crc32   24 .data offset in the image   28 .data size

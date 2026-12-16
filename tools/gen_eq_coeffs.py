@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: Apache-2.0
 # Copyright 2026 alfatreze
 """Biquad EQ coefficient design, quantiser and report (MIT, Tau Alpha). Rewritten clean-room from the callers' contract (tools/lab/halcyon_model.py,
-tools/gen_halcyon_tab.py, sim/test_halcyon_*.py, tools/lab/eq_*.py) and the committed outputs (fw/halcyon_tab.h, tools/halcyon_presets_q22.json).
+tools/gen_halcyon_tab.py, sim/test_halcyon_*.py, tools/lab/eq_*.py) and the committed outputs (fw2/cores/halcyon_tab.h, tools/halcyon_presets_q22.json).
 
     python3 tools/gen_eq_coeffs.py          # report of the five-band preset set + ASCII response curves (EQ_COEF_BITS=24 for Q2.22)
 

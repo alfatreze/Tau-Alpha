@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright 2026 alfatreze
-/* fw/pcm_push.h -- the pure part of the one shared PCM push path (Cymo C1).
+/* fw2/cores/pcm_push.h -- the pure part of the one shared PCM push path (Cymo C1).
  *
  * MP3 (the decode loop) and FLAC (flac_emit) each carried their own copy of: volume, then the discontinuity fade-in, then pack and write. They had already drifted
  * apart once (FLAC shipped with no volume at all). This header holds the arithmetic exactly as it was in both copies, so it can be host-tested against the old
- * formula; the FIFO wait and the MMIO write stay in player.c's cymo_push(). Volume first, then the fade, so a fade-in at low volume stays at low volume. Capped
+ * formula; the FIFO wait and the MMIO write stay with the caller. Volume first, then the fade, so a fade-in at low volume stays at low volume. Capped
  * at unity: it only ever attenuates, so no clamp is needed (volume, below, is a dB taper with a ramp). */
 #ifndef PCM_PUSH_H
 #define PCM_PUSH_H
@@ -14,7 +14,7 @@
  * Volume is a position 0..100. Position 100 is 0 dB, each position below it is 0.6 dB quieter (position 1 is -59.4 dB) and position 0 is mute: gain(v) = 10^((v-100)*0.6/20)
  * as a Q15 factor (32768 = unity; a 16-bit sample times a Q15 gain stays inside int32). The table is the formula rounded to the nearest integer (sim/test_pcm_push.py recomputes it).
  * A change of volume does not jump: `cur` moves toward `target` by PCM_VOL_RAMP per sample pair (full scale in about 220 pairs, 5 ms at 44.1 kHz), so a step is a short smooth
- * slope instead of a click. Steady state is one compare per pair. Boot snaps `cur` to `target` (vol_apply_snap in player.c) so the first samples are not a ramp from full volume. */
+ * slope instead of a click. Steady state is one compare per pair. Boot snaps `cur` to `target` (the old player's vol_apply_snap) so the first samples are not a ramp from full volume. */
 typedef struct { int32_t cur, target; uint8_t hw; } pcm_vol_t;   /* hw: the hardware gain stage (src/fpga/core/tau_gain_stage.sv) owns volume, ramp and fade: this path must not touch the samples (a second application would apply the gain twice) */
 #define PCM_VOL_UNITY 32768
 #define PCM_VOL_RAMP  149

@@ -69,7 +69,7 @@ One operation issues every clock; the operations of consecutive groups and of bo
 
 - **Helix on Player 2** (`fw2/decode/poly_hw.c`): `tau_poly_hw_start` pushes 64 words and writes go; `tau_poly_hw_finish` polls `R_POLY_ST` bit 1 up to 400,000 times (clear: 200,000). The bounds are upper limits only; nothing assumes a minimum busy time or counts polls as time. Faster is safe. `subband.c` (tau.patch) overlaps the next slot's FDCT32 with the unit; with 1,015 clocks the unit is likely done before FDCT32 is, so the finish poll returns on its first read.
 - **Mera** (`fw2/decode/mp3v2/unit_glue.c`, on the unmerged branch `merge-verify-wp1920`): same API and the same overlap (`mp3v2_dct32` of slot t runs while the unit computes slot t-1); no minimum-time assumption. Its cycle model (`tools/mp3v2/cycle_model.py` there) stubs the unit as never busy; the `--busy` variant the brief mentions (4,691 clocks per slot) should take 1,015 (SEQ 1) or 535 (SEQ 2) once this is merged and fitted.
-- **Old player** (`fw/mp3_poly_hw.h`, `legacy-harpmudd`): same polling pattern; its comment "about 4,400 clocks" is history (not edited).
+- **Old player** (`fw2/decode/mp3_poly_hw.h`, `legacy-harpmudd`): same polling pattern; its comment "about 4,400 clocks" is history (not edited).
 - **Capability:** firmware can tell the sequencer from `R_POLY_ST` bit 2; no firmware needs it today. `platform.c` reads only bit 0.
 
 ## 7. Quartus fit plan (owner approval needed; not launched)

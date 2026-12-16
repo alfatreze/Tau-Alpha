@@ -2,11 +2,11 @@
 // Copyright 2026 alfatreze
 /* Firmware-side glue for the MP3 window unit (tau_mp3_poly.sv, TAU_POLY, docs/specs/features/mera/MP3_WINDOW_UNIT_ABI_2026-11-25.md). Kept out of the
  * decoder on purpose -- the decoder only calls this thin, host-testable API (no MMIO register
- * addresses in the decoder), same separation player.c already uses for wave_hw/spec_hw's own probe registers. */
+ * addresses in the decoder). */
 #ifndef MP3_POLY_HW_H
 #define MP3_POLY_HW_H
 
-/* Set by player.c's boot probe (R_POLY_ST bit 0) right after reading it; 0 on any bitstream without the unit, or once tau_poly_hw_slot()
+/* Set at boot from the platform probe (R_POLY_ST bit 0, fw2/transport/mp3play.c); 0 on any bitstream without the unit, or once tau_poly_hw_slot()
  * sees a real timeout (permanent fallback to software for the rest of the session -- a hardware anomaly is not worth retrying mid-track). */
 extern int tau_poly_hw_enable;
 

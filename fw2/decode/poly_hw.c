@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright 2026 alfatreze
 /* Player 2 side of the MP3 window unit (tau_mp3_poly.sv, MMIO 0x100-0x110): the small API Mera's unit glue (fw2/decode/mp3v2/unit_glue.c) calls,
- * declared in fw/mp3_poly_hw.h). The protocol is the one proven on a Pocket with 404,712 slots, 0 mismatches and 0 timeouts (B-309):
+ * declared in fw2/decode/mp3_poly_hw.h). The protocol is the one proven on a Pocket with 404,712 slots, 0 mismatches and 0 timeouts (B-309):
  * any real anomaly (a clear or a compute that never finishes) disables the unit for the session and the software window takes over. */
 #include "../platform/mmio.h"
-#include "../../fw/mp3_poly_hw.h"
+#include "mp3_poly_hw.h"
 
 #define R_POLY_CTL  0x80000100u
 #define R_POLY_PUSH 0x80000104u

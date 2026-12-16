@@ -6,9 +6,9 @@ project need from it next, and where should it evolve to become a robust, reusab
 a name attached to one small mechanism. Recommendations here are proposals; nothing in this document is
 built beyond what B-350/B-351 already shipped.
 
-**Method:** read every file that currently implements UI dispatch (`fw/helios.inc`, `fw/helios_rect.h`,
+**Method:** read every file that currently implements UI dispatch (`fw/helios.inc`, `archive/fw-old-player/fw/helios_rect.h`,
 `fw/player.c`'s chrome/dynamic/dispatch code, `fw/settingsui.inc`, `fw/library.inc`, `fw/fullscreen.inc`,
-`fw/suite.inc`, `fw/meters_gen.h`) and cross-checked against `docs/specs/features/graphics/HELIOS_SPEC.md` and
+`fw/suite.inc`, `fw2/generated/meters_gen.h`) and cross-checked against `docs/specs/features/graphics/HELIOS_SPEC.md` and
 `docs/specs/features/meters/METER_MODULE_SPEC.md`'s own stated designs, rather than reasoning from the spec
 documents alone — several gaps below are "the spec already says to build X" not "X should be invented."
 
@@ -27,7 +27,7 @@ with their own vocabulary, their own state machines, and no shared base:
 2. Helios view transitions (B-350/351) — 4 users, added this session.
 3. The meter module's on-device contract (`docs/specs/features/meters/METER_MODULE_SPEC.md` section 3,
    `mtr_in_t`) — **specified in full, never implemented**. What exists instead is a *parameter/preset*
-   registry (`fw/meters_gen.h`, generated from `meters/*/meter.json`) for 4 of 11 real meters; the actual
+   registry (`fw2/generated/meters_gen.h`, generated from `meters/*/meter.json`) for 4 of 11 real meters; the actual
    *draw* dispatch for all 11 is still one 500-line sequential `if (viz_mode == VIZ_x)` chain inside
    `ui_draw_dynamic_cold()`.
 4. The Settings "page" system (`fw/settingsui.inc`) — a small declarative table (`set_menu_rows[]`,
@@ -68,7 +68,7 @@ between "works for the feature that built it" and "is a component other features
   `fb_rect`/`fb_char`/meter draw call elsewhere in the codebase — which is nearly all of them — never checks
   this at all. Beam safety exists in the codebase but is not actually protecting anything drawn today.
 - `helios_exclude_set(id, x, y, w, h)` / `helios_exclude_clear(id)` / `helios_fill_excl(...)` — let a fill
-  skip a reserved rectangle (rect-minus-rect via `fw/helios_rect.h`, host-tested). **One caller**:
+  skip a reserved rectangle (rect-minus-rect via `archive/fw-old-player/fw/helios_rect.h`, host-tested). **One caller**:
   `fw/fullscreen.inc`'s CPU%/hint label in the top-right corner. Generic and reusable in principle (any
   meter with a fixed always-on-top overlay element could use it), used once.
 - `helios_view_changed()` (B-350/351, added this session) — the one shared "a top-level view transition
@@ -277,5 +277,5 @@ invalidation) exist once, not replace the whole immediate-mode drawing model.
 
 ### 8.1 STRUCTURAL: an input layer (press / release / chord resolution) -- tagged 2026-10-02, B-522
 Found while moving the Meter > Configure shortcut: `poll_input()` (fw/player.c) resolves every gesture with per-button special cases written inline, ordered by hand. Start opened Settings on PRESS, so no chord with Start could exist (the menu was open before the second button landed); Select already works the other way (a modifier checked with `keys`, tap-to-act on release, a hold timer); Left/Right have their own tap/hold state; and each of the three has its own "was it used as a modifier" flag (`sel_used`, `lr_fired`, now `sg_t.pend`). Three buttons, three hand-rolled state machines, no shared rule for "one physical gesture produces one action".
-Interim fix (B-522, `fw/start_gesture.h`, host-tested): Start arms on press and opens Settings on release unless another button went down in between (that claims the gesture); Start+Y is the Meter > Configure chord. For the framework review: one input layer that owns press/release/hold/chord resolution for every button, with a declared gesture table (button, modifiers, on press / on release / on hold / claimed-by), so a new chord or a new "act on release" is a table row, not another flag; Settings/library/fullscreen handlers then receive resolved gestures instead of raw edges. Same shape as items 2 and 4: a hand-maintained chain that should be a declared table. Related: the Select combos, the Left/Right hold-to-seek, the library's own Start/B close handling, and the diagnostic Select+Start HUD all resolve gestures in different places today.
+Interim fix (B-522, `archive/fw-old-player/fw/start_gesture.h`, host-tested): Start arms on press and opens Settings on release unless another button went down in between (that claims the gesture); Start+Y is the Meter > Configure chord. For the framework review: one input layer that owns press/release/hold/chord resolution for every button, with a declared gesture table (button, modifiers, on press / on release / on hold / claimed-by), so a new chord or a new "act on release" is a table row, not another flag; Settings/library/fullscreen handlers then receive resolved gestures instead of raw edges. Same shape as items 2 and 4: a hand-maintained chain that should be a declared table. Related: the Select combos, the Left/Right hold-to-seek, the library's own Start/B close handling, and the diagnostic Select+Start HUD all resolve gestures in different places today.
 

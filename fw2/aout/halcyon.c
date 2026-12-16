@@ -6,10 +6,10 @@
 #include "../platform/platform.h"
 #include "../cores/halcyon_sel_core.h"
 #define HAL_FN static
-#include "../../fw/halcyon_hw.h"
+#include "halcyon_hw.h"
 #define HP_FN static
-#include "../../fw/halcyon_prst.h"
-#include "../../fw/halcyon_curve.h"
+#include "../cores/halcyon_prst.h"
+#include "../cores/halcyon_curve.h"
 
 uint8_t halcyon_sel, halcyon_saved, halcyon_user_n, halcyon_present, halcyon_cmp;
 static hal_ctl_t hal_c;                                     /* the six controls the page works on */

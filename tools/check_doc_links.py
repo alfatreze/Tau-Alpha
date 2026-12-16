@@ -14,7 +14,7 @@ Usage:
   python3 tools/check_doc_links.py --baseline FILE.json # exit 1 if a hard error or a soft path is NEW against the baseline
   python3 tools/check_doc_links.py --baseline FILE.json --hard-only # only a new broken Markdown link fails (what make test-host runs)
   python3 tools/check_doc_links.py --root DIR           # check another tree (used by the test)
-  python3 tools/check_doc_links.py --code               # every `docs/...` path cited in fw/, fw2/ or tools/ (comments, strings, docstrings) must exist and must not be
+  python3 tools/check_doc_links.py --code               # every `docs/...` path cited in fw2/ or tools/ (comments, strings, docstrings) must exist and must not be
                                                         # a "> MOVED" stub (cite the maintained copy); a `*` glob must match, a `<placeholder>` needs its parent, a
                                                         # trailing `-` is a prefix that must match a tracked file. Exit 1 on any miss (make test-host runs it).
 """
@@ -70,7 +70,7 @@ def scan(root: Path):
     return sorted(set(hard)), sorted(set(soft))
 
 
-CODE_DIRS = ('fw/', 'fw2/', 'tools/')
+CODE_DIRS = ('fw2/', 'tools/')
 CODE_REF = re.compile(r'(?<![\w/.-])docs/[A-Za-z0-9_./<>*{}+-]+')
 CODE_KNOWN = {      # cited paths that must stay as they are, with the reason
     ('tools/gen_font_atlases.py', 'docs/features/' 'FONT_SPEC.md'): 'the line it emits into src/fpga/core/font_ram.v, which changes only with a bitstream fit (licence_registry hold)',
@@ -135,7 +135,7 @@ def main(argv):
     if '--code' in argv:
         bad = scan_code(root)
         for x in bad: print('DEAD DOC PATH IN CODE:', x)
-        print(f'check_doc_links --code: {len(bad)} cited docs/ paths in fw/, fw2/ and tools/ that do not resolve')
+        print(f'check_doc_links --code: {len(bad)} cited docs/ paths in fw2/ and tools/ that do not resolve')
         return 1 if bad else 0
     hard, soft = scan(root)
     if '--save' in argv:

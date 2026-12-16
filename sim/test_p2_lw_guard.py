@@ -52,7 +52,7 @@ def harness(tmp, preset):
     cmd = [pm.tool("gcc"), "-march=rv32im", "-mabi=ilp32", "-mno-relax", "-O2", "-ffreestanding", "-nostdlib", "-nostartfiles", "-w"] + SIMREGS + [
            "-DPACK_LW", "-DTR_NOHASH", "-DLW_TRACE", "-DLW_P=%d" % preset, "-DLW_FS=0", "-DNF=%d" % NF, "-DPACK_ORG=0x%X" % SIM_ORG, "-DSCRATCH_ORG=0x%X" % SIM_SCRATCH,
            "-DPACK_METER=%d" % pm.METER_IDS["layered_wave"], "-DPACK_SLOT=%d" % pm.SLOT["layered_wave"], "-Wl,--no-warn-rwx-segments", "-T", str(ROOT / "tools/host/link.ld"),
-           str(ROOT / "tools/host/start.S"), str(ROOT / "tools/host/p2_lw_cost_harness.c"), "-I", str(ROOT / "fw2/ui"), "-I", str(ROOT / "fw2/cores"), "-I", str(ROOT / "fw"), "-I", str(ROOT / "tools/host"), "-o", str(elf), "-lgcc"]
+           str(ROOT / "tools/host/start.S"), str(ROOT / "tools/host/p2_lw_cost_harness.c"), "-I", str(ROOT / "fw2/ui"), "-I", str(ROOT / "fw2/cores"), "-I", str(ROOT / "tools/host"), "-o", str(elf), "-lgcc"]
     r = subprocess.run(cmd, capture_output=True, text=True)
     if r.returncode: print(r.stderr); sys.exit(1)
     return elf
@@ -120,7 +120,7 @@ def main():
         for e in (ROOT / "fw2").iterdir():
             if e.name != "ui": os.symlink(e, T0 / "fw2" / e.name)
         for e in (ROOT / "fw2/ui").iterdir(): os.symlink(e, T0 / "fw2/ui" / e.name)
-        for n in ("fw", "meters", "toolchain"): os.symlink(ROOT / n, T0 / n)
+        for n in ("meters", "toolchain"): os.symlink(ROOT / n, T0 / n)
         inc = (ROOT / "fw2/ui/layered_wave.inc").read_text(); old = "if (m > hi) {"
         assert old in inc; (T0 / "fw2/ui/layered_wave.inc").unlink(); (T0 / "fw2/ui/layered_wave.inc").write_text(inc.replace(old, "if (1) {"))
         real = pm.ROOT; pm.ROOT = T0

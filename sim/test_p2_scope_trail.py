@@ -13,7 +13,7 @@ def check(name, ok, extra=""):
     if not ok: fails += 1
 def build(td, mutant):
     d = Path(td)
-    for sub in ("sim", "fw2/gfx", "fw2/platform", "fw2/ui", "fw2/generated", "fw"): (d / sub).mkdir(parents=True, exist_ok=True)
+    for sub in ("sim", "fw2/gfx", "fw2/platform", "fw2/ui", "fw2/generated"): (d / sub).mkdir(parents=True, exist_ok=True)
     src = (ROOT / "fw2/ui/meter_winamp_scope.c").read_text()
     def m(a, b):
         nonlocal src

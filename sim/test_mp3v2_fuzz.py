@@ -93,7 +93,7 @@ def main():
     if not os.environ.get("MERA_FUZZ_NO_RED"):
         td = tempfile.mkdtemp()
         try:
-            t = Path(td) / "tree"; (t / "fw2/decode/mp3v2").mkdir(parents=True); (t / "fw").mkdir()
+            t = Path(td) / "tree"; (t / "fw2/decode/mp3v2").mkdir(parents=True)
             src = (D.DEC / "mp3v2_decode.c").read_text()
             old = "if (avail < h.frame_bytes) return MP3V2_ST_NEED_DATA;"
             assert old in src

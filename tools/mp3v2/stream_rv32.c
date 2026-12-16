@@ -13,7 +13,7 @@
 #include <stdint.h>
 #include "mp3_frames_core.h"
 #include "mera_stages.h"
-#include "fw/mp3_poly_hw.h"
+#include "fw2/decode/mp3_poly_hw.h"
 
 #define IO(a) (*(volatile uint32_t *)(a))
 #define RING_ADDR 0x00500000u

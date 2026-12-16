@@ -1,14 +1,14 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: Apache-2.0
 # Copyright 2026 alfatreze
-"""Generates fw/halcyon_tab.h: the Halcyon stage tables for the firmware macro layer (B-631, parallel plan A5). Own method; no third-party code.
+"""Generates fw2/cores/halcyon_tab.h: the Halcyon stage tables for the firmware macro layer (B-631, parallel plan A5). Own method; no third-party code.
 
 For each of the six tone stages (tools/lab/halcyon_model.STAGES) and each stage gain from -9.0 to +9.0 dB in 0.5 dB steps (37 steps):
   hal_coef[stage][step][5]   the Q2.22 coefficients (b0 b1 b2 a1 a2) of the analog-matched design (gen_eq_coeffs.design_stage), 24-bit signed in an int32
   hal_mag [stage][step][40]  the QUANTISED stage's magnitude in 1/64 dB at 40 log-spaced frequencies from 20 Hz to 20 kHz (cascade magnitudes add in dB, so the firmware gets the composite
                              response of any control setting by adding six table rows: no trigonometry on the CPU)
   hal_pre [513]              10^(-n/8/20) in Q2.22 for attenuations of n/8 dB, n = 0..512 (64 dB): the peak-safe preamp
-Run:  python3 tools/gen_halcyon_tab.py            (writes fw/halcyon_tab.h)    python3 tools/gen_halcyon_tab.py --check   (fails if the file is stale)
+Run:  python3 tools/gen_halcyon_tab.py            (writes fw2/cores/halcyon_tab.h)    python3 tools/gen_halcyon_tab.py --check   (fails if the file is stale)
 """
 import math, os, sys
 os.environ["EQ_COEF_BITS"] = "24"                     # Q2.22: must be set before gen_eq_coeffs is imported
@@ -106,9 +106,9 @@ def refit():
 if __name__ == "__main__":
     if "--refit" in sys.argv:
         refit(); sys.exit(0)
-    out = ROOT / "fw" / "halcyon_tab.h"
+    out = ROOT / "fw2" / "cores" / "halcyon_tab.h"
     text = render()
     if "--check" in sys.argv:
-        sys.exit(0 if out.exists() and out.read_text() == text else "fw/halcyon_tab.h is stale: run tools/gen_halcyon_tab.py")
+        sys.exit(0 if out.exists() and out.read_text() == text else "fw2/cores/halcyon_tab.h is stale: run tools/gen_halcyon_tab.py")
     out.write_text(text)
     print(f"wrote {out} ({len(text)} bytes)")

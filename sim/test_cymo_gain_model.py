@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: Apache-2.0
 # Copyright 2026 alfatreze
 """Host test for tools/lab/cymo_gain_model.py (B-615), and the vector generator for sim/tb_tau_gain_stage.v.
-1. Equivalence: the model equals fw/pcm_push.h's pcm_gain_apply() (the shipped firmware gain) sample for sample over a long random script of volume changes, flushes and samples.
+1. Equivalence: the model equals fw2/cores/pcm_push.h's pcm_gain_apply() (the shipped firmware gain) sample for sample over a long random script of volume changes, flushes and samples.
 2. Properties: unity is exact, mute is exact silence, a step ramps at the stated rate and arrives in ceil(delta/ramp) ticks, the fade rises monotonically from silence to the settled level,
    an underrun gap (no adv) does not consume the fade.
 3. `--vectors FILE` writes the RTL replay script (events and expected outputs); the testbench must match every line."""
@@ -59,7 +59,7 @@ def run_model(ev):
 
 with tempfile.TemporaryDirectory() as d:
     d = Path(d)
-    (d / "h.c").write_text(HARNESS % (ROOT / "fw" / "pcm_push.h"))
+    (d / "h.c").write_text(HARNESS % (ROOT / "fw2/cores/pcm_push.h"))
     subprocess.run(["cc", "-O1", "-o", str(d / "h"), str(d / "h.c")], check=True)
     ev = script(1, 60000)
     p = subprocess.run([str(d / "h")], input="\n".join("%s %d %d" % e for e in ev), capture_output=True, text=True, check=True)

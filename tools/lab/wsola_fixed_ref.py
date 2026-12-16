@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: Apache-2.0
 # Copyright 2026 alfatreze
-"""Integer reference twin of fw/wsola_core.h (Cymo C7, B-549): the fixed-point WSOLA tempo core, written independently in plain Python integers.
+"""Integer reference twin of fw2/cores/wsola_core.h (Cymo C7, B-549): the fixed-point WSOLA tempo core, written independently in plain Python integers.
 
 Why it exists: the firmware core (C, no floating point, rv32im) must give exactly the same samples as an independent implementation of the same integer
 algorithm, the same discipline as the JS twins of the meter modules and the golden models of the RTL cores. sim/test_wsola.py runs both on the same input and
@@ -19,7 +19,7 @@ The algorithm (every constant is shared with the C header; change both together)
   The best candidate maximises num*num/en (first maximum wins), only num > 0 counts; with no positive correlation (silence) the stage's centre is used.
   The grain is overlap-added with a Q15 Hann window at 50% overlap: out = (prev_tail*(32768-w) + grain_head*w + 16384) >> 15, where the two weights sum to
   32768 exactly, so there is no gain error and no clipping.
-Usage: this module is imported by the test; `python3 tools/lab/wsola_fixed_ref.py --emit-header` prints fw/wsola_tables.h.
+Usage: this module is imported by the test; `python3 tools/lab/wsola_fixed_ref.py --emit-header` prints fw2/cores/wsola_tables.h.
 """
 import math
 import sys

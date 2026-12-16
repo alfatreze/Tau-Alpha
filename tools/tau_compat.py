@@ -15,10 +15,10 @@ SHA256SUMS.txt; the zips themselves are unchanged. Every field is derived, never
   bitstream_core_version    the RBF's fit manifest (<rbf>.json, B-653) evaluated through the CORE_VERSION ifdefs in
                             src/fpga/core/tau_soc.v (not the first literal), or --bitstream-version for an RBF without one;
                             the RBF must be the one in the zips and every ROM must accept the value
-  library_index_version     fw/library_core.h (the newest index version the firmware reads), cross-checked with tools/tau_library.py
+  library_index_version     fw2/cores/library_core.h (the newest index version the firmware reads), cross-checked with tools/tau_library.py
   assets_sections           every as_find(..., "XXXX") / assets_section("XXXX", ...) Player 2 does (fw2/)
-  assets_read_limit_bytes   AS_MAX_FILE in fw/assets_core.h
-  report_tags_max           the last SR_T_* tag in fw/suite_core.h
+  assets_read_limit_bytes   AS_MAX_FILE in fw2/cores/assets_core.h
+  report_tags_max           the last SR_T_* tag in fw2/cores/suite_core.h
   persist_layout            SF_LAYOUT_VERSION in fw2/cores/settings_core.h: the version of the persisted-settings layout this release writes
                             (a file of the legacy layout has none, see tools/persist_layout.py); Omega must read it to decode or edit settings
   packs_abi                 MTR_PACK_ABI_MAJOR in fw2/cores/meter_pack_core.h: the ABI of the meter pack bundle (tau-packs.bin); a tool that
@@ -201,11 +201,11 @@ def source_state(root=ROOT):
 # ---------------------------------------------------------------- facts from the firmware tree
 
 def tree_facts(root=ROOT):
-    fw = root / "fw"
+    fw = root / "fw2" / "cores"
     lib = re.search(r"lib_ld16\(win \+ 6\) > (\d+)u", (fw / "library_core.h").read_text())
     tl = re.search(r"^VERSION = (\d+)", (root / "tools/tau_library.py").read_text(), re.M)
     if not lib or not tl:
-        raise CompatError("cannot find the library index version in fw/library_core.h or tools/tau_library.py")
+        raise CompatError("cannot find the library index version in fw2/cores/library_core.h or tools/tau_library.py")
     if int(lib.group(1)) != int(tl.group(1)):
         raise CompatError(f"firmware reads index version <= {lib.group(1)} but tools/tau_library.py writes {tl.group(1)}")
     sections = set()
@@ -319,11 +319,11 @@ def has_settings_file(layouts):
 
 def firmware_formats(root=ROOT):
     """Format names and the versions this firmware reads, from the firmware's own checks."""
-    fw = root / "fw"
+    fw = root / "fw2" / "cores"
     taua = re.search(r"lib_ld16\(b \+ 4\) != (\d+)u\) return AS_E_VERSION", (fw / "assets_core.h").read_text())
     tail = re.search(r'static const char tail\[\] = "([^"]+)"', (root / "fw2/stream/library.c").read_text())
     if not taua or not tail:
-        raise CompatError("cannot read the TAUA version check (fw/assets_core.h) or the cover file name (fw2/stream/library.c)")
+        raise CompatError("cannot read the TAUA version check (fw2/cores/assets_core.h) or the cover file name (fw2/stream/library.c)")
     t = tree_facts(root)
     nm = re.search(r"lib_ld16\(win \+ 4\) > (\d+)u\) return NAMES_E_HDR", (root / "fw2/cores/names_core.h").read_text())
     if not nm:

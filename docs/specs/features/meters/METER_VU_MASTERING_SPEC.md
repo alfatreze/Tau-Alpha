@@ -173,7 +173,7 @@ whoever builds it (M-series build order, section 7); it is not proven until real
 
 On-screen name: **`MASTER VU`** — distinct from the existing `VU` entry, signals "the technical one."
 Thumbnail: a small static rendering of the segment ladder (green/yellow/red blocks), generated offline
-the same way `tools/gen_meter_thumbs.py` already renders every other meter's 56x32 preview — no new
+the same way `archive/fw-old-player/tools/gen_meter_thumbs.py` already renders every other meter's 56x32 preview — no new
 mechanism needed.
 
 ## 4. Hardware primitive choice and draw-command cost

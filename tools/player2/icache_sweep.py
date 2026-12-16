@@ -40,7 +40,7 @@ def harness(tmp, key, frames, tag):
     cmd = [pm.tool("gcc"), "-march=rv32im", "-mabi=ilp32", "-mno-relax", "-O2", "-ffreestanding", "-nostdlib", "-nostartfiles", "-w"] + SIMREGS + [
            "-D" + FLAG[key]] + GEN.get(key, []) + ["-DTR_NOHASH", "-DTR_NFRAMES=%d" % frames, "-DPACK_ORG=0x%X" % SIM_ORG, "-DSCRATCH_ORG=0x%X" % SIM_SCRATCH, "-DPACK_METER=%d" % pm.METER_IDS[key], "-DPACK_SLOT=%d" % pm.SLOT[key],
            "-Wl,--no-warn-rwx-segments", "-T", str(ROOT / "tools/host/link.ld"), str(ROOT / "tools/host/start.S"), str(ROOT / "tools/host/p2_pack_harness.c"),
-           "-I", str(ROOT / "fw2/ui"), "-I", str(ROOT / "fw2/cores"), "-I", str(ROOT / "fw"), "-I", str(ROOT / "tools/host"), "-o", str(elf), "-lgcc"]
+           "-I", str(ROOT / "fw2/ui"), "-I", str(ROOT / "fw2/cores"), "-I", str(ROOT / "tools/host"), "-o", str(elf), "-lgcc"]
     r = subprocess.run(cmd, capture_output=True, text=True)
     if r.returncode: sys.exit(key + ": " + r.stderr[-600:])
     return elf

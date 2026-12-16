@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: Apache-2.0
 # Copyright 2026 alfatreze
-"""Phase G1 host test: the firmware cold-image loader (fw/cold_core.h, built by the vendored RISC-V toolchain, run in tools/rv32sim.py)
+"""Phase G1 host test: the firmware cold-image loader (fw2/cores/cold_core.h, built by the vendored RISC-V toolchain, run in tools/rv32sim.py)
 against images written by tools/pack_cold.py: a good image, and every refusal (bad magic, version, size, layout id, CRC, truncation, extra bytes, no file)."""
 import struct
 import subprocess

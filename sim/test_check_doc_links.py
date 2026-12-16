@@ -31,9 +31,9 @@ with tempfile.TemporaryDirectory() as t:
 with tempfile.TemporaryDirectory() as t2:
     r = Path(t2); (r / 'tools').mkdir(); (r / 'a.md').write_text('see `tools/old.py` and [x](tools/old.py)\n')
     rc, out = run('--root', str(r)); check('a link to a file that is not there fails (the legacy-harpmudd/ mirror is gone)', rc != 0)
-with tempfile.TemporaryDirectory() as t3:                                  # --code: docs/ paths cited in fw/, fw2/ and tools/
+with tempfile.TemporaryDirectory() as t3:                                  # --code: docs/ paths cited in fw2/ and tools/
     r = Path(t3)
-    for d in ('docs/specs', 'docs/old', 'docs/drop/a1', 'fw2', 'fw', 'tools', 'sim'): (r / d).mkdir(parents=True)
+    for d in ('docs/specs', 'docs/old', 'docs/drop/a1', 'fw2', 'tools', 'sim'): (r / d).mkdir(parents=True)
     (r / 'docs/specs/SPEC.md').write_text('# spec\n'); (r / 'docs/drop/a1/x.json').write_text('{}\n'); (r / 'docs/old/pic.png').write_bytes(b'png')
     (r / 'docs/old/SPEC.md').write_text('> MOVED 2026-12-12: this document is now at [docs/specs/SPEC.md](../specs/SPEC.md). This stub keeps old links working.\n')
     good = ('/* spec: docs/specs/SPEC.md. */\n# out: docs/drop/<label>/ and docs/old/*.png; SKIP = ("docs/drop/",)\n'
@@ -41,7 +41,7 @@ with tempfile.TemporaryDirectory() as t3:                                  # --c
     (r / 'fw2/a.c').write_text(good); (r / 'tools/t.py').write_text('"""docs/specs/SPEC.md"""\n')
     (r / 'sim/s.py').write_text('# docs/gone.md: sim/ is not scanned\n')
     rc, out = run('--root', str(r), '--code'); check('--code: existing paths, globs, placeholders and URLs pass (green)', rc == 0 and ' 0 cited' in out)
-    for f, line, want in (('fw2/b.h', '/* see docs/features/GONE_SPEC.md */', 'GONE_SPEC'), ('fw/c.h', '// docs/old/SPEC.md section 2', 'MOVED stub: cite docs/specs/SPEC.md'),
+    for f, line, want in (('fw2/b.h', '/* see docs/features/GONE_SPEC.md */', 'GONE_SPEC'), ('fw2/c.h', '// docs/old/SPEC.md section 2', 'MOVED stub: cite docs/specs/SPEC.md'),
                           ('tools/d.py', '"""docs/old/*.svg"""', 'glob matches nothing'), ('tools/e.sh', '# docs/nowhere/<x>/y', 'placeholder')):
         (r / f).write_text(line + '\n')
         rc, out = run('--root', str(r), '--code'); check('--code: red: %s fails (%s)' % (line, want), rc == 1 and want in out and f in out)

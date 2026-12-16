@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: Apache-2.0
 # Copyright 2026 alfatreze
-"""Host test for fw/key_repeat.h (B-534): a held key repeats after the hold delay at the period, a tap never repeats, releasing stops it, the repeat flag is
+"""Host test for fw2/cores/key_repeat.h (B-534): a held key repeats after the hold delay at the period, a tap never repeats, releasing stops it, the repeat flag is
 only set on repeat calls, two keys held repeat together, and a cycle-counter wrap is harmless."""
 import subprocess, sys, tempfile
 from pathlib import Path
@@ -49,7 +49,7 @@ int main(void)
 def main():
     with tempfile.TemporaryDirectory() as d:
         src = Path(d) / "t.c"; exe = Path(d) / "t"
-        src.write_text(HARNESS % str(ROOT / "fw/key_repeat.h"))
+        src.write_text(HARNESS % str(ROOT / "fw2/cores/key_repeat.h"))
         subprocess.run(["cc", "-O1", "-Wall", "-Werror", "-o", str(exe), str(src)], check=True)
         r = subprocess.run([str(exe)], capture_output=True, text=True)
         sys.stdout.write(r.stdout)

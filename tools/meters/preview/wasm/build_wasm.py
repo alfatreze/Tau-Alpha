@@ -23,8 +23,8 @@ MODULES = {
     "winamp_scope": {"wrapper": "winamp_scope_wasm.c", "global": "TauWinampScopeWasm", "extra": [], "about": "WINAMP SCOPE compiled to WebAssembly from fw2/ui/meter_winamp_scope.c (the pack own source, P2_PACK) by tools/meters/preview/wasm/build_wasm.py"},
     "vu_master": {"wrapper": "vu_master_wasm.c", "global": "TauVuMasterWasm", "extra": [], "about": "MASTER VU compiled to WebAssembly from fw2/ui/meter_vu_master.c (the pack own source, P2_PACK) by tools/meters/preview/wasm/build_wasm.py"},
     "chladni": {"wrapper": "chladni_wasm.c", "global": "TauChladniWasm", "extra": [], "about": "CHLADNI compiled to WebAssembly from fw2/ui/meter_chladni.c (the pack own source, P2_PACK) by tools/meters/preview/wasm/build_wasm.py"},
-    "layered_wave": {"wrapper": "layered_wave_wasm.c", "global": "TauLayeredWaveWasm", "extra": ["-I", str(ROOT / "fw")], "about": "LAYERED WAVE compiled to WebAssembly from fw2/ui/meter_layered_wave.c (fw2/ui/layered_wave.inc) by tools/meters/preview/wasm/build_wasm.py"},
-    "layered_wave_timed": {"wrapper": "layered_wave_wasm.c", "global": "TauLayeredWaveTimedWasm", "extra": ["-I", str(ROOT / "fw"), "-DWASM_TIMED=1"], "about": "LAYERED WAVE (modelled CPU-time cost guard, -DWASM_TIMED) compiled to WebAssembly from fw2/ui/meter_layered_wave.c (fw2/ui/layered_wave.inc) by tools/meters/preview/wasm/build_wasm.py"},
+    "layered_wave": {"wrapper": "layered_wave_wasm.c", "global": "TauLayeredWaveWasm", "extra": [], "about": "LAYERED WAVE compiled to WebAssembly from fw2/ui/meter_layered_wave.c (fw2/ui/layered_wave.inc) by tools/meters/preview/wasm/build_wasm.py"},
+    "layered_wave_timed": {"wrapper": "layered_wave_wasm.c", "global": "TauLayeredWaveTimedWasm", "extra": ["-DWASM_TIMED=1"], "about": "LAYERED WAVE (modelled CPU-time cost guard, -DWASM_TIMED) compiled to WebAssembly from fw2/ui/meter_layered_wave.c (fw2/ui/layered_wave.inc) by tools/meters/preview/wasm/build_wasm.py"},
 }
 def _discover():
     """a meter whose module is just its wrapper <key>_wasm.c (tools/player2/new_meter.py writes one) needs no entry above: the adapter's global is Tau<CamelKey>Wasm"""

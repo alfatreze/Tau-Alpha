@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright 2026 alfatreze
-/* Host harness for fw/wsola_core.h (B-549): reads raw little-endian int16 (interleaved if stereo), runs the core over the whole input, writes the output.
+/* Host harness for fw2/cores/wsola_core.h (B-549): reads raw little-endian int16 (interleaved if stereo), runs the core over the whole input, writes the output.
  * usage: wsola_harness <in.raw> <out.raw> <rate> <channels> <speed_q8> ; prints "macs grains" to stderr. */
 #include <stdio.h>
 #include <stdlib.h>
 #define WS_COUNT
-#include "../fw/wsola_core.h"
+#include "../fw2/cores/wsola_core.h"
 int main(int argc, char **argv)
 {
     if (argc < 6) return 2;

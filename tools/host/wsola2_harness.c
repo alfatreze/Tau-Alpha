@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright 2026 alfatreze
-/* Runs the v2 core of fw/wsola_core.h (feed in chunks, reader callback; the real firmware code, built by the vendored rv32im toolchain) under tools/rv32sim.py on a raw mono
+/* Runs the v2 core of fw2/cores/wsola_core.h (feed in chunks, reader callback; the real firmware code, built by the vendored rv32im toolchain) under tools/rv32sim.py on a raw mono
  * int16 file given as the simulator's data file, and prints a hash of the output (identical to tools/host/wsola_harness.c's for the same input: v2 is the same algorithm)
  * and the grain count. rv32sim prints the instruction count on exit; run with a short and a long input and subtract to get the cost per grain. */
 #include "hostio.h"
-#include "../../fw/wsola_core.h"
+#include "../../fw2/cores/wsola_core.h"
 
 #ifndef WSOLA_SPEED_Q8
 #define WSOLA_SPEED_Q8 384u

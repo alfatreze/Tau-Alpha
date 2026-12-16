@@ -47,14 +47,14 @@ check("red: a later new file without a header fails again", ch.main([], d) == 1)
 reg = dict(REG, holder="someone else"); (d / "docs/legal/licence_registry.json").write_text(json.dumps(reg))
 check("red: a different holder string is not accepted", ch.classify("a.c", ch.load(d), d)[0] != "ok")
 real = ch.load()
-check("the real registry holds back nothing under fw/ or fw2/ (a header there needs no fit: only src/fpga/** may wait for one)",
-      not [h["glob"] for h in real.get("hold", []) if h["glob"].startswith(("fw/", "fw2/"))])
+check("the real registry holds back nothing under fw2/ (a header there needs no fit: only src/fpga/** may wait for one)",
+      not [h["glob"] for h in real.get("hold", []) if h["glob"].startswith("fw2/")])
 d2 = tree({})
 (d2 / "docs/legal/licence_registry.json").write_text(json.dumps(real))
-for n_ in ("fw/x.c", "fw2/ui/meter_y.c", "fw2/cores/z_core.h"):
+for n_ in ("fw2/decode/x.c", "fw2/ui/meter_y.c", "fw2/cores/z_core.h"):
     (d2 / n_).parent.mkdir(parents=True, exist_ok=True); (d2 / n_).write_text("int v;\n")
 subprocess.run("git add -A", shell=True, cwd=d2, check=True)
-check("red: with the real registry, fw/ and fw2/ sources without the header fail",
-      ch.main([], d2) == 1 and all(ch.classify(n_, real, d2)[0] == "missing" for n_ in ("fw/x.c", "fw2/ui/meter_y.c", "fw2/cores/z_core.h")))
+check("red: with the real registry, fw2/ sources without the header fail",
+      ch.main([], d2) == 1 and all(ch.classify(n_, real, d2)[0] == "missing" for n_ in ("fw2/decode/x.c", "fw2/ui/meter_y.c", "fw2/cores/z_core.h")))
 print("test_licence_headers: %s" % ("all passed" if not fails else "%d FAILED" % fails))
 sys.exit(1 if fails else 0)

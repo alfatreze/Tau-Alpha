@@ -224,9 +224,9 @@ existing slots using the framework's file-by-name mechanism.
 
 ### 4.4 UI layers, themes and meters
 
-Theme roles (12 base plus extension roles, `fw/theme.h`) replace fixed colours; two built-in themes each have Dark and Light (`themes/*.json` to
-`fw/theme_data.h` via `tools/gen_themes.py`). Meters are described by manifests (`meters/*/meter.json`); `tools/gen_meters.py` generates the enum,
-names, order and parameter tables (`fw/meter_gen_*.h`, `fw/meters_gen.h`) so adding a meter is one manifest. A cost estimator (`tools/meter_cost_estimate.py`)
+Theme roles (12 base plus extension roles, `archive/fw-old-player/fw/theme.h`) replace fixed colours; two built-in themes each have Dark and Light (`themes/*.json` to
+`fw2/cores/theme_data.h` via `tools/gen_themes.py`). Meters are described by manifests (`meters/*/meter.json`); `tools/gen_meters.py` generates the enum,
+names, order and parameter tables (`fw/meter_gen_*.h`, `fw2/generated/meters_gen.h`) so adding a meter is one manifest. A cost estimator (`tools/meter_cost_estimate.py`)
 enforces a draw-command budget per meter in `make test-host`. The Configure page is generic over the manifests. Specs: [THEME_SPEC.md](../../THEME_SPEC.md),
 [METER_MODULE_SPEC.md](../../METER_MODULE_SPEC.md), [METER_CONFIG_SPEC.md](../../archive/retired-components/METER_CONFIG_SPEC.md), [METER_REGISTRY.md](../generated/METER_REGISTRY.md).
 

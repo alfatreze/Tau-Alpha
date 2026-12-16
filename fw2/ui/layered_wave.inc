@@ -1,4 +1,4 @@
-#include "diag_features.h"
+#include "../generated/diag_features.h"
 #include "../cores/histring_core.h"          /* the ring arithmetic: the head, the word read-modify-write push and the unwrap */
 /* ==================================================================== LAYERED WAVE meter (VIZ_LAYERED_WAVE)
  * Nested, mirrored envelope layers on a solid background (docs/specs/features/meters/LAYERED_WAVE_METER_SPEC.md). Inputs are hardware only: the 16 band
@@ -33,7 +33,7 @@
 
 typedef struct { uint8_t view, layers, split, outer, nest, draw, speed, response, taper, tcurve, dir, thead, ttail, color_mode, grad, color_outer, color_inner, color_bg, xo[5], hstyle, aa, bmode, balpha, guard; int8_t g[6]; uint16_t res, custom_outer, custom_inner, custom_bg; } lw_p_t;   /* hstyle..g[]: the experimental group (zero unless TAU_DIAGNOSTIC) */
 
-/* HISTORY lives in PSRAM as a ring (the meter framework's rule for mutable state, fw/meter.h / METER_MODULE_SPEC.md D-M14): 6 x 404 bytes
+/* HISTORY lives in PSRAM as a ring (the meter framework's rule for mutable state, METER_MODULE_SPEC.md D-M14): 6 x 404 bytes
  * (2,424 B) off the scarce on-chip RAM. The old design SHIFTED up to 400 bytes per layer per push, free in SRAM and ruinous through a ~32-cycle
  * window; a ring turns a push into one word read-modify-write per layer. `lw_head` is the ring index of the newest sample and is shared, because
  * every layer pushes together (a layer-count change resets, see lw_key). Sample j (0 = newest) is at ring index (lw_head + j) mod LW_HMAX. A frame
@@ -723,7 +723,7 @@ COLD_FN3 static int lw_tick(const mtr_in_t *in)
 
     lw_col_t cl;
     lw_colours(&p, &cl);
-    /* The history ring is in PSRAM: nothing may be stored there until the window is proven (fw/meter.h). A bitstream without it leaves the box a flat
+    /* The history ring is in PSRAM: nothing may be stored there until the window is proven (mtr_psram_ready, fw2/ui/meter_layered_wave.c). A bitstream without it leaves the box a flat
      * background, never a write to an address that is not RAM. Constant 1 on the host build. */
     if (!mtr_psram_ready()) { if (in->force) fb_rect(in->x, in->y, in->w, in->h, cl.bg); wviz_force = 0u; return in->force ? 1 : 0; }   /* 1: it drew (the box was filled) */
     /* Only the history/band array sizes force a reset. Everything else just repaints on the next frame and KEEPS the history, so changing a setting,

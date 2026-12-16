@@ -2,7 +2,7 @@
 // Copyright 2026 alfatreze
 /* TPG2 (Tau pixel grid) encoder core: portable, pure, no I/O. Format: tools/tpg.py docstring and docs/research/studies/BARCODE_STUDY.md.
  * A record is shown as a square block of RGB565 values, centred on the 400x360 screen and as small as the report allows; this file only
- * answers "where is the block" and "which value is pixel (x, y)" so the page (fw/suite.inc, TAU_TPG) can write it through the SDRAM mailbox
+ * answers "where is the block" and "which value is pixel (x, y)" so the page (fw2/diagnostics/report_page.c) can write it through the SDRAM mailbox
  * and a host test can compare every pixel with the Python codec. */
 #ifndef TPG_CORE_H
 #define TPG_CORE_H
@@ -19,7 +19,7 @@
 #define TPG_FN static
 #endif
 #ifndef TPG_CRC32
-/* the firmware defines TPG_CRC32 as sr_crc32 (fw/suite_core.h) so the loop exists once */
+/* the firmware defines TPG_CRC32 as sr_crc32 (fw2/cores/suite_core.h) so the loop exists once */
 TPG_FN uint32_t tpg_crc32(const uint8_t *p, uint32_t n)
 {
     uint32_t c = 0xFFFFFFFFu;

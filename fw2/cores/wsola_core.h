@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright 2026 alfatreze
-/* fw/wsola_core.h -- fixed-point WSOLA tempo core: pitch-preserving speed change for speech (Cymo C7).
+/* fw2/cores/wsola_core.h -- fixed-point WSOLA tempo core: pitch-preserving speed change for speech (Cymo C7).
  *
  * Portable and host-testable: no MMIO, no floating point, no libc. int32 arithmetic everywhere except one 64-bit multiply and divide per candidate in the search.
  * The design and the numbers behind it: docs/specs/features/audio/CYMO_AUDIO_ENGINE.md section 7, tools/lab/cymo_tempo_model.py (the float quality reference) and
@@ -34,7 +34,7 @@
 #define WS_SPEED_MIN_Q8 128u      /* 0.5x */
 #define WS_SPEED_MAX_Q8 768u      /* 3.0x: the largest the fixed scratch below is sized for */
 
-/* WS_FN: the linkage/placement of the core's functions. The default is `static inline`; the firmware defines it to put them in cold code (PSRAM, fw/player.c). */
+/* WS_FN: the linkage/placement of the core's functions. The default is `static inline`; an includer may define it to place them elsewhere (the old player put them in cold code). */
 #ifndef WS_FN
 #define WS_FN static inline
 #endif

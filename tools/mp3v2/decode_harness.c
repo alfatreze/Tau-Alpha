@@ -20,7 +20,7 @@
 #include "mp3_poly_model_core.h"
 #include "mp3v2_api.h"
 #include "spectrum.h"
-#include "fw/mp3_poly_hw.h"
+#include "fw2/decode/mp3_poly_hw.h"
 #include "frame_walk.h"
 
 /* ---------------------------------------------------------------- the register-level unit model (as in backend_unit_harness.c) */

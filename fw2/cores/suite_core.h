@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright 2026 alfatreze
 /* Diagnostics report record (docs/archive/finished/TEST_SUITE_SPEC.md sections 2, 7, 8). Portable C, no libc, no globals: the caller
- * supplies the buffers. Built into the firmware by fw/suite.inc and into tools/host/suite_harness.c, which
+ * supplies the buffers. Built into the firmware by fw2/diagnostics/report_record.c and into tools/host/suite_harness.c, which
  * sim/test_suite.py checks against tools/decode_tau_suite.py.
  *
  * Record   : 'T' 'D' fmt(1) profile(1) then TLV entries {tag u8, len u8, value}, then CRC32 (LE) of all bytes before it.
@@ -20,7 +20,7 @@ enum { SR_T_BUILD = 1, SR_T_MEM, SR_T_TEST, SR_T_SDRAM, SR_T_PSRAM, SR_T_COLD, S
        SR_T_SET, SR_T_ERR, SR_T_NOTE, SR_T_DECPROF, SR_T_DECSWEEP, SR_T_BLITTEST, SR_T_STACK, SR_T_WVIZCFG,
        SR_T_METERSWEEP, SR_T_INFOEXPORT, SR_T_METERCFG, SR_T_METERTRACE, SR_T_DECPROF2, SR_T_HEAP, SR_T_LOAD, SR_T_LOAD2, SR_T_INFOTEXT, SR_T_NOWPLAYING, SR_T_TRACKINFO };
 /* SR_T_HEAP (B-514, PHASE_F_SPEC.md section 4.1's other half): u32 x 2 -- peak heap bytes in use since boot, heap region size in bytes. The firmware's
- * _sbrk (fw/sysio.c) only ever grows, so heap_used() IS the high-water mark. Present on every Check run, like SR_T_STACK. A NEW tag (23) rather than a longer
+ * _sbrk (the old player's fw/sysio.c) only ever grows, so heap_used() IS the high-water mark. Present on every Check run, like SR_T_STACK. A NEW tag (23) rather than a longer
  * SR_T_STACK so an older decoder skips it as unknown instead of misreading a 4-word stack record. */
 /* SR_T_LOAD (Cymo C0, 2026-10-04): u16 x 6 -- CPU load over the Check audio (CT_AUD) window: busy_pct (100 minus the mean idle share, idle = time the decode
  * loop was blocked on a full FIFO, the same measure as Info > CPU LOAD / HEADROOM), busy_worst_pct (busiest latched second), io_pct (mean share blocked on
@@ -66,7 +66,7 @@ enum { SR_T_BUILD = 1, SR_T_MEM, SR_T_TEST, SR_T_SDRAM, SR_T_PSRAM, SR_T_COLD, S
  * R_SDR_BUSY delta over the window), draw_stall_ms(u16 LE, R_FB_STALL delta, saturates), cpu_pct(u8,
  * ui_cpu_pct() sampled at window end), late_underruns(u8, pcm_under_n delta, saturates),
  * yield_worst_growth_s(u8, growth in meter_yield_worst during this window -- 0 does NOT mean no
- * yielding happened, only that no NEW record streak did; see fw/suite.inc's mw_sample()),
+ * yielding happened, only that no NEW record streak did; see the old player's mw_sample()),
  * audio_full(u8, 1 if playback never stopped/paused during the window, the same honesty flag
  * B-139 added for CT_AUD/CT_BLT -- a window with audio_full=0 measured mostly silence, not the
  * meter under real load). */
@@ -91,14 +91,14 @@ enum { SR_T_BUILD = 1, SR_T_MEM, SR_T_TEST, SR_T_SDRAM, SR_T_PSRAM, SR_T_COLD, S
  * lab, the golden-frame tests and the native harnesses. Repeatable, one entry per DISPLAYED meter frame in order: dt_ms(u16 LE, since the previous
  * captured frame, 0 for the first), spec_lvl[16] (u8, after the firmware ballistics), wav_v[64] (i8). 82 bytes each, 20 frames per record. */
 /* SR_T_WVIZCFG (B-218, superseded by SR_T_METERCFG; still decodable): a one-off export of the Winamp Bars/Scope config page's live wviz_cfg
- * (fw/settingsui.inc), NOT part of a Check run -- built and shown on demand from Settings >
+ * (the old player's Settings page), NOT part of a Check run -- built and shown on demand from Settings >
  * Appearance > Meter > Configure > Export QR. 13 raw bytes, no sub-length prefix beyond the TLV's
  * own: mode(u8: 0=bars,1=scope), preset_idx(u8: 0xFF=custom), bands(u8), ease_mode(u8: 0=instant
  * 1=linear 2=exponential 3=spring), attack(u8), release(u8), peak_on(u8), peak_gravity(u8: 0=linear
  * 1=gravity), peak_hold_ms(u16 LE), peak_fall(u8), scope_smooth(u8), scope_trail(u8). */
 /* SR_T_STACK (B-204, PHASE_F_SPEC.md section 4.1): u32 x 2 -- peak bytes used (the high-water mark,
  * measured by painting the whole stack region with a sentinel at boot and scanning for where it was
- * first disturbed), stack region size in bytes (currently 16384, `_stack_size` in fw/link.ld) so the
+ * first disturbed), stack region size in bytes (`_stack_size` in the link script: fw2/platform/link.ld) so the
  * decoder never has to hardcode that constant. Present on every Check run (not gated on CHK_DEV,
  * unlike most `SR_T_*` extras) since it answers a safety question relevant to every build, not just
  * developer diagnostics. */

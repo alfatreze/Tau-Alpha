@@ -7,7 +7,7 @@
   pack_cold.py info  tau-cold.bin                              header fields
 
 The cold image is the linked contents of the `.cold_data` section (VMA 0xA4800000, PSRAM), loaded at boot by the firmware
-(fw/cold_core.h). Header, 20 bytes little-endian: magic `TCLD`, version u16 = 1, flags u16 = 0, size u32, crc32 u32 of the body,
+(fw2/cores/cold_core.h). Header, 20 bytes little-endian: magic `TCLD`, version u16 = 1, flags u16 = 0, size u32, crc32 u32 of the body,
 layout id u32. The layout id is the CRC32 (31 bits) of every `.cold_data` symbol's (name, address, size): it changes whenever
 anything about where cold objects live changes, and the same value is written into the ROM (variable `tau_cold_id`), so the
 firmware refuses an image that does not belong to it. Contents are covered by the body CRC.

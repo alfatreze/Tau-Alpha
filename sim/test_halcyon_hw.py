@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: Apache-2.0
 # Copyright 2026 alfatreze
-"""B-640: the Halcyon loader (fw/halcyon_hw.h, the real C compiled here) writes exactly the bank the model expects: the six tone stages' quantised matched design, the peak-safe preamp
+"""B-640: the Halcyon loader (fw2/aout/halcyon_hw.h, the real C compiled here) writes exactly the bank the model expects: the six tone stages' quantised matched design, the peak-safe preamp
 at index 85, then COMMIT (nact 6) and CLEAR; FLAT (all controls zero) is bypassed. The write log is then replayed into the Python engine model (the same shadow/commit semantics as the RTL)
 and run on an impulse: the engine's output equals a plain integer cascade of the written stages (so the words in the log are what the engine really runs)."""
 import os, random, subprocess, sys, tempfile
@@ -26,12 +26,12 @@ sx = lambda v: v - (1 << 24) if v >> 23 else v
 
 
 def run(fwdir, quiet=False):
-    """Compile the harness against the header in fwdir and check everything; returns the number of failed checks."""
+    """Compile the harness against the loader header in fwdir (the cores it includes come from fwdir first, then fw2/cores) and check everything; returns the number of failed checks."""
     global fails
     fails = 0
     with tempfile.TemporaryDirectory() as d:
         exe = Path(d) / "h"
-        r = subprocess.run(["cc", "-std=gnu11", "-O1", "-Wall", "-Wextra", "-I", str(fwdir), "-o", str(exe), str(ROOT / "sim/halcyon_hw_harness.c")], capture_output=True, text=True)
+        r = subprocess.run(["cc", "-std=gnu11", "-O1", "-Wall", "-Wextra", "-I", str(fwdir), "-I", str(ROOT / "fw2/cores"), "-o", str(exe), str(ROOT / "sim/halcyon_hw_harness.c")], capture_output=True, text=True)
         if r.returncode:
             print(r.stdout, r.stderr); sys.exit(1)
         inp = "\n".join(" ".join(str(c[k]) for k in m.MACROS) + " %d" % (i % 3 == 2) for i, c in enumerate(sets))
@@ -89,9 +89,9 @@ e2.write(em.PRE, 1 << 22); e2.commit(1)
 ts = [e2.sample(int(20000 * math.sin(2 * math.pi * 1000 * n / 48000)), 0, 0)[0] for n in range(4800)]
 check("engine: a 1 kHz tone passes the infrasonic stage within 0.02 dB", abs(max(ts[2400:]) / 20000.0 - 1) < 0.0023, "(peak %d of 20000)" % max(ts[2400:]))
 fails += 0
-total = run(ROOT / "fw")
+total = run(ROOT / "fw2/aout")
 # mutants: each must fail the checks
-src = (ROOT / "fw/halcyon_hw.h").read_text()
+src = (ROOT / "fw2/aout/halcyon_hw.h").read_text()
 mutants = {
     "preamp one index off": ("(HAL_NST * 5u)", "(HAL_NST * 5u + 1u)"),
     "coefficients not masked to 24 bits": ("(uint32_t)coef[i] & 0xFFFFFFu", "(uint32_t)coef[i]"),
@@ -105,7 +105,7 @@ for name, (a, b) in mutants.items():
     assert a in src, name
     with tempfile.TemporaryDirectory() as d:
         for f in ("halcyon_core.h", "halcyon_tab.h"):
-            (Path(d) / f).write_text((ROOT / "fw" / f).read_text())
+            (Path(d) / f).write_text((ROOT / "fw2/cores" / f).read_text())
         (Path(d) / "halcyon_hw.h").write_text(src.replace(a, b, 1))
         with contextlib.redirect_stdout(io.StringIO()):
             nf = run(Path(d))

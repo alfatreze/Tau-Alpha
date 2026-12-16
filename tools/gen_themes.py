@@ -3,11 +3,11 @@
 # Copyright 2026 alfatreze
 """Theme data for the firmware (docs/specs/features/settings-ui/THEME_SPEC.md, roadmap item 0, step 0b).
 
-themes/<name>.json  ->  fw/theme_data.h   (built-in themes, both polarities, RGB565)
+themes/<name>.json  ->  fw2/cores/theme_data.h   (built-in themes, both polarities, RGB565)
 
-    python3 tools/gen_themes.py            # regenerate fw/theme_data.h and print the report
+    python3 tools/gen_themes.py            # regenerate fw2/cores/theme_data.h and print the report
     python3 tools/gen_themes.py --check    # exit 1 if theme_data.h is stale, a theme is incomplete, a contrast rule
-                                           # fails, or theme 0 dark no longer equals the firmware's TH_DEF_* defaults
+                                           # fails, or theme 0 dark no longer equals the built-in defaults (DEFAULTS)
 
 The report also scores the RTL text weight table (src/fpga/core/mp3_fb.sv, fitted by tools/gen_text_gamma.py for light
 text on a dark ramp) against each theme/polarity, next to the identity table, so a polarity that the fitted table
@@ -27,11 +27,10 @@ ROLES = [("bg_bottom", "TR_BG_BOTTOM"), ("surface", "TR_SURFACE"), ("surface_tra
          ("ok", "TR_OK"), ("warn", "TR_WARN"), ("danger", "TR_DANGER"), ("base", "TR_BASE"), ("chrome", "TR_CHROME"),
          ("pill", "TR_PILL"), ("error", "TR_ERROR"), ("faint", "TR_FAINT"), ("splash_bg", "TR_SPLASH_BG"),
          ("splash_bar", "TR_SPLASH_BAR"), ("fs_red", "TR_FS_RED"), ("fs_track", "TR_FS_TRACK")]
-DEFAULT_KEYS = {"bg_bottom": "BG_BOTTOM", "surface": "SURFACE", "surface_track": "SURFACE_TRACK",
-                "text_primary": "TEXT_PRIMARY", "text_secondary": "TEXT_SECONDARY", "on_accent": "ON_ACCENT",
-                "ok": "OK", "warn": "WARN", "danger": "DANGER", "base": "BASE", "chrome": "CHROME", "pill": "PILL",
-                "error": "ERROR", "faint": "FAINT", "splash_bg": "SPLASH_BG", "splash_bar": "SPLASH_BAR",
-                "fs_red": "FS_RED", "fs_track": "FS_TRACK"}
+# The built-in default colours (the old player's TH_DEF_* values, kept here since its theme.h was retired): theme 0 dark must stay equal to them.
+DEFAULTS = {"bg_bottom": 0x0000, "surface": 0x2945, "surface_track": 0x18E3, "text_primary": 0xFFFF, "text_secondary": 0x94B2,
+            "on_accent": 0x0000, "ok": 0x0600, "warn": 0xFE60, "danger": 0xF9C0, "base": 0x0862, "chrome": 0x10E5, "pill": 0x0320,
+            "error": 0xF800, "faint": 0x6B4D, "splash_bg": 0x0841, "splash_bar": 0x27EC, "fs_red": 0xF249, "fs_track": 0x1905}
 LIGHT_ACC_MAX_L = 110      # Light polarity: an accent brighter than this (Rec.709 luma of the 8-bit code values) is scaled down to it
 POLS = ("dark", "light")
 # contrast rules (WCAG ratio): (fg role, bg roles, minimum). "ramp" = the gradient top and the mid ramp for sample accents.
@@ -119,12 +118,6 @@ def load():
     if len(themes[0]["name"]) > 15:
         raise SystemExit("theme name too long")
     return themes
-
-
-def defaults():
-    txt = (ROOT / "fw" / "theme.h").read_text()
-    return {k: int(re.search(r"#define TH_DEF_" + v + r"\s+(0x[0-9A-Fa-f]+)u", txt).group(1), 16)
-            for k, v in DEFAULT_KEYS.items() if re.search(r"#define TH_DEF_" + v + r"\s", txt)}
 
 
 def emit(themes):
@@ -231,8 +224,7 @@ def main():
     a = ap.parse_args()
     themes = load()
     bad = []
-    dflt = defaults()
-    for k, v in dflt.items():
+    for k, v in DEFAULTS.items():
         if snap(themes[0]["dark"][k]) != v:
             bad.append(f"theme 0 dark {k} = 0x{snap(themes[0]['dark'][k]):04X}, firmware default 0x{v:04X}")
     print("contrast (WCAG ratio, worst over sample accents)")
@@ -246,10 +238,10 @@ def main():
     print("\nLight polarity: best fitted weights (what an RTL polarity bit would select): " + ", ".join(map(str, lt)))
     print("  fitted RMS " + ", ".join("%.4f" % r[3] for r in lrep if r[0] not in (0, 15)))
     text = emit(themes)
-    path = ROOT / "fw" / "theme_data.h"
+    path = ROOT / "fw2" / "cores" / "theme_data.h"
     if a.check:
         if not path.exists() or path.read_text() != text:
-            bad.append("fw/theme_data.h is stale (run tools/gen_themes.py)")
+            bad.append("fw2/cores/theme_data.h is stale (run tools/gen_themes.py)")
         if bad:
             print("\nFAIL:\n  " + "\n  ".join(bad), file=sys.stderr)
             sys.exit(1)

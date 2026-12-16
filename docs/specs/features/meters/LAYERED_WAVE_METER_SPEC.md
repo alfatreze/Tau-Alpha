@@ -64,7 +64,7 @@ the time constants 1.6x per layer.
 
 ## 4. Parameters (23; `MTR_MAX_PARAMS` raised from 12 to 24)
 
-`view` (scrolling vs fixed) and the colour source (`color_mode`, `grad`, three `custom_*`) were added after the first cut; the colour block alone is 8 parameters, most hidden by `when` at any time. `MTR_MAX_PARAMS` (`fw/meter_module.h`, `gen_meters.py`) and `WVCFG_MAX_ROWS` (the Configure page, 16 to 24) were raised for this meter; the tau-assets METR loader scratch grows from 192 to 288 bytes of stack. On the Pocket the custom colours are raw RGB565 numbers stepped by 1, which is only practical from Omega or a preset file. Every parameter carries `help` (and enums `value_help`) in the manifest: the lab shows them behind an (i) button, and Omega receives them through the schema.
+`view` (scrolling vs fixed) and the colour source (`color_mode`, `grad`, three `custom_*`) were added after the first cut; the colour block alone is 8 parameters, most hidden by `when` at any time. `MTR_MAX_PARAMS` (`fw2/cores/meter_module.h`, `gen_meters.py`) and `WVCFG_MAX_ROWS` (the Configure page, 16 to 24) were raised for this meter; the tau-assets METR loader scratch grows from 192 to 288 bytes of stack. On the Pocket the custom colours are raw RGB565 numbers stepped by 1, which is only practical from Omega or a preset file. Every parameter carries `help` (and enums `value_help`) in the manifest: the lab shows them behind an (i) button, and Omega receives them through the schema.
 
 | Key | Type / range | Default | Meaning |
 |---|---|---|---|

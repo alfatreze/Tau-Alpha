@@ -38,7 +38,7 @@ Three lessons already paid for, which the design below encodes rather than redis
 
 ## 3. The on-device contract (C)
 
-One header, `fw/meter.h`, no dependency on `player.c` internals. A module supplies a descriptor; the core supplies
+One header, `archive/fw-old-player/fw/meter.h`, no dependency on `player.c` internals. A module supplies a descriptor; the core supplies
 an input struct and a small primitive set. Nothing else crosses the boundary.
 
 ```c
@@ -122,8 +122,8 @@ golden/         recorded input traces and expected frames (section 8)
 
 | Output | Replaces |
 |---|---|
-| `fw/meters_gen.h`: the `VIZ_*` enum, the `mtr_desc_t` table, per-meter param tables, `VIZ_COUNT` static asserts | enum, name list, `viz_sel_to_mode()` and its asserts |
-| `fw/meter_thumbs.h` (existing generator, now driven by manifest order) | the hand-kept thumbnail tables |
+| `fw2/generated/meters_gen.h`: the `VIZ_*` enum, the `mtr_desc_t` table, per-meter param tables, `VIZ_COUNT` static asserts | enum, name list, `viz_sel_to_mode()` and its asserts |
+| `archive/fw-old-player/fw/meter_thumbs.h` (existing generator, now driven by manifest order) | the hand-kept thumbnail tables |
 | `tools/meters_schema.json` (the whole registry, one file) | nothing today; this is what Omega and the lab read |
 | `docs/specs/generated/METER_REGISTRY.md` | the hand-written table in `METER_CONFIG_SPEC.md` section 1 |
 
@@ -141,7 +141,7 @@ The hand-written Winamp Configure page and its 13-byte `SR_T_WVIZCFG` layout bec
 generic record. The page walks `params[]`, honours `when`, and shows presets from the same table. It is the same
 page for every meter, so a new meter gets an on-device editor for free, and the Winamp-specific page is deleted.
 
-New QR tag `SR_T_METERCFG` (next free value in `fw/suite_core.h`):
+New QR tag `SR_T_METERCFG` (next free value in `fw2/cores/suite_core.h`):
 
 ```
 meter_id u8 | schema u8 | preset u8 (0xFF = custom) | nparams u8 | value[nparams]  (each param = 1 byte, u16 = 2, LE)
@@ -279,7 +279,7 @@ for the build-target cleanup (B-248..B-251).
 
 | Step | Content | Proof |
 |---|---|---|
-| **M0** | `fw/meter.h`, `meters/*/meter.json` for the existing 14, `gen_meters.py`, descriptor table replacing enum/name list/remap; dispatch chain unchanged | ROMs byte-identical, `make test-host` |
+| **M0** | `archive/fw-old-player/fw/meter.h`, `meters/*/meter.json` for the existing 14, `gen_meters.py`, descriptor table replacing enum/name list/remap; dispatch chain unchanged | ROMs byte-identical, `make test-host` |
 | **M1** | Preview stack v1 (`tau_fb`, `tau_theme`, `tau_audio`, `tau_ballistics`, `tau_controls`, `build.py`) with Winamp pair and `VIZ_BARS` as the first meters | Lab renders match the sandbox they came from |
 | **M2** | Winamp pair become real modules; generic Configure page and `SR_T_METERCFG`; delete the bespoke page | Golden frames, host QR round-trip test |
 | **M3** | Trace recorder (Diagnostic Build) and golden-frame diff in `make test-host` | A recorded real trace reproduces bit-exact |
@@ -696,7 +696,7 @@ Rejected alternatives (kept so they are not re-litigated):
 | Gate the meter out of the build that needs the RAM | The Diagnostic Build is the build meant to carry the experimental settings |
 | Cold data | Cold data is read-only (loaded once from `tau-cold.bin`); a per-frame buffer is written constantly |
 
-### 27.2 The mechanism (all in `fw/meter.h`, `fw/link.ld`)
+### 27.2 The mechanism (all in `archive/fw-old-player/fw/meter.h`, `fw/link.ld`)
 
 - **`MTR_PSRAM`** is a storage attribute. Declaring `static uint32_t my_ring[..] MTR_PSRAM;` places the object in the `.psram_state` linker section, region
   `psram_state` = `0xA4009000..0xA400FFFF` (28 KB). The linker assigns the addresses, so no module picks one, and an overflow is a **link error**, not silent
@@ -759,7 +759,7 @@ The cautionary precedent is B-027: the album-art accumulator in PSRAM came out a
 
 ### 27.7 Consequences
 
-- `fw/meter.h` gains `MTR_PSRAM`, `mtr_psram_ready()` and the proof; `fw/link.ld` gains the `psram_state` region and `.psram_state` section; `fw/player.c` defines
+- `archive/fw-old-player/fw/meter.h` gains `MTR_PSRAM`, `mtr_psram_ready()` and the proof; `fw/link.ld` gains the `psram_state` region and `.psram_state` section; `fw/player.c` defines
   `MTR_PSRAM_FW`. No existing meter changes (D-M07).
 - `meters/*/meter.json` does not need to declare state placement: it is a property of the module source, enforced by the linker and the spec's review checklist.
 - The module-addition checklist (section 8) gains one line: *does it keep persistent mutable state of 1 KB or more? then 27.3, with a ring test and a hardware label.*

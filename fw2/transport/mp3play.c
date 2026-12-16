@@ -16,7 +16,7 @@
 #if P2_FLAC2
 #include "../decode/flac2_unit.h"
 #if TAU_LPC_FW
-#include "../../fw/flac_lpc_hw.h"
+#include "../decode/flac_lpc_hw.h"
 #endif
 #include <stdlib.h>
 #ifndef FLAC_CHUNK
@@ -44,7 +44,7 @@ static void tempo_flush(void);
 #define TEMPO_PUSH(l, r) tempo_push((l), (r))
 static inline int tempo_push(int16_t l, int16_t r) { tempo_buf[2u * tempo_n] = l; tempo_buf[2u * tempo_n + 1u] = r; tempo_n++; tempo_total++; if (tempo_n == TEMPO_BLK) tempo_flush(); return 1; }
 #define WS_DATA
-#include "../../fw/tempo_core.h"
+#include "../cores/tempo_core.h"
 static tempo_t tempo_st; static uint8_t tempo_active;
 #if P2_FLAC2
 #define DEC (dv.m)
@@ -115,7 +115,7 @@ static void rg_for_track(uint32_t id)
     dec_g = gain_track(mp.rg_mode, fl, tg, ag, tp, ap, (REG_RD(R_GAIN_CTRL) >> 30) & 1u);
 }
 
-#include "../../fw/mp3_poly_hw.h"
+#include "../decode/mp3_poly_hw.h"
 SMALL void mp3play_init(int cymo_present)
 {
     tau_poly_hw_enable = caps.poly ? 1 : 0;

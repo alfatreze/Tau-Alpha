@@ -16,7 +16,7 @@ def check(name, ok, info=""):
 def ignore(d, names): return [n for n in names if n in ("work", ".git", "__pycache__", "dist", "docs", "release", "node_modules")]
 with tempfile.TemporaryDirectory() as td:
     cp = Path(td) / "tree"; cp.mkdir()
-    for part in ("fw", "fw2", "tools", "sim", "meters", "themes"):
+    for part in ("fw2", "tools", "sim", "meters", "themes"):
         if (ROOT / part).exists(): shutil.copytree(ROOT / part, cp / part, ignore=ignore, symlinks=True)
     shutil.copy(ROOT / "Makefile", cp / "Makefile")
     (cp / "docs" / "specs" / "generated").mkdir(parents=True)                                                          # tools/gen_meters.py writes its tables there

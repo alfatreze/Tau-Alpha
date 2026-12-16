@@ -171,7 +171,7 @@ def main():
 
     # no build includes the header yet
     hits = []
-    for base in ("fw2", "fw", "sim", "tools", "src"):
+    for base in ("fw2", "sim", "tools", "src"):
         for p in (ROOT / base).rglob("*"):
             rel = p.relative_to(ROOT).as_posix()
             # Mera's own sources and tools (and its tests) include the header; the check is that no OTHER

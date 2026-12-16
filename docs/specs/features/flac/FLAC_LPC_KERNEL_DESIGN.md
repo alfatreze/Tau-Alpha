@@ -183,8 +183,8 @@ does not need bumping (additive, inert without the macro, same reasoning as the 
    and the rest of the SoC is unaffected. **Not yet done: any Quartus build** (section 3's cost estimate is
    unverified against a real fit) and no firmware caller exists yet, so this is currently dead weight on
    any bitstream that defines `TAU_LPC` — inert (reads 0) on every bitstream that doesn't.
-4. ~~Firmware~~ **mostly done (2026-09-28, B-370):** `fw/flac_lpc_hw.h`/`.inc` (same separation
-   `fw/mp3_poly_hw.h`/`.inc` uses for `subband.c`'s own redirect — `fw/flac.c` stays a portable,
+4. ~~Firmware~~ **mostly done (2026-09-28, B-370):** `fw2/decode/flac_lpc_hw.h`/`.inc` (same separation
+   `fw2/decode/mp3_poly_hw.h`/`.inc` uses for `subband.c`'s own redirect — `fw/flac.c` stays a portable,
    host-testable translation unit with no MMIO addresses in it), a boot probe (`hw_lpc`, `R_LPC_STATUS`
    bit 0) in `fw/player.c`, and the redirect wired into both `subframe()` and `subframe_stream()`'s
    reconstruction loops, gated by `TAU_LPC_FW` (`fw/build.sh`'s `LPC_FW=1`, default 0 everywhere — no

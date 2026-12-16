@@ -38,7 +38,7 @@ To fit the 192 KB link, only the hot code and data are resident. The UI, diagnos
 - **Decoding.** MP3 is decoded by Mera, Tau's own decoder (`fw2/decode/mp3v2/`), with the polyphase synthesis window done by a hardware unit (`tau_mp3_poly.sv`, driver `fw2/decode/poly_hw.c`). FLAC is Tau's own resumable decoder with an optional hardware LPC unit (`tau_flac_lpc.sv`): see [FLAC.md](../features/flac/FLAC.md). Only one codec is live at a time and they share one arena (`fw2/transport/mp3play.c`). Step sizes are bounded so the UI keeps running.
 - **Timeline and gapless.** Decoded pairs are staged, committed only when a frame is valid, and recorded in a timeline of segments, from which the heard position is derived (`fw2/cores/timeline_core.h`; [features/GAPLESS_SPEC.md](../features/audio/GAPLESS_SPEC.md)).
 - **Output.** The CPU writes 16-bit pairs into a ring in PSRAM; `tau_pcm_ring.sv` reads them into the audio FIFO on its own, so a firmware stall cannot underrun until the ring is empty. After the FIFO: a hardware gain stage (volume, fades, ReplayGain, `tau_gain_stage.sv`), the Cymo resampler for 44.1 to 48 kHz (`tau_cymo_resamp.sv`, `tau_cymo_feed.sv`), the Halcyon EQ (`tau_halcyon.sv`, [features/CYMO_HALCYON_SPEC.md](../features/audio/CYMO_HALCYON_SPEC.md)), then I2S. The firmware side is `fw2/aout/`. Design background: [features/CYMO_AUDIO_ENGINE.md](../features/audio/CYMO_AUDIO_ENGINE.md).
-- **Tempo** (MP3 only) uses a time-stretch stage in firmware (`fw/tempo_core.h`; [features/CYMO_TEMPO_INTEGRATION.md](../features/audio/CYMO_TEMPO_INTEGRATION.md)).
+- **Tempo** (MP3 only) uses a time-stretch stage in firmware (`fw2/cores/tempo_core.h`; [features/CYMO_TEMPO_INTEGRATION.md](../features/audio/CYMO_TEMPO_INTEGRATION.md)).
 
 ## 5. Drawing
 
@@ -58,4 +58,4 @@ Meters are drawing code the firmware runs for the Now Playing and fullscreen vie
 
 [DOC_MAP.md](../../DOC_MAP.md) says what to read by topic; [CURRENT_STATUS.md](../../project/CURRENT_STATUS.md) says what is true now; [tests/QA_PLAN.md](../../guide/QA_PLAN.md) says how it is tested.
 
-Not re-checked while writing this page (**unverified**): exact current MMIO map, the RAM split between ring, arena and heap, and whether `fw/tempo_core.h` is still the only tempo code.
+Not re-checked while writing this page (**unverified**): exact current MMIO map, the RAM split between ring, arena and heap, and whether `fw2/cores/tempo_core.h` is still the only tempo code.

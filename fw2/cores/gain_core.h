@@ -1,13 +1,13 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright 2026 alfatreze
 /* fw2/cores/gain_core.h -- Player 2 gain target (spec 7.2): the hardware gain stage's Q15 target is volume (a dB taper) x ReplayGain, capped. Pure arithmetic over the proven
- * fw/replaygain.h and fw/pcm_push.h tables, fed from the library details record (flags bits 4..7 = track gain, album gain, track peak, album peak present). Host-tested
+ * fw2/cores/replaygain.h and fw2/cores/pcm_push.h tables, fed from the library details record (flags bits 4..7 = track gain, album gain, track peak, album peak present). Host-tested
  * (sim/test_p2_gain.py). The per-track part (factor, cap) is computed once when the track is opened and applied when it is HEARD; the volume part changes with the keys. */
 #ifndef GAIN_CORE_H
 #define GAIN_CORE_H
 #include <stdint.h>
-#include "../../fw/replaygain.h"
-#include "../../fw/pcm_push.h"
+#include "replaygain.h"
+#include "pcm_push.h"
 #ifndef BUG
 #define BUG 0
 #endif

@@ -1,5 +1,5 @@
 {
-  "about": "The pieces of Player 2 that only the Diagnostic Build carries (fw2/build.sh DIAG=1, the default; DIAG=0 is the normal build). Rule 5 of docs/project/PROJECT_RULES.md for fw2 (the register of fw/diag_features.json covers the old player): new diagnostic-only code is listed here and checked by sim/test_p2_diag_split.py, never a bare #if.",
+  "about": "The pieces of Player 2 that only the Diagnostic Build carries (fw2/build.sh DIAG=1, the default; DIAG=0 is the normal build). Rule 5 of docs/project/PROJECT_RULES.md for fw2 (the register of fw2/diag_macros.json covers the old player): new diagnostic-only code is listed here and checked by sim/test_p2_diag_split.py, never a bare #if.",
   "flag": "P2_DIAG",
   "sources_left_out_when_off": [
     "fw2/diagnostics/check_page.c",

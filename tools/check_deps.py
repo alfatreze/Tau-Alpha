@@ -25,7 +25,7 @@ ALLOWED = {
 }
 
 # The meter module rule (docs/archive/finished/METERS_PLAYER2_PLAN.md): a meter (fw2/ui/meter_<key>.c) draws through gfx, reads its inputs from meter.h and the theme roles, and takes its logic from cores. It may include
-# only these; it must not reach transport, settings, aout, art, queue, stream, diagnostics, the platform beyond the register map, or another meter. (Its own body, ui/<key>.inc, is allowed.) (The old player's portable cores under fw/ are allowed until they move into fw2/cores.)
+# only these; it must not reach transport, settings, aout, art, queue, stream, diagnostics, the platform beyond the register map, or another meter. (Its own body, ui/<key>.inc, is allowed.) Nothing outside fw2/ may be included (the old player's fw/ tree is gone: its live cores are in fw2/cores).
 METER_OK_FILES = {"ui/meter_grid.h", "ui/meter.h", "ui/theme.h", "platform/mmio.h"}
 METER_OK_DIRS = {"gfx", "cores", "generated"}
 def meter_violations(f, root, text):
@@ -36,8 +36,8 @@ def meter_violations(f, root, text):
         inc = m.group(1); tgt = (f.parent / inc).resolve()
         try: rel = tgt.relative_to(root.resolve()).as_posix()
         except ValueError:
-            if "/fw/" in "/" + Path(inc).as_posix() or inc.startswith("../../fw/") or "fw/" in inc: continue        # an old-player core (transitional)
-            continue                                                                                           # system or vendor header
+            out.append(f"{f.relative_to(root)}:{line_no}: a meter module may not include a header outside fw2/ ({inc})")
+            continue
         if rel in METER_OK_FILES or rel.split("/")[0] in METER_OK_DIRS: continue
         if rel == "ui/" + f.name[len("meter_"):-2] + ".inc": continue
         if f.name.startswith("meter_pack_") and rel in ("ui/meter_pack.h", "ui/meter_" + f.name[len("meter_pack_"):-2].removesuffix("_hang") + ".c", "ui/" + f.name.replace("_hang.c", ".c")): continue      # a pack's entry source: the pack ABI and the meter's own source                  # a meter's own body (meter_layered_wave.c includes layered_wave.inc)
@@ -70,7 +70,8 @@ def scan(root):
             tgt = next((c for c in cand if c.exists()), None)
             if tgt is None: continue                       # a vendor or system header outside fw2
             try: dst = module_of(tgt.resolve(), root.resolve())
-            except ValueError: continue
+            except ValueError:                             # a header outside fw2/: the firmware is one tree (the old fw/ leftovers moved into it, B-1312)
+                viol.append(f"{f.relative_to(root)}:{line_no}: includes a header outside fw2/ ({inc})"); continue
             if dst is None or dst == "generated" or dst == src: continue
             if (f.relative_to(root).as_posix(), tgt.resolve().relative_to(root.resolve()).as_posix()) in PAIR_OK: continue
             edges.setdefault(src, set()).add(dst)

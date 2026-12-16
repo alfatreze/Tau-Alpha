@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright 2026 alfatreze
 /* Player 2 tau-assets.bin (data slot 8): the optional file Tau Omega writes with the user's own extras (Halcyon presets PRST; later themes THEM and meter presets METR). Read once at boot, validated by
- * fw/assets_core.h (every CRC, the version and every size before anything is used); no file is not an error; a bad section leaves the built-ins and a code for Info. */
+ * fw2/cores/assets_core.h (every CRC, the version and every size before anything is used); no file is not an error; a bad section leaves the built-ins and a code for Info. */
 #ifndef P2_ASSETS_H
 #define P2_ASSETS_H
 #include <stdint.h>

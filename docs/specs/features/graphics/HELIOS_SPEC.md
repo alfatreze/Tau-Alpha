@@ -249,7 +249,7 @@ transformation to what actually reaches the card must happen offline, same as ev
 
 **Icons should be a specialization of the meter-thumbnail pipeline already built and hardware-proven (B8,
 B-146), not a new mechanism.** That pipeline already does exactly this shape of work: an offline tool
-(`tools/gen_meter_thumbs.py`) rasterizes source art into a small palette (8 colours today) plus RLE-encoded
+(`archive/fw-old-player/tools/gen_meter_thumbs.py`) rasterizes source art into a small palette (8 colours today) plus RLE-encoded
 bitmap data, decoded once at first use into a flat off-screen SDRAM buffer, then drawn via `fb_clut_load()` +
 `fb_cblit()` — one hardware command per redraw instead of dozens of `fb_rect` calls. An SVG-to-icon tool would
 do the identical job: rasterize the SVG at the icon's fixed target size(s) (never runtime-scaled, same

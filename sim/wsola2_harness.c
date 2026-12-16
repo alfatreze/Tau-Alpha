@@ -5,7 +5,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #define WS_COUNT
-#include "../fw/wsola_core.h"
+#include "../fw2/cores/wsola_core.h"
 static int16_t *gl, *gr;
 static void rd(void *ctx, uint32_t ch, uint32_t lo, uint32_t n, int16_t *dst)
 { (void)ctx; const int16_t *src = ch ? gr : gl; for (uint32_t i = 0; i < n; i++) dst[i] = src[lo + i]; }

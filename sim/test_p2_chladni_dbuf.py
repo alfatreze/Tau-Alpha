@@ -13,7 +13,7 @@ def check(name, ok, extra=""):
     if not ok: fails += 1
 def build(td, mutant):
     d = Path(td)
-    for sub in ("sim", "fw2/gfx", "fw2/platform", "fw2/ui", "fw2/generated", "fw"): (d / sub).mkdir(parents=True, exist_ok=True)
+    for sub in ("sim", "fw2/gfx", "fw2/platform", "fw2/ui", "fw2/generated"): (d / sub).mkdir(parents=True, exist_ok=True)
     g = (ROOT / "fw2/gfx/gfx.c").read_text()
     if mutant == "bases":
         a = "void gfx_blit(uint32_t sx, uint32_t sy, uint32_t dx, uint32_t dy, uint32_t w, uint32_t h) { blit_op(sx, sy, dx, dy, w, h, OP_BLIT, buf_base(cpu_buf), buf_base(cpu_buf)); }"; assert a in g

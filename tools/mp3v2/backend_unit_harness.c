@@ -24,7 +24,7 @@
 #include "dct32.h"
 #include "unit_glue.h"
 #include "mp3v2_api.h"
-#include "fw/mp3_poly_hw.h"
+#include "fw2/decode/mp3_poly_hw.h"
 
 /* ---------------------------------------------------------------- the register-level unit model */
 static int32_t u_words[64];

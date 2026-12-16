@@ -1,6 +1,6 @@
 # Cymo C7: putting tempo (pitch-preserving speed) into the player
 
-Design, 2026-10-03 (B-551). Nothing here is built. It turns the finished, tested core (`fw/wsola_core.h`, B-549/B-550) and the pause-shortening presets (B-536/B-537) into a player feature, using only things measured in this repository. Where a number is an estimate it says so. Parent plan: `docs/specs/features/audio/CYMO_AUDIO_ENGINE.md` section 7 (audiobook tempo, owner scope B-425).
+Design, 2026-10-03 (B-551). Nothing here is built. It turns the finished, tested core (`fw2/cores/wsola_core.h`, B-549/B-550) and the pause-shortening presets (B-536/B-537) into a player feature, using only things measured in this repository. Where a number is an estimate it says so. Parent plan: `docs/specs/features/audio/CYMO_AUDIO_ENGINE.md` section 7 (audiobook tempo, owner scope B-425).
 
 ## 1. What the owner asked for, and what the example shows
 
@@ -34,7 +34,7 @@ Mono: the funnel always hands over a left/right pair (a mono file has L = R); th
 ## 4. Components
 
 1. **Staging ring** (PSRAM window at offset **0x600000** from 0xA4000000, planar: 64 KB per channel = 32,768 samples each, two samples per 32-bit word; checked against the map in `fw/library.inc` (image from +0x10000 with a 4 MiB cap, play queue at +0x510000, dead-track bitmap at +0x520000, cold image at 8 MiB, Check scratch at 26 MiB): the first proposal, 0x500000, would have collided with the queue): the decoder writes decoded samples sequentially; the stretcher reads windows from it. 256 KB is 1.5 s of stereo or 3 s of mono at 44.1 kHz, enough for the stretcher window (about 4,100 samples at 3 x) and the pause-shortening lookahead (section 7).
-2. **Stretcher** (`fw/wsola_core.h`, unchanged API: `ws_need()` says which absolute sample range the next step reads, `ws_step()` produces one 512-sample hop).
+2. **Stretcher** (`fw2/cores/wsola_core.h`, unchanged API: `ws_need()` says which absolute sample range the next step reads, `ws_step()` produces one 512-sample hop).
 3. **Funnel** (`tempo_push(l, r)`): the new function the two decode paths call instead of `cymo_push()` when tempo is on; it owns the staging write pointer, runs the hops, and calls `cymo_push()` for every output pair.
 4. **Settings and persistence** (section 8) and the **guard** (section 9).
 

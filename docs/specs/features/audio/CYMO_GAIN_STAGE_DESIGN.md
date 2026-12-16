@@ -8,7 +8,7 @@
 
 One RTL block that applies the loudness to every sample, replacing the per-sample multiply the firmware does today. It does three jobs that today are three separate pieces of firmware:
 
-| Job | Today (firmware, `fw/pcm_push.h`) | In the stage |
+| Job | Today (firmware, `fw2/cores/pcm_push.h`) | In the stage |
 |---|---|---|
 | Volume | dB-taper table (Q15), 5 ms ramp, 149 per sample pair, `(x*g + 16384) >> 15` | a target register, a per-sample ramp, the same rounding |
 | ReplayGain | folded into the volume target (`rg_target()`, attenuate-only) | unchanged: firmware still computes the target, the stage just applies it |

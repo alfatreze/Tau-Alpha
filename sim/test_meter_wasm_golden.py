@@ -96,7 +96,7 @@ def native(key, scen, tmp):
     src, inc, tick, npar = META[key]
     text = HARNESS.replace("@INCLUDES@", inc).replace("@SRC@", src).replace("@TICK@", tick).replace("@NPARAMS@", npar)
     d = Path(tmp) / key; d.mkdir(exist_ok=True); (d / "h.c").write_text(text)
-    r = subprocess.run(["cc", "-std=gnu11", "-O1", "-w", "-I", str(ROOT / "fw2/ui"), "-I", str(ROOT / "fw2"), "-I", str(ROOT / "fw"), "-o", str(d / "h"), str(d / "h.c")], capture_output=True, text=True)
+    r = subprocess.run(["cc", "-std=gnu11", "-O1", "-w", "-I", str(ROOT / "fw2/ui"), "-I", str(ROOT / "fw2"), "-o", str(d / "h"), str(d / "h.c")], capture_output=True, text=True)
     if r.returncode: print(r.stderr[-1800:]); sys.exit(1)
     got = []
     for s in scen:

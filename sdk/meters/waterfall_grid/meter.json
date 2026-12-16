@@ -133,8 +133,7 @@
   "build": {
     "include": [
       "src/fw2/ui",
-      "src/fw2/cores",
-      "src/fw"
+      "src/fw2/cores"
     ],
     "descriptor": "source",
     "cflags": [

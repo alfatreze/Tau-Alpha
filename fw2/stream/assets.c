@@ -5,7 +5,7 @@
 #include "slot.h"
 #include "../platform/mmio.h"
 #define AS_FN static
-#include "../../fw/assets_core.h"
+#include "../cores/assets_core.h"
 
 #define ASSETS_SLOT 8u
 #define ASSETS_PSRAM_BASE 0xA4520000u        /* 64 KiB staging for a file larger than the 4 KiB window (free in Player 2's PSRAM map) */

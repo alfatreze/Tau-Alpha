@@ -9,7 +9,7 @@ uint16_t th_role[TR_COUNT];
 uint8_t th_theme, th_pol, th_pal = 1u, th_file_n, th_file_err, th_changed;
 static uint8_t text_mode_hw;
 
-#include "../../fw/theme_data.h"                      /* th_themes[] (generated), TH_THEME_N, TH_LIGHT_ACC_MAX_L */
+#include "../cores/theme_data.h"                      /* th_themes[] (generated), TH_THEME_N, TH_LIGHT_ACC_MAX_L */
 _Static_assert(TH_LIGHT_ACC_MAX_L == TC_LIGHT_ACC_MAX_L, "the generated themes and the core must agree on the light accent ceiling");
 
 static const uint16_t palette[TC_PALETTE_N] = {

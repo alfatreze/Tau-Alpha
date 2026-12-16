@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright 2026 alfatreze
-/* fw/tempo_core.h -- the tempo funnel (Cymo C7 T2): decoded PCM in, stretched PCM out. Portable and host-testable.
+/* fw2/cores/tempo_core.h -- the tempo funnel (Cymo C7 T2): decoded PCM in, stretched PCM out. Portable and host-testable.
  *
  * Between the decoder and the audio FIFO: decoded frames are cut into 64-sample chunks, each chunk is written to a staging ring (in the firmware: the PSRAM window, so
- * the stretcher's small on-chip footprint is kept) and fed to the tempo core v2 (fw/wsola_core.h), and after every chunk the funnel steps the stretcher as long as
+ * the stretcher's small on-chip footprint is kept) and fed to the tempo core v2 (fw2/cores/wsola_core.h), and after every chunk the funnel steps the stretcher as long as
  * it can, handing each output pair to TEMPO_PUSH (in the firmware: cymo_push(), which blocks on a full FIFO and so paces everything at the native rate).
  * Stepping after every chunk keeps the core's ring inside the span a step reads (docs/specs/features/audio/CYMO_TEMPO_INTEGRATION.md section 4).
  *
@@ -20,7 +20,7 @@
 #endif
 
 /* TEMPO_SLICE (RAM diet, default 0): produce and push the output hop in slices of TEMPO_SLICE_N samples instead of holding all of it (WS_MAX_HS) in out_l/out_r:
- * about 1.75 KB less on-chip RAM for the same samples (ws2_step_begin / _emit / _end, fw/wsola_core.h). The CPU work is the same; the meter hook is called once per slice. */
+ * about 1.75 KB less on-chip RAM for the same samples (ws2_step_begin / _emit / _end, fw2/cores/wsola_core.h). The CPU work is the same; the meter hook is called once per slice. */
 #ifndef TEMPO_SLICE
 #define TEMPO_SLICE 0
 #endif

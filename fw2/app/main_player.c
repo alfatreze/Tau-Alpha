@@ -38,7 +38,7 @@
 #include "../stream/packfile.h"
 #include "../gfx/font.h"
 #include "../cores/view_core.h"
-#include "../../fw/key_repeat.h"
+#include "../cores/key_repeat.h"
 
 /* Layers that must not include each other meet here (tools/check_deps.py): the app hands each section of tau-assets.bin to its owner, and the diagnostics pages to the views. */
 static void hand_out_assets(void)

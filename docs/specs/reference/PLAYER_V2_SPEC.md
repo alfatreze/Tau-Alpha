@@ -330,7 +330,7 @@ The UI is the **third-party-style consumer** of the counters and the heard segme
 * **Views** (`ui/views.c`): a static table of `view_t { enter, exit, input, draw, invalidates }` (the Helios section 11 design, now complete with `draw` and `input`), one `view_switch(to)` that is the only place a view is left. Opening a view never touches transport.
 * **Regions:** Helios's dirty-region flush remains the drawing model; the meter's own element-level skip caches stay inside the meter (the review rejected unifying them, and nothing here changes that).
 * **Now playing** renders `heard_seg->trk` through the library accessor; the previous and next track are available for transitions and the details page. The loading state is an overlay on the *incoming* segment.
-* **Meters** take `mtr_in_t` as today (`fw/meter.h`); the feed comes from `meters_tick()` (section 7). The meter framework (manifest, generated tables, Configure page, PSRAM state, cost gate) is unchanged by Player 2.
+* **Meters** take `mtr_in_t` as today (`archive/fw-old-player/fw/meter.h`); the feed comes from `meters_tick()` (section 7). The meter framework (manifest, generated tables, Configure page, PSRAM state, cost gate) is unchanged by Player 2.
 * **Info and reports**: generated from the counter registry (section 12.2). The Info page, the `SR_T_INFOTEXT`/`SR_T_TRACKINFO` report entries and the stress logs are three views of the same registry.
 * **Details**: the track-details page reads `track_t` and the index; it is no longer a side effect of `lib_det_id`.
 * **The Figma redesign** (node 194:1630, parked) lands here as new `view_t` implementations, not as edits to a monolith; that is the payoff of the layer.

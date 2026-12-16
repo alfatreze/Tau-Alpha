@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright 2026 alfatreze
-/* fw/lame_tag.h -- the LAME/Info tag's encoder delay and end padding (gapless groundwork).
+/* fw2/cores/lame_tag.h -- the LAME/Info tag's encoder delay and end padding (gapless groundwork).
  *
  * The LAME extension follows the Xing/Info header. From the first byte of the encoder string ("LAME4.0 ", 9 bytes) the layout is: +9 revision/VBR method, +10 lowpass, +11..14 peak,
  * +15..18 ReplayGain, +19 flags, +20 bitrate, then THREE bytes holding two 12-bit numbers: encoder delay (+21, +22 high nibble) and end padding (+22 low nibble, +23). A gapless player

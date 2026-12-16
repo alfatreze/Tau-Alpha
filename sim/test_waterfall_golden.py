@@ -62,7 +62,7 @@ def native(scen):
     """one native process per scenario (the meter keeps its state in statics, and the module's instance starts fresh for each scenario)"""
     with tempfile.TemporaryDirectory() as d:
         d = Path(d); (d / "h.c").write_text(HARNESS)
-        r = subprocess.run(["cc", "-std=gnu11", "-O1", "-w", "-I", str(ROOT / "fw2/ui"), "-I", str(ROOT / "fw2"), "-I", str(ROOT / "fw"), "-o", str(d / "h"), str(d / "h.c")], capture_output=True, text=True)
+        r = subprocess.run(["cc", "-std=gnu11", "-O1", "-w", "-I", str(ROOT / "fw2/ui"), "-I", str(ROOT / "fw2"), "-o", str(d / "h"), str(d / "h.c")], capture_output=True, text=True)
         if r.returncode: print(r.stderr[-1500:]); sys.exit(1)
         got = []
         for k, s in enumerate(scen):

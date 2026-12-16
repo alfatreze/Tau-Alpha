@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright 2026 alfatreze
-/* Runs fw/cold_core.h under tools/rv32sim.py against a cold image file (the simulator's data file). Prints the load result and a hash of the copied bytes. */
+/* Runs fw2/cores/cold_core.h under tools/rv32sim.py against a cold image file (the simulator's data file). Prints the load result and a hash of the copied bytes. */
 #include "hostio.h"
-#include "../../fw/cold_core.h"
+#include "../../fw2/cores/cold_core.h"
 
 #ifndef WANT_SIZE
 #define WANT_SIZE 0u

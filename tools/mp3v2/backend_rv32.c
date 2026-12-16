@@ -9,7 +9,7 @@
 #include "imdct.h"
 #include "dct32.h"
 #include "unit_glue.h"
-#include "fw/mp3_poly_hw.h"
+#include "fw2/decode/mp3_poly_hw.h"
 
 #define IO(a) (*(volatile uint32_t *)(a))
 #define FILEBUF ((unsigned char *)0x00400000)

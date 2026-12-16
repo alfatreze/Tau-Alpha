@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: Apache-2.0
 # Copyright 2026 alfatreze
-"""Runs the real firmware library core (fw/library_core.h, built by the vendored RISC-V toolchain) under tools/rv32sim.py
+"""Runs the real firmware library core (fw2/cores/library_core.h, built by the vendored RISC-V toolchain) under tools/rv32sim.py
 against indexes made by tools/tau_library.py, and compares every result with the Python reference reader:
 E-codes over a corruption matrix, and hashes of all paths, titles, albums, artists, order tables, jump tables,
 shuffle permutations (exact xorshift32 / Fisher-Yates) and album queues.
@@ -236,10 +236,10 @@ def main():
         out = run(big, bad_len, td)
         check("details length not matching the track count: loads, details ignored", out and out[0].startswith("LOAD OK") and not any(ln.startswith("DETAILS") for ln in out), out[:2])
         # the committed (version 1) loader must accept the new index unchanged: build the harness against the header as it was before B-727
-        old_hdr = subprocess.run(["git", "show", "HEAD:fw/library_core.h"], cwd=ROOT, capture_output=True, text=True)
+        old_hdr = subprocess.run(["git", "show", "HEAD:fw2/cores/library_core.h"], cwd=ROOT, capture_output=True, text=True)
         if old_hdr.returncode == 0 and "det_off" not in old_hdr.stdout:
-            oroot = Path(td) / "old"; (oroot / "fw").mkdir(parents=True); (oroot / "tools/host").mkdir(parents=True)
-            (oroot / "fw/library_core.h").write_text(old_hdr.stdout)
+            oroot = Path(td) / "old"; (oroot / "fw2/cores").mkdir(parents=True); (oroot / "tools/host").mkdir(parents=True)
+            (oroot / "fw2/cores/library_core.h").write_text(old_hdr.stdout)
             for f in ("hostio.h", "link.ld", "start.S"):
                 (oroot / "tools/host" / f).write_text((ROOT / "tools/host" / f).read_text())
             h = (ROOT / "tools/host/library_harness.c").read_text()

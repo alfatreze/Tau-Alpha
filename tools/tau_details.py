@@ -37,7 +37,7 @@ def parse_gain_cdb(s):
 
 
 def parse_peak_q15(s):
-    """Same rule as fw/replaygain.h rg_parse_peak_q15: four decimals, rounded UP, whole part at most 7."""
+    """Same rule as fw2/cores/replaygain.h rg_parse_peak_q15: four decimals, rounded UP, whole part at most 7."""
     m = re.match(r"\s*(\d*)(?:\.(\d*))?", s or "")
     if not m or not (m.group(1) or m.group(2)):
         return None

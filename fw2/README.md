@@ -46,11 +46,17 @@ twin (`tools/meters/preview/wasm/build_wasm.py`).
 compiles it with the host compiler and checks it against an independent model and a set of mutants (for example `cores/timeline_core.h` with
 `sim/test_p2_timeline.py`, `cores/about_core.h` with `sim/test_p2_about.py`). `make test-host` runs them all; none needs a Pocket.
 
+This is the whole firmware tree: the cores the old player left in `fw/` (assets, cold image, Halcyon, ReplayGain, volume, tempo/WSOLA, the report record and
+pixel grid, key repeat, themes) now live in `cores/`, the window unit and LPC drivers in `decode/`, the Halcyon loader in `aout/`, and nothing includes a header
+outside `fw2/` (`tools/check_deps.py` fails it). What was left of the old player is in `archive/fw-old-player/` (B-1312).
+
 ## Diagnostic-only code
 
 What only the Diagnostic Build carries is registered in `diag_features.json`: the sources left out at `DIAG=0`, the Settings rows hidden, and the counter rows
 inside `#if P2_DIAG`. New diagnostic-only code goes there, never behind a bare `#if`; `sim/test_p2_diag_split.py` checks the register against the build
-(rule 5 of `docs/project/PROJECT_RULES.md`, details in `docs/specs/features/build-release/DIAG_FEATURES.md`).
+(rule 5 of `docs/project/PROJECT_RULES.md`, details in `docs/specs/features/build-release/DIAG_FEATURES.md`). A second, smaller register,
+`diag_macros.json`, generates the `TAU_DX_`/`TAU_FX_` default macros in `generated/diag_features.h` (`tools/gen_diag_features.py`); its one entry is the
+Layered Wave experimental group, which Player 2 turns on in `ui/meter_layered_wave.c`.
 
 ## Keys (Now Playing)
 

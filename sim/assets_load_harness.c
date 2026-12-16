@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright 2026 alfatreze
-/* B-628: drives fw/assets_core.h's as_load() with a fake reader over a file. argv: file, fail_at_call (0 = never), scratch_cap (0 = AS_MAX_FILE), prove (1 ok / 0 fails).
+/* B-628: drives fw2/cores/assets_core.h's as_load() with a fake reader over a file. argv: file, fail_at_call (0 = never), scratch_cap (0 = AS_MAX_FILE), prove (1 ok / 0 fails).
  * Prints "code total same" where same = the bytes at base equal the file's. */
 #include <stdio.h>
 #include <stdlib.h>

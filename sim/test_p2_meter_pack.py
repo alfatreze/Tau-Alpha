@@ -54,7 +54,7 @@ def gen_flags(key):
 SIMREGS = ["-include", str(ROOT / "sim/p2_pack_sim_regs.h")]
 def run_native(tmp, key, frames=None):
     exe = tmp / ("native_%s_%s" % (key, frames))
-    r = subprocess.run(["cc", "-std=gnu11", "-O1", "-w", "-D" + METERS[key]] + gen_flags(key) + (["-DTR_NFRAMES=%d" % frames] if frames else []) + [ "-I", str(ROOT / "fw"), "-o", str(exe), str(ROOT / "sim/p2_pack_native.c")], capture_output=True, text=True)
+    r = subprocess.run(["cc", "-std=gnu11", "-O1", "-w", "-D" + METERS[key]] + gen_flags(key) + (["-DTR_NFRAMES=%d" % frames] if frames else []) + [ "-I", str(ROOT / "fw2/cores"), "-o", str(exe), str(ROOT / "sim/p2_pack_native.c")], capture_output=True, text=True)
     if r.returncode: print(r.stderr); sys.exit(1)
     return [ln for ln in subprocess.run([str(exe)], capture_output=True, text=True, check=True).stdout.splitlines() if ln.startswith("S ")]
 def build_harness(tmp, key, bundle=False, frames=None, extra=()):

@@ -5,7 +5,7 @@
 #include "../platform/mmio.h"
 #include "../platform/platform.h"
 #include "slot.h"
-#include "../../fw/cold_core.h"
+#include "../cores/cold_core.h"
 
 #define COLD_SLOT_ID 6u
 #define COLD_E_NOFETCH 18

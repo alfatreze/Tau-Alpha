@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: Apache-2.0
 # Copyright 2026 alfatreze
-"""B-641: fw/halcyon_prst.h (the real C, compiled here) reads PRST sections exactly as tools/halcyon_assets.py writes them: the same names, controls, preamp and Q2.22 words; every
+"""B-641: fw2/cores/halcyon_prst.h (the real C, compiled here) reads PRST sections exactly as tools/halcyon_assets.py writes them: the same names, controls, preamp and Q2.22 words; every
 corruption is refused (any single byte of the section, a bad CRC, truncation, extension, a count out of range); the reader's extra rules (control ranges, preamp above unity or zero,
 an unstable stage, a name without its NUL, flags) refuse a file whose CRC is valid; the integer stability test equals the writer's pole test on random and boundary values; and four
 mutants of the header (no CRC check, no stability check, no range check, no unity check) are killed."""
@@ -47,7 +47,7 @@ def run(blob, fwdir, pairs=()):
 
 def accepted(out): return out[0].split()[0] == "0"
 
-out = run(good, ROOT / "fw")
+out = run(good, ROOT / "fw2/cores")
 same = out[0] == "0 4"
 if same:
     for line, p in zip(out[1:], h.parse_presets(good)):
@@ -65,41 +65,41 @@ check("the C reader returns the writer's 4 presets exactly (names, controls, pre
 bad = 0
 for i in range(len(good)):
     b = bytearray(good); b[i] ^= 0x5A
-    if accepted(run(bytes(b), ROOT / "fw")): bad += 1
+    if accepted(run(bytes(b), ROOT / "fw2/cores")): bad += 1
 check("every single-byte corruption of a %d-byte section is refused" % len(good), bad == 0, "(%d accepted)" % bad)
 for name, blob in (("truncated", good[:-1]), ("extended", good + b"\0"), ("empty", b""), ("count 0", recrc(good[:7] + b"\0" + good[8:])),
                    ("count 9", recrc(good[:7] + b"\x09" + good[8:])), ("version 2", recrc(good[:4] + b"\2\0" + good[6:]))):
-    check("refused: " + name, not accepted(run(blob, ROOT / "fw")))
+    check("refused: " + name, not accepted(run(blob, ROOT / "fw2/cores")))
 
 def first_entry_edit(off, val):
     b = bytearray(good); b[12 + off] = val; return recrc(bytes(b))
 # valid CRC, but the reader's own rules
-check("refused: a control above +5 (CRC valid)", not accepted(run(first_entry_edit(18, 6), ROOT / "fw")))
-check("refused: sibilance below 0 (CRC valid)", not accepted(run(first_entry_edit(22, 0xFF), ROOT / "fw")))
-check("refused: a name without its NUL (CRC valid)", not accepted(run(first_entry_edit(16, ord("X")), ROOT / "fw")))
-check("refused: non-zero flags (CRC valid)", not accepted(run(first_entry_edit(17, 1), ROOT / "fw")))
-check("refused: an unknown preset type (CRC valid)", not accepted(run(first_entry_edit(0, 2), ROOT / "fw")))
+check("refused: a control above +5 (CRC valid)", not accepted(run(first_entry_edit(18, 6), ROOT / "fw2/cores")))
+check("refused: sibilance below 0 (CRC valid)", not accepted(run(first_entry_edit(22, 0xFF), ROOT / "fw2/cores")))
+check("refused: a name without its NUL (CRC valid)", not accepted(run(first_entry_edit(16, ord("X")), ROOT / "fw2/cores")))
+check("refused: non-zero flags (CRC valid)", not accepted(run(first_entry_edit(17, 1), ROOT / "fw2/cores")))
+check("refused: an unknown preset type (CRC valid)", not accepted(run(first_entry_edit(0, 2), ROOT / "fw2/cores")))
 raw_at = 12 + 24 + 24 + 18                          # third entry's payload (after two control entries and its own 18-byte head), its first byte = nstages
 def edit_raw(off, data):
     b = bytearray(good); b[raw_at + off:raw_at + off + len(data)] = data; return recrc(bytes(b))
-check("refused: preamp above unity (CRC valid)", not accepted(run(edit_raw(1, (1 << 22 | 1).to_bytes(3, "little")), ROOT / "fw")))
-check("refused: preamp zero (CRC valid)", not accepted(run(edit_raw(1, b"\0\0\0"), ROOT / "fw")))
-check("refused: a stage with a1 = -2.0 (a pole on the unit circle, CRC valid)", not accepted(run(edit_raw(4 + 9, h._i24(-(1 << 23))), ROOT / "fw")))
+check("refused: preamp above unity (CRC valid)", not accepted(run(edit_raw(1, (1 << 22 | 1).to_bytes(3, "little")), ROOT / "fw2/cores")))
+check("refused: preamp zero (CRC valid)", not accepted(run(edit_raw(1, b"\0\0\0"), ROOT / "fw2/cores")))
+check("refused: a stage with a1 = -2.0 (a pole on the unit circle, CRC valid)", not accepted(run(edit_raw(4 + 9, h._i24(-(1 << 23))), ROOT / "fw2/cores")))
 unst = bytearray(good); unst[raw_at + 4 + 12:raw_at + 4 + 15] = h._i24((1 << 22) + 5)       # a2 above 1.0 in the first stage
-check("refused: an unstable first raw stage (CRC valid)", not accepted(run(recrc(bytes(unst)), ROOT / "fw")))
-check("refused: more than 10 raw stages (CRC valid)", not accepted(run(edit_raw(0, bytes([11])), ROOT / "fw")))
+check("refused: an unstable first raw stage (CRC valid)", not accepted(run(recrc(bytes(unst)), ROOT / "fw2/cores")))
+check("refused: more than 10 raw stages (CRC valid)", not accepted(run(edit_raw(0, bytes([11])), ROOT / "fw2/cores")))
 
 import make_halcyon_test_assets as mt
-check("the hardware-test presets (tools/make_halcyon_test_assets.py) are accepted by the C reader", run(h.pack_presets(mt.PRESETS), ROOT / "fw")[0] == "0 2")
+check("the hardware-test presets (tools/make_halcyon_test_assets.py) are accepted by the C reader", run(h.pack_presets(mt.PRESETS), ROOT / "fw2/cores")[0] == "0 2")
 rnd = random.Random(3)
 pairs = [(rnd.randint(-(1 << 23), (1 << 23) - 1), rnd.randint(-(1 << 23), (1 << 23) - 1)) for _ in range(3000)]
 pairs += [(a, b) for b in (-(1 << 22) - 1, -(1 << 22), -(1 << 22) + 1, 0, (1 << 22) - 1, 1 << 22) for a in (0, (1 << 22) + b - 1, (1 << 22) + b, (1 << 22) + b + 1, -(1 << 22) - b, -(1 << 22) - b + 1, -(1 << 22) - b - 1)]
-out = run(good, ROOT / "fw", pairs)
+out = run(good, ROOT / "fw2/cores", pairs)
 got = [l for l in out if l.startswith("S ")]
 want = ["S %d" % int(h.stable_q(a, b)) for a, b in pairs]
 check("the integer stability test equals the writer's pole test for %d random and boundary pairs" % len(pairs), got == want, "(%d differ)" % sum(1 for x, y in zip(got, want) if x != y))
 
-src = (ROOT / "fw/halcyon_prst.h").read_text()
+src = (ROOT / "fw2/cores/halcyon_prst.h").read_text()
 mutants = {
     "no CRC check": ("if (LIB_CRC_DONE(lib_crc_update(LIB_CRC_INIT, d + 12, n - 12u)) != lib_ld32(d + 8)) return HP_E_CRC;", ""),
     "no stability check": ("if (!hp_stable(hp_i24(d + pos + 15u * s + 9u), hp_i24(d + pos + 15u * s + 12u))) return HP_E_ENTRY;", "(void)0;"),
@@ -112,7 +112,7 @@ for name, (a, b) in mutants.items():
     assert a in src, name
     with tempfile.TemporaryDirectory(dir=_tmp.name) as d:
         for f in ("halcyon_core.h", "halcyon_tab.h", "library_core.h"):
-            (Path(d) / f).write_text((ROOT / "fw" / f).read_text())
+            (Path(d) / f).write_text((ROOT / "fw2/cores" / f).read_text())
         (Path(d) / "halcyon_prst.h").write_text(src.replace(a, b, 1))
         # re-run the refusal checks quickly against the mutant: each must accept something it should refuse
         cases = [bytes(b2 ^ (0x5A if j == 40 else 0) for j, b2 in enumerate(good)),

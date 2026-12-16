@@ -7,7 +7,7 @@
 #include "../gfx/gfx.h"
 #include "../platform/mmio.h"
 #define TPG_FN static
-#include "../../fw/tpg.h"            /* the TPG2 pixel-grid encoder core (pure, tested against tools/tpg.py): where the block is and which value is pixel (x, y) */
+#include "../cores/tpg.h"            /* the TPG2 pixel-grid encoder core (pure, tested against tools/tpg.py): where the block is and which value is pixel (x, y) */
 
 #define BG   RGB565(0, 0, 0)
 #define DIM  RGB565(140, 146, 160)

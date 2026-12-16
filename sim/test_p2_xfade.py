@@ -13,7 +13,7 @@ def check(name, ok):
     if not ok: fails += 1
 def build(td, mutant):
     d = Path(td)
-    for sub in ("sim", "fw2/gfx", "fw2/platform", "fw2/ui", "fw"): (d / sub).mkdir(parents=True, exist_ok=True)
+    for sub in ("sim", "fw2/gfx", "fw2/platform", "fw2/ui"): (d / sub).mkdir(parents=True, exist_ok=True)
     x = (ROOT / "fw2/ui/xfade.c").read_text(); g = (ROOT / "fw2/gfx/gfx.c").read_text()
     def mx(a, b):
         nonlocal x

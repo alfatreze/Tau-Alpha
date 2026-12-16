@@ -74,7 +74,7 @@ Not shipped in the core, used to build or check it:
 | Tool | Used by | Note |
 |---|---|---|
 | Quartus Prime Lite (Cyclone V), RISC-V GCC (`riscv-none-elf`), Icarus Verilog | building and simulating | not redistributed |
-| Pillow, numpy | image and thumbnail tooling (`tools/tau_image.py`, `tools/sync_media.py --art-variants`, `tools/gen_meter_thumbs.py`) | installed by the user |
+| Pillow, numpy | image and thumbnail tooling (`tools/tau_image.py`, `tools/sync_media.py --art-variants`) | installed by the user |
 | segno, OpenCV (`opencv-python`) | QR tests and decoding (`tools/gen_qr_tables.py`, `sim/test_qr.py`, `tools/decode_tau_suite.py`) | test and decode tools only; not part of any firmware or bitstream |
 | LAME (via Homebrew) | generating test MP3s | test assets only |
 | Test audio | LibriVox speech clip (public domain) and generated tracks | assets under `work/`, not shipped |

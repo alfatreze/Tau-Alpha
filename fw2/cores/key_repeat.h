@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright 2026 alfatreze
-/* fw/key_repeat.h -- the one hold-to-repeat primitive for d-pad keys.
+/* fw2/cores/key_repeat.h -- the one hold-to-repeat primitive for d-pad keys.
  *
  * Before this, "a step on the press, a hold delay, then steady repeats" was written out three separate times (the Settings menus, the media-library lists,
  * and nothing at all for volume, which needed one tap per step). One state word per key group, one function: it turns a held key into extra edges, so every

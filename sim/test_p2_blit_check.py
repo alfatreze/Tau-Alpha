@@ -13,7 +13,7 @@ def check(name, ok):
     if not ok: fails += 1
 def build(td, model_mut=None, gfx_mut=None):
     d = Path(td)
-    for sub in ("sim", "fw2/gfx", "fw2/platform", "fw2/cores", "fw2/generated", "fw2/diagnostics", "fw2/ui", "fw"): (d / sub).mkdir(parents=True, exist_ok=True)
+    for sub in ("sim", "fw2/gfx", "fw2/platform", "fw2/cores", "fw2/generated", "fw2/diagnostics", "fw2/ui"): (d / sub).mkdir(parents=True, exist_ok=True)
     gfx = (ROOT / "fw2/gfx/gfx.c").read_text(); model = (ROOT / "sim/p2_engine_model.h").read_text()
     if gfx_mut: a, b = gfx_mut; assert a in gfx, a; gfx = gfx.replace(a, b, 1)
     if model_mut: a, b = model_mut; assert a in model, a; model = model.replace(a, b, 1)

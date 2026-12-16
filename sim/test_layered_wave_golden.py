@@ -18,11 +18,15 @@ HARNESS = r'''
 #define COLD_FN3
 #define COLD_DATA
 #define WAVE_COLS 64u
-#include "theme.h"
-#include "meter_gen_enum.h"
+#include "theme.h"                                         /* fw2/ui/theme.h: the role names */
+#include "meter_gen_enum.h"                                /* fw2/generated: the VIZ_* enum and the parameter tables (tools/gen_meters.py) */
 #include "meter_module.h"
-#include "meter.h"
+#include "meter.h"                                         /* fw2/ui/meter.h: mtr_in_t */
 #include "meters_gen.h"
+uint16_t th_role[TR_COUNT];
+#define MTR_PSRAM                                          /* host: plain arrays, the window is always there */
+#define mtr_psram_ready() 1
+#define fig_rect fb_rect
 static uint16_t ui_accent;
 static uint8_t paused, wviz_force;
 static void fb_rect(uint32_t x, uint32_t y, uint32_t w, uint32_t h, uint16_t c) { printf("rect %u %u %u %u %u\n", x, y, w, h, c); }
@@ -99,7 +103,7 @@ def compare(scen, diag):
     with tempfile.TemporaryDirectory() as d:
         d = Path(d)
         (d / "h.c").write_text(HARNESS); (d / "in.txt").write_text("\n".join(lines) + "\n")
-        r = subprocess.run(["cc", "-O1", "-Wall", "-DTAU_DIAGNOSTIC=%d" % diag, "-Wno-unused-function", "-Wno-unused-variable", "-Wno-unused-but-set-variable", "-I", str(ROOT / "fw"), "-I", str(ROOT / "fw2/ui"), "-o", str(d / "h"), str(d / "h.c")], capture_output=True, text=True)
+        r = subprocess.run(["cc", "-O1", "-Wall", "-DTAU_DIAGNOSTIC=%d" % diag, "-Wno-unused-function", "-Wno-unused-variable", "-Wno-unused-but-set-variable", "-I", str(ROOT / "fw2/ui"), "-I", str(ROOT / "fw2/cores"), "-I", str(ROOT / "fw2/generated"), "-o", str(d / "h"), str(d / "h.c")], capture_output=True, text=True)
         if r.returncode:
             print(r.stderr); sys.exit(1)
         out = subprocess.run([str(d / "h"), str(d / "in.txt")], capture_output=True, text=True, check=True).stdout.splitlines()

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: Apache-2.0
 # Copyright 2026 alfatreze
-"""Host test for fw/tempo_core.h (Cymo C7 T2, B-557): the funnel between the decoder and the FIFO. Decoded frames of any size, mono or stereo, go through
+"""Host test for fw2/cores/tempo_core.h (Cymo C7 T2, B-557): the funnel between the decoder and the FIFO. Decoded frames of any size, mono or stereo, go through
 the staging ring (word-wide, planar, wrapping), the 64-sample chunking with its odd-sample handling, the core v2 and the drain loop; the output must be exactly what the
 independent integer twin (tools/lab/wsola_fixed_ref.py, whole input at once) produces for the same samples. Frame sizes include an MP3 frame, half of one, an odd one and
 one sample at a time; the input is longer than the staging ring so it wraps. An abort (the pending-reload exit) must stop at once with the output so far intact. Seven broken
@@ -87,7 +87,7 @@ with tempfile.TemporaryDirectory() as td:
     got, pairs, aborted = run(exe, [mono], 44100, 384, 1152, td, abort_at=700)
     check("an abort stops at the pair asked for, the output so far is the start of the stream", aborted == 1 and pairs == 700 and got[0] == exp[0][:700])
     # five broken copies
-    src = (ROOT / "fw/tempo_core.h").read_text()
+    src = (ROOT / "fw2/cores/tempo_core.h").read_text()
     muts = [("reader takes the low half for an odd sample", "if (idx & 1u) { *dst++ = (int16_t)(w >> 16); i++; n--; }", "if (idx & 1u) { *dst++ = (int16_t)w; i++; n--; }"),
             ("the odd sample is dropped instead of kept", "if (k & 1u) { t->odd_l = tl[k - 1u]; t->odd_r = tr[k - 1u]; t->have_odd = 1u; k--; }", "if (k & 1u) { k--; }"),
             ("ring written one word off", "const uint32_t base = t->written >> 1;", "const uint32_t base = (t->written >> 1) + 1u;"),
@@ -102,10 +102,10 @@ with tempfile.TemporaryDirectory() as td:
         muts = [m for m in muts if m[0] != "the last pair of every hop is not pushed"]     # that loop is the whole-hop path, compiled out here
     for name, a, b in muts:
         assert a in src, a
-        md = td / "mut"; (md / "fw").mkdir(parents=True, exist_ok=True); (md / "sim").mkdir(exist_ok=True)
-        (md / "fw/tempo_core.h").write_text(src.replace(a, b))   # every occurrence: the hop is pushed by two code paths (whole hop, slices)
+        md = td / "mut"; (md / "fw2/cores").mkdir(parents=True, exist_ok=True); (md / "sim").mkdir(exist_ok=True)
+        (md / "fw2/cores/tempo_core.h").write_text(src.replace(a, b))   # every occurrence: the hop is pushed by two code paths (whole hop, slices)
         for fn in ("wsola_core.h", "wsola_tables.h"):
-            (md / "fw" / fn).write_text((ROOT / "fw" / fn).read_text())
+            (md / "fw2/cores" / fn).write_text((ROOT / "fw2/cores" / fn).read_text())
         (md / "sim/tempo_funnel_harness.c").write_text((ROOT / "sim/tempo_funnel_harness.c").read_text())
         mexe = td / "mutexe"; build(md, mexe)
         ch2 = [mono, mono_b]

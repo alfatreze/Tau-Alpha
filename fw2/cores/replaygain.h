@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright 2026 alfatreze
-/* fw/replaygain.h -- ReplayGain (Cymo C6). Pure code, host-tested by sim/test_replaygain.py; fw/player.c and fw/flac.c only call it.
+/* fw2/cores/replaygain.h -- ReplayGain (Cymo C6). Pure code, host-tested by sim/test_replaygain.py; Player 2 reaches it through fw2/cores/gain_core.h.
  *
  * What it does: read the ReplayGain gain tags a file already carries (ID3v2 TXXX "REPLAYGAIN_TRACK_GAIN" / "REPLAYGAIN_ALBUM_GAIN", FLAC Vorbis comments of the same names,
  * values like "-6.48 dB"), turn the one the setting asks for into a Q15 factor, and fold it into the volume target. The result is ATTENUATE-ONLY: the target never exceeds
@@ -10,7 +10,7 @@
 #ifndef REPLAYGAIN_H
 #define REPLAYGAIN_H
 #include <stdint.h>
-/* RG_COLD marks the parsing helpers: fw/player.c defines it as its cold-code attribute, so these live in PSRAM and not in the on-chip RAM (about 1.2 KB); host tests leave it empty. */
+/* RG_COLD marks the parsing helpers: an includer may define it as its cold-code attribute to keep them out of the on-chip RAM (about 1.2 KB; the old player did); Player 2 and the host tests leave it empty. */
 #ifndef RG_COLD
 #define RG_COLD
 #endif

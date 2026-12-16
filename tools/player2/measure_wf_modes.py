@@ -13,7 +13,7 @@ SIMREGS = ["-include", str(ROOT / "sim/p2_pack_sim_regs.h")]
 def build(out, extra):
     cmd = [pm.tool("gcc"), "-march=rv32im", "-mabi=ilp32", "-mno-relax", "-O2", "-ffreestanding", "-nostdlib", "-nostartfiles", "-w", "-DPACK_WF", "-DTR_NOHASH", "-DPACK_ORG=0x%X" % SIM_ORG, "-DSCRATCH_ORG=0x%X" % SIM_SCRATCH,
            "-DPACK_METER=%d" % pm.METER_IDS["waterfall_grid"], "-DPACK_SLOT=%d" % pm.SLOT["waterfall_grid"]] + extra + ["-Wl,--no-warn-rwx-segments", "-T", str(ROOT / "tools/host/link.ld"), str(ROOT / "tools/host/start.S"), str(ROOT / "tools/host/p2_pack_harness.c"),
-           "-I", str(ROOT / "fw2/ui"), "-I", str(ROOT / "fw2/cores"), "-I", str(ROOT / "fw"), "-o", str(out), "-lgcc"]
+           "-I", str(ROOT / "fw2/ui"), "-I", str(ROOT / "fw2/cores"), "-o", str(out), "-lgcc"]
     r = subprocess.run(cmd, capture_output=True, text=True)
     if r.returncode: sys.exit(r.stderr)
 def instr(elf, blob):
