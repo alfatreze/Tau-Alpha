@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: Apache-2.0
 # Copyright 2026 alfatreze
-"""fw/replaygain.h (B-599): parsing of the tag values, the dB-to-factor maths, mode picking, the attenuate-only fold into the volume target, and the ID3v2 / Vorbis
+"""fw2/cores/replaygain.h (B-599): parsing of the tag values, the dB-to-factor maths, mode picking, the attenuate-only fold into the volume target, and the ID3v2 / Vorbis
 readers against REAL tags written by mutagen (v2.3 and v2.4, Latin-1, UTF-8 and UTF-16 TXXX, with and without a large APIC in front)."""
 import math, struct, subprocess, sys, tempfile
 from pathlib import Path
@@ -43,7 +43,7 @@ def hexs(b): return b.hex()
 def main():
     with tempfile.TemporaryDirectory() as d:
         src = Path(d) / "t.c"; exe = Path(d) / "t"
-        src.write_text(HARNESS % str(ROOT / "fw/replaygain.h"))
+        src.write_text(HARNESS % str(ROOT / "fw2/cores/replaygain.h"))
         subprocess.run(["cc", "-O1", "-Wall", "-Werror", "-o", str(exe), str(src)], check=True)
         def run(script):
             return subprocess.run([str(exe)], input=script, capture_output=True, text=True).stdout.split("\n")[:-1]
@@ -100,7 +100,7 @@ def main():
         probe = "".join(f"cap {pk} 1\ncap {pk} 0\n" for pk in (1, 100, 8000, 16384, 29000, 32768, 40000)) + "".join(f"peak {len(t)} {t.encode().hex()}\n" for t in ("0.988553", "0.5", "1", "9.9", "0.12345")) \
               + "".join(f"pickpeak {m} {h} 111 222\n" for m in (0, 1, 2) for h in (0, 1, 2, 3, 4, 5, 6, 7, 8, 10, 12, 15)) + "target 32768 65536 65535\ntarget 24000 65536 50000\ntarget 32768 65536 32768\n"
         base = run(probe)
-        hdr = (ROOT / "fw/replaygain.h").read_text()
+        hdr = (ROOT / "fw2/cores/replaygain.h").read_text()
         for name, a, b in (("cap ignores the peak", "uint32_t lim = RG_PEAK_NUM / peak_q15;", "uint32_t lim = RG_BOOST_MAX;"),
                            ("headroom 0 dB instead of -0.5 dB", "#define RG_PEAK_NUM   1013608448u", "#define RG_PEAK_NUM   1073741824u"),
                            ("cap ignores the stage", "if (!boost_ok || peak_q15 == 0u) return RG_UNITY;", "if (peak_q15 == 0u) return RG_UNITY;"),
@@ -156,25 +156,7 @@ def main():
             line = run(f"vorbis {len(e)} {e.encode().hex()}\n")[0]
             check(f"vorbis {e}", line == want, line)
 
-        # the real fw/flac.c: a hand-built FLAC header with Vorbis comments, through flac_open()
-        def flac_header(comments):
-            si = struct.pack(">HH", 4096, 4096) + (0).to_bytes(3, "big") + (0).to_bytes(3, "big")
-            si += ((44100 << 44) | (1 << 41) | (15 << 36) | 441000).to_bytes(8, "big") + bytes(16)
-            vend = b"x"; vc = struct.pack("<I", len(vend)) + vend + struct.pack("<I", len(comments))
-            for c in comments: vc += struct.pack("<I", len(c)) + c
-            return b"fLaC" + bytes([0]) + len(si).to_bytes(3, "big") + si + bytes([0x84]) + len(vc).to_bytes(3, "big") + vc
-        fx = Path(d) / "frg"
-        r = subprocess.run(["cc", "-O1", "-w", "-I", str(ROOT / "fw"), "-o", str(fx), str(ROOT / "sim/flac_rg_harness.c"), str(ROOT / "fw/flac.c")], capture_output=True, text=True)
-        if r.returncode: print(r.stderr); sys.exit(1)
-        def frg(comments):
-            return subprocess.run([str(fx)], input=flac_header(comments), capture_output=True).stdout.decode().strip()
-        for comments, want in (([b"TITLE=T", b"REPLAYGAIN_TRACK_GAIN=-7.25 dB", b"REPLAYGAIN_ALBUM_GAIN=-1.00 dB"], "0 3 [-7.25 dB] [-1.00 dB] title=[T]"),
-                               ([b"replaygain_album_gain=+2.5 dB"], "0 2 [] [+2.5 dB] title=[]"),
-                               ([b"REPLAYGAIN_TRACK_GAIN=-3.00 dB", b"ARTIST=a"], "0 1 [-3.00 dB] [] title=[]"),
-                               ([b"REPLAYGAIN_TRACK_PEAK=0.99", b"TITLE=Q"], "0 4 [] [] title=[Q]"),
-                               ([b"REPLAYGAIN_ALBUM_PEAK=0.5", b"REPLAYGAIN_TRACK_PEAK=0.25"], "0 12 [] [] title=[]"),
-                               ([], "0 0 [] [] title=[]")):
-            check(f"flac_open keeps {[c.decode() for c in comments]}", frg(comments) == want, frg(comments))
+        # (the open-path check through the old player's fw/flac.c was retired with that decoder, B-1312)
     print("PASSED" if not fails else f"FAILED ({fails})")
     sys.exit(1 if fails else 0)
 if __name__ == "__main__": main()

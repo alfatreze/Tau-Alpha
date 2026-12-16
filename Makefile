@@ -97,6 +97,7 @@ test-host:
 	$(PYTHON) sim/test_library_index.py
 	$(PYTHON) sim/test_library_fw.py
 	$(PYTHON) sim/test_track_details.py
+	$(PYTHON) sim/test_replaygain.py
 	$(PYTHON) sim/test_sdram_map_fw2.py
 	$(PYTHON) sim/test_p2_blit_check.py
 	$(PYTHON) sim/test_report_capacity.py
@@ -826,24 +827,12 @@ test-rtl-psram-probe: $(RTL_BUILD_DIR)/tb_tau_psram_probe.vvp
 	$(IVERILOG) -g2012 -Ptb_tau_psram_probe.WD=8 -o $(RTL_BUILD_DIR)/tb_tau_psram_probe_wd8.vvp sim/tb_tau_psram_probe.v src/fpga/core/tau_psram_probe.sv $(PSRAM_SRC)
 	$(VVP) $(RTL_BUILD_DIR)/tb_tau_psram_probe_wd8.vvp | tail -3 | tee $(RTL_BUILD_DIR)/psram_probe_wd8.log; grep -q "^PASSED" $(RTL_BUILD_DIR)/psram_probe_wd8.log
 
-PSRAM_FW_SRC = sim/tb_psram_fw.v $(RTL_BUILD_DIR)/tau_soc_sim.v src/fpga/rtl/VexRiscv_Full.v src/fpga/core/pcm_fifo.v src/fpga/core/tau_sdram_addr_decode.sv src/fpga/core/tau_sdram_wb_adapter.sv src/fpga/core/tau_psram_probe.sv src/fpga/core/tau_cdc_sync1.sv $(PSRAM_SRC)
-
 $(RTL_BUILD_DIR)/tau_soc_sim.v: src/fpga/core/tau_soc.v src/fpga/core/tau_sync_block.vh sim/make_soc_sim.py | $(RTL_BUILD_DIR)
 	$(PYTHON) sim/make_soc_sim.py $< $@
 
-# Builds the short-fill ROM, runs it on the real VexRiscv against the RTL and
-# the strict chip model (good run, then one injected bit flip that MUST be
-# reported), and verifies both published records independently in Python.
-# NOT part of test-rtl: it needs the psram-diag-sim firmware variant of the retired fw/player.c (D-T20 phase 1e), which
-# has no fw2/ counterpart yet; it fails on fw/build.sh. Kept for reference until that ROM is ported or the bench is dropped.
-test-rtl-psram-fw: $(RTL_BUILD_DIR)/tau_soc_sim.v
-	bash fw/build.sh psram-diag-sim > $(RTL_BUILD_DIR)/psram_fw_build.log 2>&1 || { cat $(RTL_BUILD_DIR)/psram_fw_build.log; exit 1; }
-	$(IVERILOG) -g2012 -Isrc/fpga/core -o $(RTL_BUILD_DIR)/tb_psram_fw.vvp $(PSRAM_FW_SRC)
-	$(VVP) $(RTL_BUILD_DIR)/tb_psram_fw.vvp +OUT=$(RTL_BUILD_DIR)/psram_fw_record.txt | tail -4 | tee $(RTL_BUILD_DIR)/psram_fw.log; grep -q "^PASSED" $(RTL_BUILD_DIR)/psram_fw.log
-	$(PYTHON) sim/check_psram_fw_record.py $(RTL_BUILD_DIR)/psram_fw_record.txt
-	$(IVERILOG) -g2012 -Isrc/fpga/core -Ptb_psram_fw.FAULT=1 -o $(RTL_BUILD_DIR)/tb_psram_fw_fault.vvp $(PSRAM_FW_SRC)
-	$(VVP) $(RTL_BUILD_DIR)/tb_psram_fw_fault.vvp +OUT=$(RTL_BUILD_DIR)/psram_fw_record_fault.txt > /dev/null
-	$(PYTHON) sim/check_psram_fw_record.py $(RTL_BUILD_DIR)/psram_fw_record_fault.txt --expect-fault
+# test-rtl-psram-fw is retired (B-1312): its ROM was the psram-diag-sim variant of the old player (fw/psram_diag.c, fw/build.sh), which is gone and has no
+# Player 2 counterpart. The real CPU on the PSRAM controller and the strict chip model stays covered by test-rtl-psram-ifetch and test-rtl-pcm-ring-soc (their own
+# small ROMs under sim/fw_*); the bench and its record checker are kept in archive/fw-old-player/sim/ (tb_psram_fw.v, check_psram_fw_record.py).
 
 # Phase G2: real CPU executing code from PSRAM through the instruction alias, sharing the controller with the data window.
 # Also builds without the feature (the firmware must then report NOFEATURE, proving the netlist is inert).

@@ -29,6 +29,8 @@ def recipe(target="test-host"):
                 on = True
                 continue
             if on:
+                if not ln.strip():
+                    continue                    # make ignores blank lines inside a recipe (test-host has one); only a non-recipe line ends it
                 if not ln.startswith("\t"):
                     break
                 lines.append(ln[1:].rstrip("\n").lstrip("@"))
