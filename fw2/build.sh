@@ -49,7 +49,8 @@ else DEFS+=(-DP2_DIAG=1); fi
 SAVE_PROBE="${SAVE_PROBE:-0}"; DEFS+=(-DP2_SAVE_PROBE="$SAVE_PROBE")
 # Every source is compiled to its own object (OUT/obj/<name>.o): fw2/platform/link.ld puts the cold objects (UI, diagnostics, art, library, settings) in the PSRAM cold image BY FILE NAME.
 OBJ="$OUT/obj"; rm -rf "$OBJ"; mkdir -p "$OBJ"; : > "$OUT/build.log"; OBJS=()
-CFLAGS=(-march=rv32im -mabi=ilp32 -mno-relax -O2 -ffreestanding -nostartfiles -nostdlib -ffunction-sections -fdata-sections -Wall -Wextra -Wno-unused-parameter -Werror=undef)      # -Werror=undef: every #if macro is defined (build.sh defines P2_DIAG, P2_PACKS, P2_FLAC, TAU_LPC_FW, P2_SAVE_PROBE in every configuration), so a typo fails the build
+# -Werror=undef: every #if macro is defined (build.sh defines P2_DIAG, P2_PACKS, P2_FLAC, TAU_LPC_FW, P2_SAVE_PROBE in every configuration), so a typo fails the build
+CFLAGS=(-march=rv32im -mabi=ilp32 -mno-relax -O2 -ffreestanding -nostartfiles -nostdlib -ffunction-sections -fdata-sections -Wall -Wextra -Wno-unused-parameter -Werror=undef)
 for src in "${SRCS[@]}"; do
     o="$OBJ/$(basename "${src%.*}").o"
     [ ! -e "$o" ] || { echo "*** two sources with the same file name: $src ***" >&2; exit 1; }
