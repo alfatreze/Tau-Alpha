@@ -2,10 +2,10 @@
 // Copyright 2026 alfatreze
 /* fw2/decode/mp3v2/mp3v2_decode.c -- MP3 decoder v2 ("Mera"), work package WP-18: the frame call. Per frame, per granule, per channel: front end A (header,
  * side information, bit reservoir, scale factors), front end B (Huffman + requantisation), front end C (stereo, reorder, metadata), then the back end (IMDCT,
- * DCT32, window-unit glue) to int16 PCM; the statuses, flags, counters, restarts and the concealment of docs/specs/reference/MP3_V2_CONTRACT.md (M-1xx..M-4xx, M-6xx).
+ * DCT32, window-unit glue) to int16 PCM; the statuses, flags, counters, restarts and the concealment of the MP3 v2 contract (M-1xx..M-4xx, M-6xx).
  * Integer C for rv32im (no float, no libm, no heap); all state is the caller's mp3v2_state_t (M-101). Own code (Tau Alpha): the flow is written from the
  * contract; no upstream decoder's frame loop was adapted. Linked by fw2/build.sh (WP-19). Design notes and numbers:
- * docs/specs/features/mera/MP3_V2_GRANULE_LOOP_NOTES.md.
+ * the granule loop notes.
  *
  * Rules implemented here (beyond the stages'):
  *   - restart (init, reset, a rate / version / channel-count change): reservoir zeroed, unit self-tested and cleared, DISCONT on the next frame, and MP3V2_GRF_RESET
@@ -16,7 +16,7 @@
  *   - DROPPED (M-308): with MP3V2_IN_UNCONFIRMED every granule is first decoded by the front end alone; a failure returns DROPPED before any PCM or back-end state
  *     is written.
  *   - region counts past the band table are clamped by front end A and never concealed (M-306 corrected); an MPEG-2.5 8 kHz mixed block is decoded safely and
- *     counted in stats.mixed8k (M-314, D-C12). */
+ *     counted in stats.mixed8k (M-314). */
 #include "mp3v2_api.h"
 #include "front_c.h"
 #include "imdct.h"

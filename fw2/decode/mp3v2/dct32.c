@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright 2026 alfatreze
-/* Mera (MP3 decoder v2), WP-17: the DCT32 of one slot (dct32.h). Own code (Tau Alpha); docs/specs/features/mera/MP3_V2_DCT32_DERIVATION.md.
+/* Mera (MP3 decoder v2), WP-17: the DCT32 of one slot (dct32.h). Own code (Tau Alpha); derivation in the DCT32 notes.
  *
  * Block scale (derivation section 4): the generated core (dct32_core.h) computes the 32 first-stage values a_k = x_k + x_{31-k}, b_k = x_k - x_{31-k}
  * (unsigned, so they cannot overflow) and checks each against [-2^27, 2^27) before anything is computed from them (one add and one OR each: the OR over
@@ -9,7 +9,7 @@
  * The check passes whenever every |x| < 2^26 (half full scale). A louder slot takes the scaled path: the smallest s (1..5) with every |x| < 2^(26+s), the
  * core on x / 2^s rounded half to even (and capped at 2^26 - 1), words shifted right by 4 - s with rounding half up, or for s = 5 (a sample of 8 full scale
  * or more) doubled with symmetric saturation (counted). Build flag MP3V2_DCT32_EXACT=1: every product rounded (default: pairs of truncated products with the
- * bias constant, as the WP-16 hot path; D-C11). */
+ * bias constant, as the WP-16 hot path). */
 #include "dct32.h"
 #include "spectrum.h"
 

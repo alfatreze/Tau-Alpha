@@ -38,7 +38,7 @@ static int window_load(uint32_t m);
 /* the Configure page of a row that is not the set meter (meters_cfg_begin): the set meter, its preset, and a selection that was waiting for its clean run */
 MTR_STATE static uint32_t cfv_on, cfv_set, cfv_pre, cfv_id, cfv_pend, cfv_pendh, cfv_re;
 static int row_hash_of(uint32_t m, uint32_t *h);
-/* The meter bin and the window (docs/specs/features/meters/EXTERNAL_METERS_SPEC.md sections 2 and 3, plan P2.2 and P2.4). At boot the v2 bin (the user's tau-meters.bin, data slot 10, else the core's tau-packs.bin, slot 9) is read ONCE:
+/* The meter bin and the window. At boot the v2 bin (the user's tau-meters.bin, data slot 10, else the core's tau-packs.bin, slot 9) is read ONCE:
  * the header, the TOC and the previews go to PSRAM (cores/meterbin_core.h checks toc_crc and every row from that copy); no pack is read. A row is read from that copy (256 bytes) whenever its name, flags or limits are needed.
  * A pack is read from the bin only when its meter is selected, into the ONE window (slot 7, 64 KiB incl. pstate: the path P0 proved on a Pocket): header against its TOC row, image through the uncached alias with the CRC
  * summed, fence.i, pstate zeroed, run under the watchdog. A refusal or a strike falls back to the built-in Winamp Bars. */
@@ -347,7 +347,7 @@ static void ext_enter_cur(void)                                     /* the meter
     act.ext = 1u; act.user_n = (uint8_t)(n + 1u);
 }
 /* Configure > Preset is opened for the meter on screen: when its preset files are not in use (the first attempt at selection met a busy governor or a card read that
- * failed, TAU DEV 222), try again now; the remembered file choice is applied once they are */
+ * failed), try again now; the remembered file choice is applied once they are */
 void meters_ext_enter(uint32_t m)
 {
     if (m != cur || !meters_present(m) || act.ext) return;
@@ -447,7 +447,7 @@ static void select_row(uint32_t r, uint32_t boot)
     if (cur_hash31() == msel_saved || cur == fb_row) commit_now();   /* the committed meter again, or the built-in one (it cannot hang) */
     else pend_start();
 }
-/* ---- Configure of a meter that is NOT the set one (D-M25) ----
+/* ---- Configure of a meter that is NOT the set one ----
  * The page works on the meter on screen (`cur`), so opening it for another row LOADS that row for the page (the same select_row as everywhere: quiesce, counted card reads, one forced repaint, strikes and refusals as for any
  * pack) and leaving it loads the set meter back. It goes through select_row's boot path (boot = 1): no commit rule, no pending selection, no abort count, nothing reaches the saved word, so a Configure NEVER changes which
  * meter the card remembers; only A in the list (meters_select) does. What is saved of the page's meter is its tuning, through the settings interface, like any other. */

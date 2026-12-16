@@ -22,7 +22,7 @@ void platform_halt_pattern(void) __attribute__((noreturn));   /* the unmistakabl
 extern const char p2_ver_field[48];              /* "TAUVER:" + the stamped build version (the packagers patch it into the ROM); the version text starts at +7 */
 uint32_t platform_stack_peak(void);              /* bytes of the stack ever used */
 uint32_t platform_image_bytes(void);
-/* Pack watchdog (docs/specs/features/meters/PACK_WATCHDOG_PLAN.md): runs fn(arg) with the hardware watchdog armed for `limit` clk cycles and the CPU's timer interrupt open only for that window. Returns 0 when fn returned, 1 when the
+/* Pack watchdog: runs fn(arg) with the hardware watchdog armed for `limit` clk cycles and the CPU's timer interrupt open only for that window. Returns 0 when fn returned, 1 when the
  * watchdog cut it off (the caller's registers and stack are back, the caller reconciles the engine with gfx_recover (fw2/gfx/gfx_engine.h) and strikes the pack). Without a watchdog in the bitstream it just calls fn. Host builds: a plain call
  * (-DWD_HOST_CUT makes the host stub report a cut without running fn while the harness's wd_host_cut is 1, for the strike-path test). */
 #ifdef P2_HOST

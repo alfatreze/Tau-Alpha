@@ -46,7 +46,7 @@ static void hand_out_assets(void)
     uint32_t total; const uint8_t *base = assets_file(&total); const uint8_t *p; uint32_t n;
     uint32_t t0 = cycles();
 #if P2_PACKS
-    /* The meter bin (a v2 TOC, docs/specs/features/meters/EXTERNAL_METERS_SPEC.md section 2) first: the TOC, the previews and nothing else are read here, a pack only when its meter is selected. The user's tau-meters.bin (data slot 10, not
+    /* The meter bin (a v2 TOC) first: the TOC, the previews and nothing else are read here, a pack only when its meter is selected. The user's tau-meters.bin (data slot 10, not
      * core-specific) wins when it is sound, else the core's own tau-packs.bin (data slot 9, shipped with the release); neither = Winamp Bars alone. The TOC copy lives in the PSRAM window: proven first. */
     /* The second result is deliberately not used: 0 means no sound core bin either, and the loader has already recorded why (Info MTOC STATE / MTOC ERR); the player then runs
      * with the built-in Winamp Bars alone, which is the defined fallback, not an error to act on here. */
@@ -132,7 +132,7 @@ int main(void)
         else if (lr_key && !(keys & lr_key)) lr_key = 0;
         if (((edge & KEY_START) && (keys & KEY_SELECT)) || ((edge & KEY_SELECT) && (keys & KEY_START))) {
 #if P2_DIAG
-            name_matrix_auto(); if (!pp_runs) preset_probe_run();                      /* BUG-001: the name matrix and the preset probe run once per boot, here, so the Report below carries their results (no Check run needed) */
+            name_matrix_auto(); if (!pp_runs) preset_probe_run();                      /* the name matrix and the preset probe run once per boot, here, so the Report below carries their results (no Check run needed) */
 #endif
             if (cur == V_REPORT) views_report_refresh(); else views_switch(V_REPORT); }      /* Select+Start: one screenshot decodes every counter; again refreshes */
         else if (cur == V_REPORT) { if (edge) views_input(edge); }

@@ -2,7 +2,7 @@
 // Copyright 2026 alfatreze
 /* fw2/decode/mp3v2/front_a.c -- MP3 decoder v2, front end A (WP-13). See front_a.h for the interface and the handoff to WP-14/WP-15.
  * Own code (Tau Alpha), structured after lieff/minimp3 (CC0 1.0, third_party/minimp3/, courtesy credit): functions adapted from it are listed in
- * docs/specs/features/mera/MP3_V2_FRONT_A_NOTES.md. Unaligned-access audit: every load from stream data below is a single uint8_t load (the bit reader composes bytes); no pointer
+ * the front end A notes. Unaligned-access audit: every load from stream data below is a single uint8_t load (the bit reader composes bytes); no pointer
  * to a wider type is ever formed from a byte pointer. */
 #include "front_a.h"
 #include "tables.h"

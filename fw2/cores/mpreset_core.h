@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright 2026 alfatreze
-/* fw2/cores/mpreset_core.h -- meter presets as separate files (docs/specs/features/meters/METER_PRESETS_EXTERNAL.md). Pure and host-tested (sim/test_p2_mpreset.py against the Python writer tools/player2/mpreset.py): every byte
+/* fw2/cores/mpreset_core.h -- meter presets as separate files. Pure and host-tested (sim/test_p2_mpreset.py against the Python writer tools/player2/mpreset.py): every byte
  * comes from a buffer the caller read (the firmware reads one small file at a time from the card, like a cover), nothing is allocated and no read goes outside the buffer.
  *
  * Two kinds of file per meter, under <media root>/tau-presets/<meter id>/ (the manifest's `index`, e.g. 12; NOT the meter key; written by Omega; the factory set by tools/player2/mpreset.py):

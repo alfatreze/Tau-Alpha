@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright 2026 alfatreze
-/* The BLIT OPS check (T0 of the Talos plan, D-T05): does the draw engine do what the firmware, the host model (sim/p2_engine_model.h) and the reference renderer say, on THIS bitstream? Draws with the engine,
+/* The BLIT OPS check: does the draw engine do what the firmware, the host model (sim/p2_engine_model.h) and the reference renderer say, on THIS bitstream? Draws with the engine,
  * reads the pixels back through the SDRAM mailbox and compares them with values worked out here from first principles. Needs no audio. The same file is compiled against the host model by
  * sim/test_p2_blit_check.py (the expectations are proven there, mutants of the model must fail them), so a FAIL on a Pocket means the engine differs from the model, not that the check is wrong.
  *

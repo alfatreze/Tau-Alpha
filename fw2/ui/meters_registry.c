@@ -7,7 +7,7 @@
 #define DECL(key, nm, id, lc, UC, np, cmp) extern void meter_##key##_tick(const mtr_in_t *in); extern void meter_##key##_preset(uint32_t); extern const char *meter_##key##_preset_name(uint32_t); extern uint16_t meter_##key##_mv[]; extern void meter_##key##_apply(void);
 METER_LIST(DECL)
 #define ROW(key, nm, id, lc, UC, np, cmp) { nm, meter_##key##_tick, np, meter_##key##_preset, meter_##key##_preset_name, meter_##key##_mv, mpd_##lc, MPD_##UC##_N, meter_##key##_apply, cmp },
-const meter_def_t meter_table[] = { METER_LIST(ROW) };              /* the built-in rows: Winamp Bars alone (D-M22); every other meter is a row of the TOC and a pack */
+const meter_def_t meter_table[] = { METER_LIST(ROW) };              /* the built-in rows: Winamp Bars alone; every other meter is a row of the TOC and a pack */
 uint32_t meter_count = METER_N;                                     /* the rows in use: the TOC rows (at most 64), or the built-in one with no bin */
 _Static_assert(METER_N == 1u, "the built-in fallback meter is Winamp Bars alone: the window loader treats row fb_row as built-in and every other row as a pack");
 static uint32_t slot_of_hash(uint32_t h) { for (uint32_t i = 0; i < SHIPPED_METERS_N; i++) if (shipped_meter_hash[i] == h) return i; return 7u; }

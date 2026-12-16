@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright 2026 alfatreze
-/* fw2/cores/gfx_touch_core.h -- the rows a run of draw commands touched (docs/logs/results/METER_FRAMEWORK_FINDINGS.md finding 7). Pure. Host-tested (sim/test_p2_gfx_touch.py).
+/* fw2/cores/gfx_touch_core.h -- the rows a run of draw commands touched. Pure. Host-tested (sim/test_p2_gfx_touch.py).
  * Every command gfx.c issues reports the rows it writes: the VISIBLE rows (0..359: what the beam can show half old, half new) and the STASH rows (360 and below: off-screen scratch, shared by both buffers, never
  * seen: gfx_scroll_down's temporary is one). The host resets the span before a meter's tick and reads it after: the meter's own picture rows, for the beam test (helios_core.h hl_rows_safe) and the Info page. */
 #ifndef GFX_TOUCH_CORE_H

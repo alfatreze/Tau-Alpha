@@ -87,7 +87,7 @@ void meters_tick(int allowed)
     gfx_touch_reset();
     if (!meters_pack_run(&in))
     mdef(cur)->tick(&in);
-    /* Beam exposure (docs/logs/results/METER_FRAMEWORK_FINDINGS.md finding 7): a meter that draws straight onto the shown buffer (not composed, not inside a view's idle-buffer frame) is seen mid-picture when the beam was inside the rows
+    /* Beam exposure: a meter that draws straight onto the shown buffer (not composed, not inside a view's idle-buffer frame) is seen mid-picture when the beam was inside the rows
      * it wrote (helios_core.h, the rule every region uses). Only counted: whether to hold such ticks back is the owner's call once the Pocket shows how often it happens. */
     const uint32_t rows = gfx_touch_rows();
     meter_stats.rows = rows;

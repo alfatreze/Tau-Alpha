@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright 2026 alfatreze
-/* fw2/cores/timeline_core.h -- Player 2 timeline (docs/specs/reference/PLAYER_V2_SPEC.md sections 3 (P2, P3, P4) and 5). Pure logic: no MMIO, host-tested (sim/test_p2_timeline.py).
+/* fw2/cores/timeline_core.h -- Player 2 timeline. Pure logic: no MMIO, host-tested (sim/test_p2_timeline.py).
  *
  * The timeline is a short queue of SEGMENTS. A segment is a contiguous run of the PCM ring that belongs to one track at one speed. Everything position-related is derived
  * from the queue and ONE hardware number, `heard`: the pairs the output side has consumed, in ring-push-count units (R_RING_CNT minus the FIFO level). The domain is a

@@ -2,14 +2,14 @@
 // Copyright 2026 alfatreze
 /* Mera (MP3 decoder v2), WP-16: alias reduction, IMDCT, windowing, overlap-add, frequency inversion. Own code (Tau Alpha).
  * Derived from the formulas of ISO/IEC 11172-3 Layer III and our float64 model (tools/mp3v2/ref_backend.py); no other decoder's code was read.
- * The derivation, the format of every intermediate, the no-wrap proofs and the error bound: docs/specs/features/mera/MP3_V2_IMDCT_DERIVATION.md (section numbers below).
+ * The derivation, the format of every intermediate, the no-wrap proofs and the error bound are in the IMDCT derivation notes (section numbers below).
  *
- * Arithmetic (WP-12, docs/specs/features/mera/MP3_V2_FIXED_POINT_FORMATS.md 3.6; derivation section 6):
+ * Arithmetic (fixed-point formats 3.6; derivation section 6):
  *   - every int32 intermediate is proven wrap-free (section 5) or saturated symmetrically at +-(2^31-1) and counted;
  *   - single products are exact 32x32->64 products rounded once (rh1);
  *   - sums of two products on the hot path (alias butterflies, pre-twiddles, inner twiddles, post-twiddle x window) are, by default, the floor of
  *     one product minus the floor of the other product negated, i.e. floor + ceiling: the two roundings cancel on average (mean error 0, |error| < 1 LSB),
- *     two zero products give exactly 0 and one zero product leaves a lone floor or ceiling (D-C11 follow-up, derivation section 6: the earlier "two
+ *     two zero products give exactly 0 and one zero product leaves a lone floor or ceiling (derivation section 6: the earlier "two
  *     floors + 1" turned zero lines into a bias that is the same in every subband, which the DCT32 sums in phase, and missed the PCM wide gate);
  *     WP-12 3.6 allows a compensated truncation when the stage error is shown (it is, sim/test_mp3v2_imdct.py); MP3V2_IMDCT_EXACT=1 forms every such
  *     sum exactly in 64 bits and rounds once instead (measured in the derivation note, section 8);
@@ -29,8 +29,8 @@
 #define MP3V2_IMDCT_EXACT 0
 #endif
 
-/* B-1221: long_fast and short_fast are scheduled with GCC's generic-ooo tuning (rv32 builds only). The default (rocket) model lets a mulh result or a load
- * feed the very next instruction, which the VexRiscv pays 2 cycles for (B-1213); generic-ooo's latencies spread the products and loads apart. Scheduling only: the
+/* long_fast and short_fast are scheduled with GCC's generic-ooo tuning (rv32 builds only). The default (rocket) model lets a mulh result or a load
+ * feed the very next instruction, which the VexRiscv pays 2 cycles for; generic-ooo's latencies spread the products and loads apart. Scheduling only: the
  * instructions compute the same values, so the output is bit-identical (cycle model: long_fast -12 %; on mp3v2_imdct_channel it turned /18 into a divide, so not
  * there). The other tunings tried (sifive-3/5/7, p400, p600, xiangshan-nanhu, thead-c906, size) did less. */
 #if defined(__riscv)

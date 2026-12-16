@@ -14,7 +14,7 @@
  * Volume is a position 0..100. Position 100 is 0 dB, each position below it is 0.6 dB quieter (position 1 is -59.4 dB) and position 0 is mute: gain(v) = 10^((v-100)*0.6/20)
  * as a Q15 factor (32768 = unity; a 16-bit sample times a Q15 gain stays inside int32). The table is the formula rounded to the nearest integer (sim/test_pcm_push.py recomputes it).
  * A change of volume does not jump: `cur` moves toward `target` by PCM_VOL_RAMP per sample pair (full scale in about 220 pairs, 5 ms at 44.1 kHz), so a step is a short smooth
- * slope instead of a click. Steady state is one compare per pair. Boot snaps `cur` to `target` (the old player's vol_apply_snap) so the first samples are not a ramp from full volume. */
+ * slope instead of a click. Steady state is one compare per pair. Boot snaps `cur` to `target` so the first samples are not a ramp from full volume. */
 typedef struct { int32_t cur, target; uint8_t hw; } pcm_vol_t;   /* hw: the hardware gain stage (src/fpga/core/tau_gain_stage.sv) owns volume, ramp and fade: this path must not touch the samples (a second application would apply the gain twice) */
 #define PCM_VOL_UNITY 32768
 #define PCM_VOL_RAMP  149
@@ -42,7 +42,7 @@ static inline void pcm_gain_apply(int32_t *l, int32_t *r, pcm_vol_t *v, uint32_t
         v->cur += d;
     }
     if (v->cur != PCM_VOL_UNITY) {
-        *l = (*l * v->cur + 16384) >> 15;      /* round to nearest: a plain floor shift is biased by -0.5 LSB (DC) and its error follows a quiet signal (B-602) */
+        *l = (*l * v->cur + 16384) >> 15;      /* round to nearest: a plain floor shift is biased by -0.5 LSB (DC) and its error follows a quiet signal */
         *r = (*r * v->cur + 16384) >> 15;
     }
     if (*fade_left) {
@@ -60,8 +60,8 @@ static inline uint32_t pcm_pack(int32_t l, int32_t r)
 
 /* ---- Burst push for the MP3 loop ----------------------------------------------------------------------------------------------
  * The per-pair path reads the FIFO status register for EVERY pair (an MMIO access of tens of cycles) and waits whenever the FIFO has no room for that one pair, so in the
- * steady state (decoder ahead of the DAC, FIFO nearly full) each pair costs a status read, the gain maths and the write: measured about 166 cycles a pair, 11% of the CPU
- * (B-591). Here the status is read once per burst: wait until there is room for `need` pairs (the whole remaining frame, or `burst` pairs if more), then push as many pairs
+ * steady state (decoder ahead of the DAC, FIFO nearly full) each pair costs a status read, the gain maths and the write: measured about 166 cycles a pair, 11% of the CPU.
+ * Here the status is read once per burst: wait until there is room for `need` pairs (the whole remaining frame, or `burst` pairs if more), then push as many pairs
  * as the room allows with no status read at all. The FIFO only drains while we push, so a room computed from one status read can only be an underestimate (it never drops a
  * pair); the pcm_fifo.v level register is exact in the same clock domain. The stream pushed is identical to the per-pair path, sample for sample. `h` supplies the hardware:
  * rd_st() the status word, wr(w) the audio write, wait_begin()/wait_end() bracket a blocked wait (idle accounting), spin() services input/refill and returns nonzero to abort

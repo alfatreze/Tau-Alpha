@@ -86,7 +86,7 @@ void meterlist_draw(const char *title, uint32_t top, uint32_t sel, uint32_t n, u
         else if (fl & MROW_REFUSED) gfx_text(GFX_W - 60 - gfx_text_width("!"), y + 12, "!", on ? UI_ON_ACCENT : UI_RED, bg);        /* it crashed last time or was refused: picking it tries again */
         if (i == cur) gfx_text(GFX_W - 24 - gfx_text_width("*"), y + 12, "*", on ? UI_ON_ACCENT : DIM, bg);
     }
-    { const uint32_t ye = TOP_Y + VIS * ROW_H; gfx_rect(0, ye, GFX_W, GFX_H - ye, BG); }       /* from the last row to the bottom edge: the gaps and the hint lines are drawn over this (a strip of the old screen stayed here, B-1044) */
+    { const uint32_t ye = TOP_Y + VIS * ROW_H; gfx_rect(0, ye, GFX_W, GFX_H - ye, BG); }       /* from the last row to the bottom edge: the gaps and the hint lines are drawn over this (else a strip of the previous screen stays here) */
     { static const char *const msg[5] = { "UP DOWN  A SET  X CONFIGURE", "NEEDS A NEWER TAU: CANNOT PICK", "NEEDS A NEWER TAU: NO SETTINGS", "THIS METER HAS NO SETTINGS", "CANNOT OPEN THIS METER" }; gfx_text(20, 322, msg[ml_msg < 5u ? ml_msg : 0u], ml_msg ? ACC : DIM, BG); }
     gfx_text(20, 340, "B BACK  START CLOSE", DIM, BG);
 }

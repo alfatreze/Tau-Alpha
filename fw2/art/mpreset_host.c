@@ -14,7 +14,7 @@
 #ifndef MPH_PSRAM
 #define MPH_PSRAM ((volatile uint32_t *)(uintptr_t)0xA455F000u)    /* the last 4 KB of the METR region (0xA4550000..0xA4560000; meters_metr_load stops at 0xF000): the index, then the last preset read */
 #endif
-#define MPH_SLOT 7u                                                  /* the cover's slot: the same kind of open and read (measured: DEV 212, about 33 ms for 200 bytes) */
+#define MPH_SLOT 7u                                                  /* the cover's slot: the same kind of open and read (measured: about 33 ms for 200 bytes) */
 #define PRE_AT (((MP_IDX_MAX_BYTES + 3u) & ~3u) / 4u)               /* word index of the cached preset file */
 uint32_t mph_idx_ok, mph_reads, mph_fails, mph_err, mph_read_max, mph_open_max;
 static uint32_t idx_n, idx_key, idx_mid, idx_chk, idx_dec, idx_have, pre_id = 0xFFFFFFFFu, pre_len;     /* the cached index: the meter's id hash, the manifest id (decimal folder), the folder kind (idx_dec), the 16-bit meter id its files carry */

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright 2026 alfatreze
 /* fw2/cores/flac2_track_core.h -- the Player 2 FLAC track driver: open (metadata), play, seek, end, on top of the stream reader (stream_core.h) and the FLAC core (flac2_core.h). Pure logic, host-tested
- * (sim/test_p2_flac2_track.py) against a card model; fw2/decode/flac2.c is the thin firmware wrapper. Spec: docs/specs/features/flac/FLAC_DECODER_V2_REVIEW.md 5.
+ * (sim/test_p2_flac2_track.py) against a card model; fw2/decode/flac2.c is the thin firmware wrapper.
  *
  * The caller owns the loop: it pumps the stream (starting the reads the pump asks for), calls f2t_step, and acts on what comes back:
  *   F2T_NEED    nothing can happen until more bytes have arrived: call again later;

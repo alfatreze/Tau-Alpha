@@ -4,7 +4,7 @@
 #include "gfx.h"
 
 /* gfx_scroll_down / gfx_scroll_left (fw2/gfx/gfx.h): the box moves by d rows / columns inside the drawing buffer in ONE pass of the engine's copy, with no temporary (the earlier version went through a
- * stash strip and copied the whole box twice: measured on a Pocket as 95% of a fullscreen Waterfall tick, 634 k of 661 k cycles, docs/logs/results/TALOS_T3B_RESULT_2026-10-27.md). What the engine does with a copy
+ * stash strip and copied the whole box twice: measured on a Pocket as 95% of a fullscreen Waterfall tick, 634 k of 661 k cycles). What the engine does with a copy
  * (sim/tb_tau_gfx_move.v, on the RTL): every row is read whole into its row buffer and then written, rows top to bottom. So
  *  - a move LEFT (destination in the same rows, d columns to the left) is exact in one command per column chunk, whatever the overlap: chunks of at most 120 columns (the copy takes at most 127 words a row),
  *    LEFT TO RIGHT, because a chunk's destination only covers columns that were already moved (or the d columns that fall off the box): the next chunk's source starts d columns to the right of where this one's

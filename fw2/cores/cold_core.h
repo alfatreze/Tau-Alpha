@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright 2026 alfatreze
-/* Phase G1: portable loader for the cold image (tau-cold.bin), see docs/specs/reference/TECHNICAL_SPEC.md section 4.1 and tools/pack_cold.py.
+/* Portable loader for the cold image (tau-cold.bin); the writer is tools/pack_cold.py.
  * Same style as library_core.h: no MMIO, no libc, tested on the host under tools/rv32sim.py against images written by
  * tools/pack_cold.py. Header, 20 bytes LE: magic 'TCLD', version u16 (1), flags u16, size u32, body crc32, layout id.
  * The firmware passes the size and layout id it was linked with; anything else is refused and the cold features stay off. */

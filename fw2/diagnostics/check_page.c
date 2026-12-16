@@ -73,7 +73,7 @@ static uint32_t icon_check(void)
     for (uint32_t k = 0; k < 3u; k++) {
         ti_icon_t ic; if (ti_find(icon_rec, icon_rec_len, ids[k], &ic)) return 0xFFFFu;
         /* off the live icon planes (stash rows 560..587, columns 0..488): drawing over the Select and Start planes at (300, 560) leaves them as colours, and every icon
-         * drawn after a Check shows garbage (B-870) */
+         * drawn after a Check shows garbage */
         const uint32_t x0 = 200u, y0 = 600u;
         if (k) gfx_rect_stash(x0, y0, 32, 28, 0x0001u);                                 /* a known background: nothing stale can pass */
         if (icon_draw_stash(ids[k], x0, y0, 0xFFFFu, 0x0000u)) return 0xFFFFu;
@@ -109,7 +109,7 @@ static void gfx_issue_bench(void)
 }
 static void begin_test(uint32_t i)
 {
-    /* BUG-001: the accented-name matrix (tools/name_matrix.py wrote it on the card); the per-variant result is on Info (NM RES A / B) */
+    /* the accented-name matrix (tools/name_matrix.py wrote it on the card); the per-variant result is on Info (NM RES A / B) */
     if (i == T_NAMES) { val[i] = name_matrix_run(); res[i] = (val[i] || nm_err) ? 2u : 1u; cur = (uint8_t)i; step = 0; t0 = cycles(); dirty = 1; return; }
     if (i == T_BLIT) { blit_check_mask = blit_check_run(); res[i] = blit_check_mask ? 2u : 1u; val[i] = blit_check_mask; cur = (uint8_t)i; step = 0; t0 = cycles(); dirty = 1; return; }
     if (i == T_GFX) { gfx_issue_bench(); res[i] = 1u; val[i] = 0; cur = (uint8_t)i; step = 0; t0 = cycles(); dirty = 1; return; }
@@ -152,7 +152,7 @@ void check_page_tick(void)
         break;
     case T_TRACKS: {
         const uint32_t el = (uint32_t)(cycles() - t0);
-        if (step == 0u) { gen0 = mp.gen; mp3play_act(MPA_NEXT, 0); t0 = cycles(); step = 1u; }                          /* skip: the generation is read BEFORE the act, which bumps it inside the call (B-864) */
+        if (step == 0u) { gen0 = mp.gen; mp3play_act(MPA_NEXT, 0); t0 = cycles(); step = 1u; }                          /* skip: the generation is read BEFORE the act, which bumps it inside the call */
         else if ((mp.gen != gen0 && el > CLK_HZ * 2u) || el > CLK_HZ * 5u) {                                             /* the new track runs for 2 s, or no skip landed in 5 s */
             if (mp.gen == gen0) { res[cur] = 2u; next_test(); break; }
             val[cur]++; t0 = cycles(); step = 0u;

@@ -1,13 +1,13 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright 2026 alfatreze
-/* Name sidecar: portable core of the firmware reader (spec: docs/specs/features/library/NAME_SIDECAR_SPEC.md; reference: tools/name_sidecar.py).
+/* Name sidecar: portable core of the firmware reader (reference: tools/name_sidecar.py).
  *
  * Pure logic like library_core.h (no MMIO, no firmware globals), so the SAME code is compiled into the Player 2 firmware (fw2/stream/library.c)
  * and into sim/p2_names_harness.c, which loads files built by tools/name_sidecar.py. State: names_t (about 48 B); everything else is read
  * from the image on demand (PSRAM in the firmware, an array in the harness). No 64-bit arithmetic, no division, no libc.
  *
  * What it does: loads and validates tau-names.bin (any failed check = "no sidecar", never a reason to refuse the library), then answers
- * "the original text of this track / album / artist field, as the screen can draw it". Today the screen font is Latin-1 (docs/specs/features/graphics/FONT_SPEC.md),
+ * "the original text of this track / album / artist field, as the screen can draw it". Today the screen font is Latin-1,
  * so the original is used only when EVERY character is in U+0020..U+007E or U+00A1..U+00FF (except U+00AD); then it is converted from UTF-8 to
  * one byte per character. A larger font changes names_cov() and the output conversion, nothing else here. A path is never taken from here: the
  * index owns paths. */

@@ -14,8 +14,8 @@
 #include "tune_core.h"
 #include "shipped_meter_ids.h"
 typedef struct { uint8_t word, shift, width; uint32_t min, max, def; } sf_field_t;
-/* THE LAYOUT (docs/specs/reference/PERSISTENCE_LAYOUT.md): one register-file word per area, the persist ids unchanged (tools/persist_registry.json records what each id means by version):
- *   word 0  Playback + layout version  (layout version 4 bits: 0 = the legacy layout of TAU DEV 181 and older, 1 = the layout by area (TAU DEV 182 .. 219, v0.7.x), 2 = this one; which tuning slot is newer; room for shuffle, stretch, speed)
+/* THE LAYOUT: one register-file word per area, the persist ids unchanged (tools/persist_registry.json records what each id means by version):
+ *   word 0  Playback + layout version  (layout version 4 bits: 0 = the legacy layout, 1 = the layout by area (v0.7.x), 2 = this one; which tuning slot is newer; room for shuffle, stretch, speed)
  *   word 1  Appearance                 (accent colour, theme, polarity, font)
  *   word 2  Audio                      (volume, repeat, ReplayGain, Halcyon preset)
  *   word 5  The selected meter         (its id_hash, 31 bits: the identity of an external meter, EXTERNAL_METERS_SPEC.md section 5; 0 = none = Winamp Bars)
@@ -64,7 +64,7 @@ static const sf_field_t sf_table[SF_COUNT] = {
 static const uint8_t sf_mark_word[] = { 1u, 2u, 6u };
 static const uint8_t sf_mark_bit[]  = { 30u, 30u, 29u };
 static const uint8_t sf_write_order[] = { 1u, 2u, 6u, 5u, 15u, 16u, 17u, 18u, 21u, 8u, 9u, 10u, 11u, 19u, 20u };
-/* ---- the LEGACY layout (TAU DEV 181 and older, layout version 0): read once to migrate. The meter and its presets are read into the compatibility slots (scratch) ---- */
+/* ---- the LEGACY layout (layout version 0): read once to migrate. The meter and its presets are read into the compatibility slots (scratch) ---- */
 #define SF_LG_METER 100u               /* the legacy table's scratch targets (not fields of sf_table): the layout-0 meter index and the seven per-meter preset positions */
 typedef struct { uint8_t field, word, shift, width; uint32_t min, max, def; } sf_legacy_t;
 static const sf_legacy_t sf_legacy[] = {
@@ -76,7 +76,7 @@ static const sf_legacy_t sf_legacy[] = {
 };
 #define SF_LEGACY_N (sizeof sf_legacy / sizeof sf_legacy[0])
 #define SF_LAZY_FIRST SF_LAST0           /* the fields from here on are saved only when nothing is streaming, or after a long delay: a track change must not disturb the card stream with an APF save */
-/* ---- layout 1 (TAU DEV 182 .. 219, v0.7.x): only the meter parts differ from layout 2. word, shift, width ---- */
+/* ---- layout 1 (v0.7.x): only the meter parts differ from layout 2. word, shift, width ---- */
 static const uint8_t sf_v1_meter[3] = { 5u, 0u, 6u };                                          /* the selected meter's table index, 0..62 */
 static const uint8_t sf_v1_mpre[SF_METERS_MAX][3] = { { 5u, 6u, 4u }, { 5u, 10u, 4u }, { 5u, 14u, 4u }, { 5u, 18u, 4u }, { 5u, 22u, 4u }, { 5u, 26u, 4u }, { 6u, 0u, 4u } };      /* preset positions */
 static const uint8_t sf_v1_mpid[SF_METERS_MAX][3] = { { 6u, 4u, 7u }, { 6u, 11u, 7u }, { 6u, 18u, 7u }, { 15u, 0u, 7u }, { 15u, 7u, 7u }, { 15u, 14u, 7u }, { 15u, 21u, 7u } };    /* preset file ids + 1 */

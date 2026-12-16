@@ -2,11 +2,11 @@
 // Copyright 2026 alfatreze
 /* fw2/decode/mp3v2/mp3v2_api.h -- MP3 decoder v2 ("Mera"): the decoder interface (work package WP-10; state layout version 2 from WP-18).
  *
- * The behaviour behind every declaration is docs/specs/reference/MP3_V2_CONTRACT.md (rules M-xxx); a field or function whose comment cites a rule means that rule.
+ * The behaviour behind every declaration is the MP3 v2 contract (rules M-xxx); a field or function whose comment cites a rule means that rule.
  * Implemented by fw2/decode/mp3v2/mp3v2_decode.c (WP-18) with the stages front_a/b/c.c, imdct.c, dct32.c and unit_glue.c; no firmware build includes it yet
  * (WP-19; sim/test_mp3v2_api_header.py checks that nothing outside Mera's own sources does). It must compile standalone with -std=c11 on the
  * host and on rv32 (riscv-none-elf-gcc -march=rv32im -mabi=ilp32); it includes nothing but <stdint.h> and <stddef.h>, and it holds no definitions.
- * Changing a type, a constant or an enum value here is a contract change: bump MP3V2_API_VERSION and record it in docs/project/AUDIT_TRAIL.md.
+ * Changing a type, a constant or an enum value here is a contract change: bump MP3V2_API_VERSION and record the change.
  *
  * Layers (contract section 2): the FRAME DRIVER (fw2/cores/mp3_frames_core.h: tags, sync, Xing/Info/LAME, trim, skip, seek plan, P3) calls this DECODER with one whole
  * frame in a linear buffer; the decoder writes one frame of untrimmed int16 PCM and reports a status. The driver's output block is mp3v2_blk_t below. */
@@ -17,7 +17,7 @@
 
 #define MP3V2_API_VERSION 2u          /* 2 (WP-18, 2026-12-02): the state regions of the real back end (full-storage overlap, out-of-place subband buffer), stats.mixed8k */
 
-/* ---------------------------------------------------------------- compile-time feature flags (D-C02 D2). 1 = built; the shipped default follows D2. */
+/* ---------------------------------------------------------------- compile-time feature flags. 1 = built. */
 #ifndef MP3V2_LSF
 #define MP3V2_LSF 1                       /* MPEG-2 LSF (16/22.05/24 kHz, 576 samples per frame) */
 #endif
@@ -116,7 +116,7 @@ typedef struct {
     uint8_t  ch;                /* 1 for mono mode, else 2 (dual channel is decoded as two channels) */
     uint8_t  mode;              /* MP3V2_MODE_* */
     uint8_t  mode_ext;
-    uint8_t  crc;               /* 1 = a 16-bit CRC follows the header (stepped over, not checked: D-C02 D2) */
+    uint8_t  crc;               /* 1 = a 16-bit CRC follows the header (stepped over, not checked) */
     uint8_t  padding;
     uint8_t  emphasis;          /* reported, not applied (as Helix) */
 } mp3v2_hdr_t;
@@ -124,7 +124,7 @@ typedef struct {
 /* ---------------------------------------------------------------- what one frame call reports (M-302) */
 typedef struct {
     uint32_t consumed;          /* bytes of the input used: frame_bytes for every status >= 0, 0 for every status < 0 */
-    uint32_t rate_hz;           /* source rate tag (8000..48000); the decoder never converts rates (D-C01) */
+    uint32_t rate_hz;           /* source rate tag (8000..48000); the decoder never converts rates */
     uint16_t spf;               /* samples per channel written (status OK, WARMUP, CONCEALED) */
     uint16_t flags;             /* MP3V2_F_* */
     uint16_t pregain_q15;       /* the pre-gain applied to THIS frame (M-503) */
@@ -151,7 +151,7 @@ typedef struct {
     uint32_t pregain_frames;    /* frames decoded with a pre-gain below unity */
     uint32_t warmup_run_max;    /* longest run of consecutive WARMUP frames */
     uint32_t last_conceal;      /* mp3v2_conceal_t of the latest CONCEALED or DROPPED frame */
-    uint32_t mixed8k;           /* granules with an MPEG-2.5 8 kHz mixed block, decoded safely but not exactly (warning, M-314, D-C12); never concealed */
+    uint32_t mixed8k;           /* granules with an MPEG-2.5 8 kHz mixed block, decoded safely but not exactly (warning, M-314); never concealed */
 } mp3v2_stats_t;
 
 /* ---------------------------------------------------------------- side information as the standard defines it (M-102) */
@@ -172,7 +172,7 @@ typedef struct {
  * Version 2 (WP-18): the regions of the back end as WP-16/WP-17 built it. spec, overlap and sub are typed by the stage headers (spectrum.h, imdct.h), which this
  * header may not include; mp3v2_decode.c maps them with static asserts on size and alignment, and only the decoder touches them (one type per region).
  * The budget of plan 2.3 (10,240 B) assumed a half-storage overlap and an in-place back end; the built back end needs 4,624 B of overlap and a 2,304-B subband
- * buffer, so the state is over that budget and under the cap (docs/specs/features/mera/MP3_V2_GRANULE_LOOP_NOTES.md, an owner decision). */
+ * buffer, so the state is over that budget and under the cap. */
 typedef struct {
     int32_t  spec[MP3V2_GRANULE_WORDS];                  /* 4,628 B: mp3v2_granule_t: the current granule's spectrum and metadata; the IMDCT consumes it in place */
     int32_t  overlap[MP3V2_MAX_CH][MP3V2_IMDCT_STATE_WORDS]; /* 4,624 B: mp3v2_imdct_state_t per channel */
@@ -241,7 +241,7 @@ _Static_assert(MP3V2_MPEG25 == 0 || MP3V2_LSF, "MPEG-2.5 needs LSF");
 /* ---------------------------------------------------------------- functions (contract section 3: the call sequence) */
 
 /* Zero the whole state, pre-gain unity, clear the window unit (tau_poly_hw_clear) and run its self-test (WP-17). Returns OK, or BAD_ARG. A missing or failed unit is NOT
- * an error here: frames then decode with counted silence (D-C02 D3, M-208). Call once per track (M-203). */
+ * an error here: frames then decode with counted silence (M-208). Call once per track (M-203). */
 mp3v2_status_t mp3v2_init(mp3v2_state_t *st);
 
 /* A restart point (a seek, or the driver's decision): zero overlap, reservoir and since_restart, clear the window unit; keep the stats and the pre-gain; the next frame

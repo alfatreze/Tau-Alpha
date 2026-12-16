@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright 2026 alfatreze
-/* fw2/cores/meter_cost_core.h -- what each meter's tick costs, measured per meter (Talos 2 T4 gate: choose the next graphics primitive from data, D-T05).
+/* fw2/cores/meter_cost_core.h -- what each meter's tick costs, measured per meter (Talos 2 T4 gate: choose the next graphics primitive from data).
  * Pure and host-tested (sim/test_p2_meter_cost.py). A tick contributes: the engine commands it issued, the CPU cycles it took, and how many of those cycles were spent waiting for a free
  * command-queue slot (stall) and in fences. The averages are moving averages (new = old + (x - old) / 8, the first tick sets them); cmd_avg16 is the command average times 16 so a meter with
  * 3 commands a tick and one with 3.4 differ. Commands above 4,095 saturate. Read with the Report (rows "M CMD MAX", "M CMD AVG16", "M CYC AVG", "M STALL AVG", "M FENCE AVG", one per meter). */

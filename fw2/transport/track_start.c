@@ -49,7 +49,7 @@ SMALL static int begin_track(void)
 #endif
     {
         lp_stream.chunk = 0; stream_open(&lp_stream, 0, lp.expect, 0);
-        if (!mp3d_open(&DEC, mp3d_dec_new())) { mp.init_fail++; return 0; }   /* Mera: init (unit self-test, M-209) per track (M-203); pre-gain unity until D-C04's Pocket check (M-506) */
+        if (!mp3d_open(&DEC, mp3d_dec_new())) { mp.init_fail++; return 0; }   /* Mera: init (unit self-test, M-209) per track (M-203); pre-gain unity (M-506) */
         dec_live = 1;
         DEC.file_size = lp.expect;                                          /* for the seek plan (the library knows the size) */
     }

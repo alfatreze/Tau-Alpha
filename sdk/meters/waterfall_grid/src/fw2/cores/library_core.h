@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright 2026 alfatreze
-/* Media library: portable core (spec: docs/specs/features/library/MEDIA_LIBRARY_0.4_SPEC.md).
+/* Media library: portable core.
  *
  * Pure logic, no MMIO and no firmware globals, so the SAME code is included by the firmware (fw2/stream/library.c) and
  * compiled into tools/host/library_harness.c, which runs it under tools/rv32sim.py against indexes built by

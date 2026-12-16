@@ -8,9 +8,9 @@
 #define MF_FN P2_COLD_TEXT static
 #include "../cores/mset_file_core.h"
 
-/* ---- the save-file backend (W2, docs/specs/features/meters/METER_SAVE_FILE_SPEC.md): chosen at RUN TIME, so one firmware serves a bitstream with and without the save RAM (no CORE_VERSION interlock) ----
+/* ---- the save-file backend: chosen at RUN TIME, so one firmware serves a bitstream with and without the save RAM (no CORE_VERSION interlock) ----
  * Used when the RAM is built in (SAVE_ST bit 31) AND the Pocket loaded the whole 8 KB file into it (words written [15:0] = 2,048) AND no newer file version is present. Otherwise (no RAM, no file, a file of another size, a newer
- * version) the pool of two tunings (below) stays in use exactly as before and nothing is written to the RAM. Registers: docs/specs/reference/MMIO_ALLOCATION.md (defined here, not in mmio.h: the WebAssembly modules hash that header). */
+ * version) the pool of two tunings (below) stays in use exactly as before and nothing is written to the RAM. Registers: defined here, not in mmio.h: the WebAssembly modules hash that header). */
 #define R_SAVE_ST    0x800001ECu
 #define R_SAVE_IDX   0x800001F0u
 #define R_SAVE_DATA  0x800001F4u
@@ -30,7 +30,7 @@ P2_COLD_TEXT static void sv_wr(uint32_t v) { REG_WR(R_SAVE_DATA, v); }
 #endif
 /* The slot's entry in APF's Dataslot ID/Size Table (words: id, size, id, size, ...): the Pocket writes a nonvolatile slot back with the SIZE in this entry (docs core-boot-process "Shutdown", KB-001). APF fills it when it loads a
  * file, so with the seed on the card it already reads 8,192 and this does nothing. If the RAM looks loaded but the entry is still 0 (a file that does not exist: data-slot parameter bit 5 fills the RAM with 0xFF), set it to
- * 8,192 so the Pocket has something to write back: probe 2b of docs/archive/finished/RELEASE_075_PLUMBING_PLAN.md (DEV 232). Done after boot, never while APF delivers slots (KB-002). */
+ * 8,192 so the Pocket has something to write back. Done after boot, never while APF delivers slots (KB-002). */
 #ifdef P2_HOST
 uint32_t ms_host_dt[64];
 P2_COLD_TEXT static uint32_t dt_rd(uint32_t a) { return ms_host_dt[a & 63u]; }

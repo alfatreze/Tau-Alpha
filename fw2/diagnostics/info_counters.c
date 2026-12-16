@@ -54,11 +54,11 @@ const cnt_t counters_table[] = {
     { "MP STATE",     CK_U32, CU_NONE,   &mp.state },             /* 0 idle, 1 decoding, 2 ending, 3 waiting to change rate */
     { "MP RATE",      CK_U32, CU_NONE,   &mp.rate },
     { "MP CH",        CK_U32, CU_NONE,   &mp.ch },
-#if P2_DIAG                                                    /* raw counters: the Diagnostic Build only (D-U02); the normal build keeps the support set */
+#if P2_DIAG                                                    /* raw counters: the Diagnostic Build only; the normal build keeps the support set */
     { "MP FRAMES",    CK_U32, CU_NONE,   &mp.frames },
 #endif
     { "MP ERRORS",    CK_U32, CU_NONE,   &mp.errors },
-#if P2_DIAG                                                    /* raw counters: the Diagnostic Build only (D-U02); the normal build keeps the support set */
+#if P2_DIAG                                                    /* raw counters: the Diagnostic Build only; the normal build keeps the support set */
     { "MP RESYNCS",   CK_U32, CU_NONE,   &mp.resyncs },
     { "MP PAIRS OUT", CK_U32, CU_PAIRS,  &mp.pairs_out },
     { "MP PAIRS TOT", CK_U32, CU_PAIRS,  &mp.pairs_total },       /* the P3 expectation of the track being decoded (0 = unknown) */
@@ -72,7 +72,7 @@ const cnt_t counters_table[] = {
 #endif
     { "MP INIT FAIL", CK_U32, CU_NONE,   &mp.init_fail },
     { "MP NON-MP3",   CK_U32, CU_NONE,   &mp.non_mp3 },
-#if P2_DIAG                                                    /* raw counters: the Diagnostic Build only (D-U02); the normal build keeps the support set */
+#if P2_DIAG                                                    /* raw counters: the Diagnostic Build only; the normal build keeps the support set */
     { "MP SEEKS",     CK_U32, CU_NONE,   &mp.seeks },
     { "MP SEEK FAIL", CK_U32, CU_NONE,   &mp.seek_fail },
     { "MP SEEK IGN",  CK_U32, CU_NONE,   &mp.seek_ign },
@@ -80,7 +80,7 @@ const cnt_t counters_table[] = {
 #endif
     { "MP VOLUME",    CK_U32, CU_NONE,   &mp.volume },
     { "MP RG MODE",   CK_U32, CU_NONE,   &mp.rg_mode },          /* 0 off, 1 track, 2 album (Select cycles) */
-#if P2_DIAG                                                    /* raw counters: the Diagnostic Build only (D-U02); the normal build keeps the support set */
+#if P2_DIAG                                                    /* raw counters: the Diagnostic Build only; the normal build keeps the support set */
     { "MP RG FACTOR", CK_U32, CU_NONE,   &mp.rg_factor },        /* Q15, 32768 = 0 dB */
     { "MP RG CAP",    CK_U32, CU_NONE,   &mp.rg_cap },
     { "MP GAIN TGT",  CK_U32, CU_NONE,   &mp.gain_tgt },
@@ -97,7 +97,7 @@ const cnt_t counters_table[] = {
 #endif
     { "FLAC REFUSED", CK_U32, CU_NONE,   &mp.flac_refused },      /* rate over 48 kHz, more than 2 channels, blocks too large or a bad header */
     { "FLAC ERR",     CK_U32, CU_NONE,   &mp.flac_err },
-#if P2_DIAG                                                    /* raw counters: the Diagnostic Build only (D-U02); the normal build keeps the support set */
+#if P2_DIAG                                                    /* raw counters: the Diagnostic Build only; the normal build keeps the support set */
     { "FLAC WAITS",   CK_U32, CU_NONE,   &mp.flac_waits },        /* times the decoder had to wait for the card (open only; must not grow while playing) */
     { "LPC SAMPLES",  CK_U32, CU_NONE,   &mp.lpc_slots },
     { "LPC TMO",      CK_U32, CU_NONE,   &mp.lpc_timeout },
@@ -112,21 +112,21 @@ const cnt_t counters_table[] = {
     { "F2 STAGEMAX", CK_U32, CU_NONE,   &mp.f2_staged_max },
 #endif
     { "SET STORES",   CK_U32, CU_NONE,   &settings_stats.stores },
-#if P2_DIAG                                                    /* raw counters: the Diagnostic Build only (D-U02); the normal build keeps the support set */
+#if P2_DIAG                                                    /* raw counters: the Diagnostic Build only; the normal build keeps the support set */
     { "SET MENU",     CK_U32, CU_NONE,   &settings_stats.menu_changes },
     { "SET DIRTY",    CK_U32, CU_NONE,   &settings_stats.dirty },
 #endif
-    { "SET MIGRATED", CK_U32, CU_NONE,   &settings_stats.migrated },     /* 1: this boot converted a legacy-layout card (the settings of TAU DEV 181 and older) to the layout by area */
+    { "SET MIGRATED", CK_U32, CU_NONE,   &settings_stats.migrated },     /* 1: this boot converted a legacy-layout card (layout 0 settings) to the layout by area */
     { "SET LAYOUT",   CK_U32, CU_NONE,   &settings_stats.layout },       /* the layout version the register file holds: 1 = by area (0 would be legacy) */
     { "LAST STATE",   CK_U32, CU_NONE,   &last_state },                /* the last played track at boot: 0 not tried, 1 restored, 2 no record saved, 3 record failed its check, 4 track not in that queue, 5 no library */
-#if P2_DIAG                                                    /* raw counters: the Diagnostic Build only (D-U02); the normal build keeps the support set */
+#if P2_DIAG                                                    /* raw counters: the Diagnostic Build only; the normal build keeps the support set */
     { "LAST W0",      CK_HEX32, CU_NONE, &last_boot[0] },             /* the two persisted words as read at boot (0x4... = a record; ids 31 and 32) */
     { "LAST W1",      CK_HEX32, CU_NONE, &last_boot[1] },
 #endif
     { "ART LOADED",   CK_U32, CU_NONE,   &art_loaded },
     { "ART FAILED",   CK_U32, CU_NONE,   &art_failed },
     { "ART ERR",      CK_U32, CU_NONE,   &art_last_err },           /* TIMG_E_*: 1 magic 2 format 3 size 4 open 5 read 7 mailbox 8 probe */
-#if P2_DIAG                                                    /* raw counters: the Diagnostic Build only (D-U02); the normal build keeps the support set */
+#if P2_DIAG                                                    /* raw counters: the Diagnostic Build only; the normal build keeps the support set */
     { "ART MS",       CK_U32, CU_MS,     &art_ms },
     { "ART PROBE RAW", CK_HEX32, CU_NONE, &art_probe_raw },    /* what the palette probe read back: 1004..1007 (low or high half) means it worked */
     { "ART CLUT",     CK_U32, CU_NONE,   &art_clut_start },         /* palette load start index the probe chose: 0 registered, 255 legacy */
@@ -138,7 +138,7 @@ const cnt_t counters_table[] = {
     { "MPX OPEN MAX", CK_U32, CU_CYC,    &mph_open_max },
     { "MPX READ MAX", CK_U32, CU_CYC,    &mph_read_max },
 #endif
-    { "PP RUNS",      CK_U32, CU_NONE,   &pp_runs },                /* preset-read probe (B-963): one per new track */
+    { "PP RUNS",      CK_U32, CU_NONE,   &pp_runs },                /* preset-read probe: one per run */
     { "PP OK",        CK_U32, CU_NONE,   &pp_ok },
     { "PP BAD",       CK_U32, CU_NONE,   &pp_bad },
     { "PP ERR",       CK_U32, CU_NONE,   &pp_err },                 /* the last failure: 1 no path, 2 open, 3 read */
@@ -148,7 +148,7 @@ const cnt_t counters_table[] = {
     { "PP READ MAX",  CK_U32, CU_CYC,    &pp_read_max },
     { "PP FILL MIN",  CK_U32, CU_PAIRS,  &pp_fill_min },            /* audio ring fill (pairs) when a probe started; 48,672 pairs = 1.10 s */
     { "PP DRY",       CK_U32, CU_NONE,   &pp_dry },                 /* times the audio fell behind during a probe: must stay 0 */
-    { "SV PRESENT",   CK_U32, CU_NONE,   &sv_state.present },       /* save-slot self-test (S1 spike, docs/specs/features/meters/METER_SAVE_FILE_SPEC.md section 7.2): 1 = the bitstream has the save RAM (TAU_SAVE) */
+    { "SV PRESENT",   CK_U32, CU_NONE,   &sv_state.present },       /* save-slot self-test: 1 = the bitstream has the save RAM (TAU_SAVE) */
     { "SV LOAD WORDS",    CK_U32, CU_NONE,   &sv_state.bridge_words },  /* WORDS the Pocket's bridge wrote into the RAM at the load; 2,048 = the whole 8 KB file arrived, 0 = nothing was loaded (file missing, slot not declared) */
     { "SV TABLE",     CK_U32, CU_BYTES,  &sv_state.table_bytes },   /* the size APF's slot table holds for the save slot: what the Quit writes back (8,192 expected; 0 = slot not in the table) */
     { "SV BOOTS",     CK_U32, CU_NONE,   &sv_state.boots },         /* this boot's number from the file: 1 first boot, then +1 per boot whose predecessor's write came back through a Quit */
@@ -157,7 +157,7 @@ const cnt_t counters_table[] = {
     { "SV LAST",      CK_HEX32, CU_NONE, &sv_state.last },          /* the value the PREVIOUS boot wrote, as loaded now: equals the previous boot's SV WRITTEN */
     { "SV WRITTEN",   CK_HEX32, CU_NONE, &sv_state.written },       /* the value THIS boot wrote */
     { "SV PREV EPOCH", CK_U32, CU_NONE,  &sv_state.prev_epoch },    /* the wall-clock epoch the previous boot stored (0 = the host's clock had not arrived) */
-    { "SV LOAD W0",   CK_HEX32, CU_NONE, &sv_state.w0 },            /* RAM word 0 exactly as the Pocket loaded it: 56415354 for a sound file, else what the file's first word was (B-1125) */
+    { "SV LOAD W0",   CK_HEX32, CU_NONE, &sv_state.w0 },            /* RAM word 0 exactly as the Pocket loaded it: 56415354 for a sound file, else what the file's first word was */
     { "SV LOAD W1",   CK_HEX32, CU_NONE, &sv_state.w1 },            /* RAM word 1 as loaded: 1 (the version) for a sound file */
     { "SV ALIGN",     CK_U32, CU_NONE,   &sv_state.align },         /* where the loaded pattern sits: 0 at its own word (the load is aligned with a sound file), 1 one word EARLY, 2 one word LATE, 3 nowhere (zero or unknown file) */
     { "SV ALIGN HITS", CK_U32, CU_NONE,  &sv_state.align_hits },    /* pattern words found at that place: 2,040 for a whole file, 0 when nothing fits */
@@ -191,7 +191,7 @@ const cnt_t counters_table[] = {
     { "MSEL NOTUNE",  CK_U32, CU_NONE,   &msel_notune },          /* rows whose low 16 id bits another row shares: they run from their defaults and save no tuning */
     { "MSEL CUR NOTUNE", CK_U32, CU_NONE, &msel_cur_notune },     /* 1 when the meter on screen is one of them */
 #endif
-    /* the accented-name matrix (BUG-001, Check page, Y): one nibble per variant, 0..7 here (variant 0 lowest), 8..15 in NM RES B: 1 right file, 2 another file, 3 read
+    /* the accented-name matrix (Check page, Y): one nibble per variant, 0..7 here (variant 0 lowest), 8..15 in NM RES B: 1 right file, 2 another file, 3 read
      * failed, 4 no such file, 5 other target code, 6 over the firmware's limit, 7 timeout */
     { "NM RES A",     CK_HEX32, CU_NONE, &nm_res[0] },
     { "NM RES B",     CK_HEX32, CU_NONE, &nm_res[1] },
@@ -252,7 +252,7 @@ const cnt_t counters_table[] = {
     { "REPORT ROWS",  CK_U32, CU_NONE,   &report_rows },            /* the last report: counters in it */
     { "REPORT BYTES", CK_U32, CU_NONE,   &report_len },             /* and the bytes of its record (0 = it did not fit the buffer) */
 #if P2_STREAM_LAT
-    /* stream read latency (B-879): finished reads by time, stale ones (issued before a skip) included */
+    /* stream read latency: finished reads by time, stale ones (issued before a skip) included */
     { "ST LAT <5MS", CK_U32, CU_NONE, &lp_stream.lat_hist[0] },
     { "ST LAT <20MS", CK_U32, CU_NONE, &lp_stream.lat_hist[1] },
     { "ST LAT <50MS", CK_U32, CU_NONE, &lp_stream.lat_hist[2] },
@@ -277,7 +277,7 @@ const cnt_t counters_table[] = {
     { "COLD BYTES",      CK_U32, CU_BYTES, &cold_bytes },
 #endif
     { "COLD ERR",        CK_U32, CU_NONE,  &cold_err },           /* 0 = ok (a failure stops the boot with the code on screen) */
-#if P2_DIAG                                                    /* raw counters: the Diagnostic Build only (D-U02); the normal build keeps the support set */
+#if P2_DIAG                                                    /* raw counters: the Diagnostic Build only; the normal build keeps the support set */
     { "ACCEPT RATES",    CK_U8,  CU_NONE,  &mp3play_accept_all },  /* Settings > Diagnostics: FLAC above 48 kHz is decoded */
 #endif
     { "HAL PRESENT",     CK_U8,  CU_NONE,  &halcyon_present },     /* the bitstream has the Halcyon engine */
@@ -290,7 +290,7 @@ const cnt_t counters_table[] = {
     { "COLOUR",          CK_U8,  CU_NONE,  &th_pal },              /* the accent colour index (0..18) */
     { "THEME FILES",     CK_U8,  CU_NONE,  &th_file_n },           /* themes read from tau-assets.bin */
     { "THEME ERR",       CK_U8,  CU_NONE,  &th_file_err },         /* 0 none, else an AS_E_* code */
-#if P2_DIAG                                                    /* raw counters: the Diagnostic Build only (D-U02); the normal build keeps the support set */
+#if P2_DIAG                                                    /* raw counters: the Diagnostic Build only; the normal build keeps the support set */
     { "SKIP ON",      CK_U32, CU_NONE,   &mp.skip_on },
     { "SKIP LEAD",    CK_U32, CU_PAIRS,  &mp.skip_lead },
     { "SKIP TAIL",    CK_U32, CU_PAIRS,  &mp.skip_tail },
@@ -305,7 +305,7 @@ const cnt_t counters_table[] = {
     { "LIB TRACKS",   CK_U32, CU_NONE,   &lib_n_tracks },
     { "NAMES STATE",  CK_U8,  CU_NONE,   &names_state },          /* 0 not tried, 1 sidecar loaded, 2 absent or refused */
     { "NAMES ERR",    CK_U8,  CU_NONE,   &names_err },            /* 0 not on the card, 1 no path, else NAMES_E_* (20..27) */
-#if P2_DIAG                                                    /* raw counters: the Diagnostic Build only (D-U02); the normal build keeps the support set */
+#if P2_DIAG                                                    /* raw counters: the Diagnostic Build only; the normal build keeps the support set */
     { "LIB LOAD",     CK_U32, CU_MS,     &lib_ms },
     { "NAMES LOAD",   CK_U32, CU_MS,     &names_ms },
     { "LP QUEUE",     CK_U32, CU_NONE,   &lp.qn },
@@ -316,11 +316,11 @@ const cnt_t counters_table[] = {
     { "LP SKIPPED",   CK_U32, CU_NONE,   &lp.skipped },
     { "SLOT ERR",     CK_U8,  CU_NONE,   &slot_err },
     { "SLOT ERRCODE", CK_U8,  CU_NONE,   &slot_errcode },
-#if P2_DIAG                                                    /* raw counters: the Diagnostic Build only (D-U02); the normal build keeps the support set */
+#if P2_DIAG                                                    /* raw counters: the Diagnostic Build only; the normal build keeps the support set */
     { "SLOT OPENS",   CK_U32, CU_NONE,   &slot_opens },
 #endif
     { "SLOT OPEN FAIL", CK_U32, CU_NONE, &slot_open_fails },
-#if P2_DIAG                                                    /* raw counters: the Diagnostic Build only (D-U02); the normal build keeps the support set */
+#if P2_DIAG                                                    /* raw counters: the Diagnostic Build only; the normal build keeps the support set */
     { "OPEN LAST",    CK_U32, CU_MS,     &slot_open_ms_last },
     { "OPEN MAX",     CK_U32, CU_MS,     &slot_open_ms_max },
     { "ST READS",     CK_U32, CU_NONE,   &lp_stream.reads },
@@ -330,12 +330,12 @@ const cnt_t counters_table[] = {
 #endif
     { "ST FAILS",     CK_U32, CU_NONE,   &lp_stream.fails_total },
     { "ST RETRIES",   CK_U32, CU_NONE,   &lp_stream.retries },
-#if P2_DIAG                                                    /* raw counters: the Diagnostic Build only (D-U02); the normal build keeps the support set */
+#if P2_DIAG                                                    /* raw counters: the Diagnostic Build only; the normal build keeps the support set */
     { "ST STALE",     CK_U32, CU_NONE,   &lp_stream.stale },
 #endif
     { "ST TIMEOUTS",  CK_U32, CU_NONE,   &lp_stream.timeouts },
     { "ST STARVED",   CK_U32, CU_NONE,   &lp_stream.starved },
-#if P2_DIAG                                                    /* raw counters: the Diagnostic Build only (D-U02); the normal build keeps the support set */
+#if P2_DIAG                                                    /* raw counters: the Diagnostic Build only; the normal build keeps the support set */
     { "ST AVAIL",     CK_U32, CU_BYTES,  &lp_stream.avail },
     { "ST MIN AVAIL", CK_U32, CU_BYTES,  &lp_stream.min_avail },
     { "ST MAX LAT",   CK_U32, CU_CYC,    &lp_stream.max_lat },    /* cycles: /66,667 = ms */
@@ -356,7 +356,7 @@ const cnt_t counters_table[] = {
 #endif
     U32("UNDER RING",   CU_NONE,   &counters_v.under_ring),          /* the reader fell behind: must stay 0 */
     U32("DRY",          CU_NONE,   &counters_v.dry),                 /* the producer fell behind */
-#if P2_DIAG                                                    /* raw counters: the Diagnostic Build only (D-U02); the normal build keeps the support set */
+#if P2_DIAG                                                    /* raw counters: the Diagnostic Build only; the normal build keeps the support set */
     U32("PUT STALLS",   CU_NONE,   &counters_v.put_stalls),
     U32("PUT MAX",      CU_CYC,    &counters_v.put_max_cyc),
     U32("PUT PAIRS",    CU_NONE,   &counters_v.put_pairs),
@@ -380,7 +380,7 @@ const cnt_t counters_table[] = {
     { "CAP SPEC",     CK_U8,    CU_NONE,  &caps.spec },
     { "CAP DBUF",     CK_U8,    CU_NONE,  &caps.dbuf },
     { "CAP UNDER",    CK_U8,    CU_NONE,  &caps.under },
-#if P2_DIAG                                                    /* raw counters: the Diagnostic Build only (D-U02); the normal build keeps the support set */
+#if P2_DIAG                                                    /* raw counters: the Diagnostic Build only; the normal build keeps the support set */
     U32("HW UNDER EV",  CU_NONE,   &counters_v.hw_under_ev),          /* P6: runs of output ticks that found the FIFO empty (free-running since reset; the polling counters UNDER RING / DRY cannot see a short one) */
     U32("HW UNDER TK",  CU_NONE,   &counters_v.hw_under_tk),          /* each is one lost sample pair */
 #endif
@@ -389,7 +389,7 @@ const cnt_t counters_table[] = {
     { "BOOT DATE",   CK_HEX32, CU_NONE,  &counters_v.rtc_date },   /* BCD, 0xYYYYMMDD */
     { "BOOT TIME",   CK_HEX32, CU_NONE,  &counters_v.rtc_time },   /* BCD, 0x0DHHMMSS (D the day of the week) */
     { "CLOCK",       CK_STR,   CU_NONE,  counters_v.rtc_text },    /* the time now: the boot time plus UPTIME, so a Report carries its own date and time */
-#if P2_DIAG                                                    /* raw counters: the Diagnostic Build only (D-U02); the normal build keeps the support set */
+#if P2_DIAG                                                    /* raw counters: the Diagnostic Build only; the normal build keeps the support set */
     U32("LOOPS",       CU_NONE,   &counters_v.loops),
     U32("LOOP MAX",    CU_CYC,    &counters_v.loop_max_cyc),
     U32("KEYS",        CU_NONE,   &counters_v.keys),
@@ -404,7 +404,7 @@ const cnt_t counters_table[] = {
     U32("GAIN CUR",    CU_NONE,   &counters_v.gain_cur),
     { "CYMO STATUS",  CK_HEX32, CU_NONE,  &counters_v.cymo_st },
 #endif
-#if P2_DIAG                                                    /* raw counters: the Diagnostic Build only (D-U02); the normal build keeps the support set */
+#if P2_DIAG                                                    /* raw counters: the Diagnostic Build only; the normal build keeps the support set */
     /* SDRAM statistics per port (tau_sdram_sched_v, read through the MMIO window): requests accepted, words moved, cycles the port had the controller, the longest wait
      * for a grant (clk_sdram cycles), urgent requests waiting past the bound, rejected requests. 0 on a bitstream without the window. */
     U32("SDA SCAN REQ", CU_NONE, &counters_v.sda32[0]),
@@ -427,11 +427,11 @@ const cnt_t counters_table[] = {
     { "SDA CPU BAD", CK_U16, CU_NONE, &counters_v.sda16[8] },
 #endif
     U32("STACK PEAK",  CU_BYTES,  &counters_v.stack_peak),
-#if P2_DIAG                                                    /* raw counters: the Diagnostic Build only (D-U02); the normal build keeps the support set */
+#if P2_DIAG                                                    /* raw counters: the Diagnostic Build only; the normal build keeps the support set */
     U32("IMAGE",       CU_BYTES,  &counters_v.image_b),
 #endif
     U32("FREE",        CU_BYTES,  &counters_v.free_b),
-#if P2_DIAG                                                    /* raw counters: the Diagnostic Build only (D-U02); the normal build keeps the support set */
+#if P2_DIAG                                                    /* raw counters: the Diagnostic Build only; the normal build keeps the support set */
     { "CHECK MASK",   CK_HEX32, CU_NONE,  &check_mask },      /* 2 bits per test: 1 pass 2 fail 3 skipped (AUDIO, TRACKS, STRETCH 1.10/1.50/2.00, PITCH 1.10/1.50/2.00) */
     U32("CHECK STALLS", CU_NONE,  &check_under),
     U32("BOOT ASSETS",  CU_CYC,    &assets_boot.load),        /* reading and validating tau-assets.bin at boot (the staging copy of a file over 4 KiB included) */
@@ -442,14 +442,14 @@ const cnt_t counters_table[] = {
     U32("FONT",         CU_NONE,   &font_cur),        /* the font in the engine memory: 0 Tamzen, 1 Tamzen Bold, 2 Grotesk SemiBold, 3 Grotesk Bold */
 #endif
     U32("FONT ERR",     CU_NONE,   &font_err),      /* the last refused or failed load: 1 bad record, 2 no font memory, 3 the load counter did not step, 4 engine held */
-#if P2_DIAG                                                    /* raw counters: the Diagnostic Build only (D-U02); the normal build keeps the support set */
+#if P2_DIAG                                                    /* raw counters: the Diagnostic Build only; the normal build keeps the support set */
     U32("FONT LOADS",   CU_NONE,   &font_loads),
     U32("FONT MS",      CU_NONE,   &font_ms),
     U32("BLEND PROBE", CU_NONE,   &gfx_blend_state),     /* 0 not asked yet, 1 the hardware blend works, 2 it answered wrongly (no blend), 3 the mailbox did not answer (asks again) */
     U32("BLEND TRIES", CU_NONE,   &gfx_blend_tries),
 #endif
     U32("METER CUR",    CU_NONE,   &counters_v.meter_cur),             /* the selected meter: its index in the table (meters_cur) */
-#if P2_DIAG                                                    /* raw counters: the Diagnostic Build only (D-U02); the normal build keeps the support set */
+#if P2_DIAG                                                    /* raw counters: the Diagnostic Build only; the normal build keeps the support set */
     U32("METER TICKS",  CU_NONE,   &meter_stats.ticks),       /* pictures drawn */
     U32("METER DEGRADED", CU_NONE, &meter_stats.degraded),  /* windows not drawn because the audio's lead was shrinking (degrade level 1 or 2) */
     U32("METER CMDS",   CU_NONE,   &meter_stats.cmds_last),   /* draw-engine commands of the last tick */
@@ -458,7 +458,7 @@ const cnt_t counters_table[] = {
     U32("PACK OVERRUNS", CU_NONE,  &meter_stats.overruns),    /* ticks of a pack over its cycle limit */
 #endif
     U32("PACKS STRUCK", CU_NONE,   &meter_stats.struck),      /* packs disabled for the session after three overruns (PACK ERR 40) */
-#if P2_DIAG                                                    /* raw counters: the Diagnostic Build only (D-U02); the normal build keeps the support set */
+#if P2_DIAG                                                    /* raw counters: the Diagnostic Build only; the normal build keeps the support set */
     U32("METER ROWS",   CU_NONE,   &meter_stats.rows),        /* the rows the last tick wrote: first << 16 | end */
     U32("METER DIRECT", CU_NONE,   &meter_stats.direct),      /* ticks drawn straight onto the shown buffer */
     U32("METER EXPOSED", CU_NONE,  &meter_stats.exposed),     /* of those, ticks that began with the beam inside the rows they wrote (a tear risk) */

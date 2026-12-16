@@ -48,7 +48,7 @@ uint32_t platform_stack_peak(void)
 uint32_t platform_image_bytes(void) { return (uint32_t)(uintptr_t)&_image_end; }
 uint32_t platform_free_bytes(void) { return (uint32_t)((uintptr_t)&_tag_start - (uintptr_t)&_image_end); }
 
-/* ---- pack watchdog (docs/specs/features/meters/PACK_WATCHDOG_PLAN.md; the trap code is in start.S) --------------------------------------------------------------------------------------------------------------------------- */
+/* ---- pack watchdog (the trap code is in start.S) --------------------------------------------------------------------------------------------------------------------------- */
 /* Cold code (the PSRAM image): the Diagnostic Build has next to no spare hot RAM, and this runs once per pack tick, so the few extra fetches cost nothing that matters. */
 uint32_t *wd_jb_ptr;                                   /* read by wd_resume (start.S) */
 volatile uint32_t wd_cut_flag;                         /* read by trap_entry (start.S, hot): nonzero only while a guarded window is open */

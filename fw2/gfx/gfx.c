@@ -76,7 +76,7 @@ void gfx_bar(uint32_t x, uint32_t y, uint32_t w, uint32_t h, uint32_t lit, uint1
 void gfx_rect_stash(uint32_t x, uint32_t y, uint32_t w, uint32_t h, uint16_t color) { if (w && h) rect_raw(x, y, w, h, color); }      /* the off-screen stash (rows 360.., columns 400..): not clipped to the screen */
 
 
-/* Text is Latin-1, one byte per character (docs/specs/features/graphics/FONT_SPEC.md 3.6). The font memory holds U+0020..U+007E and U+00A0..U+00FF (191 glyphs; the engine takes the code as 8 bits, bit 7 on R_FB_GO bit 15);
+/* Text is Latin-1, one byte per character. The font memory holds U+0020..U+007E and U+00A0..U+00FF (191 glyphs; the engine takes the code as 8 bits, bit 7 on R_FB_GO bit 15);
  * every other code (controls, 0x7F..0x9F) draws as a space. The advance of each glyph is in font_adv_cur, which belongs to the font in the memory: the power-up font's table until fw2/gfx/font.c loads another. */
 uint8_t font_adv_cur[FONT_GLYPHS] = FONT_DEFAULT_ADV;
 static uint32_t glyph_of(char ch)
@@ -207,7 +207,7 @@ void gfx_sblit(uint32_t sx, uint32_t sy, uint32_t dx, uint32_t dy, uint32_t w, u
 }
 uint32_t gfx_cur_buf(void) { return cpu_buf; }
 int gfx_mb_write_buf(uint32_t a, uint32_t d) { return gfx_mb_write(a + (cpu_buf && a < GFX_STRIDE * GFX_H ? DBUF_BASE1_W : 0u), d); }      /* the mailbox write that follows the drawing buffer (visible rows only: the stash is shared) */
-/* A frame's flip is requested at gfx_frame_end() and lands at the next vblank (0 to one frame later). The CPU does not spin for it there (that would cost about 10 ms per whole-screen frame, B-890): the wait is paid
+/* A frame's flip is requested at gfx_frame_end() and lands at the next vblank (0 to one frame later). The CPU does not spin for it there (that would cost about 10 ms per whole-screen frame): the wait is paid
  * by whoever next needs to know which buffer is shown (frame_begin, compose_begin, front_buf, the crossfade step), and then only for what is left of it. Until the flip lands cpu_buf is already the buffer that will be shown,
  * so drawing issued meanwhile goes where the new picture is. */
 static uint8_t flip_open;
@@ -225,7 +225,7 @@ void gfx_set_target(uint32_t buf)
 {
     if (!caps_dbuf) return;
     buf &= 1u;
-    if (buf != cpu_buf) fence_why(3u);                 /* the engine takes the drawing buffer per row, when a command EXECUTES: whatever is queued must run against the old buffer first (D-T25, Talos v2 contract C-DBUF-4); counted with the bases */
+    if (buf != cpu_buf) fence_why(3u);                 /* the engine takes the drawing buffer per row, when a command EXECUTES: whatever is queued must run against the old buffer first (Talos v2 contract C-DBUF-4); counted with the bases */
     wait_fifo();
     REG_WR(R_DBUF_CPU, buf); cpu_buf = (uint8_t)buf;
 }
@@ -283,7 +283,7 @@ void gfx_compose_present(uint32_t x, uint32_t y, uint32_t w, uint32_t h)
     fence_why(4u);                                                /* everything drawn into the idle buffer has executed */
     const uint32_t back = cpu_buf, front = back ^ 1u;
     for (uint32_t cx = 0; cx < w; cx += 120u) { const uint32_t c = w - cx < 120u ? w - cx : 120u; blit_op(x + cx, y, x + cx, y, c, h, OP_BLIT, buf_base(back), buf_base(front)); }
-    /* No wait for the copy and no fence for the target change (B-1243): the copy blits take their addresses from the bases, never from R_DBUF_CPU, and fence(4) has just drained everything that does read it (rects, text),
+    /* No wait for the copy and no fence for the target change: the copy blits take their addresses from the bases, never from R_DBUF_CPU, and fence(4) has just drained everything that does read it (rects, text),
      * so the target can move while the copy is still queued. The queue is in order: whatever is drawn next runs after the copy, and the next compose_begin/frame_begin fences when it changes the target again. */
     wait_fifo(); REG_WR(R_DBUF_CPU, front); cpu_buf = (uint8_t)front;
 }

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright 2026 alfatreze
 /* TIM1 cover-image container, portable part (no hardware): header validation and the mailbox word packing. Format and encoder:
- * tools/tau_image.py (docstring), format: docs/specs/reference/IMAGE_FORMATS.md. Tested on the host against real files from the Python
+ * tools/tau_image.py (docstring, the format). Tested on the host against real files from the Python
  * encoder (sim/test_tau_timg.py). Only the palette-256 / 8-bit variant is read; anything else is refused with a code. */
 #ifndef TIMG_CORE_H
 #define TIMG_CORE_H

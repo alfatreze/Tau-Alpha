@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright 2026 alfatreze
-/* The rows of the meter registry as the UI sees them (external meters P2.4). Declared here, NOT in meter.h: the WebAssembly twins of the meters hash that header (D-M15), and none of this belongs to them. */
+/* The rows of the meter registry as the UI sees them (external meters P2.4). Declared here, NOT in meter.h: the WebAssembly twins of the meters hash that header, and none of this belongs to them. */
 #ifndef P2_METERS_TOC_H
 #define P2_METERS_TOC_H
 #include <stdint.h>

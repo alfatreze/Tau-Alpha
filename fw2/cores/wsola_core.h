@@ -3,7 +3,7 @@
 /* fw2/cores/wsola_core.h -- fixed-point WSOLA tempo core: pitch-preserving speed change for speech (Cymo C7).
  *
  * Portable and host-testable: no MMIO, no floating point, no libc. int32 arithmetic everywhere except one 64-bit multiply and divide per candidate in the search.
- * The design and the numbers behind it: docs/specs/features/audio/CYMO_AUDIO_ENGINE.md section 7, tools/lab/cymo_tempo_model.py (the float quality reference) and
+ * The design and the numbers behind it: tools/lab/cymo_tempo_model.py (the float quality reference) and
  * tools/lab/wsola_fixed_ref.py (the independent integer twin this file must match sample for sample; sim/test_wsola.py checks it).
  *
  * How it works. The input is cut into overlapping grains (N = 1024 samples for rates of 32 kHz and up, 512 below: about 23 ms) and re-assembled with a 50% overlap
@@ -11,7 +11,7 @@
  * the original waveform the pitch does not move. Each grain's start is searched, +-10 ms around its nominal position, for the place where it best continues
  * the previous grain (normalised cross-correlation) in three stages, each narrowing the last: +-14 candidates on a mono mix decimated 32x (16x below 32 kHz), +-4
  * on the same mix decimated 8x (4x), then +-8 samples (+-4) at the full rate. That search is what keeps periodic speech aligned; without it the joins buzz. The
- * three-stage form costs about a quarter of the multiply-adds of a single coarse stage with no loss on speech (tools/lab/wsola_search_lab.py, B-550).
+ * three-stage form costs about a quarter of the multiply-adds of a single coarse stage with no loss on speech (tools/lab/wsola_search_lab.py).
  *
  * The caller owns the audio. The core never stores input: before each step it says which absolute sample range it will read (ws_need), the caller makes sure
  * that range is readable through the slab pointers (xl / xr, slab_lo = the absolute index of xl[0]), and ws_step then produces Hs output samples per channel.
@@ -34,7 +34,7 @@
 #define WS_SPEED_MIN_Q8 128u      /* 0.5x */
 #define WS_SPEED_MAX_Q8 768u      /* 3.0x: the largest the fixed scratch below is sized for */
 
-/* WS_FN: the linkage/placement of the core's functions. The default is `static inline`; an includer may define it to place them elsewhere (the old player put them in cold code). */
+/* WS_FN: the linkage/placement of the core's functions. The default is `static inline`; an includer may define it to place them elsewhere (cold code, for example). */
 #ifndef WS_FN
 #define WS_FN static inline
 #endif
@@ -289,7 +289,7 @@ WS_FN uint32_t ws_step(ws_t *s, const int16_t *xl, const int16_t *xr, uint32_t s
  * about 450 entries (3,600 samples) between steps); a step is allowed when ws2_ready() says so; the reader must serve any range ws_need() names, from the start of the
  * stream (absolute sample numbers). */
 #ifndef WS2_RING
-#define WS2_RING 1024u      /* entries of the stage-2 mono ring (a power of two); a build may override it, see docs/archive/finished/RAM_DIET_PLAN.md */
+#define WS2_RING 1024u      /* entries of the stage-2 mono ring (a power of two); a build may override it to save RAM */
 #endif
 
 typedef void (*ws2_read_t)(void *ctx, uint32_t ch, uint32_t lo, uint32_t n, int16_t *dst);   /* copy n samples of channel ch starting at absolute sample lo */

@@ -6,7 +6,7 @@
 #include "../cores/settings_core.h"
 #include "../gfx/font.h"
 #include "meters_toc.h"
-/* Persistence layout 2 (docs/specs/reference/PERSISTENCE_LAYOUT.md): the selected meter by its id hash (31 bits), its preset (position and preset file id), and the two
+/* Persistence layout 2: the selected meter by its id hash (31 bits), its preset (position and preset file id), and the two
  * tunings. What is written is the COMMITTED meter (the commit rule in fw2/ui/meters.c: a newly chosen meter reaches
  * the saved word only after it has run cleanly for a few seconds). The declarations are in meters_toc.h, not meter.h (the WebAssembly twins of the meters hash that header). */
 void appearance_get(uint32_t *sv)

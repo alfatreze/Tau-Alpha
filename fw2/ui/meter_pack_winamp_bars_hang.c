@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright 2026 alfatreze
-/* TEST PACK for the pack watchdog (docs/specs/features/meters/PACK_WATCHDOG_PLAN.md, W4): Winamp Bars that stops returning. It is a card file only (build: tools/player2/pack_meter.py winamp_bars --source winamp_bars_hang
+/* TEST PACK for the pack watchdog: Winamp Bars that stops returning. It is a card file only (build: tools/player2/pack_meter.py winamp_bars --source winamp_bars_hang
  * --out hang.tmpk); it is not part of the firmware and not in the shipped pack bundle. It carries Winamp Bars' meter id and slot, so it replaces the Bars pack on a test card.
  *
  * The first HANG_AFTER pictures are the real Bars (the song plays, the meter draws); from then on the tick never returns:

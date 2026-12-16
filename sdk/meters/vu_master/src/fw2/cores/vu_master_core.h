@@ -1,12 +1,12 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright 2026 alfatreze
-/* MASTER VU meter core (docs/specs/features/meters/METER_VU_MASTERING_SPEC.md): portable, host-testable logic with no MMIO, no engine
+/* MASTER VU meter core: portable, host-testable logic with no MMIO, no engine
  * calls and no floating point (rv32im has none) -- same discipline as fw2/cores/meter_core.h and fw2/cores/chladni_core.h.
  * The meter (fw2/ui/meter_vu_master.c) supplies drawing; sim/test_vu_master.py tests this file natively.
  *
  * Two independent pieces:
- *   1. vum_peak_to_segments() -- a peak magnitude (the MTR_HEADROOM-scaled 16-bit peak_l/peak_r accumulators,
- *      fw/player.c:4500-4502) to a lit-segment count 0..24, via an offline-generated lookup table
+ *   1. vum_peak_to_segments() -- a peak magnitude (the MTR_HEADROOM-scaled 16-bit peak_l/peak_r accumulators)
+ *      to a lit-segment count 0..24, via an offline-generated lookup table
  *      (tools/gen_vu_segment_table.py -> fw2/generated/vu_segment_table.h) instead of a runtime log10 (spec section 2.3).
  *   2. vum_coalesce() -- the "always at most 3 rects" zone-coalescing rule (spec section 4.2): the lit segments
  *      are always a contiguous run from segment 1, and each colour zone (green/yellow/red) is a fixed contiguous

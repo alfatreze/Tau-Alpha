@@ -10,7 +10,7 @@
 #ifndef REPLAYGAIN_H
 #define REPLAYGAIN_H
 #include <stdint.h>
-/* RG_COLD marks the parsing helpers: an includer may define it as its cold-code attribute to keep them out of the on-chip RAM (about 1.2 KB; the old player did); Player 2 and the host tests leave it empty. */
+/* RG_COLD marks the parsing helpers: an includer may define it as its cold-code attribute to keep them out of the on-chip RAM (about 1.2 KB); Player 2 and the host tests leave it empty. */
 #ifndef RG_COLD
 #define RG_COLD
 #endif
@@ -24,7 +24,7 @@ enum { RG_OFF = 0, RG_TRACK, RG_ALBUM, RG_MODES };
 typedef struct { int32_t track_cdb, album_cdb; uint8_t have; uint32_t track_peak, album_peak; } rg_t;   /* have: bit 0 track gain found, bit 1 album gain found, bit 2 track peak, bit 3 album peak */
 static inline void rg_clear(rg_t *r) { r->track_cdb = r->album_cdb = 0; r->have = 0; r->track_peak = r->album_peak = 0; }
 #define RG_PEAK_NUM   1013608448u   /* 30934 * 32768: the headroom ceiling is 30934/32768 = 0.944 = -0.5 dB of full scale (inter-sample peaks the sample-peak tag cannot show) */
-#define RG_BOOST_MAX  65535u        /* the hardware stage's target register is 16 bits: +6.02 dB at most (owner's ceiling, B-720) */
+#define RG_BOOST_MAX  65535u        /* the hardware stage's target register is 16 bits: +6.02 dB at most (the chosen ceiling) */
 
 /* "0.988553", "1", "0.5": a linear sample peak (ReplayGain PEAK tags) to Q15, ROUNDED UP, using up to four fraction digits (more are ignored); whole part clamped to 7. Returns 1 and the value, or 0 if there is no number. */
 static RG_COLD int rg_parse_peak_q15(const char *s, uint32_t n, uint32_t *out)

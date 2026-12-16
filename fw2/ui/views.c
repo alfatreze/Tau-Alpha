@@ -41,7 +41,7 @@ static int  info_input(uint32_t edge)
 }
 static void info_mark(void) { uint32_t t = cycles(); if ((uint32_t)(t - info_last) >= CLK_HZ / 4u) { info_last = t; helios_dirty(R_INFO); } }
 static void info_redraw(void) { if (dg) dg->info_draw(); }
-/* About: the player in words (docs/specs/features/settings-ui/ABOUT_PAGE_SPEC.md): scrolls like Info, redraws every quarter second (the running time) */
+/* About: the player in words: scrolls like Info, redraws every quarter second (the running time) */
 static void about_enter(void) { if (dg) dg->about_init(); info_last = 0; }
 static int  about_input(uint32_t edge)
 {

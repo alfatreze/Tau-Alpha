@@ -1,7 +1,7 @@
 #include "../generated/diag_features.h"
 #include "../cores/histring_core.h"          /* the ring arithmetic: the head, the word read-modify-write push and the unwrap */
 /* ==================================================================== LAYERED WAVE meter (VIZ_LAYERED_WAVE)
- * Nested, mirrored envelope layers on a solid background (docs/specs/features/meters/LAYERED_WAVE_METER_SPEC.md). Inputs are hardware only: the 16 band
+ * Nested, mirrored envelope layers on a solid background. Inputs are hardware only: the 16 band
  * levels from the spectrum bank (in->spec) and, for the DYNAMICS split, the capture's waveform peak (in->wave). Draws with plain fb_rect().
  *
  * This is the C twin of tools/meters/preview/meters/layered_wave.js: the same integer operations in the same order, so both issue the same engine
@@ -11,11 +11,11 @@
  *
  * Cost: one command per run of equal-height cells per layer plus the background. A self-scaling `stride` (the width of one evaluation cell) widens
  * when the previous frame needed more than LW_BUDGET commands and narrows when it needed less than half, so a 6-layer 400-column setting degrades
- * to coarser steps instead of starving the audio loop (the B-299 lesson). The meter is COLD code; its 6 x 404-byte history is a RING in PSRAM
+ * to coarser steps instead of starving the audio loop. The meter is COLD code; its 6 x 404-byte history is a RING in PSRAM
  * (MTR_PSRAM, see below), the rest -- 6 x 16 band words and a few dozen scalars, plus a 404-byte unwrap scratch -- is plain RAM. */
 #include "../generated/layered_wave_tables.h"
 
-/* Code placement in a pack (plan P1, B-944): the CPU's 4 KiB direct-mapped instruction cache evicts any two hot pieces of code that are a multiple of 4 KiB apart. The pack build (meter_layered_wave.c, P2_PACK)
+/* Code placement in a pack: the CPU's 4 KiB direct-mapped instruction cache evicts any two hot pieces of code that are a multiple of 4 KiB apart. The pack build (meter_layered_wave.c, P2_PACK)
  * puts the helpers every view calls in one section (LW_HOT) and each view in its own (LW_VIEW1..3); fw2/ui/meter_pack.ld lays the views out so that each starts where the hot block ends, modulo 4 KiB. A view and the
  * hot block then never share a cache index (only one view runs per preset). sim/test_p2_icache.py holds the layout to a miss budget. Elsewhere these are empty. */
 #ifndef LW_HOT
@@ -33,7 +33,7 @@
 
 typedef struct { uint8_t view, layers, split, outer, nest, draw, speed, response, taper, tcurve, dir, thead, ttail, color_mode, grad, color_outer, color_inner, color_bg, xo[5], hstyle, aa, bmode, balpha, guard; int8_t g[6]; uint16_t res, custom_outer, custom_inner, custom_bg; } lw_p_t;   /* hstyle..g[]: the experimental group (zero unless TAU_DIAGNOSTIC) */
 
-/* HISTORY lives in PSRAM as a ring (the meter framework's rule for mutable state, METER_MODULE_SPEC.md D-M14): 6 x 404 bytes
+/* HISTORY lives in PSRAM as a ring (the meter framework's rule for mutable state): 6 x 404 bytes
  * (2,424 B) off the scarce on-chip RAM. The old design SHIFTED up to 400 bytes per layer per push, free in SRAM and ruinous through a ~32-cycle
  * window; a ring turns a push into one word read-modify-write per layer. `lw_head` is the ring index of the newest sample and is shared, because
  * every layer pushes together (a layer-count change resets, see lw_key). Sample j (0 = newest) is at ring index (lw_head + j) mod LW_HMAX. A frame
@@ -82,7 +82,7 @@ COLD_FN3 LW_HOT static void lw_rect(uint32_t x, uint32_t y, uint32_t w, uint32_t
 #endif
 #ifdef LW_TIMED
 /* Where the figure is drawn is not this file's business: the caller points RECT-class commands at the right buffer and presents
- * the finished box, the same for every context (docs/archive/finished/022-layered-wave-flicker.md). What is measured here is what only this file knows: commands issued, the CPU time to
+ * the finished box, the same for every context. What is measured here is what only this file knows: commands issued, the CPU time to
  * issue them, and how much of that was reading the PSRAM history. Info > LW COST. */
 static uint32_t lw_t_cpu, lw_t_unw, lw_cmd_last;
 static uint8_t lw_calm;                       /* consecutive cheap redraws (lw_guard_step_t) */
@@ -141,7 +141,7 @@ COLD_FN3 static void lw_colours(const lw_p_t *p, lw_col_t *c)
     const int32_t n = p->layers;
     for (int32_t k = 0; k < n; k++) {
         c->base[k] = n == 1 ? e[0] : lw_mix(e[0], e[1], (k * 512 + (n - 1)) / (2 * (n - 1)));
-        /* the Taper shapes the tail only: no colour fade towards the background any more (owner, DEV 210: "remove the gradient it adds"); the age bands stay for the
+        /* the Taper shapes the tail only: no colour fade towards the background (it read as an added gradient); the age bands stay for the
          * table's shape */
         for (int32_t q = 0; q < (int32_t)LW_AGE; q++) c->tbl[k][q] = c->base[k];
     }
@@ -690,7 +690,7 @@ COLD_FN3 LW_VIEW4 static __attribute__((noinline)) void lw_scroll(const lw_p_t *
 /* LW_GUARD_TIME_BEGIN (sim/test_p2_lw_guard.py compiles exactly this text) */
 #define LW_NARROW_HOLD 24u              /* redraws the cost must stay under half the limit before the cell narrows by a pixel (about 0.8 s at the normal tick rate) */
 /* The time guard's rule: widen at once above the limit (the audio comes first), narrow only after a calm stretch. A stricter loud/quiet alternation of the music would otherwise move the cell width by a pixel back and
- * forth every few redraws, and the bars shimmer at the edges where it changes (DEV 207, NEON: owner, "a little bit on some edges"). `calm` counts the consecutive redraws that cost under half the limit. */
+ * forth every few redraws, and the bars shimmer at the edges where it changes. `calm` counts the consecutive redraws that cost under half the limit. */
 static inline uint8_t lw_guard_step_t(uint8_t stride, uint32_t m, uint32_t hi, uint8_t *calm)
 {
     if (m > hi) { *calm = 0u; return (uint8_t)lw_min(16, (int32_t)stride + 1); }
@@ -783,7 +783,7 @@ COLD_FN3 static int lw_tick(const mtr_in_t *in)
         if (lw_cnt) { lw_t_cpu = (uint32_t)(cycles() - lw_t0); lw_cmd_last = (uint32_t)lw_cnt; }   /* what the CPU itself spent issuing */
 #endif
 #ifdef LW_TIMED
-        /* On the firmware the cost guard is TIME, not commands (B-524): the redraw is CPU-bound (~60-90 us a command, more in the column maths), so a command
+        /* On the firmware the cost guard is TIME, not commands: the redraw is CPU-bound (~60-90 us a command, more in the column maths), so a command
          * budget held the stride high without actually bounding the time. 9 ms of CPU for a redraw on the default guard, scaled by the guard setting. The host
          * build has no clock and keeps the command-count rule below, which is what the golden test compares. */
         if (bud < 1000000000 && lw_cnt && lw_guard_on) {

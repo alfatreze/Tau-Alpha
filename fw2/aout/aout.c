@@ -108,7 +108,7 @@ uint32_t aout_put(const int16_t *pcm, uint32_t pairs, int stereo)
     return n;
 }
 
-/* ---- staged puts (docs/specs/features/flac/FLAC_DECODER_V2_REVIEW.md 5.6): a decoder whose frame is verified only at its end writes the pairs now, publishes them at the end (aout_commit) or throws them away
+/* ---- staged puts: a decoder whose frame is verified only at its end writes the pairs now, publishes them at the end (aout_commit) or throws them away
  * (aout_rollback). The reader only ever sees the published index, so staged pairs are never heard; they occupy ring space (aout_room counts them). Do not mix with aout_put inside one frame. ---- */
 uint32_t aout_put_staged(const int16_t *pcm, uint32_t pairs, int stereo)
 {

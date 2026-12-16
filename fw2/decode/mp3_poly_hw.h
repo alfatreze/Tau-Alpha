@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright 2026 alfatreze
-/* Firmware-side glue for the MP3 window unit (tau_mp3_poly.sv, TAU_POLY, docs/specs/features/mera/MP3_WINDOW_UNIT_ABI_2026-11-25.md). Kept out of the
+/* Firmware-side glue for the MP3 window unit (tau_mp3_poly.sv, TAU_POLY). Kept out of the
  * decoder on purpose -- the decoder only calls this thin, host-testable API (no MMIO register
  * addresses in the decoder). */
 #ifndef MP3_POLY_HW_H

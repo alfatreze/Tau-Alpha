@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright 2026 alfatreze
-/* fw2/cores/meter_budget_core.h -- the per-meter draw-command budget (docs/logs/results/METER_FRAMEWORK_FINDINGS.md finding 7). Pure: no registers. Host-tested (sim/test_p2_meter_budget_cmds.py).
+/* fw2/cores/meter_budget_core.h -- the per-meter draw-command budget. Pure: no registers. Host-tested (sim/test_p2_meter_budget_cmds.py).
  *
  * Every draw command a meter issues (built-in or pack: both reach the engine through gfx.c, which counts them in gfx_cmds) is counted around its tick. A tick that issued more commands than the meter's
  * ceiling (manifest p2.cmds) raises the meter's OWN degrade level (0..2): the host then draws only every 2nd / 4th window, exactly as the governor's degrade does, and tells the meter (mtr_in_t.degrade) so it can thin

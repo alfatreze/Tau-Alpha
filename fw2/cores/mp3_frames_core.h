@@ -13,7 +13,7 @@
 #include "stream_core.h"
 #include "mp3_trim.h"
 #include "lame_tag.h"
-/* The decoder is Mera (WP-19) (fw2/decode/mp3v2/mp3v2_api.h, docs/specs/reference/MP3_V2_CONTRACT.md section 9): the sync search and the
+/* The decoder is Mera (WP-19) (fw2/decode/mp3v2/mp3v2_api.h): the sync search and the
  * two-header confirmation use mp3v2_hdr_parse / mp3v2_hdr_same_stream, the Xing/Info/VBRI frame is passed as a tag frame (M-402, M-707, M-708), a frame accepted
  * only by the end-of-stream rule is passed UNCONFIRMED (M-308), a seek restarts with mp3v2_reset and a per-file pre-roll (M-604), `errors` counts CONCEALED + DROPPED
  * (M-807), and the block is mp3v2_blk_t (pcm_blk_t's four fields first, M-902). The decoder state (14,100 B) comes from the arena: one codec at a time. */
@@ -28,7 +28,7 @@ typedef mp3v2_state_t *mp3d_dec_t;
 
 enum { D_TAGHDR = 0, D_TAGWAIT, D_RUN, D_DONE };
 typedef struct {
-    uint8_t  win[MP3D_WIN] __attribute__((aligned(4)));      /* B-1214: word-aligned for the word compaction in mp3d_topup */
+    uint8_t  win[MP3D_WIN] __attribute__((aligned(4)));      /* word-aligned for the word compaction in mp3d_topup */
     uint32_t wn, wp;                   /* valid bytes, read position */
     mp3d_dec_t dec;
     uint8_t  tagf;                     /* 1: the first confirmed frame holds a Xing/Info/VBRI tag (passed as a tag frame); 2: done */
@@ -82,7 +82,7 @@ static inline void mp3d_refill(mp3d_t *d, stream_t *s, const uint8_t *ring)
     if (n) { stream_take(s, ring, d->win + d->wn, n); d->wn += n; }
 }
 
-/* B-1214: lazy window. The window is topped up only when the next frame is NOT wholly in it (the old refill compacted up to 1,536 - frame bytes after EVERY frame), and by then
+/* Lazy window. The window is topped up only when the next frame is NOT wholly in it (the old refill compacted up to 1,536 - frame bytes after EVERY frame), and by then
  * the bytes left are few (less than one frame), so the compaction is short; the copy from the ring is stream_take_fast. Returns 1 when bytes were added. */
 static inline int mp3d_topup(mp3d_t *d, stream_t *s, const uint8_t *ring)
 {

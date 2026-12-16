@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright 2026 alfatreze
-/* Save-slot self-test (diagnostic only; spike S1 of docs/specs/features/meters/METER_SAVE_FILE_SPEC.md, test in its section 7.2). On a bitstream built with TAU_SAVE it runs ONCE per boot, after the cold image is up:
+/* Save-slot self-test (diagnostic only). On a bitstream built with TAU_SAVE it runs ONCE per boot, after the cold image is up:
  * it reads the 8 KB the Pocket loaded into the save RAM from `tau-save-probe.bin`, verifies it (CRC-32 and a pattern), and writes a new counter, value, seed and pattern back through the write-through port, so that a
  * Quit and a restart prove the whole round trip. The rows are "SV ..." on the Report and Info pages. The state lives in the cold image (no hot RAM). On a bitstream without the RAM it records SV PRESENT 0 and does nothing. */
 #ifndef P2_SAVE_PROBE_H

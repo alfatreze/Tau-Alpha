@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright 2026 alfatreze
-/* fw2/cores/helios_core.h -- Helios, the Player 2 UI layer's logic (docs/specs/features/graphics/HELIOS_SPEC.md sections 2, 4, 11). Pure: no registers, no drawing. Host-tested (sim/test_p2_helios.py).
+/* fw2/cores/helios_core.h -- Helios, the Player 2 UI layer's logic. Pure: no registers, no drawing. Host-tested (sim/test_p2_helios.py).
  *
  * 1. BEAM-AWARE DRAWING. The scanout reads each row from SDRAM ONE LINE BEFORE it is shown and moves down one row every ~41.7 us. Drawing a region while the beam is inside it shows half old, half new
  *    content for a frame (a tear). A row span is safe to draw when (a) the beam is in vertical blanking, (b) the beam has already passed it (it shows the finished picture on the NEXT frame), or (c) it is

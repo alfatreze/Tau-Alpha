@@ -2,7 +2,7 @@
 // Copyright 2026 alfatreze
 /* MP3 decoder v2: the spectrum interface between the front end (WP-13..WP-15: side info, scale factors, Huffman, requantisation, stereo, reorder) and the back
  * end (WP-16..WP-18: alias reduction, IMDCT, overlap, frequency inversion, DCT32, window-unit push). Fixed by WP-12; the formats and the evidence are in
- * docs/specs/features/mera/MP3_V2_FIXED_POINT_FORMATS.md and the executable model is tools/mp3v2/fixed_model.c (it includes this header). Own code (Tau Alpha).
+ * the fixed-point formats notes and the executable model is tools/mp3v2/fixed_model.c (it includes this header). Own code (Tau Alpha).
  * Header only: nothing in the firmware build includes it yet (P4 links it). A change to anything here is an interface change: both packages and the model move. */
 #ifndef FW2_DECODE_MP3V2_SPECTRUM_H
 #define FW2_DECODE_MP3V2_SPECTRUM_H
@@ -11,7 +11,7 @@
 /* ---- number formats (all int32, two's complement, the STANDARD's scale: 1.0 = 16-bit full scale; minimp3's float spectrum is HALF of this) */
 #define MP3V2_SPEC_FRAC        28          /* xr[]: Q4.28, range +-8 full scale */
 #define MP3V2_SUB_FRAC         27          /* subband samples (back end: IMDCT/overlap output, DCT32 input): Q5.27, range +-16 */
-#define MP3V2_WORD_SHIFT       23          /* window-unit words: round(2^23 X[m]), pushed in the unit's P order (docs/specs/features/mera/MP3_WINDOW_UNIT_ABI_2026-11-25.md) */
+#define MP3V2_WORD_SHIFT       23          /* window-unit words: round(2^23 X[m]), pushed in the unit's P order */
 #define MP3V2_QMAX             0x7FFFFFFF  /* every int32 stage saturates SYMMETRICALLY at +-MP3V2_QMAX (never -2^31) and counts the event */
 
 /* ---- block types (side info) */
@@ -53,7 +53,7 @@ _Static_assert(sizeof(mp3v2_granule_t) == 2 * 576 * 4 + 2 * 8 + 4, "mp3v2_granul
 /* Index of short line k of window w in subband sb (interface order) */
 #define MP3V2_SHORT_INDEX(sb, k, w)  (18 * (sb) + 3 * (k) + (w))
 
-/* Size-optimised code (WP-20 step 2, docs/specs/features/mera/MP3_V2_WP20_NOTES.md): functions marked MP3V2_SMALL are compiled -Os in every rv32 build (the firmware's and the
+/* Size-optimised code: functions marked MP3V2_SMALL are compiled -Os in every rv32 build (the firmware's and the
  * counting harnesses', so the instruction counts are the shipped code's), -O2 elsewhere. Chosen by measurement: rare paths and per-granule bookkeeping where -Os costs
  * (almost) no instructions per frame. Integer code only, so the results are bit-identical (the golden hashes do not move). no-tree-loop-distribute-patterns keeps -Os
  * from turning a clearing loop into a memset call (the decoder calls no libc, M-101). Not a placement: the code stays in hot RAM. */

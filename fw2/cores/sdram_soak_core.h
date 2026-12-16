@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright 2026 alfatreze
-/* fw2/cores/sdram_soak_core.h -- the SDRAM soak (S0 of the shared SDRAM controller, D-T09): a pattern write pass and a read-verify pass over a block of SDRAM, forever, counting every
+/* fw2/cores/sdram_soak_core.h -- the SDRAM soak (S0 of the shared SDRAM controller): a pattern write pass and a read-verify pass over a block of SDRAM, forever, counting every
  * word that reads back wrong. Pure and host-tested (sim/test_p2_sdram_soak.py). It is the small stress test of Player 2, run beside
  * playback and drawing so the scanout, the engine and the CPU all contend for the chip while it checks the data path. Words are the mailbox's 32-bit units (two RGB565 pixels at a pixel address).
  * One pass = write every pair with a pattern of (seed, index), then read every pair and compare; the next pass uses a new seed, so a bit that is stuck from the last pass is caught. */

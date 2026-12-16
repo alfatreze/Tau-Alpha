@@ -69,7 +69,7 @@ static uint32_t ft_cyc;                                   /* decode cycles since
 #define IO_QUIESCE_MAX_S 4u                               /* seconds mp3play_io_quiesce waits for the stream's read in flight at most */
 #define TEMPO_SEEK_TRIES 20u                              /* pump passes the tempo restart's re-seek is retried before it is given up */
 #define TEMPO_OUT_CAP 2100u                               /* output pairs one decoded block can yield: 1152 / 0.75 = 1536 at the slowest offered speed, plus a hop (512) */
-#define TEMPO_SLICE 1                                     /* the RAM diet's slice mode (host-equivalent, B-674): about 1.75 KB less on-chip RAM */
+#define TEMPO_SLICE 1                                     /* the RAM diet's slice mode (host-equivalent): about 1.75 KB less on-chip RAM */
 /* The stretched output goes to the ring in blocks of 128 pairs as it is produced; the room for the whole output of a decoded block is checked BEFORE decoding it, so no block is ever refused. */
 #define TEMPO_BLK 128u
 static int16_t tempo_buf[2u * TEMPO_BLK]; static uint32_t tempo_n, tempo_total, tempo_acc, tempo_over;

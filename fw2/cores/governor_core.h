@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright 2026 alfatreze
-/* fw2/cores/governor_core.h -- Player 2 governor (docs/specs/reference/PLAYER_V2_SPEC.md section 9.2). Pure logic, host-tested (sim/test_p2_governor.py).
+/* fw2/cores/governor_core.h -- Player 2 governor. Pure logic, host-tested (sim/test_p2_governor.py).
  *
  * The decoder is a producer with a fill target; everything else the loop does is paid for out of the CPU time the decoder leaves. The ring level is the only input:
  * as the lead shrinks the governor sheds work in a fixed order, and gives it back only when the lead has recovered by a margin (hysteresis), so the mode does not flap.

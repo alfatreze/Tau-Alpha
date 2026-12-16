@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright 2026 alfatreze
-/* Diagnostics report record (docs/archive/finished/TEST_SUITE_SPEC.md sections 2, 7, 8). Portable C, no libc, no globals: the caller
+/* Diagnostics report record. Portable C, no libc, no globals: the caller
  * supplies the buffers. Built into the firmware by fw2/diagnostics/report_record.c and into tools/host/suite_harness.c, which
  * sim/test_suite.py checks against tools/decode_tau_suite.py.
  *
@@ -20,58 +20,55 @@
 enum { SR_T_BUILD = 1, SR_T_MEM, SR_T_TEST, SR_T_SDRAM, SR_T_PSRAM, SR_T_COLD, SR_T_TIME, SR_T_AUDIO, SR_T_LIB,
        SR_T_SET, SR_T_ERR, SR_T_NOTE, SR_T_DECPROF, SR_T_DECSWEEP, SR_T_BLITTEST, SR_T_STACK, SR_T_WVIZCFG,
        SR_T_METERSWEEP, SR_T_INFOEXPORT, SR_T_METERCFG, SR_T_METERTRACE, SR_T_DECPROF2, SR_T_HEAP, SR_T_LOAD, SR_T_LOAD2, SR_T_INFOTEXT, SR_T_NOWPLAYING, SR_T_TRACKINFO };
-/* SR_T_HEAP (B-514, PHASE_F_SPEC.md section 4.1's other half): u32 x 2 -- peak heap bytes in use since boot, heap region size in bytes. The firmware's
- * _sbrk (the old player's fw/sysio.c) only ever grows, so heap_used() IS the high-water mark. Present on every Check run, like SR_T_STACK. A NEW tag (23) rather than a longer
+/* SR_T_HEAP: u32 x 2 -- peak heap bytes in use since boot, heap region size in bytes. The firmware's
+ * _sbrk only ever grows, so heap_used() IS the high-water mark. Present on every Check run, like SR_T_STACK. A NEW tag (23) rather than a longer
  * SR_T_STACK so an older decoder skips it as unknown instead of misreading a 4-word stack record. */
 /* SR_T_LOAD (Cymo C0, 2026-10-04): u16 x 6 -- CPU load over the Check audio (CT_AUD) window: busy_pct (100 minus the mean idle share, idle = time the decode
  * loop was blocked on a full FIFO, the same measure as Info > CPU LOAD / HEADROOM), busy_worst_pct (busiest latched second), io_pct (mean share blocked on
  * file reads), secs (latched seconds counted), sub_fdct_pct and sub_hw_pct (MP3 only, profile build, else 0: percent of window realtime spent in the two
  * software FDCT32 calls per slot and in the hardware-window handoff; Subband total s_pct minus these = the rest). Compare busy_pct with the decode-stage
  * sum (h+i+s of SR_T_DECPROF) to see how much of the CPU is NOT decode (push/resample, meters, UI, file I/O). Always present in a Check record. */
-/* SR_T_LOAD2 (Cymo C0 follow-up, B-589): u16 x 5, each a percent of the CT_AUD window's realtime, MP3 main loop only (0 on FLAC): dec (MP3Decode, incl. the profile ticks'
+/* SR_T_LOAD2: u16 x 5, each a percent of the CT_AUD window's realtime, MP3 main loop only (0 on FLAC): dec (MP3Decode, incl. the profile ticks'
  * own small cost in the profile build), feed (meters_feed), push (the sample push loop NET of the time blocked on a full FIFO: volume, fade, FIFO status read, write),
  * ui (ui_draw_dynamic), wait (blocked on a full FIFO: idle, plus the input/refill work done while waiting, which is also counted as idle by the load latch).
  * busy_pct of SR_T_LOAD minus dec+feed+push+ui = what is left (file reads and refill outside the wait, input polling, tag/clock bookkeeping). */
-/* SR_T_DECPROF2 (2026-09-28, owner request after the alpha.12 packaging incident: get the finer
- * decode-stage split into Check's QR directly, instead of needing a separate screenshot of the
- * bench-only row; widened same day, B-361, before anything else depended on the original 4-field
- * shape; widened again B-381/B-382 for lpc_max_ms): u16 x 7 -- d_pct, a_pct, x_pct (MP3 Dequantize/AntiAlias/HybridTransform, same
+/* SR_T_DECPROF2 (the finer decode-stage split, carried in Check's QR so no separate screenshot of the
+ * bench-only row is needed; 7 fields since lpc_max_ms was added): u16 x 7 -- d_pct, a_pct, x_pct (MP3 Dequantize/AntiAlias/HybridTransform, same
  * percent-of-CT_AUD-window-realtime units as SR_T_DECPROF's h/i/s; a_pct+x_pct should read close to
- * SR_T_DECPROF's own i_pct, which is IMDCT() alone -- d_pct is the piece i_pct's old meaning hid,
- * B-345), u_pct (FLAC unary()/__clzdi2 estimated share of the SAME res+lpc denominator SR_T_DECPROF's
- * r_pct uses, B-342/B-343 -- directly comparable to r_pct, not a separate ratio), t_pct (FLAC's TRUE
+ * SR_T_DECPROF's own i_pct, which is IMDCT() alone -- d_pct is the piece a whole-IMDCT i_pct would hide),
+ * u_pct (FLAC unary()/__clzdi2 estimated share of the SAME res+lpc denominator SR_T_DECPROF's
+ * r_pct uses -- directly comparable to r_pct, not a separate ratio), t_pct (FLAC's TRUE
  * total percent-of-realtime: channel 0's res+lpc pass PLUS channel 1's own whole cost -- the first
  * real apples-to-apples figure against MP3's h+i+s+d+a+x sum; r_pct/u_pct are only ratios within
  * channel 0), c1_pct (channel 1's own percent-of-realtime alone -- bit-read + reconstruction +
  * decorrelation fused, flac.c cannot time them apart; 0 on mono, where channel 1 never runs; this is
  * the real check of flac.c's own inherited "channel 1 does the same work, so the ratio carries"
- * assumption, B-361), lpc_max_ms (B-381/B-382: the single WORST real-LPC call seen in the window --
+ * assumption), lpc_max_ms (the single WORST real-LPC call seen in the window --
  * one call covers a whole block's remaining samples (n - order of them), not one tap, so this is
  * already on the order of 100,000+ cycles even for a perfectly normal block; milliseconds, not raw
- * cycles (the first version of this field used raw cycles capped at 65535 and pegged on every real
- * call regardless of hardware/software -- a real bug in the first cut, corrected before it was relied
- * on for anything). Exists because t_pct/c1_pct are AVERAGES over the whole window and can stay flat
+ * cycles (raw cycles capped at 65535 would peg on every real call, hardware or software).
+ * Exists because t_pct/c1_pct are AVERAGES over the whole window and can stay flat
  * even if a rare, data-dependent high-order subframe spikes further past real time than the average
  * suggests; this is the direct test of a reported microstuttering fix, which an averaged percent alone
  * cannot see). A separate tag from
  * SR_T_DECPROF (same size class, but a different, later-added shape) rather than widening THAT one,
  * matching this project's own SR_T_DECSWEEP/SR_T_DECPROF precedent of not overloading an existing
  * tag's meaning. Present only when MP3_PROFILE/FLAC_PROFILE are compiled in, same gate as SR_T_DECPROF;
- * an old decoder skips it unrecognised; a decoder built for the 6-field shape (before B-381) will
+ * an old decoder skips it unrecognised; a decoder built for the older 6-field shape will
  * refuse the new 7-field record (tools/decode_tau_suite.py handles both widths explicitly). */
-/* SR_T_METERSWEEP (B-301, docs/specs/features/meters/METER_MODULE_SPEC.md section 15 "meter sweep as a standing
- * regression"): ONE entry per selectable meter (repeatable, same convention as SR_T_DECSWEEP),
+/* SR_T_METERSWEEP (the meter sweep as a standing
+ * regression): ONE entry per selectable meter (repeatable, same convention as SR_T_DECSWEEP),
  * appended in viz_order[] order while music keeps playing underneath -- the real point is that each
  * meter's own normal tick()/draw runs for real during its window, so the numbers are a real cost
  * measurement, not a model. 9 bytes: meter_id(u8, the VIZ_* enum value), sdram_busy_permille(u16 LE,
  * R_SDR_BUSY delta over the window), draw_stall_ms(u16 LE, R_FB_STALL delta, saturates), cpu_pct(u8,
  * ui_cpu_pct() sampled at window end), late_underruns(u8, pcm_under_n delta, saturates),
  * yield_worst_growth_s(u8, growth in meter_yield_worst during this window -- 0 does NOT mean no
- * yielding happened, only that no NEW record streak did; see the old player's mw_sample()),
+ * yielding happened, only that no NEW record streak did),
  * audio_full(u8, 1 if playback never stopped/paused during the window, the same honesty flag
- * B-139 added for CT_AUD/CT_BLT -- a window with audio_full=0 measured mostly silence, not the
+ * as CT_AUD/CT_BLT carry -- a window with audio_full=0 measured mostly silence, not the
  * meter under real load). */
-/* SR_T_INFOEXPORT (B-301): a one-off export of the Info page's own live values, on demand (Settings
+/* SR_T_INFOEXPORT: a one-off export of the Info page's own live values, on demand (Settings
  * > Diagnostics > Info > EXPORT QR), not part of a Check run. 20 bytes: fw_major(u8), fw_minor(u8),
  * fw_patch(u8) (parsed from APP_VER), fpga_rev(u32 LE, REG(R_VERSION)), window_read_cyc(u16 LE),
  * free_ram(u32 LE), underruns(u16 LE, pcm_under_n), draw_stall_ms(u16 LE, R_FB_STALL/(CLK_HZ/1000)),
@@ -84,45 +81,43 @@ enum { SR_T_BUILD = 1, SR_T_MEM, SR_T_TEST, SR_T_SDRAM, SR_T_PSRAM, SR_T_COLD, S
 /* SR_T_TRACKINFO (tag 28, repeatable, grid reports): one field of the track-details page for the track that is playing (which = 0) or the one played before it
  * (which = 1): which(u8), field(u8, the details page order), label (ASCII), 0, value (UTF-8, no terminator; the entry length ends it, cut at 100 bytes). Empty fields are
  * left out. Self-describing, like SR_T_INFOTEXT: a new details field needs no decoder change. */
-/* SR_T_METERCFG (M2, docs/specs/features/meters/METER_MODULE_SPEC.md section 5): generic replacement for SR_T_WVIZCFG. A one-off export of the meter being edited on
+/* SR_T_METERCFG: generic replacement for SR_T_WVIZCFG. A one-off export of the meter being edited on
  * the Configure page, for ANY meter that has parameters: meter_id(u8, the VIZ_* id), schema(u8, 1), preset_idx(u8, 0xFF = custom),
  * nparams(u8), then the values in manifest order, one byte per u8/bool/enum parameter and two (u16 LE) per u16 parameter. Widths and
  * names come from tools/meters_schema.json, so a new meter needs no decoder change. */
-/* SR_T_METERTRACE (M3, docs/specs/features/meters/METER_MODULE_SPEC.md section 15 "traces as test assets"): what the meters saw on real audio, for replay in the preview
+/* SR_T_METERTRACE (traces as test assets): what the meters saw on real audio, for replay in the preview
  * lab, the golden-frame tests and the native harnesses. Repeatable, one entry per DISPLAYED meter frame in order: dt_ms(u16 LE, since the previous
  * captured frame, 0 for the first), spec_lvl[16] (u8, after the firmware ballistics), wav_v[64] (i8). 82 bytes each, 20 frames per record. */
-/* SR_T_WVIZCFG (B-218, superseded by SR_T_METERCFG; still decodable): a one-off export of the Winamp Bars/Scope config page's live wviz_cfg
- * (the old player's Settings page), NOT part of a Check run -- built and shown on demand from Settings >
+/* SR_T_WVIZCFG (superseded by SR_T_METERCFG; still decodable): a one-off export of the Winamp Bars/Scope config page's live wviz_cfg
+ * (a legacy Settings page), NOT part of a Check run -- built and shown on demand from Settings >
  * Appearance > Meter > Configure > Export QR. 13 raw bytes, no sub-length prefix beyond the TLV's
  * own: mode(u8: 0=bars,1=scope), preset_idx(u8: 0xFF=custom), bands(u8), ease_mode(u8: 0=instant
  * 1=linear 2=exponential 3=spring), attack(u8), release(u8), peak_on(u8), peak_gravity(u8: 0=linear
  * 1=gravity), peak_hold_ms(u16 LE), peak_fall(u8), scope_smooth(u8), scope_trail(u8). */
-/* SR_T_STACK (B-204, PHASE_F_SPEC.md section 4.1): u32 x 2 -- peak bytes used (the high-water mark,
+/* SR_T_STACK: u32 x 2 -- peak bytes used (the high-water mark,
  * measured by painting the whole stack region with a sentinel at boot and scanning for where it was
  * first disturbed), stack region size in bytes (`_stack_size` in the link script: fw2/platform/link.ld) so the
  * decoder never has to hardcode that constant. Present on every Check run (not gated on CHK_DEV,
  * unlike most `SR_T_*` extras) since it answers a safety question relevant to every build, not just
  * developer diagnostics. */
-/* SR_T_DECPROF (B-088/B-089, docs/archive/finished/TEST_SUITE_SPEC.md section 11): u16 x 4 --
+/* SR_T_DECPROF: u16 x 4 --
  * h_pct, i_pct, s_pct (MP3 Huffman/IMDCT/Subband, percent of the CT_AUD
  * window's real time, uncapped), r_pct (FLAC bit-reader share of channel 0's
  * decode, 0-100). Present only when MP3_PROFILE/FLAC_PROFILE are compiled in
  * -- a normal Check build never emits this tag, and an old decoder skips it
  * unrecognised either way. */
-/* SR_T_DECSWEEP (B-090/B-091, docs/archive/finished/TEST_SUITE_SPEC.md section 12): ONE entry
+/* SR_T_DECSWEEP: ONE entry
  * PER TRACK of a Decode Profile Sweep, repeated -- track_idx u8, speed_pct u8
- * (the active playback speed as a percent, e.g. 125 = 1.25x; B-092), then
+ * (the active playback speed as a percent, e.g. 125 = 1.25x), then
  * h_pct/i_pct/s_pct/r_pct u16 each (10 bytes fixed), then a TRUNCATED TITLE
  * (up to SW_TITLE_MAX bytes, ASCII, not NUL-terminated -- its length is
  * whatever is left of the TLV entry's own length byte minus 10) so a reading
- * can be matched back to a file without guessing from queue order (B-096:
- * track_idx alone was not enough -- confirmed reading a real sweep off the
- * card, with the queue order affected by a since-fixed bug and no way to
- * tell which entry was which file). A separate tag from SR_T_DECPROF
+ * can be matched back to a file without guessing from queue order (track_idx
+ * alone is not enough: the queue order can differ from the sweep's). A separate tag from SR_T_DECPROF
  * (different wire size, and now variable-length besides) rather than
  * overloading it by length, because a sweep record and a single Check sample
  * are different concerns with no reason to share a format. */
-/* SR_T_BLITTEST (B-166, Blit Test): ONE entry per (opcode, level) combination, repeated -- op_id u8
+/* SR_T_BLITTEST (Blit Test): ONE entry per (opcode, level) combination, repeated -- op_id u8
  * (0=RUN 1=RECT 2=CHAR 3=COPY 4=BLIT 5=BAR 6=SBLIT 7=CBLIT, matching mp3_fb.sv's own OP_* encoding),
  * level u8 (0-2, concurrency depth -- how many commands are queued ahead before waiting), result u8
  * (SR_PASS/SR_FAIL, see below -- FAIL means the fixed window did not complete, which in practice

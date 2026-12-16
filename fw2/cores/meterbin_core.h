@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright 2026 alfatreze
-/* fw2/cores/meterbin_core.h -- the meter bin, v2 (docs/specs/features/meters/EXTERNAL_METERS_SPEC.md sections 2, 3, 7; plan P2.1). Pure and host-tested (sim/test_p2_meterbin.py against the independent Python reference tools/meter_bin.py):
+/* fw2/cores/meterbin_core.h -- the meter bin, v2. Pure and host-tested (sim/test_p2_meterbin.py against the independent Python reference tools/meter_bin.py):
  * nothing is allocated, every byte comes through a reader callback and every read is inside the file or fails. NOT linked into the firmware yet (P2.2 and later do that): no firmware behaviour and no hot RAM change. v2 ONLY: the firmware
  * never meets a v1 bundle (tau-packs.bin ships with tau.rom); the Python tool parses v1 for inspection.
  *

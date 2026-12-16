@@ -1,8 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright 2026 alfatreze
 /* Mera (MP3 decoder v2), WP-17: the 32-point DCT-II (matrixing) of one time slot, from subband samples to the hardware window unit's words. Own code (Tau Alpha,
- * Apache-2.0), derived from the transform's definition and the unit ABI (docs/specs/features/mera/MP3_WINDOW_UNIT_ABI_2026-11-25.md); derivation, formats, no-wrap proof and
- * measurements in docs/specs/features/mera/MP3_V2_DCT32_DERIVATION.md. Linked by fw2/build.sh (WP-19). */
+ * Apache-2.0), derived from the transform's definition and the unit ABI. Linked by fw2/build.sh. */
 #ifndef FW2_DECODE_MP3V2_DCT32_H
 #define FW2_DECODE_MP3V2_DCT32_H
 #include <stdint.h>

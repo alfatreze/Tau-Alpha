@@ -8,7 +8,7 @@
 
 #define PLANE_Y 400u                       /* 128 rows of index words, below the visible 360 */
 #define PROBE_ROW 1022u
-#define PROBE_DX 484u                      /* the destination cell: its own, NOT the fence's (1021, 480): the fence overwrote the sentinel the poll waits on (B-859, B-888) */
+#define PROBE_DX 484u                      /* the destination cell: its own, NOT the fence's (1021, 480): the fence would overwrite the sentinel the poll waits on */
 #include "../platform/linker_syms.h"
 #define TAG_OFF ((uint32_t)(uintptr_t)&_tag_start)
 #define TAG_SZ  4096u
@@ -31,7 +31,7 @@ static int probe(void)
     gfx_clut_begin(0u);
     for (uint32_t i = 0; i < 256u; i++) gfx_clut_put((uint16_t)(0x1000u + i));
     gfx_cblit_abs(GFX_CELL_X, PROBE_ROW, PROBE_DX, PROBE_ROW, 1u, 1u);
-    /* The copy is queued behind whatever the screen drew just before (a track change): reading the destination at a fixed time read it BEFORE the copy landed (B-325, the
+    /* The copy is queued behind whatever the screen drew just before (a track change): reading the destination at a fixed time read it BEFORE the copy landed (the
      * Info row ART ERR 8 on every track here). Poll until the destination differs from the sentinel, about 50 ms at most, and only then judge it. */
     const uint32_t t0 = cycles();
     do {

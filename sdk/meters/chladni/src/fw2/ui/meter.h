@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright 2026 alfatreze
-/* Player 2 meters (spec section 11; the meter module framework of docs/specs/features/meters/METER_MODULE_SPEC.md): a registry of modules, each a tick function that draws its picture inside the rectangle it is given
+/* Player 2 meters (the meter module framework): a registry of modules, each a tick function that draws its picture inside the rectangle it is given
  * from the inputs it is given (mtr_in_t). The host (meters.c) owns the inputs (the hardware spectrum bank with its ballistics, the clock, pause), the selection (X cycles) and the redraw cadence (one tick
- * per completed spectrum window). Winamp Bars is built in; every other meter is a pack (meters.c, D-M22). */
+ * per completed spectrum window). Winamp Bars is built in; every other meter is a pack (meters.c). */
 #ifndef P2_METER_H
 #define P2_METER_H
 #include <stdint.h>

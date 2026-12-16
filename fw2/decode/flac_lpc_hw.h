@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright 2026 alfatreze
 /* Firmware-side glue for the FLAC LPC reconstruction unit (tau_flac_lpc.sv, TAU_LPC,
- * docs/specs/features/flac/FLAC_LPC_KERNEL_DESIGN.md). Kept out of the decoder on purpose -- fw2/decode/flac2_unit.c only calls this
+ * the LPC kernel unit). Kept out of the decoder on purpose -- fw2/decode/flac2_unit.c only calls this
  * thin, host-testable API (no MMIO register addresses in the decoder itself), same separation
  * fw2/decode/mp3_poly_hw.h uses for subband.c's own redirect. */
 #ifndef FLAC_LPC_HW_H

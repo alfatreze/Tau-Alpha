@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright 2026 alfatreze
-/* Player 2 icons (docs/specs/features/graphics/FONT_SPEC.md 13): the 14 player icons drawn with the palette blit. Cold code. */
+/* Player 2 icons: the 14 player icons drawn with the palette blit. Cold code. */
 #ifndef P2_ICON_H
 #define P2_ICON_H
 #include <stdint.h>

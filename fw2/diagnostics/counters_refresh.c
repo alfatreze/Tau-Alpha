@@ -26,7 +26,7 @@ void counters_init(void)
 {
     mc_update(&counters_up_clk, cycles(), CLK_HZ);
 #if P2_DIAG
-    save_probe_run();      /* S1 spike of the meter save file (docs/specs/features/meters/METER_SAVE_FILE_SPEC.md): once per boot, here because this file is cold code (the self-test adds nothing to the hot image); does nothing without TAU_SAVE */
+    save_probe_run();      /* self-test of the meter save slot: once per boot, here because this file is cold code (the self-test adds nothing to the hot image); does nothing without TAU_SAVE */
 #endif
 }
 

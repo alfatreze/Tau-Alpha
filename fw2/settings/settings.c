@@ -17,7 +17,7 @@ static uint32_t rd(uint32_t w) { REG_WR(R_SET_IDX, w); return REG_RD(R_SET_DAT);
 static void     wr(uint32_t w, uint32_t v) { REG_WR(R_SET_IDX, w); REG_WR(R_SET_DAT, v); }
 
 /* Words 16.. exist only on the 32-word register file; on an older one an index of 16 aliases onto word 0 (Volume) and corrupts it. The test cannot be "write and read back" (both alias to
- * the same word): word 0 must survive a write to word 16 (B-346). */
+ * the same word): word 0 must survive a write to word 16. */
 static int wide_probe(void)
 {
     uint32_t save0 = rd(0u), save16 = rd(16u), probe0 = save0 ^ 0x5A5A5A5Au;      /* on the narrow file word 16 IS word 0 (save16 == save0) */
@@ -50,7 +50,7 @@ void settings_init_t(uint32_t *vals, sf_max_of_t tune_max_of)      /* tune_max_o
 {
     settings_stats.wide = (uint32_t)wide_probe();
     read_words(pub);
-    if (sf_needs_migration(pub)) {                           /* a card saved by TAU DEV 181 or older (layout 0) or by TAU DEV 182 .. 219 / v0.7.x (layout 1): convert it once to layout 2 */
+    if (sf_needs_migration(pub)) {                           /* a card saved in layout 0 (the legacy layout) or layout 1 (v0.7.x, by area): convert it once to layout 2 */
         uint32_t nw[SF_WORDS]; sf_migrate_resume_t(pub, nw, tune_max_of);
         write_words(nw);
         for (uint32_t k = 0; k < SF_WORDS; k++) pub[k] = nw[k];
