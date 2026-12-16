@@ -17,9 +17,6 @@ MTR_STATE uint32_t mtoc_state, mtoc_count, mtoc_err, mtoc_bad_row, mtoc_src, mto
 MTR_STATE uint32_t mwin_loads, mwin_last_cyc, mwin_max_cyc, mwin_last_hash, mwin_err, mwin_strikes, mwin_refused;
 MTR_STATE uint32_t mwin_readfail, mwin_readfail_cyc, mwin_q_last, mwin_q_max, mwin_last_row;       /* card reads that failed (the load stops at the first), the cycles that failed read cost, the quiesce wait (last, worst), the last row refused */
 /* mp3play_io_quiesce (fw2/transport/mp3play.h) lets the music stream's read in flight finish; EVERY blocking card read while music plays starts with it (cover, preset files): the slot driver and the 4 KB tag zone are shared. */
-#if defined(P2_HOST) && !defined(MTR_OWN_QUIESCE)
-__attribute__((weak)) void mp3play_io_quiesce(void) { }                    /* a host test with no music stream (the window harness has its own) */
-#endif
 static void quiesce(void)
 {
     const uint32_t t0 = cycles(); mp3play_io_quiesce(); const uint32_t d = cycles() - t0;
@@ -311,15 +308,7 @@ static void dyn_set_pre(uint32_t p)                                  /* a pack m
 }
 static const char *dyn_pre_name(uint32_t p) { (void)p; return "DEFAULT"; }
 /* ---- the preset files (fw2/art/mpreset_host.c, formats in fw2/cores/mpreset_core.h): the folder is named by the meter's id (first 8 hex digits), the decimal
- * manifest-index folder of older cards is the fallback for the shipped seven ------------------------ */
-#ifndef MPH_REAL                                                      /* a host test that does not run the preset files (the real ones are in fw2/art/mpreset_host.c): nothing found */
-__attribute__((weak)) uint32_t mph_enter(uint32_t hash, uint32_t mid) { (void)hash; (void)mid; return 0u; }
-__attribute__((weak)) void mph_name(uint32_t pos, char *out) { (void)pos; out[0] = 0; }
-__attribute__((weak)) void mph_forget(uint32_t hash) { (void)hash; }
-__attribute__((weak)) uint32_t mph_id1(uint32_t pos) { (void)pos; return 0u; }
-__attribute__((weak)) int mph_find(uint32_t id1) { (void)id1; return -1; }
-__attribute__((weak)) int mph_values(uint32_t hash, uint32_t pos, const mp_param_t *ps, uint32_t np, uint16_t *vals) { (void)hash; (void)pos; (void)ps; (void)np; (void)vals; return 0; }
-#endif
+ * manifest-index folder of older cards is the fallback for the shipped seven. The functions are fw2/cores/mpreset_host.h's ------------------------ */
 #define KD_X(key, nm, id, lc, UC, np, cmp) mpk_##lc,
 static const mpkd_t *const meter_keydef[METER_N] = { METER_LIST(KD_X) };      /* the key hashes and defaults of the built-in meters, generated with their descriptors */
 /* the meter on screen's parameters as the preset reader needs them (key hash, range, default): from the descriptor of the pack in the window, from the generated tables

@@ -6,9 +6,8 @@
  *   h DESC_FILE PRESET_DIR 0 choose POS [PARAM VALUE]   one boot's work: the meter comes on screen, list position POS is chosen, optionally one parameter is edited (a tuning); prints what is persisted
  *   h DESC_FILE PRESET_DIR 0 restore ID1 POS W0 W1 W2 W3 W4 W5 W6 W7   the next boot, in main_player.c's order: the meter's files come into use, the persisted choice and tuning are applied; prints what the meter is now
  * Prints "npre N", then for list positions 0..N-1 "pos P NAME values...", then the outcome of the other scenarios. */
-#define MPH_REAL 1                                                       /* the real preset-file code is included below: meters.c must not supply its stand-ins */
+#define HARNESS_REAL_MPH 1                                               /* the real preset-file code and a quiesce are below: p2_dyn_register.h must not stub them */
 #define main budget_main
-#define MTR_OWN_QUIESCE 1
 #include "p2_meter_budget_harness.c"
 #undef main
 #include <stdio.h>

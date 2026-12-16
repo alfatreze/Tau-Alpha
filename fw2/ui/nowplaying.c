@@ -16,7 +16,6 @@
 #include "../aout/aout.h"
 #include "regions.h"
 #include "views.h"
-__attribute__((weak)) void np_new_track_hook(void) { }       /* the app overrides it in a diagnostic build (B-963: the preset-read probe; ui may not include diagnostics) */
 #include "../cores/controls_core.h"
 #include "../cores/help_core.h"
 
@@ -215,7 +214,6 @@ void nowplaying_draw_head(void)
             else if (art_stage(TRK, BG)) { cf_step = 1u; cf_t = cycles(); cov_key = key; }                 /* the old cover stays until the first step blends the new one over it */
             else { gfx_rect(COV_X, COV_Y, COV_S, COV_S, TRK); art_draw(COV_X, COV_Y); art_round(COV_X, COV_Y, BG); cov_key = key; }
         } else cover_placeholder();
-        np_new_track_hook();                                         /* the app's diagnostics (B-963: the preset-read probe) run here; nothing in a build without them */
     }
     put_scroll(1, MX, TITLE_Y, p->title, FG, MW, BG);
     put_scroll(2, MX, ARTIST_Y, p->artist, ACC, MW, BG);
