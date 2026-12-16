@@ -53,17 +53,17 @@ static int row_hash_of(uint32_t m, uint32_t *h);
 #endif
 #define MTOC_E_NOFALLBACK 20u                                            /* a firmware rule on top of the reader's codes: a sound bin must carry the built-in fallback row */
 #ifndef MTR_TOC_BASE
-#define MTR_TOC_BASE ((volatile uint32_t *)(uintptr_t)0xA4900000u)        /* the header and the TOC (file offsets 0..pv_off) at 0x24900000 through the data alias ... */
-#define MTR_PV_BASE  ((volatile uint32_t *)(uintptr_t)0xA4910000u)        /* ... the previews (pv_off..packs_off) at 0x24910000: up to 16 KiB + 64 KiB before the window at 0x24970000 */
+#define MTR_TOC_BASE PSRAM_DATA_W(PSRAM_MTOC)                            /* the header and the TOC through the data alias ... */
+#define MTR_PV_BASE  PSRAM_DATA_W(PSRAM_MPV)                             /* ... and the previews */
 #endif
 #ifndef MTR_FLUSH
-#define MTR_FLUSH() __asm__ volatile (".word 0x0000100f" ::: "memory")     /* fence.i, as the P0 probe: VexRiscv decodes it as the instruction cache's flush */
+#define MTR_FLUSH() icache_flush()
 #endif
 static uint32_t pack_stats[MTR_PACK_STATS];
 static mtr_host_api_t pack_api = { MTR_PACK_ABI, gfx_rect, th_role, 0, pack_stats, gfx_text, gfx_rect_stash, gfx_blend_ready, gfx_blend_on, gfx_blend_blit, gfx_blend_off, gfx_mb_write, gfx_mb_read, gfx_fence, gfx_blit, gfx_blit_abs, gfx_sblit, gfx_bar, gfx_scroll_down, gfx_clut_load, gfx_cblit, gfx_scroll_left };
 /* The places that touch the Pocket's address space can be replaced by a host test (sim/p2_meter_window_harness.c): the window (written through the data alias, executed at the instruction alias), the scratch and the call. */
 #ifndef PACK_WINDOW_DATA
-#define PACK_WINDOW_DATA ((volatile uint8_t *)(uintptr_t)(MB_WINDOW | 0x80000000u))
+#define PACK_WINDOW_DATA PSRAM_DATA_B(MB_WINDOW)
 #endif
 #ifndef PACK_SCRATCH
 #define PACK_SCRATCH ((uint8_t *)(uintptr_t)MTR_PACK_SCRATCH_ORG)

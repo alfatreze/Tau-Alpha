@@ -6,9 +6,9 @@
  * pack is loaded and its descriptor registered) its entry is looked up by the meter's manifest id and a preset is read back a word at a time (the window takes word accesses only) into a small buffer, through the same metr_core.h
  * that the host test checks against the Python writer. */
 #ifndef METR_PSRAM
-#define METR_PSRAM ((volatile uint32_t *)(uintptr_t)0xA4550000u)
+#define METR_PSRAM PSRAM_DATA_W(PSRAM_METR)
 #endif
-#define METR_MAX_BYTES 0xF000u                                      /* the PSRAM region 0xA4550000..0xA4560000 less a margin (the Layered Wave ring starts at 0xA4560000) */
+#define METR_MAX_BYTES (PSRAM_METR_SIZE - 0x1000u)                  /* the METR region less its last 4 KB (the preset files' index, art/mpreset_host.c) */
 MTR_STATE static uint32_t metr_n;                                   /* the bytes of the METR section in PSRAM (0 none) */
 static metr_e_t ue;                                                 /* the selected meter's entry in it (valid when act.user_n and not act.ext) */
 static metr_p_t sh[40];                                            /* the parameter shapes of the selected meter, from its descriptors, rebuilt when needed (all of them at once cost 2,560 B of hot RAM) */

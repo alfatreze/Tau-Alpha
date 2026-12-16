@@ -22,6 +22,7 @@
 #include "../transport/mp3play_status.h"
 #include "../platform/mmio.h"
 #include "../platform/platform.h"
+#include "../platform/psram_alias.h"                              /* the PSRAM regions and the instruction-cache flush */
 #include "../cores/spectrum_core.h"
 #include "../cores/audio_stats_core.h"
 #include "../generated/meter_presets.h"

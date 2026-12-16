@@ -6,13 +6,14 @@
 #include "../stream/library.h"
 #include "../platform/mmio.h"                               /* P2_COLD_TEXT */
 #include "../platform/linker_syms.h"
+#include "../platform/psram_alias.h"
 #include "../stream/io_guard.h"
 #define TAG_OFF ((uint32_t)(uintptr_t)&_tag_start)
 #ifndef MPH_TAGB
 #define MPH_TAGB ((const volatile uint8_t *)(uintptr_t)(0xC0000000u + (uint32_t)(uintptr_t)&_tag_start))
 #endif
 #ifndef MPH_PSRAM
-#define MPH_PSRAM ((volatile uint32_t *)(uintptr_t)0xA455F000u)    /* the last 4 KB of the METR region (0xA4550000..0xA4560000; meters_metr_load stops at 0xF000): the index, then the last preset read */
+#define MPH_PSRAM PSRAM_DATA_W(PSRAM_METR + PSRAM_METR_SIZE - 0x1000u)    /* the last 4 KB of the METR region (meters_metr_load stops before it): the index, then the last preset read */
 #endif
 #define MPH_SLOT 7u                                                  /* the cover's slot: the same kind of open and read (measured: about 33 ms for 200 bytes) */
 #define PRE_AT (((MP_IDX_MAX_BYTES + 3u) & ~3u) / 4u)               /* word index of the cached preset file */
