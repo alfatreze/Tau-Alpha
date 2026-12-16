@@ -48,6 +48,8 @@ static void hand_out_assets(void)
 #if P2_PACKS
     /* The meter bin (a v2 TOC, docs/specs/features/meters/EXTERNAL_METERS_SPEC.md section 2) first: the TOC, the previews and nothing else are read here, a pack only when its meter is selected. The user's tau-meters.bin (data slot 10, not
      * core-specific) wins when it is sound, else the core's own tau-packs.bin (data slot 9, shipped with the release); neither = Winamp Bars alone. The TOC copy lives in the PSRAM window: proven first. */
+    /* The second result is deliberately not used: 0 means no sound core bin either, and the loader has already recorded why (Info MTOC STATE / MTOC ERR); the player then runs
+     * with the built-in Winamp Bars alone, which is the defined fallback, not an error to act on here. */
     if (assets_psram_ok() && !meters_packs_load_file(packfile_rd, (void *)1)) (void)meters_packs_load_file(packfile_rd, (void *)2);
     assets_boot_note(ASSETS_BOOT_PACKS, cycles() - t0); t0 = cycles();
     if (!base) return;
@@ -58,7 +60,7 @@ static void hand_out_assets(void)
     assets_boot_note(ASSETS_BOOT_THEMES, cycles() - t0); t0 = cycles();
     if (assets_section("PRST", &p, &n)) halcyon_prst_load(p, n, assets_in_psram(), assets_psram_ok);
     assets_boot_note(ASSETS_BOOT_PRST, cycles() - t0); t0 = cycles();
-    if (assets_section("METR", &p, &n) && (!assets_in_psram() || assets_psram_ok())) meters_metr_load(p, n);       /* a file over 4 KiB sits in the PSRAM staging area: proven first, as for PRST */                              /* user presets replace the built-in ones of the meters the file carries */
+    if (assets_section("METR", &p, &n) && (!assets_in_psram() || assets_psram_ok())) (void)meters_metr_load(p, n);  /* the count of meters whose presets it replaced is informational (a refused or empty section leaves the built-in presets); a file over 4 KiB sits in the PSRAM staging area: proven first, as for PRST */                              /* user presets replace the built-in ones of the meters the file carries */
     assets_boot_note(ASSETS_BOOT_PRESETS, cycles() - t0);
 }
 #if P2_DIAG
