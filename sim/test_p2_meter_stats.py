@@ -6,6 +6,7 @@ spectrum windows that waited because the governor shed the UI (counted once per 
 import subprocess, sys, tempfile
 from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT / "sim")); import meters_src     # the meter host as one editable text (fw2/ui/meters*.c)
 fails = 0
 def check(name, ok):
     global fails
@@ -14,13 +15,13 @@ def check(name, ok):
 def build(td, mutant):
     d = Path(td)
     for sub in ("ui", "gfx", "platform", "cores", "generated", "sim"): (d / sub).mkdir()
-    src = (ROOT / "fw2/ui/meters.c").read_text()
+    src = meters_src.load()
     if mutant == "lastmax": a = "if (spent > meter_stats.max_cyc[act.slot]) meter_stats.max_cyc[act.slot] = spent;"; assert a in src; src = src.replace(a, "meter_stats.max_cyc[act.slot] = spent;")
     if mutant == "nodegrade": a = "if (dg && dg < 3u && !force_next) {"; assert a in src; src = src.replace(a, "if (0) {")
     if mutant == "skipforce": a = "if (dg && dg < 3u && !force_next) {"; assert a in src; src = src.replace(a, "if (dg && dg < 3u) {")
     if mutant == "ungated": a = "static int composed(const meter_def_t *d) { const uint32_t c = d->cmp & 0xFFFFu; return c == 1u || (c > 1u && cmp_gate(d->mv, c)); }"; assert a in src; src = src.replace(a, "static int composed(const meter_def_t *d) { return (d->cmp & 0xFFFFu) != 0u; }")
     if mutant == "everyshed": a = "if (w0 != win_seen && w0 != shed_win) { meter_stats.shed++; shed_win = w0; }"; assert a in src; src = src.replace(a, "if (w0 != win_seen) { meter_stats.shed++; shed_win = w0; }")
-    (d / "ui/meters.c").write_text(src)
+    src.write(d / "ui")
     for f in ("ui/meters_settings.c", "ui/meters_settings.h", "cores/bytes_core.h", "cores/mset_file_core.h", "ui/meter.h", "ui/meters_toc.h", "ui/theme.h", "gfx/gfx.h", "platform/mmio.h", "platform/platform.h", "cores/spectrum_core.h", "cores/metr_core.h", "cores/tune_core.h", "cores/meter_budget_core.h", "cores/pack_strike_core.h", "cores/audio_stats_core.h", "cores/meter_desc_core.h", "cores/mpreset_core.h", "cores/mpreset_host.h", "cores/meter_pack_core.h", "cores/meterbin_core.h", "cores/shipped_meter_ids.h", "cores/library_core.h", "ui/meter_pack.h", "cores/helios_core.h", "cores/gfx_touch_core.h", "generated/meter_presets.h", "generated/lw_presets.h", "generated/meter_registry.h"):
         (d / f).write_text((ROOT / "fw2" / f).read_text())
     (d / "sim/h.c").write_text((ROOT / "sim/p2_meter_stats_harness.c").read_text().replace('"../fw2/ui/meters.c"', '"../ui/meters.c"').replace('"../fw2/generated/meter_registry.h"', '"../generated/meter_registry.h"'))

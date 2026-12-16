@@ -7,6 +7,7 @@ tools/meter_bin.py. Mutants: the flush is skipped; the flush comes after the fir
 import json, re, subprocess, sys, tempfile
 from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT / "sim")); import meters_src     # the meter host as one editable text (fw2/ui/meters*.c)
 sys.path.insert(0, str(ROOT / "tools")); sys.path.insert(0, str(ROOT / "tools/player2"))
 import meter_bin as mb, pack_meter as pm
 fails = 0
@@ -21,14 +22,14 @@ def fnv(b):
 KEYS = ["winamp_bars", "winamp_scope", "vu_master", "chladni"]
 def manifest(k): return json.loads((ROOT / "meters" / k / "meter.json").read_text())
 def build(d, mutant=None):
-    src = (ROOT / "fw2/ui/meters.c").read_text()
+    src = meters_src.load()
     if mutant == "noflush": a = "    MTR_FLUSH();"; assert a in src; src = src.replace(a, "    ;", 1)
-    if mutant == "noquiesce": src = "\n".join(l for l in src.splitlines() if "BEFORE the first card read" not in l) + "\n"
+    if mutant == "noquiesce": assert src.drop_lines("BEFORE the first card read") == 1
     if mutant == "cutignored": a = "if (cut) pack_struck(cur);"; assert a in src; src = src.replace(a, "if (0) pack_struck(cur);")
     if mutant == "nofallback_req": a = "MTOC_E_NOFALLBACK"; assert a in src; src = src.replace("return MTOC_E_NOFALLBACK;", "(void)0;")
     ui = d / "fw2/ui"; ui.mkdir(parents=True)
     for sub in ("gfx", "platform", "cores", "generated", "diagnostics"): (d / "fw2" / sub).mkdir()
-    (ui / "meters.c").write_text(src)
+    src.write(ui)
     for f in ("ui/meters_settings.c", "ui/meters_settings.h", "cores/bytes_core.h", "cores/mset_file_core.h", "ui/meterlist_thumb.c", "ui/meterlist_thumb.h", "ui/meterlist_view.c", "ui/meterlist_view.h", "generated/meter_thumbs.h", "cores/ramp_core.h", "ui/meter.h", "ui/meters_toc.h", "ui/theme.h", "ui/meter_pack.h", "gfx/gfx.h", "platform/mmio.h", "platform/platform.h", "cores/spectrum_core.h", "cores/metr_core.h", "cores/tune_core.h", "cores/meter_budget_core.h", "cores/pack_strike_core.h", "cores/audio_stats_core.h", "cores/meter_desc_core.h", "cores/mpreset_core.h", "cores/mpreset_host.h", "cores/helios_core.h", "cores/gfx_touch_core.h", "cores/meter_pack_core.h", "cores/meterbin_core.h", "cores/shipped_meter_ids.h", "cores/settings_core.h", "ui/appearance.c", "ui/appearance.h", "gfx/font.h", "cores/library_core.h", "generated/meter_presets.h", "generated/lw_presets.h", "generated/meter_registry.h"):
         t = (ROOT / "fw2" / f).read_text()
         if mutant == "badcrcruns" and f == "cores/meter_pack_core.h": a = "if (BYTES_CRC_DONE(crc) != crc0) return MPK_E_CRC;"; assert a in t; t = t.replace(a, "")

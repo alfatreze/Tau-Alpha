@@ -40,6 +40,12 @@ everything and nothing includes `app`; `cores` and `platform` include only `core
 gfx, cores, generated tables, `meter.h`, `meter_grid.h`, `theme.h` and the register map, so the same source builds the firmware, its pack and its WebAssembly
 twin (`tools/meters/preview/wasm/build_wasm.py`).
 
+The meter host is one translation unit, `ui/meters.c`, made of parts that `ui/meters_internal.h` describes: `meters_registry.c` (the meter table and
+the rows the list walks), `meters_presets.c` (presets, METR, the tuning pool), `meters_select.c` (the saved selection and the commit rule),
+`meters_tick.c` (the picture's inputs, the tick and its budget), and the backend: `meters_packs.c` (PACKS=1: the meter bin, the window loader, the
+watchdog strikes) or `meters_builtin.c` (PACKS=0: Winamp Bars alone). One unit keeps the compiler's view of the whole module, so the PACKS=0 build
+folds to constants and the hot and cold images keep their size.
+
 ## Pure cores and host tests
 
 `cores/*_core.h` are header-only, pure C: no registers and no player state of their own; the caller passes the state in. Each has a host test in `sim/` that

@@ -8,6 +8,7 @@ Mutants: default ranges not checked; the preview size not checked."""
 import json, subprocess, sys, tempfile
 from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT / "sim")); import meters_src     # the meter host as one editable text (fw2/ui/meters*.c)
 sys.path.insert(0, str(ROOT / "sim")); import mutate     # mutant builds (sim/mutants/)
 sys.path.insert(0, str(ROOT / "tools/player2"))
 import meter_manifest as mm
@@ -63,10 +64,10 @@ with tempfile.TemporaryDirectory() as td:
         if bad is None:
             b = bytearray(blob); b[rle_off] = (b[rle_off] & 0xE0) | (((b[rle_off] & 31) + 1) & 31); bad = bytes(b)
         check("mutant (%s) is caught" % name, run(m, bad, tmp)[0].split()[1] == "0")
-# The host's Configure cache (fw2/ui/meters.c dyn_register): the numeric rows of a pack-only meter's descriptors are copied to hot RAM while it is edited, so a pack with more parameters than DYN_MAX_P is installed but REFUSED
+# The host's Configure cache (fw2/ui/meters_packs.c dyn_register): the numeric rows of a pack-only meter's descriptors are copied to hot RAM while it is edited, so a pack with more parameters than DYN_MAX_P is installed but REFUSED
 # (status 42) and is not listed. The label and choice strings are not cached any more (read from the slot when a row is drawn, B-956): DEV 209 (B-954) lost Layered Wave from the list because 73 choice values did not fit a cache of 72.
 import re
-msrc = (ROOT / "fw2/ui/meters.c").read_text()
+msrc = meters_src.load().text()
 LIM = {n: int(re.search(r"#define %s (\d+)u" % n, msrc).group(1)) for n in ("DYN_MAX_P",)}
 assert "DYN_POOL" not in msrc and "DYN_MAX_V" not in msrc, "the string caches are back: update this check"
 for k in keys:
