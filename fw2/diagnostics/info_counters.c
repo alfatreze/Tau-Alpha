@@ -2,7 +2,7 @@
 // Copyright 2026 alfatreze
 #pragma GCC optimize ("Os")   /* not on a hot path: smaller code is what the 192 KB link needs */
 /* The counter table behind the Info page, the Report and About (spec P9 section 12.2). Its shadow values are written by counters_refresh.c; the per-meter cost rows
- * read meter_cost.c (the Diagnostic Build). Rows inside #if P2_DIAG are the Diagnostic Build's (fw2/diag_features.json). */
+ * read fw2/ui/meters_cost.c (the Diagnostic Build). Rows inside #if P2_DIAG are the Diagnostic Build's (fw2/diag_features.json). */
 #include "info_counters.h"
 #include "info_counters_internal.h"
 #include "../platform/platform.h"
@@ -27,7 +27,7 @@
 #include "../gfx/gfx_engine.h"
 #include "../transport/mp3play.h"
 #if P2_DIAG
-#include "meter_cost.h"
+#include "../ui/meters_cost.h"
 #include "sdram_soak.h"
 #endif
 #include "../stream/cold.h"

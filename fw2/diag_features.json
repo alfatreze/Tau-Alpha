@@ -6,7 +6,7 @@
     "fw2/diagnostics/blit_check.c",
     "fw2/diagnostics/info_page.c",
     "fw2/diagnostics/sdram_soak.c",
-    "fw2/diagnostics/meter_cost.c",
+    "fw2/ui/meters_cost.c",
     "fw2/diagnostics/soak_hot.c",
     "fw2/diagnostics/preset_probe.c",
     "fw2/diagnostics/name_matrix.c",

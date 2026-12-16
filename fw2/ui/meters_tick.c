@@ -46,10 +46,8 @@ static int fetch(uint32_t *m)                        /* a new window, read coher
 }
 
 meter_stats_t meter_stats;
-/* The per-meter cost measurement (Talos 2 T4 gate, cores/meter_cost_core.h) lives in the Diagnostic Build's fw2/diagnostics/meter_cost.c, so this module's hot RAM ceiling (tools/player2/meter_budget.py) does not
- * carry it; these two hooks are no-ops (weak) wherever that file is not linked (the normal build, the host tests). */
-__attribute__((weak)) void meter_cost_mark(void) { }
-__attribute__((weak)) void meter_cost_note(uint32_t meter, uint32_t cmds) { (void)meter; (void)cmds; }
+/* The per-meter cost measurement (Talos 2 T4 gate, cores/meter_cost_core.h) is fw2/ui/meters_cost.c, a separate object of the Diagnostic Build, so this module's ceilings
+ * (tools/player2/meter_budget.py) do not carry it; meter_cost_mark/meter_cost_note are empty inline functions when P2_DIAG is 0 (fw2/ui/meters_cost.h). */
 /* cmp: the compose code of the registry (tools/player2/gen_meters_p2.py cmp_code). A gate is bit 15, the gating parameter in bits 14..10 and a mask of the values that enable it in bits 9..6. */
 static int cmp_gate(const uint16_t *mv, uint32_t c) { if (!(c & 0x8000u)) return 1; const uint32_t v = mv[(c >> 10) & 31u]; return v < 4u && ((c >> (6u + v)) & 1u); }
 static int composed(const meter_def_t *d) { const uint32_t c = d->cmp & 0xFFFFu; return c == 1u || (c > 1u && cmp_gate(d->mv, c)); }

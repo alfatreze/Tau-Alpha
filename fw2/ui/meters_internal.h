@@ -15,6 +15,7 @@
 #include "meter.h"
 #include "meters_toc.h"
 #include "meters_stats.h"
+#include "meters_cost.h"
 #include "theme.h"
 #include "../gfx/gfx.h"
 #include "../gfx/gfx_engine.h"
