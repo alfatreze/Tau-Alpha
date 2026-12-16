@@ -6,7 +6,7 @@
  "bytes": 1387,
  "clang": "Apple clang version 21.0.0 (clang-2100.5.3.3)",
  "sources": {
-  "fw2/generated/meter_presets.h": "4d40c2e925bb9b7389473b51a0260dcd4ac1236d1f5a59fe34d0dc1f94e4dc62",
+  "fw2/generated/meter_presets.h": "6da212c46bb220a27c68fa0b6d55d2288926d4a12ef05d7abbb036302e34ba84",
   "fw2/gfx/gfx.h": "ce23871360eea041558eed8371f8e469f7cfb1c356a3c6ab64e1ce6cc8119549",
   "fw2/platform/mmio.h": "5c4f08725921868afd2e69e2d6dad606e691be2549211b4d277306a5526bf9e6",
   "fw2/ui/meter.h": "c290484746453276d6101ea9c64e4f85bf1f1697e8a8992fb3329f3ef33c126d",

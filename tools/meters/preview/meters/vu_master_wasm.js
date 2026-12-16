@@ -8,8 +8,8 @@
  "sources": {
   "fw2/cores/meter_core.h": "f80df5cbbfbd0f1e5777c144c07666211219d2c3904168b3d014ff2d700af864",
   "fw2/cores/vu_master_core.h": "2c1e9a5c22400006c5c2da75311a2de1f877289682dbe6fdad25e2238d7cdaa8",
-  "fw2/generated/meter_presets.h": "4d40c2e925bb9b7389473b51a0260dcd4ac1236d1f5a59fe34d0dc1f94e4dc62",
-  "fw2/generated/vu_segment_table.h": "4ea8cd92085b7e02d9eb1623f4532199324a8dfa870931c766ad22c4bdfeda35",
+  "fw2/generated/meter_presets.h": "6da212c46bb220a27c68fa0b6d55d2288926d4a12ef05d7abbb036302e34ba84",
+  "fw2/generated/vu_segment_table.h": "d89b873ce334a99b32365d193e84e7f734753050ef9ac7f64821b77ceb2b1f20",
   "fw2/gfx/gfx.h": "ce23871360eea041558eed8371f8e469f7cfb1c356a3c6ab64e1ce6cc8119549",
   "fw2/ui/meter.h": "c290484746453276d6101ea9c64e4f85bf1f1697e8a8992fb3329f3ef33c126d",
   "fw2/ui/meter_vu_master.c": "be34be2725945dc0aca463274e6fdccb7b2ec77677b551ec100b492f0049413b",

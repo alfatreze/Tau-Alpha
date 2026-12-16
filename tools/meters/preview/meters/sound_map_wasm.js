@@ -10,7 +10,7 @@
   "fw2/cores/cellgrid_core.h": "a4299456c9e0cb44b736aa562e52bca4d052e71de8ab64dbcaa35df5bbe9e8c6",
   "fw2/cores/histring_core.h": "fede06c1e79359c08fd1fc8365946d6c9e77272726d65c7f325a3c03cba8efbf",
   "fw2/cores/ramp_core.h": "a57d70ddd7b8a4d0bf37de11a6b549053e9c101b7aefa8f9a455d45491908034",
-  "fw2/generated/meter_presets.h": "4d40c2e925bb9b7389473b51a0260dcd4ac1236d1f5a59fe34d0dc1f94e4dc62",
+  "fw2/generated/meter_presets.h": "6da212c46bb220a27c68fa0b6d55d2288926d4a12ef05d7abbb036302e34ba84",
   "fw2/gfx/gfx.h": "ce23871360eea041558eed8371f8e469f7cfb1c356a3c6ab64e1ce6cc8119549",
   "fw2/ui/meter.h": "c290484746453276d6101ea9c64e4f85bf1f1697e8a8992fb3329f3ef33c126d",
   "fw2/ui/meter_grid.h": "0a433cc97b37ae5df437b165d1862491de05542aad5c148fa033e31a0c49ef1a",

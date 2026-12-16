@@ -7,9 +7,9 @@
  "clang": "Apple clang version 21.0.0 (clang-2100.5.3.3)",
  "sources": {
   "fw2/cores/histring_core.h": "fede06c1e79359c08fd1fc8365946d6c9e77272726d65c7f325a3c03cba8efbf",
-  "fw2/generated/diag_features.h": "c4c940edabb89e3079fba781e7eca538e7561da8806908ea01f9f1d3cd913fe3",
-  "fw2/generated/layered_wave_tables.h": "0fc375b489bca6f85e24a17e393064c88fbda27b682156770bd61b6d7a4705b4",
-  "fw2/generated/lw_presets.h": "19f744608fa22c90f47b8621ad2fe06a3e712a28dadebd61ae4e2abf00714d57",
+  "fw2/generated/diag_features.h": "f6ec36d56104bfcb42a4541cd570e6ed72ae01c708da5b6a7e5ded662c5da022",
+  "fw2/generated/layered_wave_tables.h": "fa03a9e980a8bc0593569c6673bd2ff9f696c1dabf96d8c86401b2cf13311924",
+  "fw2/generated/lw_presets.h": "1a8a58522964da6e92ccb8880c4674c31308c9f4ded5b4a2fa03b299c66c5092",
   "fw2/gfx/gfx.h": "ce23871360eea041558eed8371f8e469f7cfb1c356a3c6ab64e1ce6cc8119549",
   "fw2/platform/mmio.h": "5c4f08725921868afd2e69e2d6dad606e691be2549211b4d277306a5526bf9e6",
   "fw2/ui/layered_wave.inc": "23134d9ab50898963c02f5936a4e3ed5cf83002f1d84a7378abe4aa3f2890fea",

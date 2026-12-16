@@ -59,29 +59,9 @@
       "note": "the shipped package, pinned by BASELINE.json"
     },
     {
-      "glob": "fw2/generated/**",
-      "origin": "generated",
-      "note": "written by tools/gen_*; the generator, not the output, carries the header"
-    },
-    {
       "glob": "legacy-*/**",
       "origin": "removed",
       "note": "not in the tree"
-    },
-    {
-      "glob": "fw2/cores/shipped_meter_ids.h",
-      "origin": "generated",
-      "note": "written by tools/gen_shipped_meter_ids.py; the test compares it byte for byte"
-    },
-    {
-      "glob": "fw2/decode/mp3v2/imdct_tables.h",
-      "origin": "generated",
-      "note": "written by tools/mp3v2/gen_*; compared byte for byte"
-    },
-    {
-      "glob": "fw2/decode/mp3v2/dct32_core.h",
-      "origin": "generated",
-      "note": "written by tools/mp3v2/gen_*; compared byte for byte"
     }
   ],
   "hold": [
