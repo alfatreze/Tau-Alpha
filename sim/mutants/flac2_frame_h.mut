@@ -1,0 +1,67 @@
+# Mutants of fw2/cores/flac2_frame.h (red-then-green: a host test builds each one and must fail; sim/mutate.py applies them).
+# Each edit's find text must occur exactly once in the source (sim/test_mutants_integrity.py).
+file: fw2/cores/flac2_frame.h
+macro: BUG
+=== mutant 8
+<<< find
+    return S < (1u << (32u - b));
+>>> replace
+    return S <= (1u << (32u - b));                                  /* off by one: the extreme operands can reach +2^31 */
+=== mutant 9
+<<< find
+    return (uint32_t)(int32_t)(acc >> p->shift);
+>>> replace
+    return (uint32_t)(int32_t)(acc >> (p->shift + 1u));                         /* shift off by one */
+=== mutant 10
+<<< find
+        c = (uint16_t)((c << 8) ^ f2_crc16_tab[((c >> 8) ^ p[i]) & 0xFFu]);
+>>> replace
+        c = (uint16_t)((c << 8) ^ f2_crc16_tab[((c >> 8) ^ p[i] ^ (i == 3)) & 0xFFu]);          /* a corrupted lookup */
+=== mutant 11
+<<< find
+    else return -1;                                                 /* 10xxxxxx (a continuation byte) or 0xFF */
+    for (uint32_t i = 1; i < len; i++) {
+>>> replace
+    else return -1;                                                 /* 10xxxxxx (a continuation byte) or 0xFF */
+    if (len > 6) return -1;                                         /* the 7-byte form (36 bits) refused */
+    for (uint32_t i = 1; i < len; i++) {
+=== mutant 12
+<<< find
+        int32_t mid = (int32_t)(((uint32_t)a << 1) | ((uint32_t)s & 1u));
+>>> replace
+        int32_t mid = (int32_t)((uint32_t)a << 1);                  /* the dropped low bit of the sum */
+=== mutant 13
+<<< find
+                if (ws) for (uint32_t k = 0; k < bs; k++) d->buf[k] = (int32_t)((uint32_t)d->buf[k] << ws);
+>>> replace
+                if (0) for (uint32_t k = 0; k < bs; k++) d->buf[k] = (int32_t)((uint32_t)d->buf[k] << ws);      /* wasted bits of the buffered channel never restored */
+=== mutant 14
+<<< find
+            int ok = !(d->flags & F2_FLAG_CRC16) || d->crc == want;
+>>> replace
+            int ok = 1;                                                         /* the CRC-16 is never checked */
+=== mutant 15
+<<< find
+                        int32_t sv2 = (int32_t)((uint32_t)u << ws), L, R;
+>>> replace
+                        int32_t sv2 = u, L, R;                                      /* wasted bits of the streaming channel ignored */
+=== mutant 16
+<<< find
+            f2_drop(b, b->nb & 7u); f2_giveback(b);
+>>> replace
+            f2_giveback(b);                                                     /* no padding to the byte boundary */
+=== mutant 17
+<<< find
+            uint32_t bch = d->fh.bps + ((d->ch == 0 && d->fh.assign == F2_CH_SIDE_RIGHT) || (d->ch == 1 && (d->fh.assign == F2_CH_LEFT_SIDE || d->fh.assign == F2_CH_MID_SIDE)) ? 1u : 0u);
+>>> replace
+            uint32_t bch = d->fh.bps;                                           /* the side channel's extra bit forgotten */
+=== mutant 51
+<<< find
+            d->buf[i] = sm;
+>>> replace
+            d->buf[i] = sm + (int32_t)(i & 1u);                                       /* a corrupted unit answer */
+=== mutant 52
+<<< find
+                            d->hw_on = (d->hw && d->pr.tier == F2_TIER_64) ? (uint8_t)(d->hw->begin(order, (int32_t)sh, coef, d->warm) ? 1 : 0) : 0u;
+>>> replace
+                            d->hw_on = d->hw ? (uint8_t)(d->hw->begin(order, (int32_t)sh, coef, d->warm) ? 1 : 0) : 0;                   /* the unit also takes the 32-bit tier */

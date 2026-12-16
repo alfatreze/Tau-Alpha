@@ -1,0 +1,47 @@
+# Mutants of fw2/cores/flac2_open.h (red-then-green: a host test builds each one and must fail; sim/mutate.py applies them).
+# Each edit's find text must occur exactly once in the source (sim/test_mutants_integrity.py).
+file: fw2/cores/flac2_open.h
+macro: BUG
+=== mutant 18
+<<< find
+        if (r->in_frame && r->tl.have) { r->owed += r->frame_bs; if (r->frame_known) r->tl.next = r->frame_start_s + r->frame_bs; }
+>>> replace
+        if (r->in_frame && r->tl.have) { if (r->frame_known) r->tl.next = r->frame_start_s + r->frame_bs; }       /* the damaged frame's duration is never owed */
+=== mutant 19
+<<< find
+        { int fs = f2_frame_sample(si, &h, &smp); if (fs < 0) continue; if (tl && tl->have && fs > 0) { if (smp < tl->next || smp - tl->next > F2_MAXGAP_SAMPLES) continue; } }
+>>> replace
+        (void)smp; (void)tl;                                             /* no timeline check: any valid header is taken */
+<<< find
+            else if (smp > r->tl.next + F2_MAXGAP_SAMPLES) { r->frame_errors++; r->fails++; if (r->fails > F2_MAX_FAILS) { r->mode = F2_RM_DEAD; *ev = F2_EV_GIVEUP; return F2_ERR; } r->mode = F2_RM_SCAN; r->skip_first = 1; return F2_OK; }   /* a start that far ahead is a false sync, not 22 seconds of lost audio */
+            else if (smp > r->tl.next) { r->owed = smp - r->tl.next; r->tl.next = smp; return F2_OK; }          /* the lost audio goes out first */
+>>> replace
+            else if (smp > r->tl.next) { r->owed = smp - r->tl.next; r->tl.next = smp; return F2_OK; }
+=== mutant 21
+<<< find
+        *ev = F2_EV_FRAME_OK; r->in_frame = 0; r->fails = 0; if (r->frame_known)
+>>> replace
+        *ev = F2_EV_FRAME_OK; r->in_frame = 0; if (r->frame_known)       /* the failure counter is never cleared */
+=== mutant 22
+<<< find
+                o->blen = ((uint32_t)o->hdr[1] << 16) | ((uint32_t)o->hdr[2] << 8) | o->hdr[3];
+>>> replace
+                o->blen = ((uint32_t)o->hdr[2] << 8) | o->hdr[3];                       /* the top length byte ignored */
+=== mutant 23
+<<< find
+                    if (o->hdr[5] & 0x10u) o->left += 10u;                                  /* a footer */
+>>> replace
+=== mutant 24
+<<< find
+                    else o->seek_trunc = 1;
+>>> replace
+=== mutant 25
+<<< find
+        o->audio_off = o->pos; o->state = F2_OP_DONE;
+>>> replace
+        o->audio_off = o->pos - 1u; o->state = F2_OP_DONE;
+=== mutant 31
+<<< find
+            if (!r->tl.have) { r->tl_pending = 1; }
+>>> replace
+            if (!r->tl.have) { r->tl.have = 1; r->tl.next = smp; }                 /* an unverified header sets the timeline */
