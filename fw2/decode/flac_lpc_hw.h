@@ -14,6 +14,7 @@
  * rest of the session -- a hardware anomaly is not worth retrying mid-track, same convention as
  * tau_poly_hw_enable). */
 extern int tau_lpc_hw_enable;
+static inline void flac_lpc_hw_use(int on) { tau_lpc_hw_enable = on; }   /* the transport's choice at init (caps.lpc); the driver turns it off itself on an anomaly */
 extern unsigned tau_lpc_stat_samples, tau_lpc_stat_timeout;   /* hardware samples reconstructed / unit timeouts (Info page) */
 
 /* Begins one subframe: loads order (1-32), shift (0-31), `order` coefficients (coef[0] pairs with the

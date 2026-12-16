@@ -13,7 +13,7 @@
   "fw2/platform/mmio.h": "d94288bd59cc92e6a95b31a295abffe0737f8fe05802fd23186bb2a9c3cac8d5",
   "fw2/ui/meter.h": "310efb80dcab32d7dbcaa90e997ef945b09503603d307c7797df6008d9a4de4e",
   "fw2/ui/meter_chladni.c": "fde30c3a62921019c665d02e6ebbbcf5d5bdec9e469605fb6bbe363f04fb5852",
-  "fw2/ui/theme.h": "3608e60412ec9d55b94d2c9818913e259755f40a0cb1d9ae14a70d9b07c40d65",
+  "fw2/ui/theme.h": "2d5c3a7ebdd6c3d8ef95b54e42e3adb4f2e36168294e39b8ea863351de3a8be4",
   "tools/meters/preview/wasm/chladni_wasm.c": "7c75e3d2b0b6465754dd6faf1823556fb7a820862bbf60104f4375cbb0676ae7"
  }
 }META*/

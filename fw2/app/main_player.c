@@ -49,17 +49,17 @@ static void hand_out_assets(void)
     /* The meter bin (a v2 TOC, docs/specs/features/meters/EXTERNAL_METERS_SPEC.md section 2) first: the TOC, the previews and nothing else are read here, a pack only when its meter is selected. The user's tau-meters.bin (data slot 10, not
      * core-specific) wins when it is sound, else the core's own tau-packs.bin (data slot 9, shipped with the release); neither = Winamp Bars alone. The TOC copy lives in the PSRAM window: proven first. */
     if (assets_psram_ok() && !meters_packs_load_file(packfile_rd, (void *)1)) (void)meters_packs_load_file(packfile_rd, (void *)2);
-    assets_boot.packs = cycles() - t0; t0 = cycles();
+    assets_boot_note(ASSETS_BOOT_PACKS, cycles() - t0); t0 = cycles();
     if (!base) return;
 #else
     if (!base) return;
 #endif
     theme_file_load(base, total);                       /* THEM: extra themes (a bad section leaves the built-ins and a code for Info) */
-    assets_boot.themes = cycles() - t0; t0 = cycles();
+    assets_boot_note(ASSETS_BOOT_THEMES, cycles() - t0); t0 = cycles();
     if (assets_section("PRST", &p, &n)) halcyon_prst_load(p, n, assets_in_psram(), assets_psram_ok);
-    assets_boot.prst = cycles() - t0; t0 = cycles();
+    assets_boot_note(ASSETS_BOOT_PRST, cycles() - t0); t0 = cycles();
     if (assets_section("METR", &p, &n) && (!assets_in_psram() || assets_psram_ok())) meters_metr_load(p, n);       /* a file over 4 KiB sits in the PSRAM staging area: proven first, as for PRST */                              /* user presets replace the built-in ones of the meters the file carries */
-    assets_boot.presets = cycles() - t0;
+    assets_boot_note(ASSETS_BOOT_PRESETS, cycles() - t0);
 }
 #if P2_DIAG
 static void info_draw_all(void) { counters_refresh(); info_page_draw(); }
@@ -85,7 +85,7 @@ int main(void)
           for (;;) { }
       } }
     counters_init();
-    counters_aout_init = (uint32_t)aout_init();
+    counters_publish_aout_init((uint32_t)aout_init());
     halcyon_init();
     halcyon_set_dip(mp3play_dip_begin, mp3play_dip_end);
     meters_init();                                                                          /* before the assets and the saved settings: both set meter presets */
@@ -161,11 +161,11 @@ int main(void)
 #if P2_DIAG
         if (soak_run) soak_step();                                                         /* the SDRAM soak (Check page, X): a slice of pattern write / verify beside playback */
 #endif
-        loops++; counters_loops = loops; counters_keys = keys;
-        counters_uptime_s = mc_update(&counters_up_clk, now, CLK_HZ);                       /* every pass: mc_update needs a call at least every 64 s, which the Info and Report pages alone do not give */
-        if (th_changed || font_changed) { th_changed = 0; font_changed = 0; views_refresh(); }                             /* a colour, theme or mode change repaints the view in place */
+        loops++; counters_publish_pass(loops, keys);
+        (void)counters_uptime_tick(now, CLK_HZ);                                             /* every pass: mc_update needs a call at least every 64 s, which the Info and Report pages alone do not give */
+        if (theme_take_changed() | font_take_changed()) views_refresh();                                                 /* a colour, theme or mode change repaints the view in place */
         if (!blank.blanked) { views_mark(); views_flush(); }                                                       /* the view marks what changed; the dirty regions the beam is not in are drawn */
         uint32_t d = cycles() - t_prev; t_prev = cycles();
-        if (d > loop_max) { loop_max = d; counters_loop_max_cyc = d; }
+        if (d > loop_max) { loop_max = d; counters_publish_loop_max(d); }
     }
 }

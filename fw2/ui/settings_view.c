@@ -97,7 +97,7 @@ int settings_view_input(uint32_t edge)
     case EF_SET:
         if (e.id < PREF_COUNT) mp3play_pref_set(e.id, e.value);
         else if (e.id == V_ART) np_art_on = (uint8_t)e.value;
-        else if (e.id == V_ACCEPT_ALL) mp3play_accept_all = (uint8_t)e.value;
+        else if (e.id == V_ACCEPT_ALL) mp3play_accept_all_set((uint8_t)e.value);
         else if (e.id == V_COLOUR) theme_set(th_theme, th_pol, e.value);
         else if (e.id == V_THEME) theme_set(e.value, th_pol, th_pal);
         else if (e.id == V_MODE) theme_set(th_theme, e.value, th_pal);

@@ -30,9 +30,9 @@ SMALL static void stage_fold(uint32_t step_cyc, uint32_t step_ins)
 
 SMALL void mp3play_init(int cymo_present)
 {
-    tau_poly_hw_enable = caps.poly ? 1 : 0;
+    mp3_poly_hw_use(caps.poly ? 1 : 0);
 #if P2_FLAC && TAU_LPC_FW
-    tau_lpc_hw_enable = caps.lpc ? 1 : 0;                            /* the window unit is used when the bitstream has it; any anomaly turns it off for the session */
+    flac_lpc_hw_use(caps.lpc ? 1 : 0);                               /* the window unit is used when the bitstream has it; any anomaly turns it off for the session */
 #endif
     cymo_present_ = cymo_present;
     stream_init(&lp_stream, RING_SZ, 5u * CLK_HZ);
