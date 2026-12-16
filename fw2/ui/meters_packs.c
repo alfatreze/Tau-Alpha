@@ -26,7 +26,9 @@ static void quiesce(void)
  * / that this firmware cannot run; the last refusal of each row (0 none) */
 MTR_STATE static uint32_t toc_pv_off, toc_packs_off, toc_total, toc_coll[2], toc_sel[2], toc_lst[2], toc_una[2], row_code[MTR_ROWS];
 static uint32_t pack_act = UI_NONE8;                                         /* the row whose .data and .bss are in the scratch */
-#define DYN_MAX_P 40u                                          /* parameters a pack meter may have (the numeric part of its Configure descriptors is copied to hot RAM while it is loaded; the label and choice strings are read from the window when a row is drawn: meters_param_label / meters_param_choice) */
+/* parameters a pack meter may have (the numeric part of its Configure descriptors is copied to hot RAM while it is loaded; the label and choice strings are read
+ * from the window when a row is drawn: meters_param_label / meters_param_choice) */
+#define DYN_MAX_P 40u
 static meter_def_t act_def, idle_def;                          /* the loaded row's definition; and what any other row answers (its name and parameter count: the rest is not loaded) */
 static char idle_name[MTR_NAME_LEN];
 static uint16_t act_mv[DYN_MAX_P];                             /* the loaded meter's live parameters (the pack reads them at every tick) */
@@ -57,7 +59,8 @@ static int row_hash_of(uint32_t m, uint32_t *h);
 #define MTR_FLUSH() icache_flush()
 #endif
 static uint32_t pack_stats[MTR_PACK_STATS];
-static mtr_host_api_t pack_api = { MTR_PACK_ABI, gfx_rect, th_role, 0, pack_stats, gfx_text, gfx_rect_stash, gfx_blend_ready, gfx_blend_on, gfx_blend_blit, gfx_blend_off, gfx_mb_write, gfx_mb_read, gfx_fence, gfx_blit, gfx_blit_abs, gfx_sblit, gfx_bar, gfx_scroll_down, gfx_clut_load, gfx_cblit, gfx_scroll_left };
+static mtr_host_api_t pack_api = { MTR_PACK_ABI, gfx_rect, th_role, 0, pack_stats, gfx_text, gfx_rect_stash, gfx_blend_ready, gfx_blend_on, gfx_blend_blit, gfx_blend_off,
+                                   gfx_mb_write, gfx_mb_read, gfx_fence, gfx_blit, gfx_blit_abs, gfx_sblit, gfx_bar, gfx_scroll_down, gfx_clut_load, gfx_cblit, gfx_scroll_left };
 /* The places that touch the Pocket's address space can be replaced by a host test (sim/p2_meter_window_harness.c): the window (written through the data alias, executed at the instruction alias), the scratch and the call. */
 #ifndef PACK_WINDOW_DATA
 #define PACK_WINDOW_DATA PSRAM_DATA_B(MB_WINDOW)
@@ -173,7 +176,8 @@ int meters_packs_load_file(lib_read_fn rd, void *ctx)                   /* a dat
     return 1;
 }
 uint32_t meters_pack_source(void) { return mtoc_state == 1u ? mtoc_src : 0u; }
-uint32_t meters_pack_state(uint32_t m) { return m < meter_count && m != fb_row ? (win_row == m ? 0u : row_code[m] ? row_code[m] : UI_NONE8) : UI_NONE8; }     /* 0 = meter m is the pack in the window, 0xFF = none (or built-in), else its last refusal code */
+/* 0 = meter m is the pack in the window, UI_NONE8 = none (or built-in), else its last refusal code */
+uint32_t meters_pack_state(uint32_t m) { return m < meter_count && m != fb_row ? (win_row == m ? 0u : row_code[m] ? row_code[m] : UI_NONE8) : UI_NONE8; }
 /* for Info: bit m of `running` = meter m is the pack in the window (rows 0..31); the last load error (0 none); the bin's own result (0xFF: no bin); rows in the TOC */
 void meters_pack_info(uint32_t *running, uint32_t *first_err, uint32_t *file_err, uint32_t *seen)
 {
@@ -192,7 +196,8 @@ static int cnt_rd(void *ctx, uint32_t off, uint8_t *dst, uint32_t n)       /* th
 static int window_load(uint32_t m)
 {
     mb_row_t r; int e = MB_E_COUNT;
-    quiesce();                                                             /* BEFORE the first card read: the music stream's command in flight finishes first (the P0 probe did the same; without it a read collides with the stream: corrupt header, dropouts, a freeze) */
+    /* BEFORE the first card read: the music stream's command in flight finishes first (without it a read collides with the stream: corrupt header, dropouts, a freeze) */
+    quiesce();
     win_row = UI_NONE8; pack_act = UI_NONE8;
     if (m >= toc_info.count || (e = mb_row_fast(toc_rd, 0, &toc_info, m, &r)) != MB_OK) return e;
     if (mb_avail(&r, MTR_PACK_ABI, MTR_TAU_MM) != MB_U_OK) return MPK_E_ABI;
@@ -217,7 +222,9 @@ static uint32_t pv_row = UI_NONE32, pv_off_c, pv_len_c;                      /* 
 static void packs_reset(void)
 {
     cfv_on = cfv_set = cfv_pre = cfv_id = cfv_pend = cfv_pendh = 0u; cfv_re = UI_NONE32;
-    mtoc_state = mtoc_count = mtoc_err = mtoc_bad_row = mtoc_src = mtoc_cyc = 0u; mwin_loads = mwin_last_cyc = mwin_max_cyc = mwin_last_hash = mwin_err = mwin_strikes = mwin_refused = 0u; mwin_readfail = mwin_readfail_cyc = mwin_q_last = mwin_q_max = mwin_last_row = 0u;
+    mtoc_state = mtoc_count = mtoc_err = mtoc_bad_row = mtoc_src = mtoc_cyc = 0u;
+    mwin_loads = mwin_last_cyc = mwin_max_cyc = mwin_last_hash = mwin_err = mwin_strikes = mwin_refused = 0u;
+    mwin_readfail = mwin_readfail_cyc = mwin_q_last = mwin_q_max = mwin_last_row = 0u;
     toc_pv_off = toc_packs_off = toc_total = toc_coll[0] = toc_coll[1] = toc_una[0] = toc_una[1] = 0u; toc_sel[0] = 1u; toc_sel[1] = 0u; toc_lst[0] = 1u; toc_lst[1] = 0u;      /* no bin: row 0, Winamp Bars, is the one meter */
     win_row = UI_NONE8; pack_act = UI_NONE8; fb_row = 0u; ps_reset(&win_strike); toc_info.count = 0u; pv_row = UI_NONE32;
     for (uint32_t i = 0; i < MTR_ROWS; i++) row_code[i] = 0u;

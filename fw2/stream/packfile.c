@@ -7,7 +7,9 @@
 #define PACKS_SLOT 9u                         /* the core's own tau-packs.bin (a v2 bin, shipped with the core) */
 #define METERS_SLOT 10u                       /* the user's tau-meters.bin (Assets/tau/common, not core-specific, deferload, optional): the caller passes ctx 1 for it */
 #ifndef PACKFILE_CHUNK
-#define PACKFILE_CHUNK 4096u                 /* the slot driver reads into the tag zone (4 KB): ONE slot read per 4 KB, copied out as the caller asks (it was 1 KB: four times the reads, 21 for the biggest pack); a host test compiles another value to count the difference */
+/* the slot driver reads into the tag zone (4 KB): ONE slot read per 4 KB, copied out as the caller asks (1 KB would be four times the reads, 21 for the biggest pack);
+ * a host test compiles another value to count the difference */
+#define PACKFILE_CHUNK 4096u
 #endif
 #include "../platform/linker_syms.h"
 #ifndef PACKFILE_TAGWIN                      /* a host test supplies its own tag zone */

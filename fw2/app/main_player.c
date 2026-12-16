@@ -53,19 +53,23 @@ static void hand_out_assets(void)
     assets_boot_note(ASSETS_BOOT_THEMES, cycles() - t0); t0 = cycles();
     if (assets_section("PRST", &p, &n)) halcyon_prst_load(p, n, assets_in_psram(), assets_psram_ok);
     assets_boot_note(ASSETS_BOOT_PRST, cycles() - t0); t0 = cycles();
-    if (assets_section("METR", &p, &n) && (!assets_in_psram() || assets_psram_ok())) (void)meters_metr_load(p, n);  /* the count of meters whose presets it replaced is informational (a refused or empty section leaves the built-in presets); a file over 4 KiB sits in the PSRAM staging area: proven first, as for PRST */                              /* user presets replace the built-in ones of the meters the file carries */
+    /* user presets replace the built-in ones of the meters the file carries. The count of meters whose presets it replaced is informational (a refused or empty
+     * section leaves the built-in presets); a file over 4 KiB sits in the PSRAM staging area: proven first, as for PRST */
+    if (assets_section("METR", &p, &n) && (!assets_in_psram() || assets_psram_ok())) (void)meters_metr_load(p, n);
     assets_boot_note(ASSETS_BOOT_PRESETS, cycles() - t0);
 }
 #if P2_DIAG
 static void info_draw_all(void) { counters_refresh(); info_page_draw(); }
-static const views_diag_t diag_pages = { info_page_init, info_page_key, info_draw_all, report_page_draw, check_page_enter, check_page_key, check_page_tick, check_page_draw, check_page_dirty, check_page_exit, check_page_repaint, report_page_set_payload, about_page_init, about_page_key, about_page_draw };
+static const views_diag_t diag_pages = { info_page_init, info_page_key, info_draw_all, report_page_draw, check_page_enter, check_page_key, check_page_tick, check_page_draw,
+                                         check_page_dirty, check_page_exit, check_page_repaint, report_page_set_payload, about_page_init, about_page_key, about_page_draw };
 #else
 /* The normal build: no Check and no raw Info page (they are not linked); the Report is the support Report (the support set of counters), About is the page for people. */
 static void nodiag_void(void) { }
 static int  nodiag_key(uint32_t e) { (void)e; return 1; }
 static uint32_t nodiag_dirty(void) { return 0; }
 static void nodiag_keys(uint32_t k) { (void)k; }
-static const views_diag_t diag_pages = { about_page_init, nodiag_keys, about_page_draw, report_page_draw, nodiag_void, nodiag_key, nodiag_void, nodiag_void, nodiag_dirty, nodiag_void, nodiag_void, report_page_set_payload, about_page_init, about_page_key, about_page_draw };
+static const views_diag_t diag_pages = { about_page_init, nodiag_keys, about_page_draw, report_page_draw, nodiag_void, nodiag_key, nodiag_void, nodiag_void, nodiag_dirty,
+                                         nodiag_void, nodiag_void, report_page_set_payload, about_page_init, about_page_key, about_page_draw };
 #endif
 
 int main(void)
@@ -87,7 +91,10 @@ int main(void)
     /* BEFORE the saved settings are applied: it resets theme, mode and colour to the defaults, so after them it threw the restored colour away and the next settings
      * service published the default over the saved one */
     theme_init();
-    if (!counters_aout_init) { mp3play_init(caps.cymo); assets_load(); hand_out_assets(); uint32_t sv[SF_COUNT]; settings_init_t(sv, meters_shipped_max_of); mp3play_settings_set(sv); appearance_set(sv); mp3play_last_restore(&sv[SF_LAST0]); settings_view_init_choices(); }       /* the assets (user Halcyon presets) are read before the saved preset is applied */
+    if (!counters_aout_init) {                                       /* the assets (user Halcyon presets) are read before the saved preset is applied */
+        mp3play_init(caps.cymo); assets_load(); hand_out_assets();
+        uint32_t sv[SF_COUNT]; settings_init_t(sv, meters_shipped_max_of); mp3play_settings_set(sv); appearance_set(sv); mp3play_last_restore(&sv[SF_LAST0]); settings_view_init_choices();
+    }
     views_set_diag(&diag_pages);
     views_init();
     kr_t kr_pad = { 0 }, kr_vol = { 0 };
@@ -105,7 +112,8 @@ int main(void)
           if (bs == BL_WAKE || blank.blanked) { edge = 0; rel = 0; keys = 0; } }
         const uint32_t cur = views_cur(), np_like = (cur == V_NOWPLAYING || cur == V_FULLSCREEN);
         { uint32_t rep = 0;
-          if (cur == V_LIBRARY || cur == V_SETTINGS || cur == V_INFO || cur == V_CONFIGURE || cur == V_CONTROLS || cur == V_HELP || cur == V_ABOUT) edge = kr_step(&kr_pad, edge, keys, KEY_UP | KEY_DOWN | KEY_LEFT | KEY_RIGHT, now, CLK_HZ * 2u / 5u, CLK_HZ / 14u, &rep);      /* hold a direction to repeat */
+          if (cur == V_LIBRARY || cur == V_SETTINGS || cur == V_INFO || cur == V_CONFIGURE || cur == V_CONTROLS || cur == V_HELP || cur == V_ABOUT)      /* hold a direction to repeat */
+              edge = kr_step(&kr_pad, edge, keys, KEY_UP | KEY_DOWN | KEY_LEFT | KEY_RIGHT, now, CLK_HZ * 2u / 5u, CLK_HZ / 14u, &rep);
           else if (np_like && !(keys & KEY_SELECT)) edge = kr_step(&kr_vol, edge, keys, KEY_UP | KEY_DOWN, now, CLK_HZ * 2u / 5u, CLK_HZ / 14u, &rep);                                  /* hold Up/Down for volume */
         }
         /* Select and Start are taps (acted on at release, and not at all if another key was pressed while they were down) or modifiers. */
@@ -130,7 +138,8 @@ int main(void)
 #endif
             if (cur == V_REPORT) views_report_refresh(); else views_switch(V_REPORT); }      /* Select+Start: one screenshot decodes every counter; again refreshes */
         else if (cur == V_REPORT) { if (edge) views_input(edge); }
-        else if ((rel & KEY_START) && !st_used) views_switch(cur == V_SETTINGS || cur == V_LIBRARY || cur == V_HALCYON || cur == V_CONFIGURE || cur == V_CONTROLS || cur == V_HELP || cur == V_ABOUT ? V_NOWPLAYING : V_SETTINGS);     /* Start: Settings (closes Settings or the library) */
+        else if ((rel & KEY_START) && !st_used)                                               /* Start: Settings (closes Settings or the library) */
+            views_switch(cur == V_SETTINGS || cur == V_LIBRARY || cur == V_HALCYON || cur == V_CONFIGURE || cur == V_CONTROLS || cur == V_HELP || cur == V_ABOUT ? V_NOWPLAYING : V_SETTINGS);
         else if ((rel & KEY_SELECT) && !sel_used) {                                           /* Select: the library (back a level inside it) */
             if (cur == V_LIBRARY) views_input(KEY_B); else views_switch(np_like ? (nowplaying_fallback() ? V_HELP : V_LIBRARY) : V_NOWPLAYING);
         }

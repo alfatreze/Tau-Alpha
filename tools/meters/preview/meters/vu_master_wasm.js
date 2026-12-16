@@ -10,9 +10,9 @@
   "fw2/cores/vu_master_core.h": "2c1e9a5c22400006c5c2da75311a2de1f877289682dbe6fdad25e2238d7cdaa8",
   "fw2/generated/meter_presets.h": "6da212c46bb220a27c68fa0b6d55d2288926d4a12ef05d7abbb036302e34ba84",
   "fw2/generated/vu_segment_table.h": "d89b873ce334a99b32365d193e84e7f734753050ef9ac7f64821b77ceb2b1f20",
-  "fw2/gfx/gfx.h": "ce23871360eea041558eed8371f8e469f7cfb1c356a3c6ab64e1ce6cc8119549",
-  "fw2/ui/meter.h": "c290484746453276d6101ea9c64e4f85bf1f1697e8a8992fb3329f3ef33c126d",
-  "fw2/ui/meter_vu_master.c": "be34be2725945dc0aca463274e6fdccb7b2ec77677b551ec100b492f0049413b",
+  "fw2/gfx/gfx.h": "ade7458b47ed684c6464e58cb95e067c6b812f7ba761762ff41dc0091f08881e",
+  "fw2/ui/meter.h": "53c43df5e4597ebd0d2478181f9feb7ac50e24fdbe0b21c37795aed3b1ca4854",
+  "fw2/ui/meter_vu_master.c": "95f64cf6f8db519e8408839588c5f55d4603b3da61d546868ff6844f9ef62287",
   "fw2/ui/theme.h": "66c2a5921e05d88488c51c90636da7394396cfb293d1f89f7e0c9571b7bc3119",
   "tools/meters/preview/wasm/vu_master_wasm.c": "593e488bb1e8b161292a2996eb42247c2b19c9e5ff9d6f99221de92787ab1bbb"
  }

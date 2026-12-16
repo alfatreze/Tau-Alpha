@@ -5,7 +5,8 @@
  * design: its `id_hash` (the first 32 bits of the 128-bit id) and `params_rev` (the low 4 bits are part of a saved tuning's key).
  *
  * The id_hash values are the FINAL ids of P2.0 (the first 8 hex digits of `id` in the manifest). `params_rev` is the manifest's own field since P2.6 (the same number goes into the TOC row of the shipped bin; one is above 15 on
- * purpose: only the low 4 bits are part of a key). Line format X(index, id_hash, params_rev): tools/persist_layout.py reads it by regular expression. Order = the manifests' p2 slot (tools/player2/gen_meters_p2.py): winamp_bars, winamp_scope, chladni, layered_wave, vu_master, waterfall_grid, sound_map. */
+ * purpose: only the low 4 bits are part of a key). Line format X(index, id_hash, params_rev): tools/persist_layout.py reads it by regular expression.
+ * Order = the manifests' p2 slot (tools/player2/gen_meters_p2.py): winamp_bars, winamp_scope, chladni, layered_wave, vu_master, waterfall_grid, sound_map. */
 #ifndef SHIPPED_METER_IDS_H
 #define SHIPPED_METER_IDS_H
 #include <stdint.h>

@@ -130,8 +130,9 @@ def emit(themes):
     for t in themes:
         out.append('  { "%s", { %du, %du }, {' % (t["name"], t["dark"]["bg_luma"], t["light"]["bg_luma"]))
         for pol in POLS:
-            row = ", ".join("[%s] = 0x%04Xu" % (c, snap(t[pol][k])) for k, c in ROLES)
-            out.append("    { %s }," % row)
+            cells = ["[%s] = 0x%04Xu" % (c, snap(t[pol][k])) for k, c in ROLES]
+            rows = [", ".join(cells[i:i + 6]) for i in range(0, len(cells), 6)]     # six roles a line: the file keeps to the line-length limit
+            out.append("    { " + ",\n      ".join(rows) + " },")
         out.append("  } },")
     out += ["};", "", "#endif", ""]
     return "\n".join(out)

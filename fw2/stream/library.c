@@ -22,7 +22,9 @@
 #endif
 
 #ifndef NAMES_IMG
-#define NAMES_IMG ((volatile uint8_t *)(uintptr_t)(PS_BASE + 0x410000u))     /* tau-names.bin image, 1 MiB cap: the reserved range +0x410000..+0x50FFFF between the index image and the queue. NOT +0x700000: that is the PCM audio ring (aout.c RING_BASE_W), which would overwrite the image */
+/* tau-names.bin image, 1 MiB cap: the reserved range +0x410000..+0x50FFFF between the index image and the queue. NOT +0x700000: that is the PCM audio ring
+ * (aout.c RING_BASE_W), which would overwrite the image */
+#define NAMES_IMG ((volatile uint8_t *)(uintptr_t)(PS_BASE + 0x410000u))
 #endif
 #define NAMES_SLOT 7u                                                       /* opened by path at boot, like the cover and the skip list: no data slot of its own */
 
@@ -101,7 +103,11 @@ uint32_t library_album_jump(uint32_t id, int dir)
     if (!a.first_track) return 0xFFFFFFFFu;
     lib_track(&lib, a.first_track - 1u, &t); lib_album(&lib, t.album, &a); return a.first_track;
 }
-int library_rg(uint32_t id, uint32_t *flags, int32_t *tg, int32_t *ag, uint32_t *tp, uint32_t *ap) { lib_det_t d; if (lib_state != 1 || !lib_details(&lib, id, &d)) return 0; *flags = d.flags; *tg = d.tg; *ag = d.ag; *tp = d.tp; *ap = d.ap; return 1; }
+int library_rg(uint32_t id, uint32_t *flags, int32_t *tg, int32_t *ag, uint32_t *tp, uint32_t *ap)
+{
+    lib_det_t d; if (lib_state != 1 || !lib_details(&lib, id, &d)) return 0;
+    *flags = d.flags; *tg = d.tg; *ag = d.ag; *tp = d.tp; *ap = d.ap; return 1;
+}
 void library_meta(uint32_t id, char *title, uint32_t tcap, char *artist, uint32_t acap, char *album, uint32_t bcap)
 {
     title[0] = artist[0] = album[0] = 0;
@@ -158,7 +164,10 @@ void library_br_text(uint8_t kind, uint32_t parent, uint32_t pos, char *out, uin
     switch (kind) {
     case BK_HOME: { const char *s = home[pos < 5u ? pos : 4u]; uint32_t i = 0; for (; s[i] && i + 1u < cap; i++) out[i] = s[i]; out[i] = 0; break; }
     case BK_ARTISTS: { lib_artist_t r; lib_artist(&lib, pos, &r); lib_str(&lib, r.name, out, cap); if (names_state == 1) names_display(&nms, NAMES_ARTIST, pos, 0, out, cap); break; }
-    case BK_ALBUMS: case BK_ALBUMS_OF: { uint32_t ai = library_br_child(kind, parent, pos); lib_album_t a; lib_album(&lib, ai, &a); lib_str(&lib, a.title, out, cap); if (names_state == 1) names_display(&nms, NAMES_ALBUM, ai, NF_ALBUM_TITLE, out, cap); break; }
+    case BK_ALBUMS: case BK_ALBUMS_OF: {
+        uint32_t ai = library_br_child(kind, parent, pos); lib_album_t a; lib_album(&lib, ai, &a); lib_str(&lib, a.title, out, cap);
+        if (names_state == 1) names_display(&nms, NAMES_ALBUM, ai, NF_ALBUM_TITLE, out, cap);
+        break; }
     case BK_LISTS: { lib_list_t l; lib_list(&lib, pos, &l); lib_str(&lib, l.name, out, cap); break; }
     default: { uint32_t ti = library_br_child(kind, parent, pos); lib_track_t t; lib_track(&lib, ti, &t); lib_str(&lib, t.title, out, cap); if (names_state == 1) names_display(&nms, NAMES_TRACK, ti, NF_TITLE, out, cap); break; }
     }

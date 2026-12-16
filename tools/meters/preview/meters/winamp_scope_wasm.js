@@ -7,9 +7,9 @@
  "clang": "Apple clang version 21.0.0 (clang-2100.5.3.3)",
  "sources": {
   "fw2/generated/meter_presets.h": "6da212c46bb220a27c68fa0b6d55d2288926d4a12ef05d7abbb036302e34ba84",
-  "fw2/gfx/gfx.h": "ce23871360eea041558eed8371f8e469f7cfb1c356a3c6ab64e1ce6cc8119549",
-  "fw2/platform/mmio.h": "5c4f08725921868afd2e69e2d6dad606e691be2549211b4d277306a5526bf9e6",
-  "fw2/ui/meter.h": "c290484746453276d6101ea9c64e4f85bf1f1697e8a8992fb3329f3ef33c126d",
+  "fw2/gfx/gfx.h": "ade7458b47ed684c6464e58cb95e067c6b812f7ba761762ff41dc0091f08881e",
+  "fw2/platform/mmio.h": "fd7e51f455e37c4af29828cc00e551d12b153be4f2e8ba706e5e93f92b82158a",
+  "fw2/ui/meter.h": "53c43df5e4597ebd0d2478181f9feb7ac50e24fdbe0b21c37795aed3b1ca4854",
   "fw2/ui/meter_winamp_scope.c": "a730390a052ae8f081c7cec7403e86c977632b259d4318358e1da814a2d2d2dd",
   "fw2/ui/theme.h": "66c2a5921e05d88488c51c90636da7394396cfb293d1f89f7e0c9571b7bc3119",
   "tools/meters/preview/wasm/winamp_scope_wasm.c": "0fbc1036d7941055aa3a6446f7ada7842778335c6df1e979f7f86298d4eec64a"

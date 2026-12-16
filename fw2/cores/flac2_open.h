@@ -94,7 +94,10 @@ static inline int f2_rec_step(f2_rec_t *r, const uint8_t *in, uint32_t avail, in
         else if (r->want_var != h.variable) { r->frame_errors++; r->fails++; r->mode = F2_RM_SCAN; r->skip_first = 1; return F2_OK; }
         if (r->frame_known) {
             if (!r->tl.have) { r->tl_pending = 1; }
-            else if (smp > r->tl.next + F2_MAXGAP_SAMPLES) { r->frame_errors++; r->fails++; if (r->fails > F2_MAX_FAILS) { r->mode = F2_RM_DEAD; *ev = F2_EV_GIVEUP; return F2_ERR; } r->mode = F2_RM_SCAN; r->skip_first = 1; return F2_OK; }   /* a start that far ahead is a false sync, not 22 seconds of lost audio */
+            else if (smp > r->tl.next + F2_MAXGAP_SAMPLES) {               /* a start that far ahead is a false sync, not 22 seconds of lost audio */
+                r->frame_errors++; r->fails++;
+                if (r->fails > F2_MAX_FAILS) { r->mode = F2_RM_DEAD; *ev = F2_EV_GIVEUP; return F2_ERR; }
+                r->mode = F2_RM_SCAN; r->skip_first = 1; return F2_OK; }
             else if (smp > r->tl.next) { r->owed = smp - r->tl.next; r->tl.next = smp; return F2_OK; }          /* the lost audio goes out first */
             else if (smp < r->tl.next) { r->frame_errors++; r->fails++; r->mode = F2_RM_SCAN; r->skip_first = 1; return F2_OK; }   /* behind the timeline: not ours */
             r->frame_start_s = smp;

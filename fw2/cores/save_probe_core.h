@@ -72,7 +72,8 @@ SVP_FN void svp_run(const svp_io_t *io, uint32_t epoch, svp_res_t *r)
     const uint32_t valid = (h[0] == SVP_MAGIC && h[1] == SVP_VERSION);
     r->first = !valid; r->crc_state = SVP_CRC_NA; r->pat_bad = 0; r->prev_epoch = 0; r->last_value_loaded = 0;
     r->w0 = h[0]; r->w1 = h[1];
-    {   /* Where did the Pocket's boot WRITE put the file? A file can come back from a Quit one word early, and the magic check alone would hide what the load did. Each place has its own seed word (header word 3, 4 or 5) and is judged on the words it should hold. */
+    {   /* Where did the Pocket's boot WRITE put the file? A file can come back from a Quit one word early, and the magic check alone would hide what the load did.
+         * Each place has its own seed word (header word 3, 4 or 5) and is judged on the words it should hold. */
         uint32_t hitE = h[7] == svp_pat(h[3], 8u), hitA = 0, hitL = 0;                  /* EARLY: RAM[j] holds word j+1, from j = 7 (word 8) to the last RAM word 2,046 (word 2,047) */
         io->seek(SVP_HDR);
         for (uint32_t j = SVP_HDR; j < SVP_WORDS; j++) {

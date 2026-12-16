@@ -75,7 +75,8 @@ void counters_refresh(void)
     counters_v.loops = counters_loops; counters_v.loop_max_cyc = counters_loop_max_cyc; counters_v.keys = counters_keys;
     uint32_t st = REG(R_PCM_ST);
     counters_v.pcm_level = PCM_LEVEL(st); counters_v.pcm_flags = (st >> 16) & 7u;
-    counters_v.ring_cnt = REG(R_RING_CNT); counters_v.ring_ridx = REG(R_RING_RIDX); counters_v.ring_wptr = REG(R_RING_WPTR); counters_v.ring_ctrl = REG(R_RING_CTRL); counters_v.ring_hold = (counters_v.ring_ctrl >> 3) & 1u; counters_v.ring_empty = (counters_v.ring_ctrl >> 1) & 1u;
+    counters_v.ring_cnt = REG(R_RING_CNT); counters_v.ring_ridx = REG(R_RING_RIDX); counters_v.ring_wptr = REG(R_RING_WPTR); counters_v.ring_ctrl = REG(R_RING_CTRL);
+    counters_v.ring_hold = (counters_v.ring_ctrl >> 3) & 1u; counters_v.ring_empty = (counters_v.ring_ctrl >> 1) & 1u;
     { uint32_t u = REG(R_UNDER); counters_v.hw_under_ev = (u >> 16) & 0x7FFFu; counters_v.hw_under_tk = u & 0xFFFFu; }
     counters_v.gain_cur = REG(R_GAIN_CUR); counters_v.cymo_st = REG(R_CYMO_STATUS);
     counters_v.meter_cur = meters_cur();

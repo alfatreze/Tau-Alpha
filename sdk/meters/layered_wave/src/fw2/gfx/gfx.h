@@ -24,8 +24,9 @@ int  gfx_mb_read(uint32_t pixel_addr, uint32_t *two_pixels);
 int  gfx_mb_write_buf(uint32_t pixel_addr, uint32_t two_pixels);
 void gfx_fence(void);                                                /* every queued draw command has executed (bounded wait) */
 void gfx_clut_begin(uint32_t start_index);                           /* waits for the engine to drain, then points the palette at `start_index` */
-void gfx_clut_put(uint16_t rgb565);
-void gfx_clut_load(uint32_t start, const uint16_t *colors, uint32_t n);   /* begin + n puts: the palette entries start.. (every user of the palette loads its own before its blits: icons, previews and art do) */                                  /* next palette entry (auto-increments) */
+void gfx_clut_put(uint16_t rgb565);                                  /* next palette entry (auto-increments) */
+/* begin + n puts: the palette entries start.. (every user of the palette loads its own before its blits: icons, previews and art do) */
+void gfx_clut_load(uint32_t start, const uint16_t *colors, uint32_t n);
 void gfx_cblit(uint32_t sx, uint32_t sy, uint32_t dx, uint32_t dy, uint32_t w, uint32_t h);   /* indices at (sx,sy) through the palette to (dx,dy); w <= 127 */
 void gfx_cblit_abs(uint32_t sx, uint32_t sy, uint32_t dx, uint32_t dy, uint32_t w, uint32_t h);   /* self-tests: stash to stash, buffer 0 addresses */
 void gfx_blit(uint32_t sx, uint32_t sy, uint32_t dx, uint32_t dy, uint32_t w, uint32_t h);    /* copy a block inside the buffer being drawn into; w <= 127, source and destination must not overlap */

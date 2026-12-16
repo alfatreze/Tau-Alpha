@@ -31,7 +31,8 @@
 #define TOP_Y 34u
 /* The METERS page (fw2/ui/meterlist_view.c; Settings > METERS, below APPEARANCE) is the TOC's visible rows in TOC order, up to 64, scrolling seven at a time: the same list and order Now Playing's X walks (meters_ui_*). */
 /* The menu's value ids 0..6 are the transport's preferences. */
-_Static_assert(V_VOLUME == PREF_VOLUME && V_RG == PREF_RG && V_STRETCH == PREF_STRETCH && V_REPEAT == PREF_REPEAT && V_SHUFFLE == PREF_SHUFFLE && V_SEEKSTEP == PREF_SEEKSTEP && V_SKIPSIL == PREF_SKIPSIL && V_SPEED == PREF_SPEED, "menu value ids must mirror PREF_*");
+_Static_assert(V_VOLUME == PREF_VOLUME && V_RG == PREF_RG && V_STRETCH == PREF_STRETCH && V_REPEAT == PREF_REPEAT && V_SHUFFLE == PREF_SHUFFLE
+               && V_SEEKSTEP == PREF_SEEKSTEP && V_SKIPSIL == PREF_SKIPSIL && V_SPEED == PREF_SPEED, "menu value ids must mirror PREF_*");
 
 uint8_t blank_sel;                       /* Settings > Appearance > Screen blank: an index into bl_minutes (not persisted: a restart starts from the default) */
 static mg_t menu; static uint32_t vals[V_COUNT], dirty; static uint8_t resume;      /* 1: coming back from Info, Report or the Halcyon page: keep the page you were on */

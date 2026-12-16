@@ -20,14 +20,18 @@ uint32_t gfx_cmds;                                         /* engine commands is
 #define FB_GO(v) do { gfx_cmds++; REG_WR(R_FB_GO, (v)); } while (0)
 static uint32_t color_shadow = 0xFFFFFFFFu;
 #ifndef P2_DIAG
-#define P2_DIAG 1                           /* a host harness that does not say (fw2/build.sh always defines it, -Werror=undef). The Diagnostic Build keeps the instrumentation (counters below); the normal build (fw2/build.sh DIAG=0) does not pay its hot bytes */
+/* a host harness that does not say (fw2/build.sh always defines it, -Werror=undef). The Diagnostic Build keeps the instrumentation (counters below); the normal build
+ * (fw2/build.sh DIAG=0) does not pay its hot bytes */
+#define P2_DIAG 1
 #endif
 #if P2_DIAG
 uint32_t gfx_polls, gfx_stalls, gfx_stall_cyc, gfx_fences, gfx_fence_cyc, gfx_fence_tmo;
 uint32_t gfx_flip_n, gfx_flip_cyc, gfx_flip_max;                    /* the wait for the flip to land at a vblank after a frame ends (the second spin of a frame, after the fence): count, cycles, the longest */
 uint32_t gfx_hw_fence_st;                                              /* which fence is in use: 0 not probed yet, 1 the mailbox fence (a bitstream without the T3 block, or the hardware one timed out), 2 the hardware FENCE command */
 uint32_t gfx_hw_ovf, gfx_hw_uf;                                         /* Talos T3: queue pushes dropped / scanout lines late (R_GFX_COUNTS), read after each hardware fence; 0 on a healthy build */
-uint32_t gfx_fence_n[GFX_FENCE_REASONS], gfx_fence_c[GFX_FENCE_REASONS];                              /* the same, by reason: 0 other (public gfx_fence), 1 frame end, 2 palette load, 3 bases, 4 compose before, 5 compose after, 6 blend off */   /* T0 of the Talos plan: how the CPU spends its time feeding the engine (Info GFX rows) */
+/* the same, by reason: 0 other (public gfx_fence), 1 frame end, 2 palette load, 3 bases, 4 compose before, 5 compose after, 6 blend off. How the CPU spends its time
+ * feeding the engine (Info GFX rows) */
+uint32_t gfx_fence_n[GFX_FENCE_REASONS], gfx_fence_c[GFX_FENCE_REASONS];
 static inline void wait_fifo(void)
 {
     gfx_polls++;                                                        /* one command-FIFO "full" read per call, whether it waits or not */
@@ -275,7 +279,8 @@ int gfx_compose_begin(uint32_t x, uint32_t y, uint32_t w, uint32_t h)
     if (!caps_dbuf || held || (REG_RD(R_DBUF_DISP) & 2u) || cpu_buf != (REG_RD(R_DBUF_DISP) & 1u)) return 0;
     const uint32_t front = cpu_buf;
     gfx_set_target(front ^ 1u);
-    for (uint32_t cx = 0; cx < w; cx += 120u) { const uint32_t c = w - cx < 120u ? w - cx : 120u; blit_op(x + cx, y, x + cx, y, c, h, OP_BLIT, buf_base(front), buf_base(front ^ 1u)); }   /* the box starts as a copy of what is shown: a figure that draws nothing this time presents what is already there */
+    /* the box starts as a copy of what is shown: a figure that draws nothing this time presents what is already there */
+    for (uint32_t cx = 0; cx < w; cx += 120u) { const uint32_t c = w - cx < 120u ? w - cx : 120u; blit_op(x + cx, y, x + cx, y, c, h, OP_BLIT, buf_base(front), buf_base(front ^ 1u)); }
     return 1;
 }
 void gfx_compose_present(uint32_t x, uint32_t y, uint32_t w, uint32_t h)

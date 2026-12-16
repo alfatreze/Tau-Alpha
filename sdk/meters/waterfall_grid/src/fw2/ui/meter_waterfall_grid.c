@@ -28,7 +28,11 @@
 typedef struct { uint8_t mode, gain, cell, palette, flow; uint16_t speed, fade; } wf_cfg_t;
 static wf_cfg_t cfg = { 0u, 100u, 8u, 1u, 1u, 90u, 450u };
 /* wf_load: the live parameters (the manifest's order) into the working configuration; a pack calls it each tick with the host's table. */
-static void wf_load(const uint16_t *v) { cfg.mode = (uint8_t)v[MPP_WF_MODE]; cfg.speed = v[MPP_WF_SPEED]; cfg.gain = (uint8_t)v[MPP_WF_GAIN]; cfg.cell = (uint8_t)v[MPP_WF_CELL]; cfg.fade = v[MPP_WF_FADE]; cfg.palette = (uint8_t)v[MPP_WF_PALETTE]; cfg.flow = (uint8_t)v[MPP_WF_FLOW]; }
+static void wf_load(const uint16_t *v)
+{
+    cfg.mode = (uint8_t)v[MPP_WF_MODE]; cfg.speed = v[MPP_WF_SPEED]; cfg.gain = (uint8_t)v[MPP_WF_GAIN]; cfg.cell = (uint8_t)v[MPP_WF_CELL];
+    cfg.fade = v[MPP_WF_FADE]; cfg.palette = (uint8_t)v[MPP_WF_PALETTE]; cfg.flow = (uint8_t)v[MPP_WF_FLOW];
+}
 
 #ifdef P2_PACK
 static uint8_t zone[CG_BYTES(WF_COLS, WF_ROWS)];     /* a nibble a cell: the still modes' brightness step (0..3), SPARKLE's heat (0..15) */
@@ -183,7 +187,11 @@ static void wf_tick(const mtr_in_t *in)
             const uint32_t over = expo - pitch;
             plane_blit(gw, 0u, over, pitch);
             expo = over; step_n++;
-            for (uint32_t c = 0; c < cols; c++) { const int32_t lv = (int32_t)col_level(spec, c, cols) + ((int32_t)bayer(c, step_n) - 8) * 2; rowv[c] = (uint8_t)(cfg.palette ? (lv < 20 ? 0u : lv >= 255 ? WF_LEVELS - 1u : 1u + (uint32_t)(lv - 20) * (WF_LEVELS - 2u) / 235u) : (lv < 40 ? 0u : lv < 110 ? 1u : lv < 180 ? 2u : 3u)); }
+            for (uint32_t c = 0; c < cols; c++) {
+                const int32_t lv = (int32_t)col_level(spec, c, cols) + ((int32_t)bayer(c, step_n) - 8) * 2;
+                rowv[c] = (uint8_t)(cfg.palette ? (lv < 20 ? 0u : lv >= 255 ? WF_LEVELS - 1u : 1u + (uint32_t)(lv - 20) * (WF_LEVELS - 2u) / 235u)
+                                                : (lv < 40 ? 0u : lv < 110 ? 1u : lv < 180 ? 2u : 3u));
+            }
             plane_build(cols, pitch, gw);
         }
         if (expo) plane_blit(gw, pitch - expo, 0u, expo);               /* the part of the entering row that is in view: the plane's lower rows come in first (the gap, then the cells) */

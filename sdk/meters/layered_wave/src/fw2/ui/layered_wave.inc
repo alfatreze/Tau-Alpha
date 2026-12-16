@@ -31,7 +31,9 @@
 #define LW_BUDGET 300u
 #define LW_HMAX   404u                 /* res (<= 400) + 4 */
 
-typedef struct { uint8_t view, layers, split, outer, nest, draw, speed, response, taper, tcurve, dir, thead, ttail, color_mode, grad, color_outer, color_inner, color_bg, xo[5], hstyle, aa, bmode, balpha, guard; int8_t g[6]; uint16_t res, custom_outer, custom_inner, custom_bg; } lw_p_t;   /* hstyle..g[]: the experimental group (zero unless TAU_DIAGNOSTIC) */
+/* hstyle..g[]: the experimental group (zero unless TAU_DIAGNOSTIC) */
+typedef struct { uint8_t view, layers, split, outer, nest, draw, speed, response, taper, tcurve, dir, thead, ttail, color_mode, grad, color_outer, color_inner, color_bg,
+                 xo[5], hstyle, aa, bmode, balpha, guard; int8_t g[6]; uint16_t res, custom_outer, custom_inner, custom_bg; } lw_p_t;
 
 /* HISTORY lives in PSRAM as a ring (the meter framework's rule for mutable state): 6 x 404 bytes
  * (2,424 B) off the scarce on-chip RAM. The old design SHIFTED up to 400 bytes per layer per push, free in SRAM and ruinous through a ~32-cycle

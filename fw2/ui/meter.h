@@ -86,7 +86,7 @@ uint32_t    meters_cur(void);
 uint32_t    meters_self_degrade(uint32_t meter);   /* the meter's own degrade level 0..2 (it issued more draw commands than its ceiling; 0 when it stays inside) */
 uint32_t    meters_preset_of(uint32_t meter);          /* the selected preset of a meter */
 void        meters_preset_select(uint32_t meter, uint32_t p);   /* a saved or menu choice (out of range = the first); repaints when it is the meter on screen */
-void        meters_preset_next(void);
+void        meters_preset_next(void);                            /* Select+X: the next preset of the current meter */
 uint32_t    meters_preset_pos_saved(uint32_t meter);   /* what is persisted for the meter's preset: the position in the pack's own list (0 when a preset file is chosen) */
 uint32_t    meters_preset_id_saved(uint32_t meter);    /* and the preset FILE chosen: 0 = none, else its id + 1 */
 /* the persisted choice at boot: the file with id id1 - 1 (applied when the meter's files are in use, else when they come into use; gone: the defaults), or the position */
@@ -100,10 +100,11 @@ uint32_t    meters_pack_source(void);                           /* where the pac
 void        meters_pack_info(uint32_t *running, uint32_t *first_err, uint32_t *file_err, uint32_t *seen);   /* Info: packs running (bit per meter), first refusal code, the bundle's result (0xFF: no bundle), packs in the file */
 uint32_t    meters_pack_state(uint32_t m);                       /* 0 = meter m runs as a pack, 0xFF = no pack, else the refusal code */
 #endif
-uint32_t    meters_metr_load(const uint8_t *src, uint32_t n);   /* the METR section of tau-assets.bin: replaces the presets of the meters it carries (returns how many); applies each boot preset */                  /* Select+X: the next preset of the current meter */
-const char *meters_preset_name(void);
+/* the METR section of tau-assets.bin: replaces the presets of the meters it carries (returns how many); applies each boot preset */
+uint32_t    meters_metr_load(const uint8_t *src, uint32_t n);
+const char *meters_preset_name(void);                           /* the current meter's current preset */
 void        meters_params_changed(uint32_t meter);   /* the Configure page edited meter `meter`: re-read, repaint, call the preset CUSTOM */
-uint32_t    meters_custom(uint32_t meter);           /* 1 when the parameters were edited since the preset was chosen */                  /* the current meter's current preset */
+uint32_t    meters_custom(uint32_t meter);           /* 1 when the parameters were edited since the preset was chosen */
 const char *meters_name(void);
 void        meters_tune_save(uint32_t meter);       /* the parameters of `meter` were edited: store what differs from its preset (one meter at a time) */
 void        meters_tune_words(uint32_t *w);         /* the eight persisted words of the tuning pool (two slots of four) */

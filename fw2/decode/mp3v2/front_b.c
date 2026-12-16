@@ -140,7 +140,12 @@ uint32_t mp3v2_fb_requant(uint32_t q, const mp3v2_fb_bsc_t *s, uint32_t *sat)
  * cache, nb (valid bits), bi (next byte index), buf, nlim. */
 typedef struct { const uint8_t *buf; uint32_t cache, nb, bi, nlim; } fb_rd_t;
 
-#define REFILL() do {         if (nb <= 24u) {             if (bi + 4u <= nlim) { do { cache |= (uint32_t)buf[bi] << (24u - nb); bi++; nb += 8u; } while (nb <= 24u); }             else { do { uint32_t by_ = bi < nlim ? (uint32_t)buf[bi] : 0u; cache |= by_ << (24u - nb); bi++; nb += 8u; } while (nb <= 24u); }         }     } while (0)
+#define REFILL() do { \
+        if (nb <= 24u) { \
+            if (bi + 4u <= nlim) { do { cache |= (uint32_t)buf[bi] << (24u - nb); bi++; nb += 8u; } while (nb <= 24u); } \
+            else { do { uint32_t by_ = bi < nlim ? (uint32_t)buf[bi] : 0u; cache |= by_ << (24u - nb); bi++; nb += 8u; } while (nb <= 24u); } \
+        } \
+    } while (0)
 #define EAT(n)  do { cache <<= (n); nb -= (n); } while (0)
 #define POS()   ((bi << 3) - nb)
 

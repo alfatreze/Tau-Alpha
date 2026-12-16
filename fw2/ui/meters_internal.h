@@ -45,7 +45,10 @@
 
 #define MTR_NO_MID 0xFFFFu                                          /* a meter that is not one of the shipped seven has no manifest id: no METR section and no decimal preset folder, only the folder named by its id */
 #define MTR_ROWS 64u                                                /* TOC rows a bin may carry (meterbin_core.h MB_MAX_METERS) */
-#define MTR_COMMIT_SECS 5u                                          /* the saved selection follows a newly chosen meter only after it has run cleanly for this long (the commit rule, safe boot). 5 s: three overruns (the strike limit) or a hang (cut by the watchdog within one tick) show within a second or two of drawing, a meter that fails on its first onset or first forced repaint shows within a few seconds more, and a person who picks a meter and quits at once is still unlikely to be inside the window */
+/* The saved selection follows a newly chosen meter only after it has run cleanly for this long (the commit rule, safe boot). 5 s: three overruns (the strike limit)
+ * or a hang (cut by the watchdog within one tick) show within a second or two of drawing, a meter that fails on its first onset or first forced repaint shows within
+ * a few seconds more, and a person who picks a meter and quits at once is still unlikely to be inside the window. */
+#define MTR_COMMIT_SECS 5u
 #define MTR_NAME_LEN 24u                                            /* a TOC name field (1..23 characters and the NUL) */
 
 /* ---- ONE active-meter record (external meters P2.4): the only per-meter hot state is that of the meter on screen. Everything else about a row is read from the TOC copy in PSRAM when it is needed; what is remembered per row

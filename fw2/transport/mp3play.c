@@ -268,7 +268,10 @@ SMALL uint32_t mp3play_library(uint32_t *err, uint32_t *n_tracks) { *err = lib_e
 SMALL const np_info_t *mp3play_np(void)
 {
     np.fault = (uint32_t)(mp.poly_fail ? 1u : 0u);
-    np.playing = mp.playing; np.held = mp.held; np.volume = mp.volume; np.rg_mode = mp.rg_mode; np.repeat = q.repeat; np.shuffle = lp.shuffle; np.varispeed = mp.speed_idx != SPEED_IDX_ONE; np.tempo_q8 = np.varispeed ? (uint32_t)speed_num[mp.speed_idx] * Q8_ONE / speed_den[mp.speed_idx] : tempo_q8[mp.tempo_idx]; np.gov = mp.gov_mode; np.degrade = mp.degrade;
+    np.playing = mp.playing; np.held = mp.held; np.volume = mp.volume; np.rg_mode = mp.rg_mode; np.repeat = q.repeat; np.shuffle = lp.shuffle;
+    np.varispeed = mp.speed_idx != SPEED_IDX_ONE;
+    np.tempo_q8 = np.varispeed ? (uint32_t)speed_num[mp.speed_idx] * Q8_ONE / speed_den[mp.speed_idx] : tempo_q8[mp.tempo_idx];
+    np.gov = mp.gov_mode; np.degrade = mp.degrade;
     return &np;
 }
 
@@ -303,7 +306,9 @@ SMALL uint32_t mp3play_is_flac(void)
 
 SMALL uint32_t mp3play_pref_get(uint32_t id)
 {
-    switch (id) { case PREF_VOLUME: return mp.volume; case PREF_RG: return mp.rg_mode; case PREF_STRETCH: return mp.rate_mode; case PREF_SPEED: return mp.rate_mode == 1u ? mp.sel_pitch : mp.rate_mode == 2u ? mp.sel_stretch : 0u; case PREF_REPEAT: return q.repeat;
+    switch (id) {
+    case PREF_VOLUME: return mp.volume; case PREF_RG: return mp.rg_mode; case PREF_STRETCH: return mp.rate_mode;
+    case PREF_SPEED: return mp.rate_mode == 1u ? mp.sel_pitch : mp.rate_mode == 2u ? mp.sel_stretch : 0u; case PREF_REPEAT: return q.repeat;
                   case PREF_SHUFFLE: return lp.shuffle ? 1u : 0u; case PREF_SEEKSTEP: return mp.seek_idx; case PREF_SKIPSIL: return mp.skip_on; }
     return 0;
 }

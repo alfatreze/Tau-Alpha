@@ -70,7 +70,8 @@ typedef struct { uint8_t field, word, shift, width; uint32_t min, max, def; } sf
 static const sf_legacy_t sf_legacy[] = {
     { SF_VOLUME,  0u,  0u, 32u, 0u, 100u, 94u }, { SF_REPEAT, 2u, 0u, 32u, 0u, 2u, 0u }, { SF_RGMODE, 17u, 4u, 2u, 0u, 2u, 0u }, { SF_HALCYON, 6u, 0u, 32u, 0u, 30u, 0u },
     { SF_COLOUR,  1u,  0u, 32u, 0u, 18u, 1u }, { SF_THEME, 16u, 0u, 32u, 0u, 31u, 0u }, { SF_POLARITY, 17u, 0u, 1u, 0u, 1u, 0u }, { SF_LG_METER, 5u, 0u, 32u, 0u, 14u, 0u },
-    { SF_LG_METER + 1u, 18u, 0u, 4u, 0u, 7u, 0u }, { SF_LG_METER + 1u + 1, 18u, 4u, 4u, 0u, 7u, 0u }, { SF_LG_METER + 1u + 2, 18u, 8u, 4u, 0u, 7u, 0u }, { SF_LG_METER + 1u + 3, 18u, 12u, 4u, 0u, 15u, 0u }, { SF_LG_METER + 1u + 4, 18u, 16u, 4u, 0u, 7u, 0u },
+    { SF_LG_METER + 1u, 18u, 0u, 4u, 0u, 7u, 0u }, { SF_LG_METER + 1u + 1, 18u, 4u, 4u, 0u, 7u, 0u }, { SF_LG_METER + 1u + 2, 18u, 8u, 4u, 0u, 7u, 0u },
+    { SF_LG_METER + 1u + 3, 18u, 12u, 4u, 0u, 15u, 0u }, { SF_LG_METER + 1u + 4, 18u, 16u, 4u, 0u, 7u, 0u },
     { SF_FONT, 18u, 20u, 3u, 0u, 7u, 0u }, { SF_LG_METER + 1u + 5, 18u, 23u, 4u, 0u, 7u, 0u }, { SF_LG_METER + 1u + 6, 15u, 0u, 4u, 0u, 15u, 0u },
     { SF_LAST0, 19u, 0u, 31u, 0u, 0x7FFFFFFFu, 0u }, { SF_LAST1, 20u, 0u, 31u, 0u, 0x7FFFFFFFu, 0u },
 };

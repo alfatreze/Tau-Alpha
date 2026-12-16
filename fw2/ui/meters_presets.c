@@ -13,7 +13,14 @@ MTR_STATE static uint32_t metr_n;                                   /* the bytes
 static metr_e_t ue;                                                 /* the selected meter's entry in it (valid when act.user_n and not act.ext) */
 static metr_p_t sh[40];                                            /* the parameter shapes of the selected meter, from its descriptors, rebuilt when needed (all of them at once cost 2,560 B of hot RAM) */
 static uint8_t is_wide(const mpd_t *p) { return p->type == 3u || (p->type == 0u && p->max > 255u); }
-static const metr_p_t *shapes(uint32_t m) { const meter_def_t *d = mdef(m); for (uint32_t i = 0; i < d->np && i < 40u; i++) { sh[i].min = d->pd[i].min; sh[i].max = d->pd[i].max; sh[i].kind = d->pd[i].type; sh[i].enum_n = d->pd[i].nval; sh[i].wide = is_wide(&d->pd[i]); } return sh; }
+static const metr_p_t *shapes(uint32_t m)
+{
+    const meter_def_t *d = mdef(m);
+    for (uint32_t i = 0; i < d->np && i < 40u; i++) {
+        sh[i].min = d->pd[i].min; sh[i].max = d->pd[i].max; sh[i].kind = d->pd[i].type; sh[i].enum_n = d->pd[i].nval; sh[i].wide = is_wide(&d->pd[i]);
+    }
+    return sh;
+}
 #define TUNE_SLOTS 2u                                   /* the tuning pool: two slots of TUNE_WORDS words, one tuned meter each; the one saved least recently is evicted */
 static uint32_t tune_cache[TUNE_SLOTS][TUNE_WORDS];
 /* the key of the tuning in each slot (tune_key: the low 16 bits of the meter's id hash and the low 4 bits of its params_rev): a tuning follows its meter, not a table
@@ -62,7 +69,9 @@ static void meters_presets_reset(void) { tune_clear_slot(0u); tune_clear_slot(1u
 uint32_t meters_metr_load(const uint8_t *src, uint32_t n)
 {
     if (n > METR_MAX_BYTES || metr_check(src, n)) return 0;
-    for (uint32_t w = 0; w < (n + 3u) / 4u; w++) METR_PSRAM[w] = (uint32_t)src[4u * w] | ((w * 4u + 1u < n ? (uint32_t)src[4u * w + 1u] : 0u) << 8) | ((w * 4u + 2u < n ? (uint32_t)src[4u * w + 2u] : 0u) << 16) | ((w * 4u + 3u < n ? (uint32_t)src[4u * w + 3u] : 0u) << 24);
+    for (uint32_t w = 0; w < (n + 3u) / 4u; w++)
+        METR_PSRAM[w] = (uint32_t)src[4u * w] | ((w * 4u + 1u < n ? (uint32_t)src[4u * w + 1u] : 0u) << 8) | ((w * 4u + 2u < n ? (uint32_t)src[4u * w + 2u] : 0u) << 16)
+                      | ((w * 4u + 3u < n ? (uint32_t)src[4u * w + 3u] : 0u) << 24);
     metr_n = n;
     uint32_t done = 0, pos = 14u; const uint32_t count = (uint32_t)src[12] | ((uint32_t)src[13] << 8);
     for (uint32_t k = 0; k < count && pos + 2u <= n; k++) {

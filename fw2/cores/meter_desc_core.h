@@ -30,7 +30,8 @@ static inline int md_header(md_rd_fn rd, void *ctx, uint32_t len, md_hdr_t *h)
     if (!rd(ctx, 0u, b, MD_HDR)) return 0;
     if (bytes_ld32le(b) != MD_MAGIC || bytes_ld16le(b + 4) != MD_VERSION || bytes_ld16le(b + 6) != len) return 0;
     h->total = len; h->np = b[8]; h->npre = b[9]; h->cmds = (uint16_t)bytes_ld16le(b + 10); h->cmp = bytes_ld32le(b + 12); h->max_cycles = bytes_ld32le(b + 16);
-    h->name = (uint16_t)bytes_ld16le(b + 20); h->params = (uint16_t)bytes_ld16le(b + 22); h->presets = (uint16_t)bytes_ld16le(b + 24); h->pal = (uint16_t)bytes_ld16le(b + 26); h->rle = (uint16_t)bytes_ld16le(b + 28); h->rle_len = (uint16_t)bytes_ld16le(b + 30); h->mid = (uint16_t)bytes_ld16le(b + 32); h->slot = (uint16_t)bytes_ld16le(b + 34);
+    h->name = (uint16_t)bytes_ld16le(b + 20); h->params = (uint16_t)bytes_ld16le(b + 22); h->presets = (uint16_t)bytes_ld16le(b + 24); h->pal = (uint16_t)bytes_ld16le(b + 26);
+    h->rle = (uint16_t)bytes_ld16le(b + 28); h->rle_len = (uint16_t)bytes_ld16le(b + 30); h->mid = (uint16_t)bytes_ld16le(b + 32); h->slot = (uint16_t)bytes_ld16le(b + 34);
     uint8_t t[8];
     if (!rd(ctx, len - 8u, t, 8u) || bytes_ld32le(t) != len || bytes_ld32le(t + 4) != MD_TRAILER) return 0;
     return h->np <= MD_MAX_PARAMS && h->npre == 0u && h->presets == 0u;

@@ -86,7 +86,9 @@ static void face(uint32_t x0, uint32_t y0, uint32_t w, uint16_t bg)
 }
 void meter_vu_master_tick(const mtr_in_t *in)
 {
-    const uint32_t x0 = in->x, y0 = in->y + LABEL_PAD, w = in->w;   /* the ladders sit LABEL_PAD below the box top: the labels' 16 px cells are centred on the 12 px rows and must stay inside the box */ const uint16_t bg = in->bg; const uint32_t force = in->force;
+    /* the ladders sit LABEL_PAD below the box top: the labels' 16 px cells are centred on the 12 px rows and must stay inside the box */
+    const uint32_t x0 = in->x, y0 = in->y + LABEL_PAD, w = in->w;
+    const uint16_t bg = in->bg; const uint32_t force = in->force;
     if (force) {
         gfx_rect(x0, in->y, w, in->h, bg);
         lit_drawn[0] = lit_drawn[1] = peak_drawn[0] = peak_drawn[1] = 0xFFu;

@@ -59,7 +59,8 @@ P2_COLD_TEXT uint32_t name_matrix_run(void)
     if (!count || count > NM_MAX || m[p] != '\n') { nm_err = 5u; return 1u; }
     p++;
     for (uint32_t k = 0; k < count; k++) {
-        if (p + 9u >= NM_MANIFEST || m[p] < '0' || m[p] > '9' || m[p + 1u] < '0' || m[p + 1u] > '9' || m[p + 2u] != '|' || m[p + 4u] != '|' || m[p + 5u] < '0' || m[p + 5u] > '9' || m[p + 6u] < '0' || m[p + 6u] > '9' || m[p + 7u] != '|') { nm_err = 6u; break; }
+        if (p + 9u >= NM_MANIFEST || m[p] < '0' || m[p] > '9' || m[p + 1u] < '0' || m[p + 1u] > '9' || m[p + 2u] != '|' || m[p + 4u] != '|'
+            || m[p + 5u] < '0' || m[p + 5u] > '9' || m[p + 6u] < '0' || m[p + 6u] > '9' || m[p + 7u] != '|') { nm_err = 6u; break; }
         const uint32_t id = (uint32_t)(m[p] - '0') * 10u + (m[p + 1u] - '0'), fid = (uint32_t)(m[p + 5u] - '0') * 10u + (m[p + 6u] - '0'); const uint8_t expect = m[p + 3u];
         uint32_t q = p + 8u, len = 0;
         while (q < NM_MANIFEST && m[q] != '\n' && len < 300u) path[len++] = (char)m[q++];

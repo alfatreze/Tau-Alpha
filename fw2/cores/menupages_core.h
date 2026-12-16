@@ -53,9 +53,15 @@ static const char *const mg_rg_opt[] = { "OFF", "TRACK", "ALBUM" }, *const mg_rp
                          *const mg_sk_opt[] = { "10 S", "30 S", "60 S", "120 S" };
 static const char *const mg_mode_opt[] = { "DARK", "LIGHT" }, *const mg_bl_opt[] = { "OFF", "1 MIN", "5 MIN", "10 MIN", "30 MIN" };
 /* The option lists of THEME, COLOUR and METER depend on the build and the files on the card: the firmware sets them (mg_set_choice) before the first draw. */
-static mg_choice_t mg_choices[V_COUNT] = { [V_RG] = { mg_rg_opt, 3 }, [V_REPEAT] = { mg_rp_opt, 3 }, [V_STRETCH] = { mg_st_opt, 3 }, [V_FONT] = { mg_ft_opt, 4 }, [V_SPEED] = { mg_sp_normal, 1 }, [V_SEEKSTEP] = { mg_sk_opt, 4 }, [V_MODE] = { mg_mode_opt, 2 }, [V_BLANK] = { mg_bl_opt, 5 } };
+static mg_choice_t mg_choices[V_COUNT] = { [V_RG] = { mg_rg_opt, 3 }, [V_REPEAT] = { mg_rp_opt, 3 }, [V_STRETCH] = { mg_st_opt, 3 }, [V_FONT] = { mg_ft_opt, 4 },
+                                           [V_SPEED] = { mg_sp_normal, 1 }, [V_SEEKSTEP] = { mg_sk_opt, 4 }, [V_MODE] = { mg_mode_opt, 2 }, [V_BLANK] = { mg_bl_opt, 5 } };
 /* The speed list follows the Time Stretch mode (0 Normal, 1 Pitch, 2 Stretch). */
-static inline void mg_speed_for_mode(uint32_t mode) { if (mode == 1u) { mg_choices[V_SPEED].opt = mg_sp_pitch; mg_choices[V_SPEED].n = 8; } else if (mode == 2u) { mg_choices[V_SPEED].opt = mg_sp_stretch; mg_choices[V_SPEED].n = 5; } else { mg_choices[V_SPEED].opt = mg_sp_normal; mg_choices[V_SPEED].n = 1; } }
+static inline void mg_speed_for_mode(uint32_t mode)
+{
+    if (mode == 1u) { mg_choices[V_SPEED].opt = mg_sp_pitch; mg_choices[V_SPEED].n = 8; }
+    else if (mode == 2u) { mg_choices[V_SPEED].opt = mg_sp_stretch; mg_choices[V_SPEED].n = 5; }
+    else { mg_choices[V_SPEED].opt = mg_sp_normal; mg_choices[V_SPEED].n = 1; }
+}
 static inline void mg_set_choice(uint32_t id, const char *const *opt, uint32_t n) { mg_choices[id].opt = opt; mg_choices[id].n = (uint8_t)n; }
 
 #define MG_DEPTH 4u

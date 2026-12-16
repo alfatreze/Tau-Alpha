@@ -129,8 +129,10 @@ static inline void mb_row_decode(const uint8_t *t, mb_row_t *r)
     r->id_hash = bytes_ld32le(t); for (uint32_t k = 0; k < 32u; k++) r->id[k] = (char)t[4 + k]; r->id[32] = 0;
     for (uint32_t k = 0; k < 24u; k++) r->name[k] = (char)t[44 + k];
     for (uint32_t k = 0; k < 3u; k++) r->ver[k] = (uint16_t)bytes_ld16le(t + 68 + 2 * k);
-    r->abi = (uint16_t)bytes_ld16le(t + 74); r->tau_min = (uint16_t)bytes_ld16le(t + 76); r->flags = (uint16_t)bytes_ld16le(t + 78); r->params_rev = (uint16_t)bytes_ld16le(t + 80); r->nparams = (uint16_t)bytes_ld16le(t + 82); r->cmds = (uint16_t)bytes_ld16le(t + 84);
-    r->max_cycles = bytes_ld32le(t + 88); r->pack_off = bytes_ld32le(t + 92); r->pack_size = bytes_ld32le(t + 96); r->pack_crc = bytes_ld32le(t + 100); r->pstate = bytes_ld32le(t + 104); r->bss = bytes_ld32le(t + 108); r->preview_off = bytes_ld32le(t + 112); r->preview_len = bytes_ld32le(t + 116);
+    r->abi = (uint16_t)bytes_ld16le(t + 74); r->tau_min = (uint16_t)bytes_ld16le(t + 76); r->flags = (uint16_t)bytes_ld16le(t + 78);
+    r->params_rev = (uint16_t)bytes_ld16le(t + 80); r->nparams = (uint16_t)bytes_ld16le(t + 82); r->cmds = (uint16_t)bytes_ld16le(t + 84);
+    r->max_cycles = bytes_ld32le(t + 88); r->pack_off = bytes_ld32le(t + 92); r->pack_size = bytes_ld32le(t + 96); r->pack_crc = bytes_ld32le(t + 100);
+    r->pstate = bytes_ld32le(t + 104); r->bss = bytes_ld32le(t + 108); r->preview_off = bytes_ld32le(t + 112); r->preview_len = bytes_ld32le(t + 116);
 }
 /* ---- one row, from the TOC copy alone ---- */
 static inline int mb_row_check(mb_rd_fn rd, void *ctx, const mb_info_t *in, uint32_t i, mb_row_t *r, int *rerr)
