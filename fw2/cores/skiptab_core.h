@@ -14,6 +14,7 @@
 #ifndef SKIPTAB_CORE_H
 #define SKIPTAB_CORE_H
 #include <stdint.h>
+#include "bytes_core.h"      /* the shared LE/BE loads and CRC-32 */
 #ifndef BUG
 #define BUG 0
 #endif
@@ -31,13 +32,6 @@ static inline uint32_t skt_fnv(const char *name)
     }
     return h;
 }
-static inline uint32_t skt_crc32(const uint8_t *p, uint32_t n)
-{
-    uint32_t c = 0xFFFFFFFFu;
-    for (uint32_t i = 0; i < n; i++) { c ^= p[i]; for (int k = 0; k < 8; k++) c = (c >> 1) ^ (0xEDB88320u & (0u - (c & 1u))); }
-    return ~c;
-}
-static inline uint32_t skt_le32(const uint8_t *p) { return p[0] | ((uint32_t)p[1] << 8) | ((uint32_t)p[2] << 16) | ((uint32_t)p[3] << 24); }
 /* buf: the first `len` bytes of the file. Returns 1 and fills lead/tail when the table is valid and holds the name; 0 otherwise (play the whole track). */
 static inline int skt_lookup(const uint8_t *buf, uint32_t len, const char *name, uint32_t *lead, uint32_t *tail)
 {
@@ -45,15 +39,15 @@ static inline int skt_lookup(const uint8_t *buf, uint32_t len, const char *name,
     uint32_t n = buf[4] | ((uint32_t)buf[5] << 8);
     if (n > SKT_MAX_ENTRIES || SKT_HDR + 12u * n > len) return 0;
 #if BUG != 2
-    if (skt_crc32(buf + SKT_HDR, 12u * n) != skt_le32(buf + 8)) return 0;
+    if (bytes_crc32(buf + SKT_HDR, 12u * n) != bytes_ld32le(buf + 8)) return 0;
 #endif
     uint32_t h = skt_fnv(name);
     for (uint32_t i = 0; i < n; i++) {
         const uint8_t *e = buf + SKT_HDR + 12u * i;
 #if BUG == 3
-        if (i + 1u < n && skt_le32(e) == h) { *lead = skt_le32(e + 4); *tail = skt_le32(e + 8); return 1; }       /* the last entry is never found */
+        if (i + 1u < n && bytes_ld32le(e) == h) { *lead = bytes_ld32le(e + 4); *tail = bytes_ld32le(e + 8); return 1; }       /* the last entry is never found */
 #else
-        if (skt_le32(e) == h) { *lead = skt_le32(e + 4); *tail = skt_le32(e + 8); return 1; }
+        if (bytes_ld32le(e) == h) { *lead = bytes_ld32le(e + 4); *tail = bytes_ld32le(e + 8); return 1; }
 #endif
     }
     return 0;

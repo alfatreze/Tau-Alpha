@@ -11,6 +11,7 @@
 #ifndef FLAC2_CORE_H
 #define FLAC2_CORE_H
 #include <stdint.h>
+#include "bytes_core.h"      /* the shared LE/BE loads and CRC-32 */
 #include <stddef.h>
 #ifndef BUG
 #define BUG 0
@@ -872,15 +873,14 @@ static inline int f2_open_step(f2_open_t *o, const uint8_t *in, uint32_t avail, 
 
 /* ---- the SEEKTABLE (RFC 9639 section 8.5): 18-byte points { u64 first sample, u64 byte offset from the first frame, u16 samples in the frame }, placeholders (sample all ones) last ---- */
 /* The last real point whose first sample is <= target. Returns 1 and fills the outputs, or 0 when there is none (no table, or the target precedes the first point's sample: use the first frame). */
-static inline uint32_t f2_be32(const uint8_t *e) { return ((uint32_t)e[0] << 24) | ((uint32_t)e[1] << 16) | ((uint32_t)e[2] << 8) | e[3]; }
 static inline int f2_seekpoint(const uint8_t *tab, uint32_t points, uint32_t target, uint32_t *sample, uint32_t *offset, uint32_t *samples)
 {
     int found = 0; uint32_t lo = 0, hi = points;                                   /* binary search over the real (non-placeholder) prefix; entries past 32 bits count as "after the target" */
     while (lo < hi) {
         uint32_t mid = (lo + hi) / 2u; const uint8_t *e = tab + 18u * mid;
-        if (f2_be32(e) != 0u) { hi = mid; continue; }                                 /* a sample number of 2^32 or more, or a placeholder (all ones) */
-        uint32_t smp = f2_be32(e + 4);
-        if (smp <= target && f2_be32(e + 8) == 0u) { lo = mid + 1u; found = 1; *sample = smp; *offset = f2_be32(e + 12); *samples = ((uint32_t)e[16] << 8) | e[17]; }
+        if (bytes_ld32be(e) != 0u) { hi = mid; continue; }                                 /* a sample number of 2^32 or more, or a placeholder (all ones) */
+        uint32_t smp = bytes_ld32be(e + 4);
+        if (smp <= target && bytes_ld32be(e + 8) == 0u) { lo = mid + 1u; found = 1; *sample = smp; *offset = bytes_ld32be(e + 12); *samples = ((uint32_t)e[16] << 8) | e[17]; }
         else hi = mid;
     }
     return found;

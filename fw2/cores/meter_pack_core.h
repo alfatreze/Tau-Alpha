@@ -62,10 +62,10 @@ static inline int mpk_install(lib_read_fn rd, void *ctx, uint8_t *win, volatile 
                        uint32_t scratch_origin, uint32_t scratch_cap, uint32_t want_meter, mpk_info_t *info)
 {
     if (!rd(ctx, 0u, win, MPK_HDR)) return rd(ctx, 0u, win, 1u) ? MPK_E_HDR : MPK_E_NOFILE;
-    if (lib_ld32(win) != MPK_MAGIC) return MPK_E_HDR;
-    const uint32_t abi = lib_ld16(win + 4), id = lib_ld16(win + 6), size = lib_ld32(win + 8), origin = lib_ld32(win + 12), entry = lib_ld32(win + 16);
-    const uint32_t crc0 = lib_ld32(win + 20), data_off = lib_ld32(win + 24), data_size = lib_ld32(win + 28), s_org = lib_ld32(win + 32), bss = lib_ld32(win + 36);
-    const uint32_t ps_off = lib_ld32(win + 40), ps_size = lib_ld32(win + 44);
+    if (bytes_ld32le_v(win) != MPK_MAGIC) return MPK_E_HDR;
+    const uint32_t abi = bytes_ld16le_v(win + 4), id = bytes_ld16le_v(win + 6), size = bytes_ld32le_v(win + 8), origin = bytes_ld32le_v(win + 12), entry = bytes_ld32le_v(win + 16);
+    const uint32_t crc0 = bytes_ld32le_v(win + 20), data_off = bytes_ld32le_v(win + 24), data_size = bytes_ld32le_v(win + 28), s_org = bytes_ld32le_v(win + 32), bss = bytes_ld32le_v(win + 36);
+    const uint32_t ps_off = bytes_ld32le_v(win + 40), ps_size = bytes_ld32le_v(win + 44);
     if ((abi >> 8) != MTR_PACK_ABI_MAJOR || (abi & 0xFFu) > MTR_PACK_ABI_MINOR) return MPK_E_ABI;      /* another major, or a pack that needs more than this firmware offers */
     if (id != want_meter) return MPK_E_ID;
     if (origin != slot_origin) return MPK_E_ORIGIN;
@@ -73,17 +73,17 @@ static inline int mpk_install(lib_read_fn rd, void *ctx, uint8_t *win, volatile 
     if (data_off > size || data_size > size - data_off) return MPK_E_SIZE;
     const uint32_t total = MPK_HDR + size;
     if (!rd(ctx, total - 1u, win, 1u)) return MPK_E_SIZE;       /* the last byte must exist; one past it is the caller's business (a bundle continues there) */
-    uint32_t crc = LIB_CRC_INIT;
+    uint32_t crc = BYTES_CRC_INIT;
     for (uint32_t off = 0; off < size; ) {
         uint32_t n = size - off;
         if (n > LIB_WIN) n = LIB_WIN;
         if (!rd(ctx, MPK_HDR + off, win, n)) return MPK_E_SIZE;
-        crc = lib_crc_update(crc, win, n);
+        crc = bytes_crc32_update_nib(crc, win, n);
         volatile uint8_t *d = slot + off;
         for (uint32_t i = 0; i < n; i++) d[i] = win[i];
         off += n;
     }
-    if (LIB_CRC_DONE(crc) != crc0) return MPK_E_CRC;
+    if (BYTES_CRC_DONE(crc) != crc0) return MPK_E_CRC;
     if (entry >= size) return MPK_E_ENTRY;
     if (s_org != scratch_origin) return MPK_E_SCRATCH_ORG;
     const uint32_t bss_off = (data_size + 3u) & ~3u;
@@ -125,12 +125,12 @@ typedef struct { uint8_t status; mpk_info_t info; } mpkb_slot_t;
  * one, or it is cut short (a truncated file is refused whole: the release ships it with its packs, so a missing tail is damage, not a partial install). `win` needs MPK_HDR bytes. */
 static inline uint32_t mpkb_length(lib_read_fn rd, void *ctx, uint8_t *win)
 {
-    if (!rd(ctx, 0u, win, MPKB_HDR) || lib_ld32(win) != MPKB_MAGIC || lib_ld16(win + 4) != 1u) return 0u;
-    const uint32_t count = lib_ld16(win + 6);
+    if (!rd(ctx, 0u, win, MPKB_HDR) || bytes_ld32le_v(win) != MPKB_MAGIC || bytes_ld16le_v(win + 4) != 1u) return 0u;
+    const uint32_t count = bytes_ld16le_v(win + 6);
     uint32_t off = MPKB_HDR;
     for (uint32_t k = 0; k < count; k++) {
-        if (!rd(ctx, off, win, MPK_HDR) || lib_ld32(win) != MPK_MAGIC) return 0u;
-        const uint32_t size = lib_ld32(win + 8);
+        if (!rd(ctx, off, win, MPK_HDR) || bytes_ld32le_v(win) != MPK_MAGIC) return 0u;
+        const uint32_t size = bytes_ld32le_v(win + 8);
         if (size == 0u || size > 0x100000u) return 0u;
         off += MPK_HDR + size;
     }
@@ -144,14 +144,14 @@ static inline int mpkb_install_all(lib_read_fn rd, void *ctx, uint8_t *win, uint
     for (uint32_t i = 0; i < MTR_PACK_SLOTS; i++) slots[i].status = 0xFFu;
     *seen = 0u;
     if (file_len == 0u || !rd(ctx, 0u, win, MPKB_HDR)) return MPK_E_NOFILE;
-    if (lib_ld32(win) != MPKB_MAGIC || lib_ld16(win + 4) != 1u) return MPKB_E_HDR;
-    const uint32_t count = lib_ld16(win + 6);
+    if (bytes_ld32le_v(win) != MPKB_MAGIC || bytes_ld16le_v(win + 4) != 1u) return MPKB_E_HDR;
+    const uint32_t count = bytes_ld16le_v(win + 6);
     uint32_t off = MPKB_HDR;
     for (uint32_t k = 0; k < count; k++) {
         if (off + MPK_HDR > file_len || !rd(ctx, off, win, MPK_HDR)) return MPK_OK;       /* a truncated bundle: what came before stays */
-        const uint32_t id = lib_ld16(win + 6), size = lib_ld32(win + 8);
+        const uint32_t id = bytes_ld16le_v(win + 6), size = bytes_ld32le_v(win + 8);
         const uint32_t next = off + MPK_HDR + size;
-        if (lib_ld32(win) != MPK_MAGIC || size == 0u || next > file_len) return MPK_OK;    /* cannot find the next pack: stop here */
+        if (bytes_ld32le_v(win) != MPK_MAGIC || size == 0u || next > file_len) return MPK_OK;    /* cannot find the next pack: stop here */
         (*seen)++;
         int s = -1;
         for (uint32_t k2 = 0; k2 < MTR_PACK_SLOTS; k2++) if (slot_ids[k2] == id) s = (int)k2;

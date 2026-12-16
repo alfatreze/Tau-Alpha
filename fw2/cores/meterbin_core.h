@@ -28,6 +28,7 @@
 #ifndef METERBIN_CORE_H
 #define METERBIN_CORE_H
 #include <stdint.h>
+#include "bytes_core.h"      /* the shared LE/BE loads and CRC-32 */
 #ifndef BUG
 #define BUG 0
 #endif
@@ -56,13 +57,6 @@ typedef struct {
     uint16_t ver[3], abi, tau_min, flags, params_rev, nparams, cmds;
     char id[33], name[24];
 } mb_row_t;
-static inline uint32_t mb_ld16(const uint8_t *p) { return (uint32_t)p[0] | ((uint32_t)p[1] << 8); }
-static inline uint32_t mb_ld32(const uint8_t *p) { return mb_ld16(p) | (mb_ld16(p + 2) << 16); }
-static inline uint32_t mb_crc_update(uint32_t c, const uint8_t *p, uint32_t n)
-{
-    for (uint32_t i = 0; i < n; i++) { c ^= p[i]; for (int k = 0; k < 8; k++) c = (c >> 1) ^ (0xEDB88320u & (0u - (c & 1u))); }
-    return c;
-}
 /* CRC-32 of `n` bytes at `off`, read in 256-byte pieces; returns 0 when a read failed. */
 static inline int mb_crc_range(mb_rd_fn rd, void *ctx, uint32_t off, uint32_t n, uint32_t *out)
 {
@@ -70,7 +64,7 @@ static inline int mb_crc_range(mb_rd_fn rd, void *ctx, uint32_t off, uint32_t n,
     for (uint32_t o = 0; o < n; ) {
         uint32_t k = n - o; if (k > sizeof c) k = sizeof c;
         if (!rd(ctx, off + o, c, k)) return 0;
-        crc = mb_crc_update(crc, c, k); o += k;
+        crc = bytes_crc32_update(crc, c, k); o += k;
     }
     *out = ~crc; return 1;
 }
@@ -142,11 +136,11 @@ static inline void mb_tune_collisions(const uint32_t *h, uint32_t n, uint8_t *fl
 /* The fields of a row's 256 raw bytes, with NO validation: for a TOC that mb_open_toc() already accepted (the firmware reads rows this way all the time: names, flags, limits, one 256-byte read each). */
 static inline void mb_row_decode(const uint8_t *t, mb_row_t *r)
 {
-    r->id_hash = mb_ld32(t); for (uint32_t k = 0; k < 32u; k++) r->id[k] = (char)t[4 + k]; r->id[32] = 0;
+    r->id_hash = bytes_ld32le(t); for (uint32_t k = 0; k < 32u; k++) r->id[k] = (char)t[4 + k]; r->id[32] = 0;
     for (uint32_t k = 0; k < 24u; k++) r->name[k] = (char)t[44 + k];
-    for (uint32_t k = 0; k < 3u; k++) r->ver[k] = (uint16_t)mb_ld16(t + 68 + 2 * k);
-    r->abi = (uint16_t)mb_ld16(t + 74); r->tau_min = (uint16_t)mb_ld16(t + 76); r->flags = (uint16_t)mb_ld16(t + 78); r->params_rev = (uint16_t)mb_ld16(t + 80); r->nparams = (uint16_t)mb_ld16(t + 82); r->cmds = (uint16_t)mb_ld16(t + 84);
-    r->max_cycles = mb_ld32(t + 88); r->pack_off = mb_ld32(t + 92); r->pack_size = mb_ld32(t + 96); r->pack_crc = mb_ld32(t + 100); r->pstate = mb_ld32(t + 104); r->bss = mb_ld32(t + 108); r->preview_off = mb_ld32(t + 112); r->preview_len = mb_ld32(t + 116);
+    for (uint32_t k = 0; k < 3u; k++) r->ver[k] = (uint16_t)bytes_ld16le(t + 68 + 2 * k);
+    r->abi = (uint16_t)bytes_ld16le(t + 74); r->tau_min = (uint16_t)bytes_ld16le(t + 76); r->flags = (uint16_t)bytes_ld16le(t + 78); r->params_rev = (uint16_t)bytes_ld16le(t + 80); r->nparams = (uint16_t)bytes_ld16le(t + 82); r->cmds = (uint16_t)bytes_ld16le(t + 84);
+    r->max_cycles = bytes_ld32le(t + 88); r->pack_off = bytes_ld32le(t + 92); r->pack_size = bytes_ld32le(t + 96); r->pack_crc = bytes_ld32le(t + 100); r->pstate = bytes_ld32le(t + 104); r->bss = bytes_ld32le(t + 108); r->preview_off = bytes_ld32le(t + 112); r->preview_len = bytes_ld32le(t + 116);
 }
 /* ---- one row, from the TOC copy alone ---- */
 static inline int mb_row_check(mb_rd_fn rd, void *ctx, const mb_info_t *in, uint32_t i, mb_row_t *r, int *rerr)
@@ -157,14 +151,14 @@ static inline int mb_row_check(mb_rd_fn rd, void *ctx, const mb_info_t *in, uint
     for (uint32_t k = 32u; k < 40u; k++) if (t[4 + k]) return MB_E_ID;
     uint32_t h = 0;
     for (uint32_t k = 0; k < 8u; k++) h = (h << 4) | (uint32_t)(t[4 + k] <= '9' ? t[4 + k] - '0' : t[4 + k] - 'a' + 10);
-    if (mb_ld32(t) != h) return MB_E_HASH;
+    if (bytes_ld32le(t) != h) return MB_E_HASH;
     if (!mb_name_ok(t + 44, 24u)) return MB_E_NAME;
-    const uint32_t flags = mb_ld16(t + 78);
-    if ((flags & ~7u) || mb_ld16(t + 86)) return MB_E_RESERVED;
+    const uint32_t flags = bytes_ld16le(t + 78);
+    if ((flags & ~7u) || bytes_ld16le(t + 86)) return MB_E_RESERVED;
     for (uint32_t k = 120u; k < MB_TOC; k++) if (t[k]) return MB_E_RESERVED;
-    const uint32_t nparams = mb_ld16(t + 82);
+    const uint32_t nparams = bytes_ld16le(t + 82);
     if (nparams > MB_MAX_PARAMS) return MB_E_PARAMS;
-    const uint32_t pack_off = mb_ld32(t + 92), pack_size = mb_ld32(t + 96), pstate = mb_ld32(t + 104), pv_off = mb_ld32(t + 112), pv_len = mb_ld32(t + 116);
+    const uint32_t pack_off = bytes_ld32le(t + 92), pack_size = bytes_ld32le(t + 96), pstate = bytes_ld32le(t + 104), pv_off = bytes_ld32le(t + 112), pv_len = bytes_ld32le(t + 116);
     const uint32_t end = in->total - 4u;
 #if BUG == 5
     (void)end;
@@ -186,20 +180,20 @@ static inline int mb_open_toc(mb_rd_fn rd, void *ctx, uint32_t len, mb_info_t *i
     in->count = 0u; in->bad_row = -1; in->file_len = len; in->pv_off = in->packs_off = in->total = 0u;
     if (len < 8u) return MB_E_SIZE;
     if (!rd(ctx, 0u, h, 8u)) return MB_E_READ;
-    if (mb_ld32(h) != MB_MAGIC) return MB_E_MAGIC;
-    if (mb_ld16(h + 4) != 2u) return MB_E_VERSION;
+    if (bytes_ld32le(h) != MB_MAGIC) return MB_E_MAGIC;
+    if (bytes_ld16le(h + 4) != 2u) return MB_E_VERSION;
     if (len < MB_HDR + 4u || len > MB_MAX_BIN) return MB_E_SIZE;
     if (!rd(ctx, 0u, h, MB_HDR)) return MB_E_READ;
-    const uint32_t count = mb_ld16(h + 6);
+    const uint32_t count = bytes_ld16le(h + 6);
 #if BUG == 3
     if (count > MB_MAX_METERS + 1u) return MB_E_COUNT;
 #else
     if (count > MB_MAX_METERS) return MB_E_COUNT;
 #endif
-    const uint32_t toc_off = mb_ld32(h + 8), toc_len = mb_ld32(h + 12), pv_off = mb_ld32(h + 16), pv_len = mb_ld32(h + 20), packs_off = mb_ld32(h + 24), total = mb_ld32(h + 28), toc_crc = mb_ld32(h + 32);
+    const uint32_t toc_off = bytes_ld32le(h + 8), toc_len = bytes_ld32le(h + 12), pv_off = bytes_ld32le(h + 16), pv_len = bytes_ld32le(h + 20), packs_off = bytes_ld32le(h + 24), total = bytes_ld32le(h + 28), toc_crc = bytes_ld32le(h + 32);
     if (total != len) return MB_E_SIZE;
     if (toc_off != MB_HDR || toc_len != MB_TOC * count || (uint64_t)pv_off != (uint64_t)MB_HDR + toc_len || (uint64_t)packs_off != (uint64_t)pv_off + pv_len || (packs_off & 3u) || (uint64_t)packs_off + 4u > total) return MB_E_LAYOUT;
-    if (mb_ld32(h + 36)) return MB_E_RESERVED;
+    if (bytes_ld32le(h + 36)) return MB_E_RESERVED;
     uint32_t crc;
     if (!mb_crc_range(rd, ctx, MB_HDR, packs_off - MB_HDR, &crc)) return MB_E_READ;
 #if BUG != 8
@@ -243,7 +237,7 @@ static inline int mb_row_fast(mb_rd_fn rd, void *ctx, const mb_info_t *in, uint3
 static inline int mb_hashes(mb_rd_fn rd, void *ctx, const mb_info_t *in, uint32_t *h)
 {
     uint8_t b[4];
-    for (uint32_t i = 0; i < in->count; i++) { if (!rd(ctx, MB_HDR + MB_TOC * i, b, 4u)) return 0; h[i] = mb_ld32(b); }
+    for (uint32_t i = 0; i < in->count; i++) { if (!rd(ctx, MB_HDR + MB_TOC * i, b, 4u)) return 0; h[i] = bytes_ld32le(b); }
     return 1;
 }
 /* Is this row usable by this firmware? fw_abi = major << 8 | minor of the host table, fw_tau = major << 8 | minor of the TAU version. */
@@ -260,7 +254,7 @@ static inline int mb_avail(const mb_row_t *r, uint32_t fw_abi, uint32_t fw_tau)
 static inline int mb_find_hash(mb_rd_fn rd, void *ctx, const mb_info_t *in, uint32_t hash)
 {
     uint8_t b[4];
-    for (uint32_t i = 0; i < in->count; i++) if (rd(ctx, MB_HDR + MB_TOC * i, b, 4u) && mb_ld32(b) == hash) return (int)i;
+    for (uint32_t i = 0; i < in->count; i++) if (rd(ctx, MB_HDR + MB_TOC * i, b, 4u) && bytes_ld32le(b) == hash) return (int)i;
     return -1;
 }
 /* ---- at selection: one pack ---- */
@@ -269,10 +263,10 @@ static inline int mb_check_pack(mb_rd_fn rd, void *ctx, const mb_row_t *r)
 {
     uint8_t ph[MB_PACK_HDR];
     if (!rd(ctx, r->pack_off, ph, MB_PACK_HDR)) return MB_E_READ;
-    if (mb_ld32(ph) != 0x4B504D54u) return MB_E_PACK;
-    if (mb_ld32(ph + 8) + MB_PACK_HDR != r->pack_size || mb_ld16(ph + 4) != r->abi || mb_ld32(ph + 20) != r->pack_crc || mb_ld32(ph + 44) != r->pstate || mb_ld32(ph + 36) != r->bss) return MB_E_PACK;
-    if (!mb_window_ok(mb_ld32(ph + 8), mb_ld32(ph + 40), mb_ld32(ph + 44))) return MB_E_WINDOW;
-    if (mb_ld32(ph + 12) != MB_WINDOW) return MB_E_ORIGIN;
+    if (bytes_ld32le(ph) != 0x4B504D54u) return MB_E_PACK;
+    if (bytes_ld32le(ph + 8) + MB_PACK_HDR != r->pack_size || bytes_ld16le(ph + 4) != r->abi || bytes_ld32le(ph + 20) != r->pack_crc || bytes_ld32le(ph + 44) != r->pstate || bytes_ld32le(ph + 36) != r->bss) return MB_E_PACK;
+    if (!mb_window_ok(bytes_ld32le(ph + 8), bytes_ld32le(ph + 40), bytes_ld32le(ph + 44))) return MB_E_WINDOW;
+    if (bytes_ld32le(ph + 12) != MB_WINDOW) return MB_E_ORIGIN;
     return MB_OK;
 }
 /* The image against pack_crc (the loader sums it while it copies it into the window; this is the same sum without the copy). 1 = matches. */
@@ -289,7 +283,7 @@ static inline int mb_check_file(mb_rd_fn rd, void *ctx, uint32_t len, mb_info_t 
     uint8_t c[4]; uint32_t crc;
     if (!mb_crc_range(rd, ctx, MB_HDR, in->total - 4u - MB_HDR, &crc) || !rd(ctx, in->total - 4u, c, 4u)) return MB_E_READ;
 #if BUG != 2
-    if (crc != mb_ld32(c)) return MB_E_FILECRC;
+    if (crc != bytes_ld32le(c)) return MB_E_FILECRC;
 #endif
     for (uint32_t i = 0; i < in->count; i++) {
         mb_row_t r;

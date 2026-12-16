@@ -14,6 +14,7 @@
 #define TAU_LIBRARY_CORE_H
 
 #include <stdint.h>
+#include "bytes_core.h"      /* the shared LE loads and CRC-32 */
 
 #define LIB_HDR          128u
 #define LIB_WIN          4096u          /* window size the caller must provide (= one target read)      */
@@ -54,32 +55,8 @@ typedef struct { uint32_t title, dir; uint16_t artist, year, first_track, n_trac
 typedef struct { uint32_t name; uint16_t first_album, n_albums; } lib_artist_t;
 typedef struct { uint32_t name; uint16_t first, n; } lib_list_t;          /* a playlist: n track ids from item `first` */
 
-/* ---------------------------------------------------------------- CRC-32 (nibble table: 64 B, ~2x bitwise speed) */
-static const uint32_t lib_crc_tab[16] = {
-    0x00000000u, 0x1DB71064u, 0x3B6E20C8u, 0x26D930ACu, 0x76DC4190u, 0x6B6B51F4u, 0x4DB26158u, 0x5005713Cu,
-    0xEDB88320u, 0xF00F9344u, 0xD6D6A3E8u, 0xCB61B38Cu, 0x9B64C2B0u, 0x86D3D2D4u, 0xA00AE278u, 0xBDBDF21Cu };
-
-static uint32_t lib_crc_update(uint32_t crc, const uint8_t *p, uint32_t n)
-{
-    while (n--) {
-        crc ^= *p++;
-        crc = lib_crc_tab[crc & 15u] ^ (crc >> 4);
-        crc = lib_crc_tab[crc & 15u] ^ (crc >> 4);
-    }
-    return crc;
-}
-#define LIB_CRC_INIT 0xFFFFFFFFu
-#define LIB_CRC_DONE(c) (~(c))
-
-/* ---------------------------------------------------------------- little-endian loads from a byte buffer */
-static inline uint32_t lib_ld16(const volatile uint8_t *p)
-{
-    return (uint32_t)p[0] | ((uint32_t)p[1] << 8);
-}
-static inline uint32_t lib_ld32(const volatile uint8_t *p)
-{
-    return (uint32_t)p[0] | ((uint32_t)p[1] << 8) | ((uint32_t)p[2] << 16) | ((uint32_t)p[3] << 24);
-}
+/* CRC-32 (bytes_crc32_update_nib: the nibble table, about twice the bitwise speed) and the little-endian loads (bytes_ld16le_v / bytes_ld32le_v: the index
+ * is read from PSRAM through a volatile pointer) are in bytes_core.h. */
 
 /* ---------------------------------------------------------------- load and verify */
 /* Reads the whole index (via `rd`, 4 KiB windows in `win`) into `mem` (`mem_cap` bytes), checking the header CRC,
@@ -93,21 +70,21 @@ static int lib_load(lib_t *l, lib_read_fn rd, void *ctx, uint8_t *win, volatile 
     if (!rd(ctx, 0u, win, LIB_HDR))                         /* no header's worth: empty/missing, or too short */
         return rd(ctx, 0u, win, 1u) ? LIB_E_HDR : LIB_E_NOFILE;
 
-    uint32_t magic = lib_ld32(win), hs = lib_ld32(win + 8);
-    if (magic != 0x42494C54u || lib_ld16(win + 6) > 1u || hs != LIB_HDR) return LIB_E_HDR;
-    if (LIB_CRC_DONE(lib_crc_update(LIB_CRC_INIT, win, 124u)) != lib_ld32(win + 124)) return LIB_E_HDR;
+    uint32_t magic = bytes_ld32le_v(win), hs = bytes_ld32le_v(win + 8);
+    if (magic != 0x42494C54u || bytes_ld16le_v(win + 6) > 1u || hs != LIB_HDR) return LIB_E_HDR;
+    if (BYTES_CRC_DONE(bytes_crc32_update_nib(BYTES_CRC_INIT, win, 124u)) != bytes_ld32le_v(win + 124)) return LIB_E_HDR;
 
-    uint32_t fsz = lib_ld32(win + 20), bcrc = lib_ld32(win + 24);
+    uint32_t fsz = bytes_ld32le_v(win + 20), bcrc = bytes_ld32le_v(win + 24);
     if (fsz <= mem_cap) for (uint32_t i = 0; i < LIB_HDR; i++) mem[i] = win[i];   /* before the probes reuse the window */
     if (fsz < LIB_HDR || !rd(ctx, fsz - 1u, win, 1u) || rd(ctx, fsz, win, 1u)) return LIB_E_SIZE;
     if (fsz > LIB_MAX_FILE || fsz > mem_cap) return LIB_E_COUNT;      /* cannot be held: too large */
 
-    uint32_t crc = LIB_CRC_INIT;
+    uint32_t crc = BYTES_CRC_INIT;
     for (uint32_t off = LIB_HDR; off < fsz; ) {
         uint32_t n = fsz - off;
         if (n > LIB_WIN) n = LIB_WIN;
         if (!rd(ctx, off, win, n)) return LIB_E_SIZE;                 /* short file */
-        crc = lib_crc_update(crc, win, n);
+        crc = bytes_crc32_update_nib(crc, win, n);
         volatile uint8_t *d = mem + off;
         if (((off | n) & 3u) == 0u) {
             volatile uint32_t *dw = (volatile uint32_t *)d;
@@ -118,24 +95,24 @@ static int lib_load(lib_t *l, lib_read_fn rd, void *ctx, uint8_t *win, volatile 
         }
         off += n;
     }
-    if (LIB_CRC_DONE(crc) != bcrc) return LIB_E_CRC;
+    if (BYTES_CRC_DONE(crc) != bcrc) return LIB_E_CRC;
 
     const volatile uint8_t *h = mem;
     l->img = h;
     l->size = fsz;
-    l->flags = lib_ld32(h + 12);
-    l->build_id = lib_ld32(h + 16);
-    l->n_artists = (uint16_t)lib_ld16(h + 32);
-    l->n_albums  = (uint16_t)lib_ld16(h + 34);
-    l->n_tracks  = (uint16_t)lib_ld16(h + 36);
-    l->n_lists   = (uint16_t)lib_ld16(h + 38);
-    l->root = lib_ld32(h + 40);
+    l->flags = bytes_ld32le_v(h + 12);
+    l->build_id = bytes_ld32le_v(h + 16);
+    l->n_artists = (uint16_t)bytes_ld16le_v(h + 32);
+    l->n_albums  = (uint16_t)bytes_ld16le_v(h + 34);
+    l->n_tracks  = (uint16_t)bytes_ld16le_v(h + 36);
+    l->n_lists   = (uint16_t)bytes_ld16le_v(h + 38);
+    l->root = bytes_ld32le_v(h + 40);
     if (l->n_tracks > LIB_MAX_TRACKS || l->n_albums > LIB_MAX_ALBUMS || l->n_artists > LIB_MAX_ARTISTS ||
         l->n_lists > LIB_MAX_LISTS) return LIB_E_COUNT;
 
     for (uint32_t k = 0; k < LIB_S_COUNT; k++) {
-        l->off[k] = lib_ld32(h + 48 + 8u * k);
-        l->len[k] = lib_ld32(h + 52 + 8u * k);
+        l->off[k] = bytes_ld32le_v(h + 48 + 8u * k);
+        l->len[k] = bytes_ld32le_v(h + 52 + 8u * k);
         if ((l->off[k] & 15u) || l->off[k] < LIB_HDR || l->off[k] > fsz || l->len[k] > fsz - l->off[k])
             return LIB_E_RANGE;
     }
@@ -151,9 +128,9 @@ static int lib_load(lib_t *l, lib_read_fn rd, void *ctx, uint8_t *win, volatile 
      * Anything unexpected simply means "no details" (they are not worth refusing a library for). */
     l->det_off = 0;
     {
-        const uint32_t dof = lib_ld32(h + 112), dln = lib_ld32(h + 116);
+        const uint32_t dof = bytes_ld32le_v(h + 112), dln = bytes_ld32le_v(h + 116);
         if (dln == 16u + 32u * (uint32_t)l->n_tracks && !(dof & 15u) && dof >= LIB_HDR && dof <= fsz && dln <= fsz - dof &&
-            lib_ld32(h + dof) == 0x54454454u && lib_ld16(h + dof + 6u) == 32u && lib_ld32(h + dof + 8u) == (uint32_t)l->n_tracks)
+            bytes_ld32le_v(h + dof) == 0x54454454u && bytes_ld16le_v(h + dof + 6u) == 32u && bytes_ld32le_v(h + dof + 8u) == (uint32_t)l->n_tracks)
             l->det_off = dof + 16u;
     }
 
@@ -162,12 +139,12 @@ static int lib_load(lib_t *l, lib_read_fn rd, void *ctx, uint8_t *win, volatile 
     const volatile uint8_t *t = h + l->off[LIB_S_TRACKS], *a = h + l->off[LIB_S_ALBUMS];
     for (uint32_t i = 0; i < l->n_tracks; i += (i < 256u ? 1u : 64u)) {
         const volatile uint8_t *r = t + 16u * i;
-        if (lib_ld32(r) >= sl || lib_ld32(r + 4) >= sl || lib_ld16(r + 12) >= l->n_albums) return LIB_E_WALK;
+        if (bytes_ld32le_v(r) >= sl || bytes_ld32le_v(r + 4) >= sl || bytes_ld16le_v(r + 12) >= l->n_albums) return LIB_E_WALK;
     }
     for (uint32_t i = 0; i < l->n_albums; i++) {
         const volatile uint8_t *r = a + 20u * i;
-        if (lib_ld32(r) >= sl || lib_ld32(r + 4) >= sl || lib_ld16(r + 8) >= l->n_artists ||
-            lib_ld16(r + 12) + lib_ld16(r + 14) > l->n_tracks) return LIB_E_WALK;
+        if (bytes_ld32le_v(r) >= sl || bytes_ld32le_v(r + 4) >= sl || bytes_ld16le_v(r + 8) >= l->n_artists ||
+            bytes_ld16le_v(r + 12) + bytes_ld16le_v(r + 14) > l->n_tracks) return LIB_E_WALK;
     }
     /* Playlists: 8-byte records followed by u16 track ids. Records are all checked (at most 64), items are sampled
      * like the track records. */
@@ -177,12 +154,12 @@ static int lib_load(lib_t *l, lib_read_fn rd, void *ctx, uint8_t *win, volatile 
     const volatile uint8_t *lr = h + l->off[LIB_S_LISTS];
     for (uint32_t i = 0; i < l->n_lists; i++) {
         const volatile uint8_t *r = lr + 8u * i;
-        if (lib_ld32(r) >= sl || lib_ld16(r + 4) + lib_ld16(r + 6) > items || lib_ld16(r + 6) > LIB_MAX_TRACKS)
+        if (bytes_ld32le_v(r) >= sl || bytes_ld16le_v(r + 4) + bytes_ld16le_v(r + 6) > items || bytes_ld16le_v(r + 6) > LIB_MAX_TRACKS)
             return LIB_E_WALK;
     }
     const volatile uint8_t *it = lr + 8u * l->n_lists;
     for (uint32_t i = 0; i < items; i += (i < 256u ? 1u : 64u))
-        if (lib_ld16(it + 2u * i) >= l->n_tracks) return LIB_E_WALK;
+        if (bytes_ld16le_v(it + 2u * i) >= l->n_tracks) return LIB_E_WALK;
     return LIB_OK;
 }
 
@@ -190,8 +167,8 @@ static int lib_load(lib_t *l, lib_read_fn rd, void *ctx, uint8_t *win, volatile 
 static void lib_track(const lib_t *l, uint32_t id, lib_track_t *o)
 {
     const volatile uint8_t *r = l->img + l->off[LIB_S_TRACKS] + 16u * id;
-    o->title = lib_ld32(r); o->file = lib_ld32(r + 4);
-    o->secs = (uint16_t)lib_ld16(r + 8); o->tno = (uint16_t)lib_ld16(r + 10); o->album = (uint16_t)lib_ld16(r + 12);
+    o->title = bytes_ld32le_v(r); o->file = bytes_ld32le_v(r + 4);
+    o->secs = (uint16_t)bytes_ld16le_v(r + 8); o->tno = (uint16_t)bytes_ld16le_v(r + 10); o->album = (uint16_t)bytes_ld16le_v(r + 12);
     o->fmt = r[14]; o->flags = r[15];
 }
 
@@ -202,34 +179,34 @@ static int lib_details(const lib_t *l, uint32_t id, lib_det_t *o)
     if (!l->det_off || id >= l->n_tracks) return 0;
     const volatile uint8_t *r = l->img + l->det_off + 32u * id;
     o->codec = r[0]; o->ch = r[1]; o->bits = r[2]; o->flags = r[3];
-    o->rate = lib_ld32(r + 4); o->size = lib_ld32(r + 8);
-    o->kbps = (uint16_t)lib_ld16(r + 12); o->cover_kib = (uint16_t)lib_ld16(r + 14);
-    o->tg = (int16_t)lib_ld16(r + 16); o->ag = (int16_t)lib_ld16(r + 18);
-    o->tp = (uint16_t)lib_ld16(r + 20); o->ap = (uint16_t)lib_ld16(r + 22);
-    o->delay = (uint16_t)lib_ld16(r + 24); o->pad = (uint16_t)lib_ld16(r + 26);
-    o->enc = lib_ld32(r + 28);
+    o->rate = bytes_ld32le_v(r + 4); o->size = bytes_ld32le_v(r + 8);
+    o->kbps = (uint16_t)bytes_ld16le_v(r + 12); o->cover_kib = (uint16_t)bytes_ld16le_v(r + 14);
+    o->tg = (int16_t)bytes_ld16le_v(r + 16); o->ag = (int16_t)bytes_ld16le_v(r + 18);
+    o->tp = (uint16_t)bytes_ld16le_v(r + 20); o->ap = (uint16_t)bytes_ld16le_v(r + 22);
+    o->delay = (uint16_t)bytes_ld16le_v(r + 24); o->pad = (uint16_t)bytes_ld16le_v(r + 26);
+    o->enc = bytes_ld32le_v(r + 28);
     return 1;
 }
 
 static void lib_album(const lib_t *l, uint32_t id, lib_album_t *o)
 {
     const volatile uint8_t *r = l->img + l->off[LIB_S_ALBUMS] + 20u * id;
-    o->title = lib_ld32(r); o->dir = lib_ld32(r + 4);
-    o->artist = (uint16_t)lib_ld16(r + 8); o->year = (uint16_t)lib_ld16(r + 10);
-    o->first_track = (uint16_t)lib_ld16(r + 12); o->n_tracks = (uint16_t)lib_ld16(r + 14);
-    o->art = (uint16_t)lib_ld16(r + 16); o->flags = (uint16_t)lib_ld16(r + 18);
+    o->title = bytes_ld32le_v(r); o->dir = bytes_ld32le_v(r + 4);
+    o->artist = (uint16_t)bytes_ld16le_v(r + 8); o->year = (uint16_t)bytes_ld16le_v(r + 10);
+    o->first_track = (uint16_t)bytes_ld16le_v(r + 12); o->n_tracks = (uint16_t)bytes_ld16le_v(r + 14);
+    o->art = (uint16_t)bytes_ld16le_v(r + 16); o->flags = (uint16_t)bytes_ld16le_v(r + 18);
 }
 
 static void lib_artist(const lib_t *l, uint32_t id, lib_artist_t *o)
 {
     const volatile uint8_t *r = l->img + l->off[LIB_S_ARTISTS] + 8u * id;
-    o->name = lib_ld32(r); o->first_album = (uint16_t)lib_ld16(r + 4); o->n_albums = (uint16_t)lib_ld16(r + 6);
+    o->name = bytes_ld32le_v(r); o->first_album = (uint16_t)bytes_ld16le_v(r + 4); o->n_albums = (uint16_t)bytes_ld16le_v(r + 6);
 }
 
 static void lib_list(const lib_t *l, uint32_t id, lib_list_t *o)
 {
     const volatile uint8_t *r = l->img + l->off[LIB_S_LISTS] + 8u * id;
-    o->name = lib_ld32(r); o->first = (uint16_t)lib_ld16(r + 4); o->n = (uint16_t)lib_ld16(r + 6);
+    o->name = bytes_ld32le_v(r); o->first = (uint16_t)bytes_ld16le_v(r + 4); o->n = (uint16_t)bytes_ld16le_v(r + 6);
 }
 
 /* Track id of entry `k` of playlist `id` (k < its n). */
@@ -237,7 +214,7 @@ static uint32_t lib_list_item(const lib_t *l, uint32_t id, uint32_t k)
 {
     lib_list_t p;
     lib_list(l, id, &p);
-    return lib_ld16(l->img + l->off[LIB_S_LISTS] + 8u * l->n_lists + 2u * ((uint32_t)p.first + k));
+    return bytes_ld16le_v(l->img + l->off[LIB_S_LISTS] + 8u * l->n_lists + 2u * ((uint32_t)p.first + k));
 }
 
 /* Copies the string at pool offset `so` into dst (at most cap-1 bytes, always terminated). Returns its length. */
@@ -274,11 +251,11 @@ static uint32_t lib_path(const lib_t *l, uint32_t id, char *out, uint32_t cap)
 /* ---------------------------------------------------------------- ordering and jump tables */
 static uint32_t lib_album_by_title(const lib_t *l, uint32_t pos)
 {
-    return lib_ld16(l->img + l->off[LIB_S_ALBUM_ORDER] + 2u * pos);
+    return bytes_ld16le_v(l->img + l->off[LIB_S_ALBUM_ORDER] + 2u * pos);
 }
 static uint32_t lib_track_by_title(const lib_t *l, uint32_t pos)
 {
-    return lib_ld16(l->img + l->off[LIB_S_TRACK_ORDER] + 2u * pos);
+    return bytes_ld16le_v(l->img + l->off[LIB_S_TRACK_ORDER] + 2u * pos);
 }
 
 /* First position in `view` whose entry starts with `ch` (A-Z, case-insensitive) or, if none does, the next letter
@@ -288,7 +265,7 @@ static uint32_t lib_letter(const lib_t *l, uint32_t view, char ch)
     uint32_t c = 0;
     if (ch >= 'a' && ch <= 'z') c = (uint32_t)(ch - 'a') + 1u;
     else if (ch >= 'A' && ch <= 'Z') c = (uint32_t)(ch - 'A') + 1u;
-    return lib_ld16(l->img + l->off[LIB_S_LETTERS] + 2u * (27u * view + c));
+    return bytes_ld16le_v(l->img + l->off[LIB_S_LETTERS] + 2u * (27u * view + c));
 }
 
 /* Letter jump from position `pos` of a view with `count` entries, using only the jump table (classes come from the
@@ -299,18 +276,18 @@ static uint32_t lib_jump(const lib_t *l, uint32_t view, uint32_t count, uint32_t
 {
     const volatile uint8_t *t = l->img + l->off[LIB_S_LETTERS] + 2u * 27u * view;
     uint32_t cls = 26u;
-    while (cls > 0u && lib_ld16(t + 2u * cls) > pos) cls--;         /* the group that holds pos */
+    while (cls > 0u && bytes_ld16le_v(t + 2u * cls) > pos) cls--;         /* the group that holds pos */
     if (dir > 0) {
         for (uint32_t c = cls + 1u; c < 27u; c++) {
-            uint32_t p = lib_ld16(t + 2u * c);
+            uint32_t p = bytes_ld16le_v(t + 2u * c);
             if (p > pos && p < count) return p;
         }
         return pos;
     }
-    uint32_t p0 = lib_ld16(t + 2u * cls);
+    uint32_t p0 = bytes_ld16le_v(t + 2u * cls);
     if (p0 < pos) return p0;
     for (uint32_t c = cls; c-- > 0; ) {
-        uint32_t p = lib_ld16(t + 2u * c);
+        uint32_t p = bytes_ld16le_v(t + 2u * c);
         if (p < pos) return p;
     }
     return pos;

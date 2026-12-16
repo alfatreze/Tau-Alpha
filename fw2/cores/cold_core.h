@@ -19,18 +19,18 @@ static int cold_load(lib_read_fn rd, void *ctx, uint8_t *win, volatile uint8_t *
                      uint32_t want_size, uint32_t want_id)
 {
     if (!rd(ctx, 0u, win, COLD_HDR)) return rd(ctx, 0u, win, 1u) ? COLD_E_HDR : COLD_E_NOFILE;
-    if (lib_ld32(win) != COLD_MAGIC || lib_ld16(win + 4) != 1u) return COLD_E_HDR;
-    uint32_t size = lib_ld32(win + 8), crc0 = lib_ld32(win + 12), id = lib_ld32(win + 16);
+    if (bytes_ld32le_v(win) != COLD_MAGIC || bytes_ld16le_v(win + 4) != 1u) return COLD_E_HDR;
+    uint32_t size = bytes_ld32le_v(win + 8), crc0 = bytes_ld32le_v(win + 12), id = bytes_ld32le_v(win + 16);
     if (size != want_size || size > cap || size == 0u) return COLD_E_SIZE;
     uint32_t total = COLD_HDR + size;
     if (!rd(ctx, total - 1u, win, 1u) || rd(ctx, total, win, 1u)) return COLD_E_SIZE;
     if (id != want_id) return COLD_E_ID;
-    uint32_t crc = LIB_CRC_INIT;
+    uint32_t crc = BYTES_CRC_INIT;
     for (uint32_t off = 0; off < size; ) {
         uint32_t n = size - off;
         if (n > LIB_WIN) n = LIB_WIN;
         if (!rd(ctx, COLD_HDR + off, win, n)) return COLD_E_SIZE;
-        crc = lib_crc_update(crc, win, n);
+        crc = bytes_crc32_update_nib(crc, win, n);
         volatile uint8_t *d = dst + off;
         if (((off | n) & 3u) == 0u) {
             volatile uint32_t *dw = (volatile uint32_t *)d;
@@ -41,7 +41,7 @@ static int cold_load(lib_read_fn rd, void *ctx, uint8_t *win, volatile uint8_t *
         }
         off += n;
     }
-    return LIB_CRC_DONE(crc) == crc0 ? COLD_OK : COLD_E_CRC;
+    return BYTES_CRC_DONE(crc) == crc0 ? COLD_OK : COLD_E_CRC;
 }
 
 #endif

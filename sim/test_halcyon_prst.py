@@ -101,7 +101,7 @@ check("the integer stability test equals the writer's pole test for %d random an
 
 src = (ROOT / "fw2/cores/halcyon_prst.h").read_text()
 mutants = {
-    "no CRC check": ("if (LIB_CRC_DONE(lib_crc_update(LIB_CRC_INIT, d + 12, n - 12u)) != lib_ld32(d + 8)) return HP_E_CRC;", ""),
+    "no CRC check": ("if (BYTES_CRC_DONE(bytes_crc32_update_nib(BYTES_CRC_INIT, d + 12, n - 12u)) != bytes_ld32le_v(d + 8)) return HP_E_CRC;", ""),
     "no stability check": ("if (!hp_stable(hp_i24(d + pos + 15u * s + 9u), hp_i24(d + pos + 15u * s + 12u))) return HP_E_ENTRY;", "(void)0;"),
     "no control range check": ("if (v < (i == 4u ? 0 : -5) || v > 5) return HP_E_ENTRY;", ""),
     "preamp above unity allowed": ("pre <= 0 || pre > HP_Q22_ONE", "pre <= 0"),
@@ -111,7 +111,7 @@ killed_all = True
 for name, (a, b) in mutants.items():
     assert a in src, name
     with tempfile.TemporaryDirectory(dir=_tmp.name) as d:
-        for f in ("halcyon_core.h", "halcyon_tab.h", "library_core.h"):
+        for f in ("halcyon_core.h", "halcyon_tab.h", "bytes_core.h"):
             (Path(d) / f).write_text((ROOT / "fw2/cores" / f).read_text())
         (Path(d) / "halcyon_prst.h").write_text(src.replace(a, b, 1))
         # re-run the refusal checks quickly against the mutant: each must accept something it should refuse

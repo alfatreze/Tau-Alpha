@@ -15,6 +15,7 @@
 #ifndef SAVE_PROBE_CORE_H
 #define SAVE_PROBE_CORE_H
 #include <stdint.h>
+#include "bytes_core.h"      /* the shared LE/BE loads and CRC-32 */
 #ifndef BUG
 #define BUG 0
 #endif
@@ -54,11 +55,10 @@ SVP_FN uint32_t svp_crc_word(uint32_t crc, uint32_t w)       /* zlib CRC-32 (ref
 {
     for (uint32_t b = 0; b < 4u; b++) {
 #if BUG == 2
-        crc ^= (w >> (24u - 8u * b)) & 0xFFu;                           /* mutant: the bytes in big-endian order */
+        crc = bytes_crc32_byte(crc, w >> (24u - 8u * b));               /* mutant: the bytes in big-endian order */
 #else
-        crc ^= (w >> (8u * b)) & 0xFFu;
+        crc = bytes_crc32_byte(crc, w >> (8u * b));
 #endif
-        for (uint32_t k = 0; k < 8u; k++) crc = (crc >> 1) ^ (0xEDB88320u & (uint32_t)-(int32_t)(crc & 1u));
     }
     return crc;
 }

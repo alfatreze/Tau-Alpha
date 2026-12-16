@@ -10,7 +10,7 @@
 #ifndef TAU_HALCYON_PRST_H
 #define TAU_HALCYON_PRST_H
 #include <stdint.h>
-#include "library_core.h"      /* lib_crc_update, lib_ld16/32 */
+#include "bytes_core.h"        /* bytes_crc32_update_nib, bytes_ld16le_v, bytes_ld32le_v */
 #include "halcyon_core.h"
 #ifndef HP_FN
 #define HP_FN static            /* the firmware defines this as COLD_FN static: the reader runs once at boot from PSRAM */
@@ -37,8 +37,8 @@ HP_FN int hp_check(const uint8_t *d, uint32_t n, uint16_t *offs, uint8_t *count)
 {
     if (n < 12u || d[0] != 'T' || d[1] != 'P' || d[2] != 'R' || d[3] != 'S') return HP_E_MAGIC;
     uint32_t cnt = d[7];
-    if (lib_ld16(d + 4) != 1u || d[6] != 0u || cnt < 1u || cnt > HP_MAX_PRESETS) return HP_E_VERSION;
-    if (LIB_CRC_DONE(lib_crc_update(LIB_CRC_INIT, d + 12, n - 12u)) != lib_ld32(d + 8)) return HP_E_CRC;
+    if (bytes_ld16le_v(d + 4) != 1u || d[6] != 0u || cnt < 1u || cnt > HP_MAX_PRESETS) return HP_E_VERSION;
+    if (BYTES_CRC_DONE(bytes_crc32_update_nib(BYTES_CRC_INIT, d + 12, n - 12u)) != bytes_ld32le_v(d + 8)) return HP_E_CRC;
     uint32_t pos = 12u;
     for (uint32_t k = 0; k < cnt; k++) {
         if (pos + HP_ENTRY_HEAD > n) return HP_E_SIZE;

@@ -417,14 +417,14 @@ static int toc_rd(void *ctx, uint32_t off, uint8_t *dst, uint32_t n)
 /* A data-slot bin's length: the header names it (`total`); its last byte must exist. 0 when there is no bin or it is cut short. */
 static uint32_t bin_len(lib_read_fn rd, void *ctx, uint8_t *win)       /* win already holds the header */
 {
-    if (lib_ld32(win) != MB_MAGIC) return 0u;
-    const uint32_t total = lib_ld32(win + 28);
+    if (bytes_ld32le_v(win) != MB_MAGIC) return 0u;
+    const uint32_t total = bytes_ld32le_v(win + 28);
     return total > MB_HDR && total <= MB_MAX_BIN && rd(ctx, total - 1u, win + 64u, 1u) ? total : 0u;
 }
 static void toc_put(uint32_t off, const uint8_t *src, uint32_t n)        /* n a multiple of 4, off 4-aligned: the bytes become words of the PSRAM copy */
 {
     for (uint32_t i = 0; i < n; i += 4u) {
-        const uint32_t a = off + i, v = lib_ld32(src + i);
+        const uint32_t a = off + i, v = bytes_ld32le_v(src + i);
         if (a < toc_pv_off) MTR_TOC_BASE[a >> 2] = v; else MTR_PV_BASE[(a - toc_pv_off) >> 2] = v;
     }
 }
@@ -434,7 +434,7 @@ static int row_hash_of(uint32_t m, uint32_t *h)                            /* th
 {
     uint8_t b[4];
     if (mtoc_state != 1u || m >= toc_info.count || !toc_rd(0, MB_HDR + MB_TOC * m, b, 4u)) return 0;
-    *h = mb_ld32(b); return 1;
+    *h = bytes_ld32le(b); return 1;
 }
 static uint32_t fb_find(const mb_info_t *in)                              /* the row flagged as the built-in fallback, or 0xFF */
 {
@@ -448,11 +448,11 @@ static int toc_open(lib_read_fn rd, void *ctx, mb_info_t *in)          /* < 0: t
     uint8_t *win = (uint8_t *)PACK_SCRATCH;
     if (!rd(ctx, 0u, win, MB_HDR)) return -1;                              /* no file (or under 40 bytes): not an error, MTOC stays "none" */
     const uint32_t len = bin_len(rd, ctx, win);
-    if (!len) return lib_ld32(win) == MB_MAGIC ? MB_E_SIZE : MB_E_MAGIC;
+    if (!len) return bytes_ld32le_v(win) == MB_MAGIC ? MB_E_SIZE : MB_E_MAGIC;
     if (!rd(ctx, 0u, win, MB_HDR)) return MB_E_READ;
-    const uint32_t pv_off = lib_ld32(win + 16), pv_len = lib_ld32(win + 20), packs_off = lib_ld32(win + 24);
-    if (lib_ld32(win) != MB_MAGIC) return MB_E_MAGIC;
-    if (lib_ld16(win + 4) != 2u) return MB_E_VERSION;
+    const uint32_t pv_off = bytes_ld32le_v(win + 16), pv_len = bytes_ld32le_v(win + 20), packs_off = bytes_ld32le_v(win + 24);
+    if (bytes_ld32le_v(win) != MB_MAGIC) return MB_E_MAGIC;
+    if (bytes_ld16le_v(win + 4) != 2u) return MB_E_VERSION;
     if (pv_off < MB_HDR || pv_off > MB_HDR + MB_TOC * MB_MAX_METERS || (pv_off & 3u) || pv_len > MTR_PACK_SLOT_SIZE || (uint64_t)pv_off + pv_len != packs_off || (packs_off & 3u) || packs_off > len) return MB_E_LAYOUT;
     toc_pv_off = pv_off; toc_packs_off = packs_off; toc_total = len;
     for (uint32_t off = 0; off < packs_off; ) {                           /* one pass, 4 KB at a time (the slot driver's landing zone): the pieces never straddle pv_off in a word */
@@ -711,7 +711,7 @@ static uint32_t row_key(uint32_t m)                                 /* the tunin
     if (m == cur) return tune_key(act.hash, act.rev);
     uint8_t b[2]; uint32_t h;
     if (!row_hash_of(m, &h) || !toc_rd(0, MB_HDR + MB_TOC * m + 80u, b, 2u)) return TUNE_KEY_NONE;
-    return tune_key(h, mb_ld16(b));
+    return tune_key(h, bytes_ld16le(b));
 }
 static int row_tunable(uint32_t m) { return mtoc_state != 1u || !(toc_coll[m >> 5] >> (m & 31u) & 1u); }       /* two rows sharing the low 16 bits of their hash would share a tuning key: such a meter runs from its defaults and saves no tuning (spec section 3) */
 uint32_t meters_thumb_len(uint32_t m)                                /* a pack meter's preview, from the TOC's preview block (palette 64 B, then the run-length stream) */

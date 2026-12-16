@@ -11,6 +11,7 @@
 #ifndef P2_MSET_FILE_CORE_H
 #define P2_MSET_FILE_CORE_H
 #include <stdint.h>
+#include "bytes_core.h"      /* the shared LE/BE loads and CRC-32 */
 #ifndef MF_FN
 #define MF_FN static inline
 #endif
@@ -31,7 +32,6 @@ typedef struct { uint32_t id_hash; uint16_t rev; uint8_t preset, n; uint8_t idx[
 
 /* ---- byte streams over the word stream ---- */
 typedef struct { const mf_io_t *io; uint32_t w, cur; uint32_t nb; uint32_t crc; } mf_rd_t;
-MF_FN uint32_t mf_crc_byte(uint32_t c, uint32_t b) { c ^= b & 0xFFu; for (int i = 0; i < 8; i++) c = (c >> 1) ^ (0xEDB88320u & (0u - (c & 1u))); return c; }
 MF_FN void mf_rd_open(mf_rd_t *r, const mf_io_t *io, uint32_t byte_pos, uint32_t bank_base_words)
 {
     r->io = io; r->w = bank_base_words + (byte_pos >> 2); r->nb = 0; r->cur = 0; r->crc = 0xFFFFFFFFu;
@@ -43,13 +43,13 @@ MF_FN uint32_t mf_rd_byte(mf_rd_t *r)
     const uint32_t b = r->cur & 0xFFu; r->cur >>= 8; r->nb--;
     return b;
 }
-MF_FN uint32_t mf_rd_byte_crc(mf_rd_t *r) { const uint32_t b = mf_rd_byte(r); r->crc = mf_crc_byte(r->crc, b); return b; }
+MF_FN uint32_t mf_rd_byte_crc(mf_rd_t *r) { const uint32_t b = mf_rd_byte(r); r->crc = bytes_crc32_byte(r->crc, b); return b; }
 MF_FN void mf_rd_skip(mf_rd_t *r, uint32_t n) { while (n--) (void)mf_rd_byte(r); }
 typedef struct { const mf_io_t *io; uint32_t w, cur, nb, crc; } mf_wr_t;
 MF_FN void mf_wr_open(mf_wr_t *x, const mf_io_t *io, uint32_t bank_base_words, uint32_t byte_pos) { x->io = io; x->w = bank_base_words + (byte_pos >> 2); x->cur = 0; x->nb = 0; x->crc = 0xFFFFFFFFu; }   /* byte_pos is word aligned */
 MF_FN void mf_wr_byte(mf_wr_t *x, uint32_t b, int crc)
 {
-    if (crc) x->crc = mf_crc_byte(x->crc, b);
+    if (crc) x->crc = bytes_crc32_byte(x->crc, b);
     x->cur |= (b & 0xFFu) << (8u * x->nb); x->nb++;
     if (x->nb == 4u) { x->io->seek(x->w); x->io->wr(x->cur); x->w++; x->cur = 0; x->nb = 0; }
 }
@@ -69,7 +69,7 @@ MF_FN void mf_check(const mf_io_t *io, uint32_t bank, mf_gen_t *g)
     if (ver > MF_VERSION) { g->newer = 1; return; }
     if (ver != MF_VERSION || rsv || used > MF_MAX_USED) return;
     uint32_t crc = 0xFFFFFFFFu;
-    for (uint32_t i = 0; i < 4u; i++) for (uint32_t k = 0; k < 4u; k++) crc = mf_crc_byte(crc, h[i] >> (8u * k));
+    for (uint32_t i = 0; i < 4u; i++) for (uint32_t k = 0; k < 4u; k++) crc = bytes_crc32_byte(crc, h[i] >> (8u * k));
     mf_rd_t r; mf_rd_open(&r, io, MF_HDR_BYTES, base); r.crc = crc;
     uint32_t pos = 0, parsed = 0;
     while (parsed < count) {
@@ -149,7 +149,7 @@ MF_FN int mf_put(const mf_io_t *io, uint32_t id_hash, uint32_t rev, uint32_t pre
     /* header fields first into the CRC (not yet into the file) */
     mf_wr_t x; mf_wr_open(&x, io, base, MF_HDR_BYTES);
     uint32_t c = 0xFFFFFFFFu; const uint32_t hw[4] = { MF_MAGIC, MF_VERSION | count << 16, seq, used };
-    for (uint32_t i = 0; i < 4u; i++) for (uint32_t k = 0; k < 4u; k++) c = mf_crc_byte(c, hw[i] >> (8u * k));
+    for (uint32_t i = 0; i < 4u; i++) for (uint32_t k = 0; k < 4u; k++) c = bytes_crc32_byte(c, hw[i] >> (8u * k));
     x.crc = c;
     if (s.active >= 0) {
         mf_rd_t r; mf_rd_open(&r, io, MF_HDR_BYTES, (uint32_t)s.active * MF_BANK_WORDS);

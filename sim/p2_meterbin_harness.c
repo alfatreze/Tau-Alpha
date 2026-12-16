@@ -29,7 +29,7 @@ int main(int argc, char **argv)
         fseek(f, 0, SEEK_END); const long n = ftell(f); fseek(f, 0, SEEK_SET);
         uint8_t *d = (uint8_t *)malloc((size_t)n + 1); if ((long)fread(d, 1, (size_t)n, f) != n) return 2; fclose(f);
         buf_t b = { d, (uint32_t)n };
-        if (toc && n >= 40 && mb_ld16(d + 4) == 2u) { const uint32_t po = mb_ld32(d + 24); if (po <= (uint32_t)n) b.served = po; }
+        if (toc && n >= 40 && bytes_ld16le(d + 4) == 2u) { const uint32_t po = bytes_ld32le(d + 24); if (po <= (uint32_t)n) b.served = po; }
         const int e = toc ? mb_open_toc(rd, &b, (uint32_t)n, &in) : mb_check_file(rd, &b, (uint32_t)n, &in);
         if (cnt) { printf("reads %lu\n", reads); free(d); continue; }
         if (e) printf("open %d 0 %d\n", e, in.bad_row);

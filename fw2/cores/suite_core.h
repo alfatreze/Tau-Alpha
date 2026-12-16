@@ -11,6 +11,7 @@
 #ifndef TAU_SUITE_CORE_H
 #define TAU_SUITE_CORE_H
 #include <stdint.h>
+#include "bytes_core.h"      /* the shared LE/BE loads and CRC-32 */
 
 #ifndef SR_FN
 #define SR_FN static      /* firmware: cold code */
@@ -135,16 +136,6 @@ enum { SR_PASS = 0, SR_FAIL = 1, SR_SKIP = 2, SR_NA = 3 };
 
 typedef struct { uint8_t *b; uint32_t n, cap; int over; } sr_t;
 
-SR_FN uint32_t sr_crc32(const uint8_t *p, uint32_t n)
-{
-    uint32_t c = 0xFFFFFFFFu;
-    for (uint32_t i = 0; i < n; i++) {
-        c ^= p[i];
-        for (int k = 0; k < 8; k++) c = (c >> 1) ^ (0xEDB88320u & (uint32_t)-(int32_t)(c & 1u));
-    }
-    return ~c;
-}
-
 SR_FN void sr_put(sr_t *s, uint8_t v) { if (s->n < s->cap) s->b[s->n++] = v; else s->over = 1; }
 
 SR_FN void sr_init(sr_t *s, uint8_t *buf, uint32_t cap, uint32_t profile)
@@ -177,7 +168,7 @@ SR_FN void sr_test(sr_t *s, uint32_t id, uint32_t result, uint32_t value)
 /* Appends the CRC32; returns the record length, or 0 if anything did not fit. */
 SR_FN uint32_t sr_finish(sr_t *s)
 {
-    uint32_t c = sr_crc32(s->b, s->n);
+    uint32_t c = bytes_crc32(s->b, s->n);
     for (int k = 0; k < 4; k++) sr_put(s, (uint8_t)(c >> (8 * k)));
     return s->over ? 0u : s->n;
 }

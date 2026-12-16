@@ -7,6 +7,7 @@
 #ifndef TPG_CORE_H
 #define TPG_CORE_H
 #include <stdint.h>
+#include "bytes_core.h"      /* the shared LE/BE loads and CRC-32 */
 
 #define TPG_W 400u
 #define TPG_H 360u
@@ -17,19 +18,6 @@
 
 #ifndef TPG_FN
 #define TPG_FN static
-#endif
-#ifndef TPG_CRC32
-/* the firmware defines TPG_CRC32 as sr_crc32 (fw2/cores/suite_core.h) so the loop exists once */
-TPG_FN uint32_t tpg_crc32(const uint8_t *p, uint32_t n)
-{
-    uint32_t c = 0xFFFFFFFFu;
-    for (uint32_t i = 0; i < n; i++) {
-        c ^= p[i];
-        for (int k = 0; k < 8; k++) c = (c >> 1) ^ (0xEDB88320u & (uint32_t)-(int32_t)(c & 1u));
-    }
-    return ~c;
-}
-#define TPG_CRC32 tpg_crc32
 #endif
 
 /* Block sides (tools/tpg.py LADDER_L / LADDER_R): pixels for mode L, 4x4-pixel cells for mode R. */
@@ -59,7 +47,7 @@ TPG_FN int tpg_init(tpg_t *t, const uint8_t *rec, uint32_t len, uint32_t mode)
         side = mode == TPG_MODE_L ? tpg_ladder_l[i] : tpg_ladder_r[i];
         if (tpg_units(side, mode) >= TPG_HDR + len) break;
     }
-    uint32_t crc = TPG_CRC32(rec, len);
+    uint32_t crc = bytes_crc32(rec, len);
     t->rec = rec; t->len = len; t->mode = mode; t->side = side;
     t->px = mode == TPG_MODE_L ? side : side * TPG_CELL;
     t->x0 = (TPG_W - t->px) / 2u; t->y0 = (TPG_H - t->px) / 2u;

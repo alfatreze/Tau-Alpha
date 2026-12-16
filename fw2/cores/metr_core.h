@@ -7,6 +7,7 @@
 #ifndef METR_CORE_H
 #define METR_CORE_H
 #include <stdint.h>
+#include "bytes_core.h"      /* the shared LE/BE loads and CRC-32 */
 #ifndef BUG
 #define BUG 0
 #endif
@@ -14,29 +15,21 @@
 #define METR_NAME 16u
 typedef struct { uint16_t min, max; uint8_t wide, enum_n, kind; } metr_p_t;           /* what a value needs: kind 0 number, 1 choice (enum_n values), 2 on/off */
 typedef struct { uint32_t off; uint8_t npre, def, psize; } metr_e_t;                      /* where an entry's first preset starts (offset of its name), its preset count, boot preset and bytes per preset */
-static inline uint32_t metr_ld16(const uint8_t *p) { return (uint32_t)p[0] | ((uint32_t)p[1] << 8); }
-static inline uint32_t metr_ld32(const uint8_t *p) { return metr_ld16(p) | (metr_ld16(p + 2) << 16); }
-static inline uint32_t metr_crc(const uint8_t *p, uint32_t n)
-{
-    uint32_t c = 0xFFFFFFFFu;
-    for (uint32_t i = 0; i < n; i++) { c ^= p[i]; for (int k = 0; k < 8; k++) c = (c >> 1) ^ (0xEDB88320u & (0u - (c & 1u))); }
-    return ~c;
-}
 /* 0 = the section is valid. */
 static inline int metr_check(const uint8_t *d, uint32_t n)
 {
     if (n < 14u || d[0] != 'T' || d[1] != 'M' || d[2] != 'T' || d[3] != 'R') return 1;
-    if (metr_ld16(d + 4) != 1u) return 2;
-    if (metr_crc(d + 12, n - 12u) != metr_ld32(d + 8)) return 3;
+    if (bytes_ld16le(d + 4) != 1u) return 2;
+    if (bytes_crc32(d + 12, n - 12u) != bytes_ld32le(d + 8)) return 3;
     return 0;
 }
 /* Finds meter `id`'s entry for a meter with `np` parameters described by `ps`. Returns 1 and fills `out`, 0 when there is none or it does not fit. */
 static inline int metr_find(const uint8_t *d, uint32_t n, uint32_t id, const metr_p_t *ps, uint32_t np, metr_e_t *out)
 {
-    uint32_t count = metr_ld16(d + 12), pos = 14u;
+    uint32_t count = bytes_ld16le(d + 12), pos = 14u;
     for (uint32_t k = 0; k < count; k++) {
         if (pos + 2u > n) return 0;
-        const uint32_t len = metr_ld16(d + pos), at = pos + 2u;
+        const uint32_t len = bytes_ld16le(d + pos), at = pos + 2u;
         if (len < 7u || at + len > n) return 0;
         pos = at + len;
         const uint8_t *e = d + at;

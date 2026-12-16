@@ -9,6 +9,7 @@
 #ifndef MP3_FRAMES_CORE_H
 #define MP3_FRAMES_CORE_H
 #include <stdint.h>
+#include "bytes_core.h"      /* the shared LE/BE loads and CRC-32 */
 #include "stream_core.h"
 #include "mp3_trim.h"
 #include "lame_tag.h"
@@ -78,7 +79,6 @@ static inline int mp3d_open(mp3d_t *d, mp3d_dec_t dec)
     return dec != 0;
 }
 
-static inline uint32_t mp3d_be32(const uint8_t *p) { return ((uint32_t)p[0] << 24) | ((uint32_t)p[1] << 16) | ((uint32_t)p[2] << 8) | p[3]; }
 
 /* Top the window up from the stream (compacting first). */
 static inline void mp3d_refill(mp3d_t *d, stream_t *s, const uint8_t *ring)
@@ -117,10 +117,10 @@ static inline void mp3d_parse_info(mp3d_t *d, const uint8_t *f, uint32_t avail)
         int xing = f[i] == 'X' && f[i + 1] == 'i' && f[i + 2] == 'n' && f[i + 3] == 'g';
         int info = f[i] == 'I' && f[i + 1] == 'n' && f[i + 2] == 'f' && f[i + 3] == 'o';
         if (!xing && !info) continue;
-        uint32_t flags = mp3d_be32(f + i + 4), e = i + 8u;
+        uint32_t flags = bytes_ld32be(f + i + 4), e = i + 8u;
         d->vbr = (uint8_t)xing;
-        if (flags & 1u) { d->xing_frames = mp3d_be32(f + e); e += 4u; }
-        if (flags & 2u) { d->xing_bytes = mp3d_be32(f + e); e += 4u; }
+        if (flags & 1u) { d->xing_frames = bytes_ld32be(f + e); e += 4u; }
+        if (flags & 2u) { d->xing_bytes = bytes_ld32be(f + e); e += 4u; }
         if (flags & 4u) { if (e + 100u <= avail) { for (uint32_t k = 0; k < 100u; k++) d->toc[k] = f[e + k]; d->has_toc = 1; } e += 100u; }
         if (flags & 8u) e += 4u;
         uint16_t de = 0, pa = 0;

@@ -73,6 +73,7 @@ test-host:
 	$(PYTHON) sim/test_cymo_tplimit.py
 	$(PYTHON) sim/test_halcyon_assets.py
 	$(PYTHON) sim/test_assets_load.py
+	$(PYTHON) sim/test_bytes_core.py
 	$(PYTHON) sim/test_halcyon_core.py
 	$(PYTHON) sim/test_halcyon_hw.py
 	$(PYTHON) sim/test_halcyon_prst.py

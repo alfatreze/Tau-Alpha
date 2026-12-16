@@ -202,7 +202,7 @@ def source_state(root=ROOT):
 
 def tree_facts(root=ROOT):
     fw = root / "fw2" / "cores"
-    lib = re.search(r"lib_ld16\(win \+ 6\) > (\d+)u", (fw / "library_core.h").read_text())
+    lib = re.search(r"bytes_ld16le_v\(win \+ 6\) > (\d+)u", (fw / "library_core.h").read_text())
     tl = re.search(r"^VERSION = (\d+)", (root / "tools/tau_library.py").read_text(), re.M)
     if not lib or not tl:
         raise CompatError("cannot find the library index version in fw2/cores/library_core.h or tools/tau_library.py")
@@ -320,12 +320,12 @@ def has_settings_file(layouts):
 def firmware_formats(root=ROOT):
     """Format names and the versions this firmware reads, from the firmware's own checks."""
     fw = root / "fw2" / "cores"
-    taua = re.search(r"lib_ld16\(b \+ 4\) != (\d+)u\) return AS_E_VERSION", (fw / "assets_core.h").read_text())
+    taua = re.search(r"bytes_ld16le_v\(b \+ 4\) != (\d+)u\) return AS_E_VERSION", (fw / "assets_core.h").read_text())
     tail = re.search(r'static const char tail\[\] = "([^"]+)"', (root / "fw2/stream/library.c").read_text())
     if not taua or not tail:
         raise CompatError("cannot read the TAUA version check (fw2/cores/assets_core.h) or the cover file name (fw2/stream/library.c)")
     t = tree_facts(root)
-    nm = re.search(r"lib_ld16\(win \+ 4\) > (\d+)u\) return NAMES_E_HDR", (root / "fw2/cores/names_core.h").read_text())
+    nm = re.search(r"bytes_ld16le_v\(win \+ 4\) > (\d+)u\) return NAMES_E_HDR", (root / "fw2/cores/names_core.h").read_text())
     if not nm:
         raise CompatError("cannot read the name sidecar version check (fw2/cores/names_core.h)")
     return {"tau-names.bin": {"name": "tau-names", "version": int(nm.group(1))}, "tau-names.json": {"name": "tau-names-manifest", "version": 1},

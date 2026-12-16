@@ -15,7 +15,7 @@
 #define P2_NAMES_CORE_H
 
 #include <stdint.h>
-#include "library_core.h"               /* lib_read_fn, lib_crc_update (the same CRC-32), lib_ld32 */
+#include "library_core.h"               /* lib_read_fn, LIB_WIN; bytes_core.h: the same CRC-32 and the loads */
 
 #define NAMES_HDR        48u
 #define NAMES_MAX_FILE   (1u << 20)    /* spec 5: hard cap 1 MiB */
@@ -46,13 +46,13 @@ static int names_load(names_t *n, lib_read_fn rd, void *ctx, uint8_t *win, volat
 {
     if (!rd(ctx, 0u, win, NAMES_HDR))
         return rd(ctx, 0u, win, 1u) ? NAMES_E_HDR : NAMES_E_NOFILE;
-    if (win[0] != 'T' || win[1] != 'N' || win[2] != 'M' || win[3] != 'S' || lib_ld16(win + 4) > 1u) return NAMES_E_HDR;
-    if (~lib_crc_update(0xFFFFFFFFu, win, 32u) != lib_ld32(win + 32)) return NAMES_E_HDR;
-    if (lib_ld32(win + 8) != build_id) return NAMES_E_BIND;
-    uint32_t nt = lib_ld32(win + 12), na = lib_ld32(win + 16), nr = lib_ld32(win + 20);
+    if (win[0] != 'T' || win[1] != 'N' || win[2] != 'M' || win[3] != 'S' || bytes_ld16le_v(win + 4) > 1u) return NAMES_E_HDR;
+    if (~bytes_crc32_update_nib(0xFFFFFFFFu, win, 32u) != bytes_ld32le_v(win + 32)) return NAMES_E_HDR;
+    if (bytes_ld32le_v(win + 8) != build_id) return NAMES_E_BIND;
+    uint32_t nt = bytes_ld32le_v(win + 12), na = bytes_ld32le_v(win + 16), nr = bytes_ld32le_v(win + 20);
     if (nt != n_tracks || na != n_albums || nr != n_artists) return NAMES_E_COUNT;
     uint32_t o_trk = NAMES_HDR, o_alb = names_align16(o_trk + nt * 16u), o_art = names_align16(o_alb + na * 8u);
-    uint32_t o_pool = lib_ld32(win + 24), n_pool = lib_ld32(win + 28);
+    uint32_t o_pool = bytes_ld32le_v(win + 24), n_pool = bytes_ld32le_v(win + 28);
     if (o_pool != names_align16(o_art + nr * 4u) || n_pool < 1u) return NAMES_E_LAYOUT;
     if (o_pool > NAMES_MAX_FILE || n_pool > NAMES_MAX_FILE - o_pool) return NAMES_E_TOOBIG;
     uint32_t fsz = o_pool + n_pool;
@@ -78,11 +78,11 @@ static int names_load(names_t *n, lib_read_fn rd, void *ctx, uint8_t *win, volat
     /* every offset: 0 (absent) or the start of a string (the byte before it is the NUL that ended the last one) */
     uint32_t nwords = nt * 4u + na * 2u;
     for (uint32_t i = 0; i < nwords; i++) {
-        uint32_t off = lib_ld32(h + (i < nt * 4u ? o_trk + 4u * i : o_alb + 4u * (i - nt * 4u)));
+        uint32_t off = bytes_ld32le_v(h + (i < nt * 4u ? o_trk + 4u * i : o_alb + 4u * (i - nt * 4u)));
         if (off && (off >= n_pool || pool[off - 1u] != 0u)) return NAMES_E_STR;
     }
     for (uint32_t i = 0; i < nr; i++) {
-        uint32_t off = lib_ld32(h + o_art + 4u * i);
+        uint32_t off = bytes_ld32le_v(h + o_art + 4u * i);
         if (off && (off >= n_pool || pool[off - 1u] != 0u)) return NAMES_E_STR;
     }
     n->img = h; n->size = fsz; n->o_trk = o_trk; n->o_alb = o_alb; n->o_art = o_art; n->o_pool = o_pool; n->n_pool = n_pool;
@@ -95,9 +95,9 @@ static const volatile uint8_t *names_ptr(const names_t *n, uint8_t kind, uint32_
 {
     uint32_t off;
     switch (kind) {
-    case NAMES_TRACK:  if (id >= n->n_tracks || field > 3u) return 0;  off = lib_ld32(n->img + n->o_trk + 16u * id + 4u * field); break;
-    case NAMES_ALBUM:  if (id >= n->n_albums || field > 1u) return 0;  off = lib_ld32(n->img + n->o_alb + 8u * id + 4u * field); break;
-    case NAMES_ARTIST: if (id >= n->n_artists || field) return 0;      off = lib_ld32(n->img + n->o_art + 4u * id); break;
+    case NAMES_TRACK:  if (id >= n->n_tracks || field > 3u) return 0;  off = bytes_ld32le_v(n->img + n->o_trk + 16u * id + 4u * field); break;
+    case NAMES_ALBUM:  if (id >= n->n_albums || field > 1u) return 0;  off = bytes_ld32le_v(n->img + n->o_alb + 8u * id + 4u * field); break;
+    case NAMES_ARTIST: if (id >= n->n_artists || field) return 0;      off = bytes_ld32le_v(n->img + n->o_art + 4u * id); break;
     default: return 0;
     }
     return off ? n->img + n->o_pool + off : 0;
