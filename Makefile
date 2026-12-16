@@ -276,6 +276,8 @@ test-host:
 	$(PYTHON) tools/check_deps.py
 	$(PYTHON) sim/test_check_writes.py
 	$(PYTHON) tools/check_writes.py
+	$(PYTHON) sim/test_check_line_length.py
+	$(PYTHON) tools/check_line_length.py
 	TAU_BUILD_OUT=work/heapcheck bash fw2/build.sh
 	$(PYTHON) tools/player2/meter_budget.py work/heapcheck/player2/obj
 	PACKS=1 TAU_BUILD_OUT=work/heapcheck/packs bash fw2/build.sh
