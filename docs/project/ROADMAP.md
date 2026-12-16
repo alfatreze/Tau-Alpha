@@ -18,7 +18,7 @@ Where things stand: `docs/project/CURRENT_STATUS.md`. Evidence and history: `doc
 | 1 | **Seed 2 of the step 3 + 4 fit** (queued on the shared VM behind other projects' jobs, started from `tau-alpha-old`) | When it finishes: pull, `apdt quartus-report` and `quartus-compare` against seed 1 (`work/fit_b1295_s1`), log it, then delete the `break-step4` worktree (owner's OK). Two seeds are the rule for any timing claim | B-1295, B-1300 |
 | 2 | **Record the DEV 253 Check result** | The owner sends the shot; decode it, compare the counters with DEV 252 (SLOT OPEN FAIL, HW UNDER EV, DRY), log it | B-1301 |
 | 3 | **Documentation refresh** (owner's standing request: stale documents are rewritten or archived) | Rewrite `TECHNICAL_SPEC`, `USER_GUIDE`, `HELIOS` (tagged `STALE-REFRESH-NEEDED`); correct `docs/guide/DIAGNOSTICS.md` and `MEDIA_AND_TOOLS.md`, which still describe Meter Sweep | `docs/DOC_MAP.md` |
-| 4 | **Small defects:** `fw2/build.sh DIAG=0` and `DIAG=1` print identical sizes (argument handling looks wrong); `tools/check_audit_trail.py` prints a stale count; the `talos-v2-diff` Makefile target should create its build directory; **`test-rtl-psram-fw`**: port its ROM to `fw2/` or drop the bench | Each is a small host-only change with its test | handoff 2026-12-11, item 5 |
+| 4 | **Small defects:** `fw2/build.sh DIAG=0` and `DIAG=1` print identical sizes (argument handling looks wrong); `tools/check_audit_trail.py` prints a stale count; the `talos-v2-diff` Makefile target should create its build directory | Each is a small host-only change with its test | handoff 2026-12-11, item 5 |
 | 5 | **Tau Omega zip-reader check:** release zips now carry `LICENSE` and `NOTICE.md` at their root; confirm Omega tolerates them before the first Apache release | One message to Omega (interop ledger) | B-1304 |
 | 6 | **Held headers and strings, batched with the next fit or firmware build:** SPDX headers on `src/fpga/**` (needs a fit), on the 26 files hashed into the wasm modules (needs a wasm rebuild) and on the 34 byte-copied into `sdk/`; the About page credit lines that still say MIT (needs a firmware build); two stray comments that still name the previous player (`fw2/ui/meter.h`, `mf_pllbase_0002.v`, `clk66_qsf_append.txt`) | Do together so one fit and one firmware build cover them; the registry `docs/legal/licence_registry.json` lists every hold with its reason | D-L04, B-1305 |
 
@@ -39,15 +39,17 @@ Player 2 (`docs/specs/reference/PLAYER_V2_SPEC.md`) is the application re-archit
 **Code cleanup (from the 2026-12-13 review; firmware edits need a build and a wasm rebuild, batch with the next firmware build):**
 | # | Item | For 0.8 |
 |---|---|---|
-| C1 | Licence strings: About page (`about_core.h` MIT lines), "Own code (Tau Alpha, MIT)" comments in `mp3v2/dct32_core.h`, `imdct_tables.h`, `dct32.h`; SPDX headers on the 35 `fw2/` and 10 `fw/` files without one; lint so it stays true | REQUIRED |
-| C2 | Dead doc paths in code comments (31 of 39 cited paths); a link check for code comments; rewrite `fw2/README.md` ("work in progress") | REQUIRED |
-| C3 | `fw/`: move the 20 live headers into `fw2/`, delete the 4 byte-identical duplicates, archive the unused ones with their tests, fix `Makefile:839` (`fw/build.sh` is gone), reconcile the diverged `meter.h` and `theme.h` forks | REQUIRED |
-| C4 | One `cores/bytes_core.h` (CRC-32, little- and big-endian readers) replacing the hand-written copies | REQUIRED |
-| C5 | Split `ui/meters.c`, `cores/flac2_core.h`, `transport/mp3play.c` (merge `P2_FLAC`/`P2_FLAC2`), `diagnostics/info_counters.c` | optional |
-| C6 | Hidden coupling: `extern`s into owners' headers, `check_deps.py` to cover `fw/` includes, one `linker_syms.h`; setters for `assets_boot`, `th_changed`, `mp3play_accept_all` | optional |
-| C7 | Test-only `#if BUG` mutation hooks out of shipping sources (inject from the harness) | optional |
-| C8 | Comments that narrate history, magic numbers in the MP3 pump, 687 lines over 200 characters | optional |
-| C9 | **A second full code review once C1 to C4 (and any optional rows done) are finished**, by a cold reviewer who does not read our notes; its list is the last gate | REQUIRED |
+| C1 | Licence strings: About page (`about_core.h` MIT lines), "Own code (Tau Alpha, MIT)" comments in `mp3v2/dct32_core.h`, `imdct_tables.h`, `dct32.h`; SPDX headers on the 35 `fw2/` and 10 `fw/` files without one; lint so it stays true | DONE (B-1311) |
+| C2 | Dead doc paths in code comments (31 of 39 cited paths); a link check for code comments; rewrite `fw2/README.md` ("work in progress") | DONE (B-1311) |
+| C3 | `fw/`: move the 20 live headers into `fw2/`, delete the 4 byte-identical duplicates, archive the unused ones with their tests, fix `Makefile:839` (`fw/build.sh` is gone), reconcile the diverged `meter.h` and `theme.h` forks | DONE (B-1312) |
+| C4 | One `cores/bytes_core.h` (CRC-32, little- and big-endian readers) replacing the hand-written copies | DONE (B-1312) |
+| C5 | Split `ui/meters.c`, `cores/flac2_core.h`, `transport/mp3play.c` (one `P2_FLAC` flag), `diagnostics/info_counters.c` | DONE (B-1313) |
+| C6 | Hidden coupling: `extern`s into owners' headers, `check_deps.py` to cover `fw/` includes, one `linker_syms.h`; setters for `assets_boot`, `th_changed`, `mp3play_accept_all` | DONE (B-1314) |
+| C7 | Test-only `#if BUG` mutation hooks out of shipping sources (inject from the harness) | DONE (B-1313) |
+| C8 | Comments that narrate history, magic numbers in the MP3 pump, 687 lines over 200 characters | DONE (B-1311, B-1314) |
+| C9 | **A second full code review once C1 to C4 (and any optional rows done) are finished**, by a cold reviewer who does not read our notes; its list is the last gate. DONE: its findings were fixed in stage C3 (B-1315): project-history ids and `docs/` paths out of `fw2/` comments; the PSRAM aliases and `fence.i` behind `platform/psram_alias.h`; no weak-symbol stubs in shipping code (the host harness supplies them); one `#if P2_DIAG` block of diagnostic includes in `main_player.c`; `ui/ui_consts.h` (none sentinels, Now Playing layout); generators emit the SPDX header (exemptions dropped); no hand-written `fw2/` line over 250 characters | DONE (B-1315) |
+
+Structural template work (storage and audio interfaces, one feature-configuration header, the app's own `main` skeleton) belongs to the new template repository of D-T40, not to this one.
 
 **Proof still missing against the spec's own gates (run on a Pocket, or the owner accepts without):**
 clock within 0.1 s at a track swap; gapless level and phase analysis of an MP3 pair and a FLAC pair, and the mixed-pair fallback; press-to-sound and input latency; hard-FLAC CPU idle (target at least 20 %); upgrade from each released version; fallbacks (cold image missing, corrupt tag, truncated file, card pulled); the Check profiles. Planned and never built (decide: build or park): cross-rate gapless, FLAC tempo, the Figma UI redesign, the LTO measurement.
