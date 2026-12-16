@@ -196,8 +196,8 @@ static int cnt_rd(void *ctx, uint32_t off, uint8_t *dst, uint32_t n)       /* th
 static int window_load(uint32_t m)
 {
     mb_row_t r; int e = MB_E_COUNT;
-    /* BEFORE the first card read: the music stream's command in flight finishes first (without it a read collides with the stream: corrupt header, dropouts, a freeze) */
-    quiesce();
+    /* the music stream's command in flight finishes first (without it a read collides with the stream: corrupt header, dropouts, a freeze) */
+    quiesce();                                                             /* BEFORE the first card read */
     win_row = UI_NONE8; pack_act = UI_NONE8;
     if (m >= toc_info.count || (e = mb_row_fast(toc_rd, 0, &toc_info, m, &r)) != MB_OK) return e;
     if (mb_avail(&r, MTR_PACK_ABI, MTR_TAU_MM) != MB_U_OK) return MPK_E_ABI;
