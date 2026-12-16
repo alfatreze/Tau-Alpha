@@ -13,7 +13,10 @@ macro: BUG
 >>> replace
         (void)smp; (void)tl;                                             /* no timeline check: any valid header is taken */
 <<< find
-            else if (smp > r->tl.next + F2_MAXGAP_SAMPLES) { r->frame_errors++; r->fails++; if (r->fails > F2_MAX_FAILS) { r->mode = F2_RM_DEAD; *ev = F2_EV_GIVEUP; return F2_ERR; } r->mode = F2_RM_SCAN; r->skip_first = 1; return F2_OK; }   /* a start that far ahead is a false sync, not 22 seconds of lost audio */
+            else if (smp > r->tl.next + F2_MAXGAP_SAMPLES) {               /* a start that far ahead is a false sync, not 22 seconds of lost audio */
+                r->frame_errors++; r->fails++;
+                if (r->fails > F2_MAX_FAILS) { r->mode = F2_RM_DEAD; *ev = F2_EV_GIVEUP; return F2_ERR; }
+                r->mode = F2_RM_SCAN; r->skip_first = 1; return F2_OK; }
             else if (smp > r->tl.next) { r->owed = smp - r->tl.next; r->tl.next = smp; return F2_OK; }          /* the lost audio goes out first */
 >>> replace
             else if (smp > r->tl.next) { r->owed = smp - r->tl.next; r->tl.next = smp; return F2_OK; }
