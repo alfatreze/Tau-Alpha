@@ -16,7 +16,7 @@ rm -f "$OUT/fw2.elf" "$OUT/tau.rom"
 # One configuration: the player (fw2/transport/tone.c is not linked: it is the aout test generator of sim/test_p2_aout.py).
 # Options: FLAC=0 builds without FLAC, LPC=0 leaves the FLAC LPC unit off, POLY=0 is refused (Mera has no software window).
 SRCS=("$FW2/platform/start.S" "$FW2/platform/platform.c" "$FW2/stream/cold.c" "$FW2/platform/libc_min.c" "$FW2/gfx/gfx.c" "$FW2/gfx/scroll.c" "$FW2/gfx/font.c" "$FW2/generated/font_data.c" "$FW2/gfx/icon.c" "$FW2/generated/icon_data.c" "$FW2/aout/aout.c"
-      "$FW2/diagnostics/info_counters.c" "$FW2/diagnostics/sdram_soak.c" "$FW2/diagnostics/soak_hot.c" "$FW2/diagnostics/preset_probe.c" "$FW2/diagnostics/save_probe.c" "$FW2/diagnostics/name_matrix.c" "$FW2/diagnostics/info_page.c" "$FW2/diagnostics/report_record.c" "$FW2/diagnostics/report_page.c" "$FW2/diagnostics/check_page.c" "$FW2/diagnostics/about_page.c" "$FW2/diagnostics/blit_check.c"
+      "$FW2/diagnostics/info_counters.c" "$FW2/diagnostics/counters_refresh.c" "$FW2/diagnostics/meter_cost.c" "$FW2/diagnostics/sdram_soak.c" "$FW2/diagnostics/soak_hot.c" "$FW2/diagnostics/preset_probe.c" "$FW2/diagnostics/save_probe.c" "$FW2/diagnostics/name_matrix.c" "$FW2/diagnostics/info_page.c" "$FW2/diagnostics/report_record.c" "$FW2/diagnostics/report_page.c" "$FW2/diagnostics/check_page.c" "$FW2/diagnostics/about_page.c" "$FW2/diagnostics/blit_check.c"
       "$FW2/ui/nowplaying.c" "$FW2/ui/browser_view.c" "$FW2/ui/meters.c" "$FW2/ui/meters_settings.c" "$FW2/ui/meterlist_thumb.c" "$FW2/ui/meterlist_view.c" "$FW2/ui/meter_winamp_bars.c" "$FW2/ui/fullscreen_view.c" "$FW2/ui/configure_view.c" "$FW2/ui/xfade.c" "$FW2/ui/theme.c" "$FW2/ui/theme_file.c" "$FW2/ui/appearance.c" "$FW2/ui/settings_view.c" "$FW2/ui/views.c" "$FW2/ui/helios.c" "$FW2/art/art.c" "$FW2/transport/browser.c"
       "$FW2/aout/halcyon.c" "$FW2/ui/halcyon_view.c" "$FW2/ui/controls_view.c" "$FW2/ui/help_view.c" "$FW2/stream/assets.c" "$FW2/stream/packfile.c" "$FW2/stream/slot.c" "$FW2/stream/library.c" "$FW2/stream/skiplist.c" "$FW2/settings/settings.c" "$FW2/transport/mp3play.c" "$FW2/app/main_player.c")
 MAINC=""
@@ -41,7 +41,7 @@ fi
 # no Check and no raw counter table: docs/project/DECISIONS.md D-U01/D-U02, docs/specs/features/settings-ui/ABOUT_PAGE_SPEC.md). The pieces left out are listed in fw2/diag_features.json and checked by sim/test_p2_diag_split.py.
 DIAG="${DIAG:-1}"
 if [ "$DIAG" = "0" ]; then
-    FILTERED=(); for s in "${SRCS[@]}"; do case "$s" in */diagnostics/check_page.c|*/diagnostics/blit_check.c|*/diagnostics/info_page.c|*/diagnostics/sdram_soak.c|*/diagnostics/soak_hot.c|*/diagnostics/preset_probe.c|*/diagnostics/save_probe.c|*/diagnostics/name_matrix.c) ;; *) FILTERED+=("$s");; esac; done
+    FILTERED=(); for s in "${SRCS[@]}"; do case "$s" in */diagnostics/check_page.c|*/diagnostics/blit_check.c|*/diagnostics/info_page.c|*/diagnostics/sdram_soak.c|*/diagnostics/meter_cost.c|*/diagnostics/soak_hot.c|*/diagnostics/preset_probe.c|*/diagnostics/save_probe.c|*/diagnostics/name_matrix.c) ;; *) FILTERED+=("$s");; esac; done
     SRCS=("${FILTERED[@]}"); DEFS+=(-DP2_DIAG=0)
 else DEFS+=(-DP2_DIAG=1); fi
 # SAVE_PROBE=1 (default 0): the S1 spike's boot self-test of the save slot (fw2/diagnostics/save_probe.c). It overwrites the whole save RAM, so it must NEVER run in a package whose slot 11 is the real settings file (W2 S2).

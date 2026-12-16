@@ -48,7 +48,7 @@ static int fetch(uint32_t *m)                        /* a new window, read coher
 }
 
 meter_stats_t meter_stats;
-/* The per-meter cost measurement (Talos 2 T4 gate, cores/meter_cost_core.h) lives in the Diagnostic Build's fw2/diagnostics/info_counters.c, so this module's hot RAM ceiling (tools/player2/meter_budget.py) does not
+/* The per-meter cost measurement (Talos 2 T4 gate, cores/meter_cost_core.h) lives in the Diagnostic Build's fw2/diagnostics/meter_cost.c, so this module's hot RAM ceiling (tools/player2/meter_budget.py) does not
  * carry it; these two hooks are no-ops (weak) wherever that file is not linked (the normal build, the host tests). */
 __attribute__((weak)) void meter_cost_mark(void) { }
 __attribute__((weak)) void meter_cost_note(uint32_t meter, uint32_t cmds) { (void)meter; (void)cmds; }
