@@ -6,20 +6,13 @@
 #include "../stream/cold.h"
 #include "../diagnostics/info_counters.h"
 #include "../gfx/gfx.h"
-#if P2_DIAG
-#include "../diagnostics/info_page.h"
-#endif
 #include "../diagnostics/about_page.h"
-#if P2_DIAG
+#if P2_DIAG                                                         /* the Diagnostic Build's pages and probes (not linked in the normal build) */
+#include "../diagnostics/info_page.h"
 #include "../diagnostics/preset_probe.h"
 #include "../diagnostics/name_matrix.h"
-/* The preset-read probe runs once per boot, with the name matrix, when the Report is opened; not at every track start, where it costs a failed open at each track change (B-1293). */
-#endif
-#if P2_DIAG
 #include "../diagnostics/check_page.h"
-#if P2_DIAG
 #include "../diagnostics/sdram_soak.h"
-#endif
 #endif
 #include "../diagnostics/report_page.h"
 #include "../aout/aout.h"
@@ -132,7 +125,8 @@ int main(void)
         else if (lr_key && !(keys & lr_key)) lr_key = 0;
         if (((edge & KEY_START) && (keys & KEY_SELECT)) || ((edge & KEY_SELECT) && (keys & KEY_START))) {
 #if P2_DIAG
-            name_matrix_auto(); if (!pp_runs) preset_probe_run();                      /* the name matrix and the preset probe run once per boot, here, so the Report below carries their results (no Check run needed) */
+            name_matrix_auto(); if (!pp_runs) preset_probe_run();                      /* the name matrix and the preset probe run once per boot, here, so the Report below carries their results (no Check run needed; not at
+                                                                                        * every track start, where the probe would cost a failed card open at each track change) */
 #endif
             if (cur == V_REPORT) views_report_refresh(); else views_switch(V_REPORT); }      /* Select+Start: one screenshot decodes every counter; again refreshes */
         else if (cur == V_REPORT) { if (edge) views_input(edge); }
