@@ -6,7 +6,7 @@
 #include "meter_pack.h"
 #include "../cores/meterbin_core.h"
 static ps_t win_strike;                                             /* the loaded pack's overruns of its cycle limit (cores/pack_strike_core.h); a swap is a new start */
-static uint32_t win_row = 0xFFu;                                    /* the row whose pack is in the window and running (0xFF none) */
+static uint32_t win_row = UI_NONE8;                                    /* the row whose pack is in the window and running (UI_NONE8: none) */
 static mpk_info_t win_info;                                         /* where it runs: entry, .data, .bss, pstate */
 static uint8_t fb_row;                                              /* the built-in fallback row: the TOC row flagged as built-in (row 0 with no bin) */
 static int dyn_register(uint32_t m);                                /* the loaded row's Configure descriptors, from the descriptor its pack ends with (below) */
@@ -25,7 +25,7 @@ static void quiesce(void)
 /* the TOC copy's regions; the rows whose tuning key another row shares / that X and the list can pick (toc_sel) / that the list shows: visible, runnable or not (toc_lst)
  * / that this firmware cannot run; the last refusal of each row (0 none) */
 MTR_STATE static uint32_t toc_pv_off, toc_packs_off, toc_total, toc_coll[2], toc_sel[2], toc_lst[2], toc_una[2], row_code[MTR_ROWS];
-static uint32_t pack_act = 0xFFu;                                         /* the row whose .data and .bss are in the scratch */
+static uint32_t pack_act = UI_NONE8;                                         /* the row whose .data and .bss are in the scratch */
 #define DYN_MAX_P 40u                                          /* parameters a pack meter may have (the numeric part of its Configure descriptors is copied to hot RAM while it is loaded; the label and choice strings are read from the window when a row is drawn: meters_param_label / meters_param_choice) */
 static meter_def_t act_def, idle_def;                          /* the loaded row's definition; and what any other row answers (its name and parameter count: the rest is not loaded) */
 static char idle_name[MTR_NAME_LEN];
@@ -103,11 +103,11 @@ static int row_hash_of(uint32_t m, uint32_t *h)                            /* th
     if (mtoc_state != 1u || m >= toc_info.count || !toc_rd(0, MB_HDR + MB_TOC * m, b, 4u)) return 0;
     *h = bytes_ld32le(b); return 1;
 }
-static uint32_t fb_find(const mb_info_t *in)                              /* the row flagged as the built-in fallback, or 0xFF */
+static uint32_t fb_find(const mb_info_t *in)                              /* the row flagged as the built-in fallback, or UI_NONE8 */
 {
     mb_row_t r;
     for (uint32_t i = 0; i < in->count; i++) if (mb_row(toc_rd, 0, in, i, &r) == MB_OK && (r.flags & MB_F_FALLBACK)) return i;
-    return 0xFFu;
+    return UI_NONE8;
 }
 /* The boot path for one bin: copy header, TOC and previews into PSRAM, check them there. 0 = accepted and installed as the registry's rows, else the code (reader codes, or MTOC_E_NOFALLBACK). Nothing is installed on a refusal. */
 static int toc_open(lib_read_fn rd, void *ctx, mb_info_t *in)          /* < 0: there is no file */
@@ -131,7 +131,7 @@ static int toc_open(lib_read_fn rd, void *ctx, mb_info_t *in)          /* < 0: t
     }
     int e = mb_open_toc(toc_rd, 0, len, in);
     if (e) return e;
-    if (fb_find(in) == 0xFFu) { in->bad_row = -1; return MTOC_E_NOFALLBACK; }
+    if (fb_find(in) == UI_NONE8) { in->bad_row = -1; return MTOC_E_NOFALLBACK; }
     return MB_OK;
 }
 static lib_read_fn bin_rd; static void *bin_ctx;                           /* the bin the rows came from: a pack is read from it at selection */
@@ -141,18 +141,18 @@ static void toc_index(const mb_info_t *in)
 {
     uint32_t h[MTR_ROWS]; uint8_t fl[MTR_ROWS]; mb_row_t r;
     toc_info = *in; mtoc_count = in->count; mtoc_state = 1u; mtoc_err = 0u;
-    toc_sel[0] = toc_sel[1] = toc_lst[0] = toc_lst[1] = toc_una[0] = toc_una[1] = 0u; msel_skipped = 0u; fb_row = 0xFFu;
+    toc_sel[0] = toc_sel[1] = toc_lst[0] = toc_lst[1] = toc_una[0] = toc_una[1] = 0u; msel_skipped = 0u; fb_row = UI_NONE8;
     for (uint32_t i = 0; i < in->count; i++) {
         h[i] = 0u; row_code[i] = 0u;
         if (mb_row_fast(toc_rd, 0, in, i, &r) != MB_OK) continue;
         h[i] = r.id_hash;
         const int av = mb_avail(&r, MTR_PACK_ABI, MTR_TAU_MM) == MB_U_OK, fb = (r.flags & MB_F_FALLBACK) != 0u, vis = (r.flags & MB_F_VISIBLE) != 0u;
-        if (fb && fb_row == 0xFFu) fb_row = (uint8_t)i;
+        if (fb && fb_row == UI_NONE8) fb_row = (uint8_t)i;
         if (fb || (av && vis)) toc_sel[i >> 5] |= 1u << (i & 31u);
         if (fb || vis) toc_lst[i >> 5] |= 1u << (i & 31u);                 /* the list shows every visible row, a row this firmware cannot run greyed; a hidden row is not shown at all */
         if (!av && !fb) { toc_una[i >> 5] |= 1u << (i & 31u); if (vis) msel_skipped++; }
     }
-    if (fb_row == 0xFFu) fb_row = 0u;
+    if (fb_row == UI_NONE8) fb_row = 0u;
     mb_tune_collisions(h, in->count, fl);
     toc_coll[0] = toc_coll[1] = 0u; msel_notune = 0u; msel_rows = 0u;
     for (uint32_t i = 0; i < in->count; i++) { if (fl[i]) { toc_coll[i >> 5] |= 1u << (i & 31u); msel_notune++; } if (toc_sel[i >> 5] >> (i & 31u) & 1u) msel_rows++; }
@@ -173,11 +173,11 @@ int meters_packs_load_file(lib_read_fn rd, void *ctx)                   /* a dat
     return 1;
 }
 uint32_t meters_pack_source(void) { return mtoc_state == 1u ? mtoc_src : 0u; }
-uint32_t meters_pack_state(uint32_t m) { return m < meter_count && m != fb_row ? (win_row == m ? 0u : row_code[m] ? row_code[m] : 0xFFu) : 0xFFu; }     /* 0 = meter m is the pack in the window, 0xFF = none (or built-in), else its last refusal code */
+uint32_t meters_pack_state(uint32_t m) { return m < meter_count && m != fb_row ? (win_row == m ? 0u : row_code[m] ? row_code[m] : UI_NONE8) : UI_NONE8; }     /* 0 = meter m is the pack in the window, 0xFF = none (or built-in), else its last refusal code */
 /* for Info: bit m of `running` = meter m is the pack in the window (rows 0..31); the last load error (0 none); the bin's own result (0xFF: no bin); rows in the TOC */
 void meters_pack_info(uint32_t *running, uint32_t *first_err, uint32_t *file_err, uint32_t *seen)
 {
-    *running = win_row < 32u ? 1u << win_row : 0u; *first_err = mwin_err; *file_err = mtoc_state == 1u ? 0u : mtoc_state == 2u ? mtoc_err : 0xFFu; *seen = mtoc_count;
+    *running = win_row < 32u ? 1u << win_row : 0u; *first_err = mwin_err; *file_err = mtoc_state == 1u ? 0u : mtoc_state == 2u ? mtoc_err : UI_NONE8; *seen = mtoc_count;
 }
 #define MWIN_E_READ 43u                                                    /* the card read failed (a timeout of the slot driver): the load stopped at the first failed chunk */
 static int cnt_rd(void *ctx, uint32_t off, uint8_t *dst, uint32_t n)       /* the bin reader with the failures counted: the first failed read ends the load (mpk_install and mb_check_pack return at once), so timeouts never chain */
@@ -193,7 +193,7 @@ static int window_load(uint32_t m)
 {
     mb_row_t r; int e = MB_E_COUNT;
     quiesce();                                                             /* BEFORE the first card read: the music stream's command in flight finishes first (the P0 probe did the same; without it a read collides with the stream: corrupt header, dropouts, a freeze) */
-    win_row = 0xFFu; pack_act = 0xFFu;
+    win_row = UI_NONE8; pack_act = UI_NONE8;
     if (m >= toc_info.count || (e = mb_row_fast(toc_rd, 0, &toc_info, m, &r)) != MB_OK) return e;
     if (mb_avail(&r, MTR_PACK_ABI, MTR_TAU_MM) != MB_U_OK) return MPK_E_ABI;
     const uint32_t t0 = cycles();
@@ -212,14 +212,14 @@ static int window_load(uint32_t m)
     return MPK_OK;
 }
 #endif
-void meters_pack_probe_done(void) { pack_act = 0xFFu; force_next = 1; }          /* the P0 probe (if linked) used the scratch: the live pack's state is gone, activate it again */
-static uint32_t pv_row = 0xFFFFFFFFu, pv_off_c, pv_len_c;                      /* the preview block of the row the list drew last (its place in the TOC copy) */
+void meters_pack_probe_done(void) { pack_act = UI_NONE8; force_next = 1; }          /* the P0 probe (if linked) used the scratch: the live pack's state is gone, activate it again */
+static uint32_t pv_row = UI_NONE32, pv_off_c, pv_len_c;                      /* the preview block of the row the list drew last (its place in the TOC copy) */
 static void packs_reset(void)
 {
-    cfv_on = cfv_set = cfv_pre = cfv_id = cfv_pend = cfv_pendh = 0u; cfv_re = 0xFFFFFFFFu;
+    cfv_on = cfv_set = cfv_pre = cfv_id = cfv_pend = cfv_pendh = 0u; cfv_re = UI_NONE32;
     mtoc_state = mtoc_count = mtoc_err = mtoc_bad_row = mtoc_src = mtoc_cyc = 0u; mwin_loads = mwin_last_cyc = mwin_max_cyc = mwin_last_hash = mwin_err = mwin_strikes = mwin_refused = 0u; mwin_readfail = mwin_readfail_cyc = mwin_q_last = mwin_q_max = mwin_last_row = 0u;
     toc_pv_off = toc_packs_off = toc_total = toc_coll[0] = toc_coll[1] = toc_una[0] = toc_una[1] = 0u; toc_sel[0] = 1u; toc_sel[1] = 0u; toc_lst[0] = 1u; toc_lst[1] = 0u;      /* no bin: row 0, Winamp Bars, is the one meter */
-    win_row = 0xFFu; pack_act = 0xFFu; fb_row = 0u; ps_reset(&win_strike); toc_info.count = 0u; pv_row = 0xFFFFFFFFu;
+    win_row = UI_NONE8; pack_act = UI_NONE8; fb_row = 0u; ps_reset(&win_strike); toc_info.count = 0u; pv_row = UI_NONE32;
     for (uint32_t i = 0; i < MTR_ROWS; i++) row_code[i] = 0u;
 }
 static int pack_ok(uint32_t m) { return m == win_row; }
@@ -232,7 +232,7 @@ static void fallback_builtin(void)
 }
 static void pack_struck(uint32_t m)                                      /* the pack in the window hung or kept overrunning: it is out, the built-in meter takes over */
 {
-    row_code[m] = MPK_E_STRIKE; mwin_strikes++; mwin_err = MPK_E_STRIKE; win_row = 0xFFu; pack_act = 0xFFu; meter_stats.struck++;
+    row_code[m] = MPK_E_STRIKE; mwin_strikes++; mwin_err = MPK_E_STRIKE; win_row = UI_NONE8; pack_act = UI_NONE8; meter_stats.struck++;
     pend_drop();                                                         /* a selection still waiting for its clean run never reaches the saved word */
     fallback_builtin();
 }
@@ -422,7 +422,7 @@ static void select_row(uint32_t r, uint32_t boot)
     if (r != fb_row) {
         mb_row_t row; int e = r < toc_info.count && toc_row(r, &row) ? 0 : (int)MB_E_COUNT;
         if (!e && r != win_row) e = window_load(r);
-        if (!e) { act_from_row(&row); e = dyn_register(r); if (e) { win_row = 0xFFu; pack_act = 0xFFu; } }
+        if (!e) { act_from_row(&row); e = dyn_register(r); if (e) { win_row = UI_NONE8; pack_act = UI_NONE8; } }
         if (e) { row_code[r] = (uint32_t)e; mwin_err = (uint32_t)e; mwin_refused++; mwin_last_row = r; cur = fb_row; refused = 1; }          /* refused: the built-in Winamp Bars, the row marked with the reason */
         else { row_code[r] = 0u; ps_reset(&win_strike); }
     }
@@ -460,7 +460,7 @@ void meters_cfg_end(void)                                            /* the Conf
     if (cfv_pend) { if (cur == cfv_set) { pend_on = 1u; pend_t0 = cycles(); msel_pend_hash = cfv_pendh; } else msel_aborts++; }        /* a selection that was waiting for its clean run waits again, from now */
 }
 void meters_cfg_remember(void) { if (cfv_on) cfv_re = cur; }         /* the page is about to be left for the Report: remember which meter it showed */
-uint32_t meters_cfg_reopen(void) { const uint32_t r = cfv_re; cfv_re = 0xFFFFFFFFu; return r; }       /* ... and ask for it when the page comes back (0xFFFFFFFF: none; consumed once) */
+uint32_t meters_cfg_reopen(void) { const uint32_t r = cfv_re; cfv_re = UI_NONE32; return r; }       /* ... and ask for it when the page comes back (0xFFFFFFFF: none; consumed once) */
 uint32_t meters_cfg_active(void) { return cfv_on; }                  /* 1 while a Configure page shows a meter that is not the set one */
 uint32_t meters_cfg_set(void) { return cfv_on ? cfv_set : cur; }
 int meters_select_hash(uint32_t h31)                                  /* the boot restore: 1 when the meter is there and runs, else Winamp Bars runs and the saved hash is kept to be written back */

@@ -15,42 +15,25 @@
 #include "../aout/halcyon.h"
 #include "../aout/aout.h"
 #include "regions.h"
+#include "ui_consts.h"
 #include "views.h"
 #include "../cores/controls_core.h"
 #include "../cores/help_core.h"
 
-/* The layout of Figma "now-playing" (file rT7ux8u0R7SS3D34J4Idsq, nodes 384:563 playing and 384:1315 no track), 400 x 360: the cover top left, the pills + title + artist + album beside it, the meter full width, the
- * time row (state, elapsed, track n/m, total) under a progress bar, and a bottom bar with the two button hints on the left and repeat / shuffle / volume on the right. One font for all text (the font chosen in Appearance). */
+/* The layout is ui_consts.h's NP_* (Figma "now-playing"); one font for all text (the font chosen in Appearance). */
 #define BG   UI_BG_SCREEN
 #define FG   UI_WHITE
 #define DIM  UI_DIM
 #define ACC  UI_ACCENT
 #define TRK  UI_TRACK
 #define PAN  UI_PANEL
-#define COV_X 8u
-#define COV_Y 8u
-#define COV_S 128u
-#define MX   152u                   /* the meta block */
-#define MW   240u
-#define PILL_Y 22u
-#define PILL_H 18u
-#define TITLE_Y 58u                 /* the 24 px title row of the design, the 16 px text centred in it */
-#define ARTIST_Y 84u
-#define ALBUM_Y 106u
-#define PB_X 18u                    /* the progress bar and the time row */
-#define PB_W 364u
-#define PB_Y 297u
-#define PB_H 6u
-#define TIME_Y 307u
-#define BAR_Y0 332u                 /* the bottom bar */
-#define BAR_H 28u
 
 typedef struct { char s[40]; } field_t;
 /* A string wider than its box scrolls (cores/marquee_core.h): the same text, dropping characters from the left, drawn through put() like any other change. Slots 1..3 = title, artist, album. */
 static mq_t mq[4];
 static void put_scroll(uint32_t slot, uint32_t x, uint32_t y, const char *s, uint16_t fg, uint32_t max_w, uint16_t bg);
 uint8_t np_art_on = 1;                       /* Settings > Appearance > Album art (not persisted) */
-static field_t cache[12]; static uint32_t bar_px = 0xFFFFFFFFu, last_gen = 0xFFFFFFFFu, art_gen = 0xFFFFFFFFu, art_state = 0xFFu, pill_sig = 0xFFFFFFFFu, bar_sig = 0xFFFFFFFFu, st_sig = 0xFFFFFFFFu;
+static field_t cache[12]; static uint32_t bar_px = UI_NONE32, last_gen = UI_NONE32, art_gen = UI_NONE32, art_state = UI_NONE8, pill_sig = UI_NONE32, bar_sig = UI_NONE32, st_sig = UI_NONE32;
 
 /* Draw `s` on the row at y if it differs from what the row holds (the row is cleared first; cells draw their own background). `max_w` trims a long string to the pixel width. mode: 0 left at x, 1 right-aligned
  * to x, 2 centred on x. */
@@ -80,8 +63,8 @@ static void put_scroll(uint32_t slot, uint32_t x, uint32_t y, const char *s, uin
 static uint32_t pill(uint32_t x, const char *s)             /* a rounded-ish tag: surface background, accent text; returns its width */
 {
     const uint32_t w = gfx_text_width(s) + 16u;
-    gfx_rect(x, PILL_Y, w, PILL_H, PAN);
-    gfx_text(x + 8u, PILL_Y + 1u, s, ACC, PAN);
+    gfx_rect(x, NP_PILL_Y, w, NP_PILL_H, PAN);
+    gfx_text(x + 8u, NP_PILL_Y + 1u, s, ACC, PAN);
     return w;
 }
 /* a 32-bit hash of the cover file now on screen, 0 when the box shows the placeholder or is not known: a next track with the same file keeps it (a hash, not the path: 4
@@ -91,15 +74,15 @@ static uint32_t cov_hash(const char *s) { uint32_t h = 2166136261u; for (; *s; s
 static void cover_placeholder(void)                          /* no cover, or no track: the surface square with the note icon */
 {
     cov_key = 0;
-    gfx_rect(COV_X, COV_Y, COV_S, COV_S, TRK);
-    icon_draw(ICON_NOTE, COV_X + (COV_S - icon_width(ICON_NOTE)) / 2u, COV_Y + (COV_S - ICON_H) / 2u, DIM, TRK);
-    art_round(COV_X, COV_Y, BG);
+    gfx_rect(NP_COV_X, NP_COV_Y, NP_COV_S, NP_COV_S, TRK);
+    icon_draw(ICON_NOTE, NP_COV_X + (NP_COV_S - icon_width(ICON_NOTE)) / 2u, NP_COV_Y + (NP_COV_S - ICON_H) / 2u, DIM, TRK);
+    art_round(NP_COV_X, NP_COV_Y, BG);
 }
 /* A new cover is staged off screen (rounded) and faded in over the old one, five steps 20 ms apart like the Settings pages; only the cover box is touched, so the meter below keeps running. */
 #define CF_N 5u
 #define CF_STEP (CLK_HZ / 50u)
 static uint8_t cf_step; static uint32_t cf_t;
-static void cf_finish(void) { if (cf_step) { art_fade_step(COV_X, COV_Y, 256u); cf_step = 0; } }
+static void cf_finish(void) { if (cf_step) { art_fade_step(NP_COV_X, NP_COV_Y, 256u); cf_step = 0; } }
 static void cf_tick(void)
 {
     if (!cf_step) return;
@@ -107,28 +90,28 @@ static void cf_tick(void)
     if (cf_step > 1u && (uint32_t)(now - cf_t) < CF_STEP) return;
     cf_t = now;
     const uint32_t s = cf_step - 1u, a = (s + 1u >= CF_N) ? 256u : 256u / (CF_N - s);       /* 51, 64, 85, 128, then the copy */
-    art_fade_step(COV_X, COV_Y, a);
+    art_fade_step(NP_COV_X, NP_COV_Y, a);
     cf_step = (s + 1u >= CF_N) ? 0u : (uint8_t)(cf_step + 1u);
 }
 static void state_glyph(uint32_t playing)                     /* the 14 px play / pause icon before the elapsed time */
 {
-    gfx_rect(PB_X, TIME_Y + 1u, 14, 14, BG);
+    gfx_rect(NP_PB_X, NP_TIME_Y + 1u, NP_ICON_S, NP_ICON_S, BG);
     const uint32_t id = playing ? ICON_PLAY_S : ICON_PAUSE_S;
-    icon_draw(id, PB_X + (14u - icon_width(id)) / 2u, TIME_Y + 1u, ACC, BG);
+    icon_draw(id, NP_PB_X + (NP_ICON_S - icon_width(id)) / 2u, NP_TIME_Y + 1u, ACC, BG);
 }
 static void bottom_bar_static(void)                          /* the icons are 28 px tall, the height of the bar */
 {
-    gfx_rect(0, BAR_Y0, GFX_W, BAR_H, PAN);
-    uint32_t x = 12u;
-    icon_draw(ICON_SELECT, x, BAR_Y0, FG, PAN); x += icon_width(ICON_SELECT) + 4u;
-    gfx_text(x, BAR_Y0 + 6u, "PLAYLIST", FG, PAN); x += gfx_text_width("PLAYLIST") + 14u;
-    icon_draw(ICON_START, x, BAR_Y0, FG, PAN); x += icon_width(ICON_START) + 4u;
-    gfx_text(x, BAR_Y0 + 6u, "MENU", FG, PAN);
+    gfx_rect(0, NP_BAR_Y0, GFX_W, NP_BAR_H, PAN);
+    uint32_t x = NP_BAR_EDGE;
+    icon_draw(ICON_SELECT, x, NP_BAR_Y0, FG, PAN); x += icon_width(ICON_SELECT) + 4u;
+    gfx_text(x, NP_BAR_Y0 + NP_BAR_TEXT_DY, "PLAYLIST", FG, PAN); x += gfx_text_width("PLAYLIST") + 14u;
+    icon_draw(ICON_START, x, NP_BAR_Y0, FG, PAN); x += icon_width(ICON_START) + 4u;
+    gfx_text(x, NP_BAR_Y0 + NP_BAR_TEXT_DY, "MENU", FG, PAN);
 }
 
 /* When there is no usable library the player shows a fallback screen instead of an empty one (help_core.h: no library file, unreadable, empty, files not found). Decided on entry and re-checked every pass. */
 static void num(char *o, uint32_t *n, uint32_t v);
-static uint32_t fb_shown = 0xFFu;
+static uint32_t fb_shown = UI_NONE8;
 static uint32_t fb_cur(void)
 {
     const np_info_t *p = mp3play_np();
@@ -141,8 +124,8 @@ static void fb_meta(uint32_t y, const char *s, uint16_t fg)      /* a line besid
     char b[40]; uint32_t n = 0;
     for (; s[n] && n + 1u < sizeof b; n++) b[n] = s[n];
     b[n] = 0;
-    while (n && gfx_text_width(b) > MW) b[--n] = 0;
-    gfx_text(MX, y, b, fg, BG);
+    while (n && gfx_text_width(b) > NP_META_W) b[--n] = 0;
+    gfx_text(NP_META_X, y, b, fg, BG);
 }
 static void fb_static(uint32_t kind)
 {
@@ -153,24 +136,24 @@ static void fb_static(uint32_t kind)
     if (kind == FB_UNREADABLE) { uint32_t e, c; mp3play_library(&e, &c); pill_txt[n++] = ' '; num(pill_txt, &n, e); }
     pill_txt[n] = 0;
     { const uint32_t w = gfx_text_width(pill_txt) + 16u;
-      gfx_rect(MX, PILL_Y, w, PILL_H, PAN); gfx_text(MX + 8u, PILL_Y + 1u, pill_txt, t->red ? UI_RED : ACC, PAN); }
-    fb_meta(TITLE_Y, t->title, FG); fb_meta(ARTIST_Y, t->l1, ACC); fb_meta(ALBUM_Y, t->l2, DIM);
-    gfx_rect(16, NP_METER_Y0, 368, 122, PAN);
-    for (uint32_t i = 0; i < 3u; i++) if (t->step[i][0]) gfx_text(30, NP_METER_Y0 + 14u + i * 24u, t->step[i], FG, PAN);
-    for (uint32_t i = 0; i < 2u; i++) if (t->small[i][0]) gfx_text(30, NP_METER_Y0 + 92u + i * 16u - (t->small[1][0] ? 0u : 8u), t->small[i], DIM, PAN);
-    gfx_rect(16, 288, 368, 32, PAN);                                     /* the Tau Omega address: on every fallback screen */
-    gfx_text(200u - gfx_text_width(HP_URL_OMEGA) / 2u, 296, HP_URL_OMEGA, ACC, PAN);
-    gfx_rect(0, BAR_Y0, GFX_W, BAR_H, PAN);
-    icon_draw(ICON_START, 12, BAR_Y0, FG, PAN);
-    gfx_text(12u + icon_width(ICON_START) + 4u, BAR_Y0 + 6u, "MENU", FG, PAN);
-    gfx_text(GFX_W - 12u - gfx_text_width("A  HELP"), BAR_Y0 + 6u, "A  HELP", FG, PAN);
+      gfx_rect(NP_META_X, NP_PILL_Y, w, NP_PILL_H, PAN); gfx_text(NP_META_X + 8u, NP_PILL_Y + 1u, pill_txt, t->red ? UI_RED : ACC, PAN); }
+    fb_meta(NP_TITLE_Y, t->title, FG); fb_meta(NP_ARTIST_Y, t->l1, ACC); fb_meta(NP_ALBUM_Y, t->l2, DIM);
+    gfx_rect(NP_METER_X, NP_METER_Y0, NP_METER_W, NP_METER_Y1 - NP_METER_Y0, PAN);
+    for (uint32_t i = 0; i < 3u; i++) if (t->step[i][0]) gfx_text(NP_FB_TEXT_X, NP_METER_Y0 + 14u + i * 24u, t->step[i], FG, PAN);
+    for (uint32_t i = 0; i < 2u; i++) if (t->small[i][0]) gfx_text(NP_FB_TEXT_X, NP_METER_Y0 + 92u + i * 16u - (t->small[1][0] ? 0u : 8u), t->small[i], DIM, PAN);
+    gfx_rect(NP_METER_X, NP_FB_URL_Y, NP_METER_W, NP_FB_URL_H, PAN);                                     /* the Tau Omega address: on every fallback screen */
+    gfx_text(NP_CENTRE_X - gfx_text_width(HP_URL_OMEGA) / 2u, NP_FB_URL_TY, HP_URL_OMEGA, ACC, PAN);
+    gfx_rect(0, NP_BAR_Y0, GFX_W, NP_BAR_H, PAN);
+    icon_draw(ICON_START, NP_BAR_EDGE, NP_BAR_Y0, FG, PAN);
+    gfx_text(NP_BAR_EDGE + icon_width(ICON_START) + 4u, NP_BAR_Y0 + NP_BAR_TEXT_DY, "MENU", FG, PAN);
+    gfx_text(GFX_W - NP_BAR_EDGE - gfx_text_width("A  HELP"), NP_BAR_Y0 + NP_BAR_TEXT_DY, "A  HELP", FG, PAN);
 }
 
 void nowplaying_enter(void)
 {
     gfx_rect(0, 0, GFX_W, GFX_H, BG); cf_step = 0; cov_key = 0;
     for (uint32_t i = 0; i < 12u; i++) cache[i].s[0] = 0;
-    bar_px = 0xFFFFFFFFu; last_gen = 0xFFFFFFFFu; art_gen = 0xFFFFFFFFu; art_state = 0xFFu; pill_sig = 0xFFFFFFFFu; bar_sig = 0xFFFFFFFFu; st_sig = 0xFFFFFFFFu;
+    bar_px = UI_NONE32; last_gen = UI_NONE32; art_gen = UI_NONE32; art_state = UI_NONE8; pill_sig = UI_NONE32; bar_sig = UI_NONE32; st_sig = UI_NONE32;
     fb_shown = fb_cur();
     if (fb_shown) { fb_static(fb_shown); return; }
     meters_enter(NP_METER_X, NP_METER_Y0, NP_METER_W, NP_METER_Y1 - NP_METER_Y0);
@@ -192,16 +175,16 @@ void nowplaying_draw_head(void)
     const uint32_t hal = (halcyon_present && halcyon_sel != 0u) ? 1u + halcyon_sel + 256u * halcyon_cmp : 0u;
     if (fmt + (hal << 2) != pill_sig) {                             /* the tags: the Halcyon preset while an EQ is on (its name: SMOOTH is one of the presets), then the format of the track */
         pill_sig = fmt + (hal << 2);
-        gfx_rect(MX, PILL_Y, MW, PILL_H, BG);
-        uint32_t x = MX;
-        if (hal) { const char *nm = halcyon_name(); x += pill(x, x + gfx_text_width(nm) + 16u + 4u + 48u <= MX + MW ? nm : "EQ") + 4u; }      /* the name, or EQ when it would crowd the format tag out */
+        gfx_rect(NP_META_X, NP_PILL_Y, NP_META_W, NP_PILL_H, BG);
+        uint32_t x = NP_META_X;
+        if (hal) { const char *nm = halcyon_name(); x += pill(x, x + gfx_text_width(nm) + 16u + 4u + 48u <= NP_META_X + NP_META_W ? nm : "EQ") + 4u; }      /* the name, or EQ when it would crowd the format tag out */
         if (fmt) pill(x, fmt == 2u ? "FLAC" : "MP3");
     }
     if (!p->valid) {
-        if (art_state != 1u) { art_state = 1u; art_gen = 0xFFFFFFFFu; cover_placeholder(); for (uint32_t i = 1; i < 4u; i++) cache[i].s[0] = 0; }
-        put(1, MX, TITLE_Y, "SELECT A TRACK", FG, MW, 0, BG);
-        put(2, MX, ARTIST_Y, "PRESS SELECT", ACC, MW, 0, BG);
-        put(3, MX, ALBUM_Y, "", DIM, MW, 0, BG);
+        if (art_state != 1u) { art_state = 1u; art_gen = UI_NONE32; cover_placeholder(); for (uint32_t i = 1; i < 4u; i++) cache[i].s[0] = 0; }
+        put(1, NP_META_X, NP_TITLE_Y, "SELECT A TRACK", FG, NP_META_W, 0, BG);
+        put(2, NP_META_X, NP_ARTIST_Y, "PRESS SELECT", ACC, NP_META_W, 0, BG);
+        put(3, NP_META_X, NP_ALBUM_Y, "", DIM, NP_META_W, 0, BG);
         return;
     }
     if (p->gen != art_gen && p->gov < 1u) {                        /* a new track: its cover (the governor must be NORMAL: the load blocks for about 150 ms) */
@@ -212,13 +195,13 @@ void nowplaying_draw_head(void)
             mp3play_io_quiesce();
             if (art_load(p->cover) != TIMG_OK) cover_placeholder();
             else if (art_stage(TRK, BG)) { cf_step = 1u; cf_t = cycles(); cov_key = key; }                 /* the old cover stays until the first step blends the new one over it */
-            else { gfx_rect(COV_X, COV_Y, COV_S, COV_S, TRK); art_draw(COV_X, COV_Y); art_round(COV_X, COV_Y, BG); cov_key = key; }
+            else { gfx_rect(NP_COV_X, NP_COV_Y, NP_COV_S, NP_COV_S, TRK); art_draw(NP_COV_X, NP_COV_Y); art_round(NP_COV_X, NP_COV_Y, BG); cov_key = key; }
         } else cover_placeholder();
     }
-    put_scroll(1, MX, TITLE_Y, p->title, FG, MW, BG);
-    put_scroll(2, MX, ARTIST_Y, p->artist, ACC, MW, BG);
-    put_scroll(3, MX, ALBUM_Y, p->album, DIM, MW, BG);
-    if (p->fault) put(9, MX, 130, "MP3 UNIT FAILED", ACC, MW, 0, BG); else put(9, MX, 130, "", ACC, MW, 0, BG);
+    put_scroll(1, NP_META_X, NP_TITLE_Y, p->title, FG, NP_META_W, BG);
+    put_scroll(2, NP_META_X, NP_ARTIST_Y, p->artist, ACC, NP_META_W, BG);
+    put_scroll(3, NP_META_X, NP_ALBUM_Y, p->album, DIM, NP_META_W, BG);
+    if (p->fault) put(9, NP_META_X, NP_FAULT_Y, "MP3 UNIT FAILED", ACC, NP_META_W, 0, BG); else put(9, NP_META_X, NP_FAULT_Y, "", ACC, NP_META_W, 0, BG);
 }
 
 void nowplaying_draw_foot(void)
@@ -227,29 +210,29 @@ void nowplaying_draw_foot(void)
     const np_info_t *p = mp3play_np();
     if (st_sig != (p->playing && !p->held ? 1u : 0u)) { st_sig = p->playing && !p->held ? 1u : 0u; state_glyph(st_sig); }
     char t[16]; uint32_t n;
-    np_time(t, p->valid ? p->pos : 0u, p->rate ? p->rate : 44100u); put(5, PB_X + 18u, TIME_Y, t, ACC, 100, 0, BG);
+    np_time(t, p->valid ? p->pos : 0u, p->rate ? p->rate : 44100u); put(5, NP_PB_X + 18u, NP_TIME_Y, t, ACC, NP_TIME_W, 0, BG);
     if (p->valid && p->total) np_time(t, p->total, p->rate); else { t[0] = '-'; t[1] = '-'; t[2] = 0; }
-    put(6, PB_X + PB_W, TIME_Y, t, FG, 100, 1, BG);
+    put(6, NP_PB_X + NP_PB_W, NP_TIME_Y, t, FG, NP_TIME_W, 1, BG);
     n = 0; t[0] = 0; if (p->valid && lp.qn) { num(t, &n, lp.cur_pos + 1u); t[n++] = '/'; t[n] = 0; num(t, &n, lp.qn); }
-    put(10, 200, TIME_Y, t, FG, 100, 2, BG);
-    const uint32_t px = p->valid ? np_bar(p->pos, p->total, PB_W) : 0u;
+    put(10, NP_CENTRE_X, NP_TIME_Y, t, FG, NP_TIME_W, 2, BG);
+    const uint32_t px = p->valid ? np_bar(p->pos, p->total, NP_PB_W) : 0u;
     if (px != bar_px || p->gen != last_gen) {
-        if (p->gen != last_gen || px < bar_px) gfx_rect(PB_X, PB_Y, PB_W, PB_H, PAN);
-        gfx_rect(PB_X, PB_Y, px, PB_H, ACC);
+        if (p->gen != last_gen || px < bar_px) gfx_rect(NP_PB_X, NP_PB_Y, NP_PB_W, NP_PB_H, PAN);
+        gfx_rect(NP_PB_X, NP_PB_Y, px, NP_PB_H, ACC);
         bar_px = px; last_gen = p->gen;
     }
     const uint32_t sig = p->repeat * 4u + (p->shuffle ? 1u : 0u) + p->volume * 16u;      /* the bottom bar's right side: repeat, shuffle, volume */
     if (sig != bar_sig) {
         bar_sig = sig;
         const uint32_t ri = p->repeat == 0 ? ICON_PLAY_BOX_S : p->repeat == 1 ? ICON_REPEAT_S : ICON_REPEAT_ONE_S, si = p->shuffle ? ICON_SHUFFLE_S : ICON_SHUFFLE_OFF_S, vi = ctl_vol_icon(p->volume) + 16u;
-        gfx_rect(236, BAR_Y0, 164, BAR_H, PAN);
-        const uint32_t iy = BAR_Y0 + 7u;                       /* the 14 px icons centred in the bar */
-        uint32_t x = 270u;
+        gfx_rect(NP_BAR_R_X, NP_BAR_Y0, NP_BAR_R_W, NP_BAR_H, PAN);
+        const uint32_t iy = NP_BAR_Y0 + NP_BAR_ICON_DY;                       /* the 14 px icons centred in the bar */
+        uint32_t x = NP_BAR_R_X0;
         icon_draw(ri, x, iy, p->repeat ? ACC : DIM, PAN); x += icon_width(ri) + 12u;
         icon_draw(si, x, iy, p->shuffle ? ACC : DIM, PAN); x += icon_width(si) + 12u;
         icon_draw(vi, x, iy, FG, PAN); x += icon_width(vi) + 8u;
-        gfx_rect(x, BAR_Y0 + 13u, 50, 2, TRK);
-        gfx_rect(x, BAR_Y0 + 13u, (p->volume > 100u ? 100u : p->volume) / 2u, 2, ACC);
+        gfx_rect(x, NP_BAR_Y0 + 13u, 50, 2, TRK);
+        gfx_rect(x, NP_BAR_Y0 + 13u, (p->volume > 100u ? 100u : p->volume) / 2u, 2, ACC);
     }
 }
 

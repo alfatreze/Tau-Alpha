@@ -30,6 +30,7 @@
 #include "../cores/metr_core.h"
 #include "../cores/tune_core.h"
 #include "meters_settings.h"
+#include "ui_consts.h"
 #include "../cores/meter_budget_core.h"
 #include "../cores/pack_strike_core.h"
 #include "../cores/helios_core.h"
