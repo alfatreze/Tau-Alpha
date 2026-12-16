@@ -14,7 +14,7 @@ The decoder is Tau's own code, written from RFC 9639 and not from any other deco
 | Track driver | `fw2/cores/flac2_track_core.h` | Open, play, seek, end on top of the stream reader (`fw2/cores/stream_core.h`): ring wrap handling, stage/commit events, silent tail. |
 | Firmware unit and glue | `fw2/decode/flac2_unit.c`, `fw2/decode/lpc_hw.c`, `fw2/transport/mp3play.c` (`flac_begin`, `flac_pass`) | `-Os` compilation unit, the LPC unit driver, and the transport loop that feeds the PCM ring. |
 
-Build switches in `fw2/build.sh`: `FLAC=1` (default) compiles it (`P2_FLAC=1 P2_FLAC2=1`); `LPC=1` (default) adds the hardware LPC driver (`TAU_LPC_FW`). The inherited decoder `fw/flac.c` is no longer in the tree.
+Build switches in `fw2/build.sh`: `FLAC=1` (default) compiles it (`P2_FLAC=1`); `LPC=1` (default) adds the hardware LPC driver (`TAU_LPC_FW`). The inherited decoder `fw/flac.c` is no longer in the tree.
 
 ## 2. How it works
 

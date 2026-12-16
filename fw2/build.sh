@@ -34,7 +34,7 @@ SRCS+=("$M/mp3v2_decode.c" "$M/front_a.c" "$M/front_b.c" "$M/front_c.c" "$M/imdc
 INCS+=(-I "$FW2/cores"); DEFS+=(-DMP3V2_COLD_SECTION)      # MP3V2_COLD_SECTION: intensity stereo, init/reset/self-test in the cold image
 SRCS+=("$FW2/decode/poly_hw.c")      # the window unit driver (fw2/decode/mp3_poly_hw.h)
 if [ "${FLAC:-1}" = "1" ]; then
-    DEFS+=(-DP2_FLAC=1 -DP2_FLAC2=1); SRCS+=("$FW2/decode/flac2_unit.c")
+    DEFS+=(-DP2_FLAC=1); SRCS+=("$FW2/decode/flac2_unit.c")
     if [ "${LPC:-1}" = "1" ]; then DEFS+=(-DTAU_LPC_FW=1); SRCS+=("$FW2/decode/lpc_hw.c"); fi
 fi
 # DIAG=1 (default): the Diagnostic Build (every counter, the Check, the raw Info page, Settings > Diagnostics). DIAG=0: the normal build (the About page, the support Report from the support set of counters,
