@@ -31,7 +31,8 @@ static void read_words(uint32_t *w)
 {
     for (uint32_t i = 0; i < SF_WORDS; i++) w[i] = 0;
     for (uint32_t i = 0; i < SF_COUNT; i++) { uint32_t k = sf_table[i].word; if (k < 16u || settings_stats.wide) w[k] = rd(k); }
-    for (uint32_t n = 0; n < sizeof sf_write_order; n++) { const uint32_t k = sf_write_order[n]; if (k < 16u || settings_stats.wide) w[k] = rd(k); }   /* word 15 has no field in layout 2 but holds a layout-0/1 source: a migration needs it, and publish writes it back as it is */
+    /* word 15 has no field in layout 2 but holds a layout-0/1 source: a migration needs it, and publish writes it back as it is */
+    for (uint32_t n = 0; n < sizeof sf_write_order; n++) { const uint32_t k = sf_write_order[n]; if (k < 16u || settings_stats.wide) w[k] = rd(k); }
 }
 
 /* Word 0 holds the layout version and goes last: a power loss in between leaves the legacy marker, and the next boot resumes the migration from the words that carry the new-layout mark and the legacy words that are still there. */

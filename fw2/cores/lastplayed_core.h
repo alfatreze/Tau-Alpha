@@ -3,7 +3,8 @@
 /* fw2/cores/lastplayed_core.h -- the last played track, kept across a power cycle. Pure: no registers. Host-tested (sim/test_p2_lastplayed.py).
  *
  * Every word is at most 31 bits: the Pocket's interact variables for these words are 0..2,147,483,647 (interact.json), and a value above that is clamped or refused by the Pocket, which is how the first version (a flag in
- * bit 31, a full 32-bit check word) never came back on TAU DEV 178. Two words of the persisted register file (settings_core.h SF_LAST0..1, words 19 and 20 = persist ids 31 and 32): how the queue was made (kind and parent: an album, a list, everything), the track (14 bits) and a check. The queue is rebuilt in
+ * bit 31, a full 32-bit check word) never came back on TAU DEV 178. Two words of the persisted register file (settings_core.h SF_LAST0..1, words 19 and 20 = persist ids
+ * 31 and 32): how the queue was made (kind and parent: an album, a list, everything), the track (14 bits) and a check. The queue is rebuilt in
  * its NATURAL order from kind and parent at boot, the track is found in it, and playback is left stopped on it (A plays): a shuffled order is not kept (a seed would not survive a library change). A word that does not
  * check out (a stale one, another core's, a library that changed so the track is no longer in the queue) restores nothing. */
 #ifndef LASTPLAYED_CORE_H

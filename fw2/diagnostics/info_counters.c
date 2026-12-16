@@ -191,11 +191,15 @@ const cnt_t counters_table[] = {
     { "MSEL NOTUNE",  CK_U32, CU_NONE,   &msel_notune },          /* rows whose low 16 id bits another row shares: they run from their defaults and save no tuning */
     { "MSEL CUR NOTUNE", CK_U32, CU_NONE, &msel_cur_notune },     /* 1 when the meter on screen is one of them */
 #endif
-    { "NM RES A",     CK_HEX32, CU_NONE, &nm_res[0] },              /* the accented-name matrix (BUG-001, Check page, Y): one nibble per variant, 0..7 here (variant 0 lowest), 8..15 in NM RES B: 1 right file, 2 another file, 3 read failed, 4 no such file, 5 other target code, 6 over the firmware's limit, 7 timeout */
+    /* the accented-name matrix (BUG-001, Check page, Y): one nibble per variant, 0..7 here (variant 0 lowest), 8..15 in NM RES B: 1 right file, 2 another file, 3 read
+     * failed, 4 no such file, 5 other target code, 6 over the firmware's limit, 7 timeout */
+    { "NM RES A",     CK_HEX32, CU_NONE, &nm_res[0] },
     { "NM RES B",     CK_HEX32, CU_NONE, &nm_res[1] },
     { "NM RES C",     CK_HEX32, CU_NONE, &nm_res[2] },              /* variants 16..23: the encoding probes */
     { "NM RES D",     CK_HEX32, CU_NONE, &nm_res[3] },              /* variants 24..31: the code page 437 probes */
-    { "NM COD A",     CK_HEX32, CU_NONE, &nm_cod[0] },              /* the target's own error code of each variant's open, one nibble each (0 it opened; 3 file not found, 4 malformed path, 5 general error; 9 no template, 10 refused by the firmware, 12 timeout) */
+    /* the target's own error code of each variant's open, one nibble each (0 it opened; 3 file not found, 4 malformed path, 5 general error; 9 no template, 10 refused by
+     * the firmware, 12 timeout) */
+    { "NM COD A",     CK_HEX32, CU_NONE, &nm_cod[0] },
     { "NM COD B",     CK_HEX32, CU_NONE, &nm_cod[1] },
     { "NM COD C",     CK_HEX32, CU_NONE, &nm_cod[2] },
     { "NM COD D",     CK_HEX32, CU_NONE, &nm_cod[3] },
@@ -226,7 +230,8 @@ const cnt_t counters_table[] = {
     { "GFX B100 ISSUE", CK_U32, CU_NONE, &gfx_bench[2] },           /* the same with 100-pixel rectangles: higher means the engine, not the CPU, is the limit */
     { "GFX B100 DRAIN", CK_U32, CU_NONE, &gfx_bench[3] },
     { "BLIT BAD",     CK_HEX32, CU_NONE, &blit_check_mask },        /* Check > BLIT OPS: the engine tests that failed, as bits: 0 RECT 1 BAR 2 COPY 3 PALETTE 4 SCALED 5 BLEND 6 CLUT ORDER 7 WIDE COPY (0 = all pass) */
-    /* fences by reason (count, CPU cycles): OTHER = callers of the public gfx_fence (meters, the checks, the font hook), FRAME = end of a double-buffered frame, CLUT = a palette load, BASES = a change of the blit base pair, COMP1/COMP2 = before/after an off-screen compose is copied on, BLEND = blend turned off */
+    /* fences by reason (count, CPU cycles): OTHER = callers of the public gfx_fence (meters, the checks, the font hook), FRAME = end of a double-buffered frame, CLUT = a
+     * palette load, BASES = a change of the blit base pair, COMP1/COMP2 = before/after an off-screen compose is copied on, BLEND = blend turned off */
     { "FNC OTHER N", CK_U32, CU_NONE, &gfx_fence_n[0] },
     { "FNC OTHER CYC", CK_U32, CU_NONE, &gfx_fence_c[0] },
     { "FNC FRAME N", CK_U32, CU_NONE, &gfx_fence_n[1] },
@@ -400,7 +405,8 @@ const cnt_t counters_table[] = {
     { "CYMO STATUS",  CK_HEX32, CU_NONE,  &counters_v.cymo_st },
 #endif
 #if P2_DIAG                                                    /* raw counters: the Diagnostic Build only (D-U02); the normal build keeps the support set */
-    /* SDRAM statistics per port (tau_sdram_sched_v, read through the MMIO window): requests accepted, words moved, cycles the port had the controller, the longest wait for a grant (clk_sdram cycles), urgent requests waiting past the bound, rejected requests. 0 on a bitstream without the window. */
+    /* SDRAM statistics per port (tau_sdram_sched_v, read through the MMIO window): requests accepted, words moved, cycles the port had the controller, the longest wait
+     * for a grant (clk_sdram cycles), urgent requests waiting past the bound, rejected requests. 0 on a bitstream without the window. */
     U32("SDA SCAN REQ", CU_NONE, &counters_v.sda32[0]),
     U32("SDA SCAN WORDS", CU_NONE, &counters_v.sda32[1]),
     U32("SDA SCAN BUSY", CU_CYC, &counters_v.sda32[2]),
@@ -481,7 +487,9 @@ const cnt_t counters_table[] = {
     U32("PACK ERR",     CU_NONE,   &counters_v.pack_err),              /* the first refusal code of a pack (21 header, 22 ABI, 23 id, 24 origin, 25 size, 26 CRC, 27 entry, 28/29 scratch); 0 none */
     U32("PACK FILE",    CU_NONE,   &counters_v.pack_file),             /* the bin: 0 in use, 255 none found, else why the last one was refused (see MTOC ERR) */
     U32("PACKS SEEN",   CU_NONE,   &counters_v.pack_seen),             /* rows in the TOC */
-    U32("PACK SRC",     CU_NONE,   &counters_v.pack_src),              /* where the meter bin came from: 0 none, 1 the user's tau-meters.bin (data slot 10), 2 the core's own tau-packs.bin (slot 9, the release); the MPKB section of tau-assets.bin is not read */
+    /* where the meter bin came from: 0 none, 1 the user's tau-meters.bin (data slot 10), 2 the core's own tau-packs.bin (slot 9, the release); the MPKB section of
+     * tau-assets.bin is not read */
+    U32("PACK SRC",     CU_NONE,   &counters_v.pack_src),
 #endif
 };
 const uint32_t counters_count = sizeof counters_table / sizeof counters_table[0];

@@ -9,7 +9,8 @@
 #define MENUPAGES_CORE_H
 #include <stdint.h>
 #include "helios_core.h"
-/* METERS is its own row of Home (D-M25), directly below APPEARANCE; it is a CHOICE row of the V_METER value, so A or Right opens the METER list on the ACTIVE meter (and even over one row: the only meter must still be configurable). The list is handled by ui/settings_view.c
+/* METERS is its own row of Home (D-M25), directly below APPEARANCE; it is a CHOICE row of the V_METER value, so A or Right opens the METER list on the ACTIVE meter (and
+ * even over one row: the only meter must still be configurable). The list is handled by ui/settings_view.c
  * (A sets the meter, X configures the highlighted one); Appearance has no METER or METER: CONFIGURE rows. */
 /* Value ids: 0..6 mirror PREF_* (cores/settings_core.h, asserted in ui/settings_view.c); 7 and up are view-level flags that are not persisted. */
 enum { V_VOLUME = 0, V_RG, V_STRETCH, V_REPEAT, V_SHUFFLE, V_SEEKSTEP, V_SKIPSIL, V_SPEED, V_ART, V_ACCEPT_ALL, V_COLOUR, V_THEME, V_MODE, V_METER, V_BLANK, V_CYMO, V_A16, V_FONT, V_COUNT };

@@ -87,7 +87,9 @@ int settings_view_input(uint32_t edge)
     if (menu.page[menu.depth] == PG_CHOICE && menu.choice_val[menu.depth] == V_METER) {          /* the METER list */
         meterlist_msg_clear();                                               /* the refusal line goes with the next key */
         if (edge & (KEY_A | KEY_X)) {
-            const uint32_t g = meterlist_guard(menu.sel[menu.depth], (edge & KEY_X) ? MLG_X : MLG_A);      /* A sets the meter; X opens the Configure page of the highlighted one (its pack is loaded for the page, the set meter comes back when it is left); a refusal is one line */
+            /* A sets the meter; X opens the Configure page of the highlighted one (its pack is loaded for the page, the set meter comes back when it is left); a refusal
+             * is one line */
+            const uint32_t g = meterlist_guard(menu.sel[menu.depth], (edge & KEY_X) ? MLG_X : MLG_A);
             if (g == MLG_REFUSED) { dirty = 1; return VW_STAY; }
             if (g == MLG_CONFIGURE) { resume = 1; return V_CONFIGURE; }
         }
@@ -139,7 +141,9 @@ void settings_view_draw(void)
         gfx_text(24, y + 9, label, on ? UI_ON_ACCENT : (soon ? OFFC : FG), bg);
         if (v[0]) gfx_text(GFX_W - 24 - gfx_text_width(v), y + 9, v, on ? UI_ON_ACCENT : (soon ? OFFC : DIM), bg);
     }
-    { const uint32_t ye = TOP_Y + MG_VIS * ROW_H; gfx_rect(0, ye, GFX_W, 360u - ye, BG); }                                /* the gap under the last row too: eight rows end at y 306, the hints start at 322, and the 16 px between kept a strip of the old screen (owner's screenshot 2026-11-12) */
+    /* the gap under the last row too: eight rows end at y 306, the hints start at 322, and the 16 px between kept a strip of the old screen (owner's screenshot
+     * 2026-11-12) */
+    { const uint32_t ye = TOP_Y + MG_VIS * ROW_H; gfx_rect(0, ye, GFX_W, 360u - ye, BG); }
     gfx_text(20, 322, pg == PG_CHOICE ? "UP DOWN  A PICK  B BACK" : "UP DOWN  A OPEN  LEFT RIGHT CHANGE", DIM, BG);
     gfx_text(20, 340, d ? "B BACK  START CLOSE" : "B OR START CLOSE", DIM, BG);
 }

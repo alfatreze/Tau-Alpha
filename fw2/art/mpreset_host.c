@@ -22,7 +22,9 @@ static uint32_t bad_h[4], bad_n;                                                
 static int is_bad(uint32_t h) { for (uint32_t i = 0; i < 4u && i < bad_n; i++) if (bad_h[i] == h) return 1; return 0; }
 static void add_bad(uint32_t h) { bad_h[bad_n & 3u] = h; bad_n++; }
 
-P2_COLD_TEXT static uint32_t build_path(char *out, uint32_t cap, uint32_t key, uint32_t dec, int id)       /* <root>/tau-presets/<folder>/index.tpi or p<id>.tpr; the folder is the first 8 hex digits of the meter's id (its id_hash), or (the seven shipped meters, cards made before external meters) the decimal manifest index */
+/* <root>/tau-presets/<folder>/index.tpi or p<id>.tpr; the folder is the first 8 hex digits of the meter's id (its id_hash), or (the seven shipped meters, cards made
+ * before external meters) the decimal manifest index */
+P2_COLD_TEXT static uint32_t build_path(char *out, uint32_t cap, uint32_t key, uint32_t dec, int id)
 {
     uint32_t n = library_root(out, cap);
     if (!n || n + 40u > cap) return 0;

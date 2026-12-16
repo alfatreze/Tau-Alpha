@@ -4,7 +4,9 @@
 
 /* The commit rule and the saved selection (PSRAM state, word accesses): see meters_select_row. */
 MTR_STATE uint32_t msel_saved;
-MTR_STATE uint32_t msel_commits, msel_aborts, msel_clean_s, msel_pend_hash, msel_skipped, msel_notune, msel_cur_notune, msel_rows;    /* Info rows MSEL: commits, selections cut before they committed (hang, strike, refusal), seconds the selection has run cleanly, the hash waiting, rows skipped as unavailable, rows without tuning (key collision), whether the meter on screen has none, rows X can reach */
+/* Info rows MSEL: commits, selections cut before they committed (hang, strike, refusal), seconds the selection has run cleanly, the hash waiting, rows skipped as
+ * unavailable, rows without tuning (key collision), whether the meter on screen has none, rows X can reach */
+MTR_STATE uint32_t msel_commits, msel_aborts, msel_clean_s, msel_pend_hash, msel_skipped, msel_notune, msel_cur_notune, msel_rows;
 static void meters_select_reset(void)
 {
     msel_saved = shipped_meter_hash[0] & 0x7FFFFFFFu; keep_pos = keep_id = 0u; pend_on = pend_t0 = 0u;

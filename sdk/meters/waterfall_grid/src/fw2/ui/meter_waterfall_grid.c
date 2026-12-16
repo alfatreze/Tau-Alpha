@@ -215,7 +215,9 @@ static void wf_tick(const mtr_in_t *in)
                 cell_at(cc, r, pitch, pal[3]);
             }
         }
-    } else if (cfg.mode == 1u) {                                        /* ZONES: only the regions whose band moved are visited (a band's level in sixteenths: a cell flips when its band crosses its threshold, a sixteenth of the range is finer than the eye) */
+    /* ZONES: only the regions whose band moved are visited (a band's level in sixteenths: a cell flips when its band crosses its threshold, a sixteenth of the range is
+     * finer than the eye) */
+    } else if (cfg.mode == 1u) {
         const uint32_t div = mtr_degrade_div(in->degrade);
         for (uint32_t rr = 0; rr < 4u; rr++) for (uint32_t rc = 0; rc < 4u; rc++) {
             const uint32_t band = rr * 4u + rc, q = (uint32_t)spec[band] >> 4;

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright 2026 alfatreze
-/* fw2/cores/configure_core.h -- the meter Configure page's logic (A on a colour row opens the picker, X exports the config) (no drawing, no registers; host-tested by sim/test_p2_configure.py). The page lists, for the current meter: a PRESET row, every visible parameter of its
+/* fw2/cores/configure_core.h -- the meter Configure page's logic (A on a colour row opens the picker, X exports the config) (no drawing, no registers; host-tested by
+ * sim/test_p2_configure.py). The page lists, for the current meter: a PRESET row, every visible parameter of its
  * manifest, and a RESET row. A parameter is visible unless it is hidden (not drawn in Player 2) or its `when` condition (another parameter must have a value) is not met. Up/Down move the selection (wrapping),
  * Left/Right change the value (a number steps and clamps, a choice wraps, an on/off toggles; PRESET steps through the presets); A on RESET re-applies the preset. Editing never touches a value that is not
  * the selected row's, and a row that becomes hidden takes the selection to its neighbour. */

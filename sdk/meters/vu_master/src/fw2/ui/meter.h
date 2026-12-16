@@ -37,7 +37,9 @@ typedef struct {
     const char *name; void (*tick)(const mtr_in_t *in);
     uint8_t npre; void (*set_pre)(uint32_t); const char *(*pre_name)(uint32_t);
     uint16_t *mv; const mpd_t *pd; uint8_t np; void (*apply)(void);
-    uint32_t cmp;                             /* when the meter is composed: 0 never, 1 always, or a parameter gate (low 16 bits; tools/player2/gen_meters_p2.py cmp_code): it repaints its whole box each tick, so it is drawn into the idle buffer and copied onto the shown one (no wipe, no tear is ever seen) */
+    /* when the meter is composed: 0 never, 1 always, or a parameter gate (low 16 bits; tools/player2/gen_meters_p2.py cmp_code): it repaints its whole box each tick, so
+     * it is drawn into the idle buffer and copied onto the shown one (no wipe, no tear is ever seen) */
+    uint32_t cmp;
 } meter_def_t;
 /* What drawing costs, measured around every tick (one writer: meters_tick; the counter registry publishes it on Info and in the reports). Cycles of the 66.667 MHz counter. */
 typedef struct {
@@ -66,7 +68,8 @@ extern const meter_def_t meter_table[];                 /* the built-in rows (0.
 extern uint32_t meter_count;                            /* the rows in use: a pack-only meter's row (METER_N..) exists only while its pack is installed with a sound descriptor */
 int         meters_present(uint32_t row);               /* the row has a meter (rows in between may be absent) */
 const meter_def_t *meters_def(uint32_t row);            /* the row's definition (a pack-only row's Configure descriptors are copied to hot RAM on first use and stay until another pack-only row is asked for) */
-const char *meters_param_label(uint32_t row, uint32_t id, char *buf, uint32_t n);                  /* a Configure row's label: static for a built-in meter, read from the pack's slot into buf for a pack-only one (the pointer is buf or a static string) */
+/* a Configure row's label: static for a built-in meter, read from the pack's slot into buf for a pack-only one (the pointer is buf or a static string) */
+const char *meters_param_label(uint32_t row, uint32_t id, char *buf, uint32_t n);
 const char *meters_param_choice(uint32_t row, uint32_t id, uint32_t val, char *buf, uint32_t n);          /* the name of choice `val` of a choice parameter, the same way */
 uint32_t    meters_list_count(void);                    /* the METER list: the meters that are there, in row order */
 uint32_t    meters_list_row(uint32_t i);                /* list position -> row (the saved meter index) */
@@ -86,7 +89,8 @@ void        meters_preset_select(uint32_t meter, uint32_t p);   /* a saved or me
 void        meters_preset_next(void);
 uint32_t    meters_preset_pos_saved(uint32_t meter);   /* what is persisted for the meter's preset: the position in the pack's own list (0 when a preset file is chosen) */
 uint32_t    meters_preset_id_saved(uint32_t meter);    /* and the preset FILE chosen: 0 = none, else its id + 1 */
-void        meters_preset_restore(uint32_t meter, uint32_t id1, uint32_t pos);   /* the persisted choice at boot: the file with id id1 - 1 (applied when the meter's files are in use, else when they come into use; gone: the defaults), or the position */
+/* the persisted choice at boot: the file with id id1 - 1 (applied when the meter's files are in use, else when they come into use; gone: the defaults), or the position */
+void        meters_preset_restore(uint32_t meter, uint32_t id1, uint32_t pos);
 void        meters_ext_enter(uint32_t meter);          /* the meter is now on screen: its preset files, when it has them, become its preset list (boot: call with the saved meter before the saved presets are applied) */
 uint32_t    meters_npre(uint32_t meter);               /* presets of a meter: the built-in ones, or the METR file's */
 #if P2_PACKS

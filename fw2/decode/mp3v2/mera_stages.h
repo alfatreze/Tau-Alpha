@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright 2026 alfatreze
-/* Mera per-stage cycle counters: a registered diagnostic feature of the Diagnostic Build (fw2/diag_features.json "mera_stage_counters"; P2_DIAG=1). Own code (Tau Alpha). The decoder adds the CPU cycles (rdcycle, CSR 0xC00) of its stages to mera_st_cyc[]; fw2/transport/mp3play.c reads and
+/* Mera per-stage cycle counters: a registered diagnostic feature of the Diagnostic Build (fw2/diag_features.json "mera_stage_counters"; P2_DIAG=1). Own code (Tau Alpha).
+ * The decoder adds the CPU cycles (rdcycle, CSR 0xC00) of its stages to mera_st_cyc[]; fw2/transport/mp3play.c reads and
  * clears the array after every mp3d_step and folds it into the mp.st_* fields that the JTAG watch reads (tools/dbg/stage_report.py).
  *
  * Buckets (raw cycles, cleared by the reader):

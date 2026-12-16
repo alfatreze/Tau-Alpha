@@ -243,7 +243,8 @@ P2_COLD_TEXT void gfx_recover(void)
 }
 
 /* ---- a redraw into the idle buffer, shown at the next vblank --------------------------------------------------------------------------------------------
- * begin: the idle buffer is brought up to date with the displayed one (a copy) and becomes the CPU's target (returns 0 and touches nothing when the bitstream has no H2 or a flip is still pending). end: every queued command has executed (a fence), the flip
+ * begin: the idle buffer is brought up to date with the displayed one (a copy) and becomes the CPU's target (returns 0 and touches nothing when the bitstream has no H2
+ * or a flip is still pending). end: every queued command has executed (a fence), the flip
  * is requested and awaited (about one frame), and the target goes back to the displayed buffer so incremental drawing after it lands where it is seen. */
 static uint8_t hold_next, held;
 void gfx_hold_next(void) { hold_next = 1; }
@@ -254,7 +255,8 @@ int gfx_frame_begin(void)
     if (!caps_dbuf || held || (REG_RD(R_DBUF_DISP) & 2u)) return 0;
     const uint32_t front = REG_RD(R_DBUF_DISP) & 1u;
     gfx_set_target(front ^ 1u);
-    for (uint32_t cx = 0; cx < GFX_W; cx += 120u) blit_op(cx, 0u, cx, 0u, 120u < GFX_W - cx ? 120u : GFX_W - cx, GFX_H, OP_BLIT, buf_base(front), buf_base(front ^ 1u));      /* the idle buffer starts as a copy of what is shown: a partial redraw is then complete */
+    /* the idle buffer starts as a copy of what is shown: a partial redraw is then complete */
+    for (uint32_t cx = 0; cx < GFX_W; cx += 120u) blit_op(cx, 0u, cx, 0u, 120u < GFX_W - cx ? 120u : GFX_W - cx, GFX_H, OP_BLIT, buf_base(front), buf_base(front ^ 1u));
     return 1;
 }
 void gfx_frame_end(int active)

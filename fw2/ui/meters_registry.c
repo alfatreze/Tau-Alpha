@@ -31,7 +31,8 @@ const char *meters_param_choice(uint32_t m, uint32_t id, uint32_t val, char *buf
     if (s) return s;
     (void)buf; (void)n; const meter_def_t *d = mdef(m); return id < d->np && d->pd[id].vals && val < d->pd[id].nval ? d->pd[id].vals[val] : "";
 }
-/* The METER list and X walk ONE list of rows, in TOC order: the rows the TOC flags visible (the built-in fallback always), up to 64. A row this firmware cannot run is in the list but greyed (MROW_UNAVAILABLE) and cannot be picked, X steps over it; a hidden row is not in it at all. */
+/* The METER list and X walk ONE list of rows, in TOC order: the rows the TOC flags visible (the built-in fallback always), up to 64. A row this firmware cannot run is in
+ * the list but greyed (MROW_UNAVAILABLE) and cannot be picked, X steps over it; a hidden row is not in it at all. */
 uint32_t meters_ui_count(void) { uint32_t n = 0; for (uint32_t m = 0; m < meter_count; m++) n += (uint32_t)row_listed(m); return n; }
 uint32_t meters_ui_row(uint32_t i) { for (uint32_t m = 0; m < meter_count; m++) if (row_listed(m) && i-- == 0u) return m; return 0u; }       /* list position -> row */
 uint32_t meters_ui_index(uint32_t row) { uint32_t n = 0; for (uint32_t m = 0; m < row && m < meter_count; m++) n += (uint32_t)row_listed(m); return n; }       /* row -> list position */

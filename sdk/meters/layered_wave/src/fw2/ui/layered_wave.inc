@@ -76,7 +76,8 @@ COLD_FN3 static uint32_t lw_isqrt(uint64_t n)
 COLD_FN3 LW_HOT static void lw_rect(uint32_t x, uint32_t y, uint32_t w, uint32_t h, uint16_t c) { fig_rect(x, y, w, h, c); lw_cnt++; }
 
 #if defined(LW_STATS) || defined(LW_TIME_GUARD)
-/* LW_TIME_GUARD: the cost guard counts CPU time, not commands, wherever the code runs on the real CPU (built-in and pack); LW_STATS (an optional statistics build) also measures it. The host builds define neither and keep the command-count rule the golden test compares. */
+/* LW_TIME_GUARD: the cost guard counts CPU time, not commands, wherever the code runs on the real CPU (built-in and pack); LW_STATS (an optional statistics build) also
+ * measures it. The host builds define neither and keep the command-count rule the golden test compares. */
 #define LW_TIMED 1
 #endif
 #ifdef LW_TIMED
@@ -140,7 +141,9 @@ COLD_FN3 static void lw_colours(const lw_p_t *p, lw_col_t *c)
     const int32_t n = p->layers;
     for (int32_t k = 0; k < n; k++) {
         c->base[k] = n == 1 ? e[0] : lw_mix(e[0], e[1], (k * 512 + (n - 1)) / (2 * (n - 1)));
-        for (int32_t q = 0; q < (int32_t)LW_AGE; q++) c->tbl[k][q] = c->base[k];            /* the Taper shapes the tail only: no colour fade towards the background any more (owner, DEV 210: "remove the gradient it adds"); the age bands stay for the table's shape */
+        /* the Taper shapes the tail only: no colour fade towards the background any more (owner, DEV 210: "remove the gradient it adds"); the age bands stay for the
+         * table's shape */
+        for (int32_t q = 0; q < (int32_t)LW_AGE; q++) c->tbl[k][q] = c->base[k];
     }
 }
 
@@ -452,9 +455,11 @@ COLD_FN3 LW_VIEW1 static __attribute__((noinline)) void lw_history(const lw_p_t 
         lw_ck[6] = dir; lw_ck[7] = p->thead; lw_ck[8] = p->ttail; lw_ck[0] = W; lw_ck[1] = res; lw_ck[2] = tq; lw_ck[3] = s; lw_ck[4] = smooth; lw_ck[5] = lw_tc; lw_ck_ok = 1u;
         const int32_t wpk = tq == 0 ? 0 : lw_wpk(lw_win_hist, tq);
         for (int32_t ci = 0, xs = 0; xs < W; ci++, xs += s) {
-            const int32_t xc = lw_min(W - 1, xs + (s >> 1)), xm = dir ? W - 1 - xc : xc;          /* xm: the position along the history, 0 = the newest end (the right edge when the history flows left); the source, the window and the age band all follow it */
+            /* xm: the position along the history, 0 = the newest end (the right edge when the history flows left); the source, the window and the age band all follow it */
+            const int32_t xc = lw_min(W - 1, xs + (s >> 1)), xm = dir ? W - 1 - xc : xc;
             const int32_t src = smooth ? ((2 * xm + 1) * res * 128) / W : lw_min(res - 1, (xm * res) / W);
-            const int32_t w8 = tq == 0 ? 255 : lw_winh(tq, ((2 * xm + 1) * 8192) / W, wpk, p->thead, p->ttail), q = lw_min((int32_t)LW_AGE - 1, ((2 * xm + 1) * 4) / W);      /* the head (the newest end) and the tail follow the direction: the whole picture is mirrored */
+            /* the head (the newest end) and the tail follow the direction: the whole picture is mirrored */
+            const int32_t w8 = tq == 0 ? 255 : lw_winh(tq, ((2 * xm + 1) * 8192) / W, wpk, p->thead, p->ttail), q = lw_min((int32_t)LW_AGE - 1, ((2 * xm + 1) * 4) / W);
             lw_col[ci] = ((uint32_t)src << 11) | ((uint32_t)w8 << 3) | (uint32_t)q;
         }
     }
@@ -593,7 +598,8 @@ static inline uint8_t lw_guard_step(uint8_t stride, uint32_t m, uint32_t hi)
 /* SCROLL view (P3; it needs the engine's copy, `lw_scroll_left`, which the golden test does not have). The picture scrolls itself: the engine moves the box left by the pixels that
  * the scroll speed asks for this time, and only the new columns on the right edge are drawn (newest on the right), one flat colour per layer, the height of each column stepping linearly from the previous picture's value to
  * the current one. About 8 commands per layer per picture at 240 px/s, whatever the width or the Resolution, so it can scroll as smoothly as the engine copy allows. The history ring is kept up to date as in HISTORY (same
- * cadence) and is what a full repaint (a forced one, a parameter change, a new box) is drawn from, in cells of the guard's width. Not drawn here: the age colours (a copy cannot recolour), anti-aliasing, blending and the Draw style. The tail taper is applied by covering (lw_scroll_taper), without the head ramp. */
+ * cadence) and is what a full repaint (a forced one, a parameter change, a new box) is drawn from, in cells of the guard's width. Not drawn here: the age colours (a copy
+ * cannot recolour), anti-aliasing, blending and the Draw style. The tail taper is applied by covering (lw_scroll_taper), without the head ramp. */
 /* A move RIGHT, the engine's copy mirrored: chunks of at most 120 columns, RIGHT TO LEFT, because a chunk's destination only covers columns that were already moved (the engine reads every row whole before it writes it, so one
  * chunk is exact whatever the overlap; fw2/gfx/scroll.c does the same for a move left). It is made of the plain blit every pack already has (ABI 1.0), so no new interface is needed. */
 COLD_FN3 static void lw_scroll_right(uint32_t x, uint32_t y, uint32_t w, uint32_t h, uint32_t d)
@@ -621,7 +627,9 @@ COLD_FN3 static void lw_scroll_taper(const lw_p_t *p, const mtr_in_t *in, uint16
         if (xs < W) {
             const int32_t xc = lw_min(W - 1, xs + (s >> 1)), pos = ((2 * (dir ? W - 1 - xc : xc) + 1) * 8192) / W;       /* the position along the history: 0 at the newest end, the right edge when the picture flows left */
             hm = lw_half(255, (pos >> 8) < pk ? 255 : lw_winh(tq, pos, pk, 0, p->ttail), Hh);
-            hm = lw_min(Hh, ((hm + LW_TAPER_STEP - 1) / LW_TAPER_STEP) * LW_TAPER_STEP);      /* up to a whole step: the covered edge is a staircase of LW_TAPER_STEP-pixel steps, fixed on the screen while the wave flows through it, and never cuts the wave */
+            /* up to a whole step: the covered edge is a staircase of LW_TAPER_STEP-pixel steps, fixed on the screen while the wave flows through it, and never cuts the
+             * wave */
+            hm = lw_min(Hh, ((hm + LW_TAPER_STEP - 1) / LW_TAPER_STEP) * LW_TAPER_STEP);
         }
         if (hm != hp) {
             if (hp >= 0 && hp < Hh) {

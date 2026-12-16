@@ -103,5 +103,6 @@ void meters_tick(int allowed)
     const uint32_t spent = cycles() - t;
     meter_stats.ticks++; meter_stats.last_cyc = spent;
     if (spent > meter_stats.max_cyc[act.slot]) meter_stats.max_cyc[act.slot] = spent;                         /* the statistics row of a shipped meter (slot 0..6), 7 for any other meter */
-    if (pend_on) { const uint32_t el = (cycles() - pend_t0) / CLK_HZ; msel_clean_s = el; if (el >= MTR_COMMIT_SECS) commit_now(); }          /* a drawn tick that ends MTR_COMMIT_SECS after the selection, with nothing cut in between: the meter is clean, the saved selection follows it */
+    /* a drawn tick that ends MTR_COMMIT_SECS after the selection, with nothing cut in between: the meter is clean, the saved selection follows it */
+    if (pend_on) { const uint32_t el = (cycles() - pend_t0) / CLK_HZ; msel_clean_s = el; if (el >= MTR_COMMIT_SECS) commit_now(); }
 }

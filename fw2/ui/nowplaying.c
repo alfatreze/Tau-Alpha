@@ -85,7 +85,9 @@ static uint32_t pill(uint32_t x, const char *s)             /* a rounded-ish tag
     gfx_text(x + 8u, PILL_Y + 1u, s, ACC, PAN);
     return w;
 }
-static uint32_t cov_key;                                      /* a 32-bit hash of the cover file now on screen, 0 when the box shows the placeholder or is not known: a next track with the same file keeps it (a hash, not the path: 4 bytes of heap instead of 120) */
+/* a 32-bit hash of the cover file now on screen, 0 when the box shows the placeholder or is not known: a next track with the same file keeps it (a hash, not the path: 4
+ * bytes of heap instead of 120) */
+static uint32_t cov_key;
 static uint32_t cov_hash(const char *s) { uint32_t h = 2166136261u; for (; *s; s++) h = (h ^ (uint8_t)*s) * 16777619u; return h | 1u; }
 static void cover_placeholder(void)                          /* no cover, or no track: the surface square with the note icon */
 {

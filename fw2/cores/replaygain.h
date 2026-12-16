@@ -73,7 +73,8 @@ static RG_COLD int rg_parse_cdb(const char *s, uint32_t n, int32_t *out)
     return 1;
 }
 
-/* Q15 factor for a gain in centi-dB: 10^(cdb/2000). Computed as 2^(x) with x = cdb * log2(10) / 2000, an integer part (a shift) and a fractional part (a 17-entry table of 2^(i/16) in Q15, linear interpolation between entries: accurate to about 0.003 dB). The result
+/* Q15 factor for a gain in centi-dB: 10^(cdb/2000). Computed as 2^(x) with x = cdb * log2(10) / 2000, an integer part (a shift) and a fractional part (a 17-entry table
+ * of 2^(i/16) in Q15, linear interpolation between entries: accurate to about 0.003 dB). The result
  * is a uint32 (up to +18 dB = 7.9, so about 260,000): fold it into a volume target with rg_target(), never into samples directly. */
 static RG_COLD uint32_t rg_factor_q15(int32_t cdb)
 {

@@ -19,7 +19,9 @@ typedef struct {
     void (*redraw)(void);                /* repaint everything WITHOUT changing the view's state (the colours changed); 0 = enter() */
 } view_t;
 typedef struct {
-    const view_t *tab; uint8_t n, cur, prev, busy, pending, overlay, saved; uint32_t switches;      /* overlay: a view that is only looked at from another (the Report): leaving it restores `prev` to what it was before it was opened, so a Back from the view underneath goes where it always went, not back into the overlay */
+    /* overlay: a view that is only looked at from another (the Report): leaving it restores `prev` to what it was before it was opened, so a Back from the view
+     * underneath goes where it always went, not back into the overlay */
+    const view_t *tab; uint8_t n, cur, prev, busy, pending, overlay, saved; uint32_t switches;
     void (*frame_begin)(void);           /* optional: a view change is drawn inside this frame (a double-buffered redraw) ... */
     void (*frame_end)(void);             /* ... which ends here, after the new view's regions were marked (may be 0) */
 } vw_t;

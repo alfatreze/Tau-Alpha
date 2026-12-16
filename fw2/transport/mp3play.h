@@ -14,7 +14,8 @@ typedef struct {
     uint32_t gen, rate, playing, held, cur_valid, cur_gen, cur_pos, acct_bad, stalls, gov_mode, degrade;
     uint32_t state, frames, errors, resyncs, pairs_out, pairs_total, seg_put, gapless_next, drain_next, rate_changes, ended;
     uint32_t dec_max_cyc, dec_steps, need_data, ch, init_fail, non_mp3, seeks, seek_fail, seek_ign, seek_to, volume, rg_mode, gain_tgt, rg_factor, rg_cap, dec_us, dec_blocks, dec_avg_us, poly_on, poly_slots, poly_mismatch, poly_timeout, tempo_idx, speed_idx, rate_mode, sel_pitch, sel_stretch, seek_idx, skip_on, skip_lead, skip_tail, skip_applied, skip_ign, tempo_out, flac_waits, flac_refused, flac_err, lpc_slots, lpc_timeout, seg_put_track,
-             poly_fail, poly_silent, f2_ferr, f2_resync, f2_silent, f2_wraps, f2_probes, f2_repos, f2_staged_max, f2_rollbacks;          /* the new FLAC decoder (P2_FLAC): damaged frames, resyncs, silent pairs, bridge uses, seek probes, bytes skipped by repositioning */
+             /* the new FLAC decoder (P2_FLAC): damaged frames, resyncs, silent pairs, bridge uses, seek probes, bytes skipped by repositioning */
+             poly_fail, poly_silent, f2_ferr, f2_resync, f2_silent, f2_wraps, f2_probes, f2_repos, f2_staged_max, f2_rollbacks;
 #if P2_DIAG
     /* Diagnostic Build of Mera only (fw2/diag_features.json "mera_stage_counters"): cumulative sums over every mp3d_step, in units of 64 CPU cycles (0.96 us at
      * 66.67 MHz; exact: the remainder is carried) and, for st_instr, of 64 retired instructions; a 32-bit sum wraps after ~68 minutes of decoding, so the delta of a
@@ -53,7 +54,9 @@ void mp3play_last_get(uint32_t *w2);                  /* the last played track a
 void mp3play_last_restore(const uint32_t *w2);        /* at boot, after the library is loaded: queue the saved track (stopped; A plays it) if the two words are a valid record that still matches the library */
 void mp3play_settings_get(uint32_t *vals);
 void mp3play_settings_set(const uint32_t *vals);
-/* The preferences the Settings menu edits (the first three of cores/settings_core.h are also persisted). Values: volume 0..100, ReplayGain 0..2, time stretch mode 0..2 (Normal, Pitch, Stretch), speed 0..7 (Pitch: 0.85 .. 2.00x) or 0..4 (Stretch: 1.10 .. 2.00x) in the mode's own list, repeat 0..2, shuffle 0..1, seek step index 0..3 (10/30/60/120 s). */
+/* The preferences the Settings menu edits (the first three of cores/settings_core.h are also persisted). Values: volume 0..100, ReplayGain 0..2, time stretch mode 0..2
+ * (Normal, Pitch, Stretch), speed 0..7 (Pitch: 0.85 .. 2.00x) or 0..4 (Stretch: 1.10 .. 2.00x) in the mode's own list, repeat 0..2, shuffle 0..1, seek step index 0..3
+ * (10/30/60/120 s). */
 enum { PREF_VOLUME = 0, PREF_RG, PREF_STRETCH, PREF_REPEAT, PREF_SHUFFLE, PREF_SEEKSTEP, PREF_SKIPSIL, PREF_SPEED, PREF_COUNT };
 void     mp3play_a16_set(uint32_t on);        /* Diagnostics: the 16-bit I2S slot (gain dips around the change) */
 uint32_t mp3play_a16_get(void);

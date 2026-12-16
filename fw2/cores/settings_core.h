@@ -4,7 +4,9 @@
  * runtime state and the menu come from this table, so they cannot drift apart. Pure, host-tested (sim/test_p2_settings.py).
  *
  * The word layout is fixed (interact.json persist ids are the word numbers and NEVER change, so a saved setting survives an update):
- * (a word's persist id is the word plus 10: word 0 = id 10 Volume, word 1 = id 11 Color, word 6 = id 16 Halcyon preset, word 16 = id 26 (internal) theme, word 17 = id 27 (internal) theme mode.) Words: 0 volume, 2 repeat, 6 Halcyon preset, 17 theme polarity (bit 0) and ReplayGain mode (bits 5:4). Pack touches only the bits of its own fields (a neighbour in the same word, such as the
+ * (a word's persist id is the word plus 10: word 0 = id 10 Volume, word 1 = id 11 Color, word 6 = id 16 Halcyon preset, word 16 = id 26 (internal) theme, word 17 = id 27
+ * (internal) theme mode.) Words: 0 volume, 2 repeat, 6 Halcyon preset, 17 theme polarity (bit 0) and ReplayGain mode (bits 5:4). Pack touches only the bits of its own
+ * fields (a neighbour in the same word, such as the
  * polarity bit, is kept); unpack validates every field and falls back to the default for a value out of range (a stale or foreign value must never reach a setting). */
 #ifndef SETTINGS_CORE_H
 #define SETTINGS_CORE_H

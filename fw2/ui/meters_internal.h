@@ -51,7 +51,9 @@
 typedef struct {
     uint32_t hash, cmds, cyc, off, len;                             /* the meter's id_hash, its draw-command ceiling and cycle limit (TOC row), where its descriptor sits in the window (a pack) */
     uint16_t mid, np, rev;                                          /* manifest id (METR, the old decimal preset folder; MTR_NO_MID), parameter count, params_rev (the tuning key) */
-    uint8_t pre, custom, user_n, want_id, slot, ext;                /* the selected preset; edited since it was chosen; presets from METR or files (0: the meter's own); the preset FILE chosen (id + 1); the shipped slot 0..6 (7: another meter: the statistics row); 1 while its preset files are in use */
+    /* the selected preset; edited since it was chosen; presets from METR or files (0: the meter's own); the preset FILE chosen (id + 1); the shipped slot 0..6 (7:
+     * another meter: the statistics row); 1 while its preset files are in use */
+    uint8_t pre, custom, user_n, want_id, slot, ext;
     mb_t budget;                                                    /* the meter's own degrade level, from the draw commands it issues (cores/meter_budget_core.h) */
     char name[MTR_NAME_LEN];                                        /* a pack meter's name (from its TOC row); the built-in one reads meter_table */
 } act_t;

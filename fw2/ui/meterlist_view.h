@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright 2026 alfatreze
-/* The page of Settings > METERS (fw2/ui/meterlist_view.c; its own row of the main menu below APPEARANCE since 0.7.5): the scrolling list of the TOC's visible rows (up to 64), seven at a time, with previews, a position indicator and a settings icon on every row that can be configured. */
+/* The page of Settings > METERS (fw2/ui/meterlist_view.c; its own row of the main menu below APPEARANCE since 0.7.5): the scrolling list of the TOC's visible rows (up to
+ * 64), seven at a time, with previews, a position indicator and a settings icon on every row that can be configured. */
 #ifndef P2_METERLIST_VIEW_H
 #define P2_METERLIST_VIEW_H
 #include <stdint.h>

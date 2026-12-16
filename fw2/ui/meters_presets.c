@@ -16,7 +16,9 @@ static uint8_t is_wide(const mpd_t *p) { return p->type == 3u || (p->type == 0u 
 static const metr_p_t *shapes(uint32_t m) { const meter_def_t *d = mdef(m); for (uint32_t i = 0; i < d->np && i < 40u; i++) { sh[i].min = d->pd[i].min; sh[i].max = d->pd[i].max; sh[i].kind = d->pd[i].type; sh[i].enum_n = d->pd[i].nval; sh[i].wide = is_wide(&d->pd[i]); } return sh; }
 #define TUNE_SLOTS 2u                                   /* the tuning pool: two slots of TUNE_WORDS words, one tuned meter each; the one saved least recently is evicted */
 static uint32_t tune_cache[TUNE_SLOTS][TUNE_WORDS];
-static uint32_t tune_k[TUNE_SLOTS] = { TUNE_KEY_NONE, TUNE_KEY_NONE };           /* the key of the tuning in each slot (tune_key: the low 16 bits of the meter's id hash and the low 4 bits of its params_rev): a tuning follows its meter, not a table position */
+/* the key of the tuning in each slot (tune_key: the low 16 bits of the meter's id hash and the low 4 bits of its params_rev): a tuning follows its meter, not a table
+ * position */
+static uint32_t tune_k[TUNE_SLOTS] = { TUNE_KEY_NONE, TUNE_KEY_NONE };
 static uint8_t tune_newer;
 static void tune_clear_slot(uint32_t s) { for (uint32_t k = 0; k < TUNE_WORDS; k++) tune_cache[s][k] = 0; tune_k[s] = TUNE_KEY_NONE; }
 static void tune_drop(uint32_t m) { mset_pool_drop(row_key(m)); }       /* any tuning of meter m */
@@ -55,7 +57,9 @@ static void metr_attach(void)                                      /* the METR e
     ue = e; act.user_n = e.npre; act.pre = e.def;
 }
 static void meters_presets_reset(void) { tune_clear_slot(0u); tune_clear_slot(1u); tune_newer = 0u; metr_n = 0u; }
-uint32_t meters_metr_load(const uint8_t *src, uint32_t n)       /* the METR section of tau-assets.bin: validated, copied to PSRAM (a pack is not loaded at boot: each meter looks its entry up when it is selected); returns how many entries belong to a meter of the TOC (by manifest id) */
+/* the METR section of tau-assets.bin: validated, copied to PSRAM (a pack is not loaded at boot: each meter looks its entry up when it is selected); returns how many
+ * entries belong to a meter of the TOC (by manifest id) */
+uint32_t meters_metr_load(const uint8_t *src, uint32_t n)
 {
     if (n > METR_MAX_BYTES || metr_check(src, n)) return 0;
     for (uint32_t w = 0; w < (n + 3u) / 4u; w++) METR_PSRAM[w] = (uint32_t)src[4u * w] | ((w * 4u + 1u < n ? (uint32_t)src[4u * w + 1u] : 0u) << 8) | ((w * 4u + 2u < n ? (uint32_t)src[4u * w + 2u] : 0u) << 16) | ((w * 4u + 3u < n ? (uint32_t)src[4u * w + 3u] : 0u) << 24);
@@ -75,7 +79,8 @@ void meters_preset_select(uint32_t m, uint32_t p)
 {
     if (m != cur || !meters_present(m)) return;                                       /* only the meter on screen is loaded: another meter starts from its first preset when it is selected */
     if (p >= meters_npre(m)) p = 0u;
-    if (act.user_n) { uint16_t v[40]; if (!user_preset(p, v, 0)) return; const meter_def_t *d = mdef(m); for (uint32_t i = 0; i < d->np; i++) d->mv[i] = v[i]; def_apply(); }      /* a preset file that cannot be read now (busy, damaged): the meter keeps what it has */
+    /* a preset file that cannot be read now (busy, damaged): the meter keeps what it has */
+    if (act.user_n) { uint16_t v[40]; if (!user_preset(p, v, 0)) return; const meter_def_t *d = mdef(m); for (uint32_t i = 0; i < d->np; i++) d->mv[i] = v[i]; def_apply(); }
     else def_set_pre(p);
     act.pre = (uint8_t)p; act.custom = 0u; tune_drop(m);
     act.want_id = act.ext ? (uint8_t)ext_id1(p) : 0u;                                 /* a preset file is remembered by its id, a pack's own preset by its position */
@@ -98,7 +103,9 @@ static const uint16_t *tune_max_of(uint32_t key, uint32_t *np)         /* the la
     for (uint32_t i = 0; i < d->np && i < 40u; i++) tm_max[i] = d->pd[i].type == 3u ? 65535u : d->pd[i].type == 2u ? 1u : d->pd[i].type == 1u ? (uint16_t)(d->pd[i].nval ? d->pd[i].nval - 1u : 0u) : d->pd[i].max;
     return tm_max;
 }
-const uint16_t *meters_shipped_max_of(uint32_t idx, uint32_t *np)       /* the parameter maxima of a shipped meter by its layout-1 table index: lets the one-time migration of a layout-1 card keep its tunings (settings_init_t); 0 for any other index */
+/* the parameter maxima of a shipped meter by its layout-1 table index: lets the one-time migration of a layout-1 card keep its tunings (settings_init_t); 0 for any other
+ * index */
+const uint16_t *meters_shipped_max_of(uint32_t idx, uint32_t *np)
 {
     if (idx >= SHIPPED_TMAX_N) return 0;
     *np = shipped_tmax_np[idx]; return &shipped_tmax[shipped_tmax_off[idx]];
@@ -144,7 +151,9 @@ static void tune_reapply(void)                                        /* the met
     for (uint32_t k = 0; k < st.n; k++) { uint32_t v = st.val[k]; const mpd_t *p = &d->pd[st.idx[k]]; if (p->type == 0u && v < p->min) v = p->min; d->mv[st.idx[k]] = (uint16_t)v; }
     act.custom = 1u; def_apply(); force_next = 1;
 }
-void meters_tune_apply(const uint32_t *wp, uint32_t newer)    /* the persisted words changed (boot): keep them in the pool; the tuning of the meter on screen is applied when it belongs to the preset now selected, the other slot's meter gets its tuning when it is selected */
+/* the persisted words changed (boot): keep them in the pool; the tuning of the meter on screen is applied when it belongs to the preset now selected, the other slot's
+ * meter gets its tuning when it is selected */
+void meters_tune_apply(const uint32_t *wp, uint32_t newer)
 {
     tune_newer = (uint8_t)(newer & 1u);
     for (uint32_t s = 0; s < TUNE_SLOTS; s++) {

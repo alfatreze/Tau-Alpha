@@ -245,7 +245,9 @@ static inline int mp3d_plan_seek(const mp3d_t *d, uint32_t target, mp3_seek_t *o
     } else if (d->xing_frames) {                                        /* CBR (a LAME 'Info' tag): constant frame size from the frame count; exact to a frame or two */
         o->frame_idx = fw;
         o->byte_off = d->first_off + (uint32_t)(((uint64_t)fw * span) / (d->xing_frames + 1u));
-        { uint32_t half = span / (d->xing_frames + 1u) / 2u; o->byte_off = o->byte_off > d->first_off + half ? o->byte_off - half : d->first_off; }      /* aim half a frame EARLY: the sync search then lands on frame fw even when the estimate is a byte or two past its start (a frame boundary can sit anywhere within the padding bytes' error) */
+        /* aim half a frame EARLY: the sync search then lands on frame fw even when the estimate is a byte or two past its start (a frame boundary can sit anywhere within
+         * the padding bytes' error) */
+        { uint32_t half = span / (d->xing_frames + 1u) / 2u; o->byte_off = o->byte_off > d->first_off + half ? o->byte_off - half : d->first_off; }
     } else if (d->kbps && d->rate) {                                    /* no tag at all: assume CBR from the first frame's bitrate */
         o->frame_idx = fw;
         o->byte_off = d->first_off + (uint32_t)(((uint64_t)fw * d->spf * d->kbps * 125u) / d->rate);      /* exact fraction: a truncated average drifts a byte per frame */
