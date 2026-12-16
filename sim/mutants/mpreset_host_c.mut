@@ -9,7 +9,7 @@ macro: BUG
     mp_defaults(ps, np, vals);                                                              /* mutant: the file is read and checked but not applied */
 === mutant 12
 <<< find
-    if (mp3play_degrade_now() != 0u) { mph_err = 10u; return 0; }                      /* the audio comes first: not now */
+    if (stream_io_degrade() != 0u) { mph_err = 10u; return 0; }                      /* the audio comes first: not now */
 >>> replace
 === mutant 13: the remembered id taken for a list position
 <<< find

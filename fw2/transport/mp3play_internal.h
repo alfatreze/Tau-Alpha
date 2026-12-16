@@ -75,7 +75,7 @@ static inline int tempo_push(int16_t l, int16_t r) { tempo_buf[2u * tempo_n] = l
 static tempo_t tempo_st; static uint8_t tempo_active;
 static uint8_t tempo_pend, tempo_tries;
 #define SMALL __attribute__((optimize("Os")))      /* not on the decode path: smaller code is what the 192 KB link needs */
-extern char _ring_start;
+#include "../platform/linker_syms.h"
 #define RING_PTR ((const uint8_t *)(uintptr_t)(0xC0000000u + (uint32_t)(uintptr_t)&_ring_start))
 #define RING_OFF ((uint32_t)(uintptr_t)&_ring_start)
 #define RING_SZ  0x6000u

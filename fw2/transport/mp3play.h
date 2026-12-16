@@ -7,6 +7,7 @@
 #define P2_MP3PLAY_H
 #include <stdint.h>
 #include "player_state.h"
+#include "mp3play_status.h"
 #include "../cores/timeline_core.h"
 #include "../cores/governor_core.h"
 typedef struct {
@@ -41,8 +42,8 @@ typedef struct {
 } np_info_t;
 const np_info_t *mp3play_np(void);
 uint32_t mp3play_library(uint32_t *err, uint32_t *n_tracks);   /* the library's state (0 not loaded, 1 loaded, 2 failed), its LIB_E_* code and its track count: the Now Playing fallback screens need them */
-/* Let the media stream's command in flight finish and issue nothing new until the next pump: the one card command channel is then free for a blocking job (the cover load). */
-void mp3play_io_quiesce(void);
+/* Track-start latency (cores/stream_core.h P2_STREAM_LAT=1 only; written by transport/track_start.c): starts, the ones that waited for a read in flight, the longest such wait, the longest start (cycles). */
+extern uint32_t bt_n, bt_wait_n, bt_wait_max, bt_max;
 /* Play a queue the library just built (u16 ids in library_queue_buf()): n tracks, starting at `start`. `src_kind`/`src_parent` remember how to rebuild its natural order (X shuffle off). */
 void mp3play_play_queue(uint32_t n, uint32_t start, uint32_t src_kind, uint32_t src_parent, int shuffled, uint32_t seed);
 /* The persisted values (cores/settings_core.h order: volume, repeat, ReplayGain mode). */

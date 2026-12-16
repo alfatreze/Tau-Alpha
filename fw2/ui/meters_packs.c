@@ -16,7 +16,7 @@ static volatile uint8_t *pack_window_data(void);
 MTR_STATE uint32_t mtoc_state, mtoc_count, mtoc_err, mtoc_bad_row, mtoc_src, mtoc_cyc;
 MTR_STATE uint32_t mwin_loads, mwin_last_cyc, mwin_max_cyc, mwin_last_hash, mwin_err, mwin_strikes, mwin_refused;
 MTR_STATE uint32_t mwin_readfail, mwin_readfail_cyc, mwin_q_last, mwin_q_max, mwin_last_row;       /* card reads that failed (the load stops at the first), the cycles that failed read cost, the quiesce wait (last, worst), the last row refused */
-extern void mp3play_io_quiesce(void);                                       /* fw2/transport/mp3play.c: lets the music stream's read in flight finish; EVERY blocking card read while music plays starts with it (cover, preset files): the slot driver and the 4 KB tag zone are shared */
+/* mp3play_io_quiesce (fw2/transport/mp3play.h) lets the music stream's read in flight finish; EVERY blocking card read while music plays starts with it (cover, preset files): the slot driver and the 4 KB tag zone are shared. */
 #if defined(P2_HOST) && !defined(MTR_OWN_QUIESCE)
 __attribute__((weak)) void mp3play_io_quiesce(void) { }                    /* a host test with no music stream (the window harness has its own) */
 #endif
@@ -485,7 +485,7 @@ static int meters_pack_run(const mtr_in_t *in)
     const uint32_t tp = cycles();
     const int cut = wd_run(wd_limit(cyc_limit_of(cur)), pack_tick, in);           /* the hardware watchdog cuts an endless or far too long tick off (a bitstream without it just runs the tick) */
     const uint32_t took = cycles() - tp;
-    if (cut) pack_struck(cur);                                                    /* struck out at once: Winamp Bars from the next picture, after a full repaint */
+    if (cut) { gfx_recover(); pack_struck(cur); }                                                    /* struck out at once: Winamp Bars from the next picture, after a full repaint */
     else if (!in->force) {                                                        /* a forced repaint is the costliest picture by design: not judged */
         if (took > cyc_limit_of(cur)) meter_stats.overruns++;
         if (ps_judge(&win_strike, took, cyc_limit_of(cur))) pack_struck(cur);       /* three strikes: out */

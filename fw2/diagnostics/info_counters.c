@@ -18,17 +18,14 @@
 #endif
 #ifdef P2_PACKS
 #include "../cores/mpreset_host.h"
-extern uint32_t mtoc_state, mtoc_count, mtoc_err, mtoc_bad_row, mtoc_src, mtoc_cyc, mwin_loads, mwin_last_cyc, mwin_max_cyc, mwin_last_hash, mwin_err, mwin_refused, mwin_strikes, mwin_readfail, mwin_readfail_cyc, mwin_q_last, mwin_q_max, mwin_last_row, msel_saved, msel_commits, msel_aborts, msel_clean_s, msel_pend_hash, msel_skipped, msel_notune, msel_cur_notune, msel_rows;     /* fw2/ui/meters.c: PSRAM state (not declared in meter.h: the WebAssembly twins hash it) */
+#include "../ui/meters_stats.h"
 #endif
-extern uint32_t gfx_blend_state, gfx_blend_tries;
 #include "../gfx/font.h"
 #include "../gfx/gfx.h"
-#if P2_STREAM_LAT
-extern uint32_t bt_n, bt_wait_n, bt_wait_max, bt_max;   /* fw2/transport/mp3play.c */
-#endif
-extern uint32_t report_rows, report_len;   /* fw2/diagnostics/report_page.c */
-extern uint32_t gfx_flip_n, gfx_flip_cyc, gfx_flip_max; extern uint32_t gfx_fence_n[7], gfx_fence_c[7]; extern uint32_t gfx_bench[4], blit_check_mask; uint32_t blit_check_bad_px(void);   /* fw2/diagnostics/check_page.c */
-extern uint32_t gfx_polls, gfx_stalls, gfx_stall_cyc, gfx_fences, gfx_fence_cyc, gfx_fence_tmo; extern uint32_t gfx_hw_ovf, gfx_hw_uf, gfx_hw_fence_st;
+#include "report_page.h"
+#include "blit_check.h"
+#include "../gfx/gfx_engine.h"
+#include "../transport/mp3play.h"
 #if P2_DIAG
 #include "meter_cost.h"
 #include "sdram_soak.h"

@@ -5,7 +5,7 @@
 #include "slot.h"
 #include "../platform/mmio.h"
 #include "../cores/skiptab_core.h"
-extern char _tag_start;
+#include "../platform/linker_syms.h"
 uint32_t skiplist_hits, skiplist_misses, skiplist_errors;
 static uint32_t no_table_dir = 0;                         /* hash of a folder known to have no tau-skip.bin */
 

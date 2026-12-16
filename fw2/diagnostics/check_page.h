@@ -11,5 +11,7 @@ void check_page_tick(void);               /* once per loop pass while the page i
 void check_page_draw(void);
 void check_page_exit(void);               /* restores Normal rate and stops a running check */
 uint32_t check_page_dirty(void);
+extern uint32_t gfx_bench[4];             /* Check > GFX ISSUE: issue and drain cycles per command for 1 px and 100 px rectangles (written by check_page.c only) */
+extern uint32_t blit_check_mask;          /* Check > BLIT OPS: the engine tests that failed in the last run (bits: blit_check.h; written by check_page.c only) */
 extern uint32_t check_mask, check_under;  /* 2 bits per test (0 not run, 1 pass, 2 fail, 3 skipped); FIFO stalls seen while testing */
 #endif

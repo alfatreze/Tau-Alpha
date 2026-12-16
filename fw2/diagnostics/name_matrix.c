@@ -7,9 +7,8 @@
 #include "../platform/mmio.h"
 #include "../platform/platform.h"
 #include "../aout/aout.h"
-extern char _tag_start;
-extern void mp3play_io_quiesce(void);
-extern uint32_t mp3play_degrade_now(void);
+#include "../platform/linker_syms.h"
+#include "../transport/mp3play.h"
 #define TAG_OFF ((uint32_t)(uintptr_t)&_tag_start)
 #ifndef TAGB                                         /* the host test points it at a buffer */
 #define TAGB    ((const volatile uint8_t *)(uintptr_t)(0xC0000000u + (uint32_t)(uintptr_t)&_tag_start))

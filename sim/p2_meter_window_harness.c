@@ -57,7 +57,7 @@ enum { METER_LIST(IDX_X) };
 METER_LIST(STUB_X)
 int gfx_compose_begin(uint32_t x, uint32_t y, uint32_t w, uint32_t h) { (void)x; (void)y; (void)w; (void)h; return 0; }
 void gfx_compose_present(uint32_t x, uint32_t y, uint32_t w, uint32_t h) { (void)x; (void)y; (void)w; (void)h; }
-uint32_t gfx_cmds; void gfx_touch_reset(void) { } uint32_t gfx_touch_rows(void) { return 0u; } uint32_t gfx_cur_buf(void) { return 0; } uint32_t gfx_front_buf(void) { return 0; }
+uint32_t gfx_cmds; void gfx_touch_reset(void) { } void gfx_recover(void) { } uint32_t gfx_touch_rows(void) { return 0u; } uint32_t gfx_cur_buf(void) { return 0; } uint32_t gfx_front_buf(void) { return 0; }
 /* A recording screen for the METER list page (fw2/ui/meterlist_view.c): every gfx_rect / gfx_text / gfx_cblit stamps the pixels it covers with the current serial, so `draw` can say which pixels of the 400 x 360 page the frame did not touch (they would keep the previous screen). */
 #define SCR_W 400u
 #define SCR_H 360u

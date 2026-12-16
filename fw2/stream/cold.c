@@ -10,7 +10,7 @@
 #define COLD_SLOT_ID 6u
 #define COLD_E_NOFETCH 18
 #define COLD_E_PROBE   19
-extern char _cold_start, _cold_end, _cold_img_size, _tag_start;
+#include "../platform/linker_syms.h"
 /* Patched into the ROM by tools/pack_cold.py: an image built for another layout is refused. */
 volatile uint32_t tau_cold_id = 0xC01DC01Du;
 uint32_t cold_err, cold_ms, cold_bytes;

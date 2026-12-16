@@ -26,7 +26,7 @@
 #endif
 #define NAMES_SLOT 7u                                                       /* opened by path at boot, like the cover and the skip list: no data slot of its own */
 
-extern char _tag_start;
+#include "../platform/linker_syms.h"
 uint8_t lib_state, lib_err; uint32_t lib_ms, lib_n_tracks;
 uint8_t names_state, names_err; uint32_t names_ms;
 static lib_t lib;

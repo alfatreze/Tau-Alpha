@@ -55,7 +55,6 @@ void counters_refresh(void)
     counters_soak_lvl = soak_level();
 #endif
     {   /* the audio side: one writer here, read through the table */
-        extern uint32_t counters_aout_init;
         aout_snap_t s = aout_snap(); const aout_stats_t *a = &aout_stats;
         counters_v.aout_init = counters_aout_init;
         counters_v.tone_state = !mp.playing ? 0u : mp.held ? 2u : 1u; counters_v.tone_rate = mp.rate;

@@ -9,7 +9,7 @@
 #define PLANE_Y 400u                       /* 128 rows of index words, below the visible 360 */
 #define PROBE_ROW 1022u
 #define PROBE_DX 484u                      /* the destination cell: its own, NOT the fence's (1021, 480): the fence overwrote the sentinel the poll waits on (B-859, B-888) */
-extern char _tag_start;
+#include "../platform/linker_syms.h"
 #define TAG_OFF ((uint32_t)(uintptr_t)&_tag_start)
 #define TAG_SZ  4096u
 #define TAGB    ((const volatile uint8_t *)(uintptr_t)(0xC0000000u + (uint32_t)(uintptr_t)&_tag_start))

@@ -5,9 +5,8 @@
 #include "../stream/slot.h"
 #include "../stream/library.h"
 #include "../platform/mmio.h"                               /* P2_COLD_TEXT */
-extern char _tag_start;
-extern uint32_t mp3play_degrade_now(void);         /* the governor's level: 0 NORMAL */
-extern void mp3play_io_quiesce(void);
+#include "../platform/linker_syms.h"
+#include "../stream/io_guard.h"
 #define TAG_OFF ((uint32_t)(uintptr_t)&_tag_start)
 #ifndef MPH_TAGB
 #define MPH_TAGB ((const volatile uint8_t *)(uintptr_t)(0xC0000000u + (uint32_t)(uintptr_t)&_tag_start))
@@ -39,8 +38,8 @@ P2_COLD_TEXT static uint32_t build_path(char *out, uint32_t cap, uint32_t key, u
 /* Opens `path` and reads `len` bytes from 0 into the tag buffer; 1 when read. Governor NORMAL only; the stream is let finish first. Times go to the diagnostics. */
 P2_COLD_TEXT static int read_file(const char *path, uint32_t len)
 {
-    if (mp3play_degrade_now() != 0u) { mph_err = 10u; return 0; }                      /* the audio comes first: not now */
-    mp3play_io_quiesce();
+    if (stream_io_degrade() != 0u) { mph_err = 10u; return 0; }                      /* the audio comes first: not now */
+    stream_io_quiesce();
     uint32_t t0 = cycles();
     if (!slot_open_path(MPH_SLOT, path)) { mph_err = 11u; return 0; }
     uint32_t t1 = cycles(); if (t1 - t0 > mph_open_max) mph_open_max = t1 - t0;

@@ -9,7 +9,7 @@
 #ifndef PACKFILE_CHUNK
 #define PACKFILE_CHUNK 4096u                 /* the slot driver reads into the tag zone (4 KB): ONE slot read per 4 KB, copied out as the caller asks (it was 1 KB: four times the reads, 21 for the biggest pack); a host test compiles another value to count the difference */
 #endif
-extern char _tag_start;
+#include "../platform/linker_syms.h"
 #ifndef PACKFILE_TAGWIN                      /* a host test supplies its own tag zone */
 #define PACKFILE_TAGWIN ((const volatile uint8_t *)(uintptr_t)(0xC0000000u + (uint32_t)(uintptr_t)&_tag_start))
 #endif

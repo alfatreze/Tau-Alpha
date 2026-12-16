@@ -18,7 +18,7 @@
  * 32 KB (offset 0x530000, a gap of the PSRAM map that no other user touches: the report is built and read inside one page draw, never while a library, art or assets load runs); the 4 KB tag landing zone
  * (idle after the boot load, so no RAM of its own) is only the fall-back for a bitstream without the PSRAM window. The grid then picks its density: robust when the record fits (6,059 bytes), lossless
  * when it does not (259,184), so a bigger table makes the report denser, never refuses it. sim/test_report_capacity.py keeps the worst-case record under the scratch size. */
-extern char _tag_start;
+#include "../platform/linker_syms.h"
 #define PS_SCRATCH 0xA4530000u
 #define PS_SCRATCH_CAP 0x8000u
 #define TAG_CAP 4096u

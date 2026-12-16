@@ -14,8 +14,11 @@
 #define METERS_INTERNAL_H
 #include "meter.h"
 #include "meters_toc.h"
+#include "meters_stats.h"
 #include "theme.h"
 #include "../gfx/gfx.h"
+#include "../gfx/gfx_engine.h"
+#include "../transport/mp3play_status.h"
 #include "../platform/mmio.h"
 #include "../platform/platform.h"
 #include "../cores/spectrum_core.h"
@@ -56,9 +59,7 @@ static uint32_t cur;                                                /* its row *
 static uint8_t force_next;                                          /* the next picture is a forced repaint */
 
 /* the saved selection and the commit rule (meters_select.c; msel_* are Info rows) */
-extern uint32_t msel_saved;
 MTR_STATE static uint32_t keep_pos, keep_id, pend_on, pend_t0;      /* the 31-bit hash the register file holds; its preset while another meter is shown; a selection waiting for its clean run, and when it started */
-extern uint32_t msel_commits, msel_aborts, msel_clean_s, msel_pend_hash, msel_skipped, msel_notune, msel_cur_notune, msel_rows;
 static void meters_select_reset(void);
 static uint32_t hash31_of_row_hash(uint32_t h);
 static uint32_t cur_hash31(void);

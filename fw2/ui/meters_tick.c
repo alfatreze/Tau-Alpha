@@ -27,8 +27,6 @@ static int stats_take(uint16_t *rl, uint16_t *rr, int16_t *corr)
     if (n) { meter_stats.stats_rms = (uint16_t)(((uint32_t)*rl + *rr) / 2u); meter_stats.stats_corr = *corr; }
     return n != 0u;
 }
-extern uint32_t mp3play_paused_now(void);          /* mp3play.c: 1 when nothing is being heard */
-extern uint32_t mp3play_degrade_now(void);         /* mp3play.c: the meter degrade level 0..3 (governor_core.h gov_degrade) */
 void meters_enter(uint32_t x, uint32_t y, uint32_t w, uint32_t h)
 {
     bx = x; by = y; bw = w; bh = h; frame = 0; force_next = 1;

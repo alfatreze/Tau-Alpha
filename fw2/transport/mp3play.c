@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright 2026 alfatreze
 #include "mp3play_internal.h"
+#include "../stream/io_guard.h"
 /* The parts of the unit (mp3play_internal.h). */
 #include "gain_glue.c"
 #include "tempo_glue.c"
@@ -287,6 +288,9 @@ SMALL void mp3play_io_quiesce(void)
         if ((uint32_t)(cycles() - t0) > 4u * CLK_HZ) break;
     }
 }
+/* The stream's foreground-read guard (fw2/stream/io_guard.h) is these two: aliases, so the port costs nothing. */
+uint32_t stream_io_degrade(void) __attribute__((alias("mp3play_degrade_now")));
+void stream_io_quiesce(void) __attribute__((alias("mp3play_io_quiesce")));
 
 SMALL uint32_t mp3play_is_flac(void)
 {
