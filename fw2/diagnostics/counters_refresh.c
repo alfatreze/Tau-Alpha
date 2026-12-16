@@ -79,7 +79,7 @@ void counters_refresh(void)
     { uint32_t u = REG(R_UNDER); counters_v.hw_under_ev = (u >> 16) & 0x7FFFu; counters_v.hw_under_tk = u & 0xFFFFu; }
     counters_v.gain_cur = REG(R_GAIN_CUR); counters_v.cymo_st = REG(R_CYMO_STATUS);
     counters_v.meter_cur = meters_cur();
-#ifdef P2_PACKS
+#if P2_PACKS
     meters_pack_info(&counters_v.pack_run, &counters_v.pack_err, &counters_v.pack_file, &counters_v.pack_seen); counters_v.pack_src = meters_pack_source();
 #endif
     counters_v.stack_peak = platform_stack_peak(); counters_v.image_b = platform_image_bytes(); counters_v.free_b = platform_free_bytes();

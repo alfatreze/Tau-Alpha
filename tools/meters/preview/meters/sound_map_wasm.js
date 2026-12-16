@@ -12,7 +12,7 @@
   "fw2/cores/ramp_core.h": "a57d70ddd7b8a4d0bf37de11a6b549053e9c101b7aefa8f9a455d45491908034",
   "fw2/generated/meter_presets.h": "4d40c2e925bb9b7389473b51a0260dcd4ac1236d1f5a59fe34d0dc1f94e4dc62",
   "fw2/gfx/gfx.h": "e68985521816798da2f051912e773f6a60d1cf3ffa8552a4286b2a1d63983f56",
-  "fw2/ui/meter.h": "310efb80dcab32d7dbcaa90e997ef945b09503603d307c7797df6008d9a4de4e",
+  "fw2/ui/meter.h": "5b925dd7901c302823bdfb4daf93569d12d92a39943da4e7804c225e34e34e0c",
   "fw2/ui/meter_grid.h": "0a433cc97b37ae5df437b165d1862491de05542aad5c148fa033e31a0c49ef1a",
   "fw2/ui/meter_sound_map.c": "50fe23e95633ac1bd41f64eeea8f928548d476aa58292c7578a106d9c9607d90",
   "fw2/ui/theme.h": "d225ff73ffa5a786a89abb67cf9d72303e98a8a7fbc500cfd61e5be041ff5b4a",

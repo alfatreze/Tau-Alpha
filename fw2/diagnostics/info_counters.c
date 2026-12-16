@@ -16,7 +16,7 @@
 #include "save_probe.h"
 #include "name_matrix.h"
 #endif
-#ifdef P2_PACKS
+#if P2_PACKS
 #include "../cores/mpreset_host.h"
 #include "../ui/meters_stats.h"
 #endif
@@ -130,7 +130,7 @@ const cnt_t counters_table[] = {
     { "ART MS",       CK_U32, CU_MS,     &art_ms },
     { "ART PROBE RAW", CK_HEX32, CU_NONE, &art_probe_raw },    /* what the palette probe read back: 1004..1007 (low or high half) means it worked */
     { "ART CLUT",     CK_U32, CU_NONE,   &art_clut_start },         /* palette load start index the probe chose: 0 registered, 255 legacy */
-#ifdef P2_PACKS
+#if P2_PACKS
     { "MPX IDX",      CK_U32, CU_NONE,   &mph_idx_ok },             /* preset files: indexes read, preset files read, failures, the last error code, the worst open and read in cycles */
     { "MPX READS",    CK_U32, CU_NONE,   &mph_reads },
     { "MPX FAILS",    CK_U32, CU_NONE,   &mph_fails },
@@ -162,7 +162,7 @@ const cnt_t counters_table[] = {
     { "SV ALIGN",     CK_U32, CU_NONE,   &sv_state.align },         /* where the loaded pattern sits: 0 at its own word (the load is aligned with a sound file), 1 one word EARLY, 2 one word LATE, 3 nowhere (zero or unknown file) */
     { "SV ALIGN HITS", CK_U32, CU_NONE,  &sv_state.align_hits },    /* pattern words found at that place: 2,040 for a whole file, 0 when nothing fits */
     { "SV MS",        CK_U32, CU_MS,     &sv_state.ms },            /* the self-test's own time: read, verify, write */
-#ifdef P2_PACKS
+#if P2_PACKS
     { "MTOC STATE",   CK_U32, CU_NONE,   &mtoc_state },            /* the meter bin read at boot (external meters P2.2): 0 no bin, 1 sound and in use, 2 every bin tried was refused */
     { "MTOC COUNT",   CK_U32, CU_NONE,   &mtoc_count },            /* rows in its TOC (7 for the shipped bin) */
     { "MTOC ERR",     CK_U32, CU_NONE,   &mtoc_err },              /* why the last bin was refused (meterbin_core.h: 2 magic, 3 version, 4 toc_crc, 6 layout, 9 duplicate id, 12 window, 20 no built-in fallback row); 0 when it is in use */
@@ -476,7 +476,7 @@ const cnt_t counters_table[] = {
     METER_PACK_LIST(MCOST_ROWS)
     METER_LIST(MCOST_X)
 #endif
-#ifdef P2_PACKS
+#if P2_PACKS
     { "PACKS RUN",     CK_HEX32, CU_NONE, &counters_v.pack_run },      /* bit per row: 1 = that row's pack is the one in the window now */
     U32("PACK ERR",     CU_NONE,   &counters_v.pack_err),              /* the first refusal code of a pack (21 header, 22 ABI, 23 id, 24 origin, 25 size, 26 CRC, 27 entry, 28/29 scratch); 0 none */
     U32("PACK FILE",    CU_NONE,   &counters_v.pack_file),             /* the bin: 0 in use, 255 none found, else why the last one was refused (see MTOC ERR) */

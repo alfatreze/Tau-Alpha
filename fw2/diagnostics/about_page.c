@@ -48,7 +48,7 @@ static void gather(about_in_t *in)
     in->theme = theme_name(th_theme); in->light = th_pol; in->colour = th_palette_name[th_pal < 19u ? th_pal : 0u];
     in->font = font_names[font_cur < 4u ? font_cur : 0u]; in->meter = meters_def(meters_cur())->name; in->art_on = np_art_on;
     uint32_t run = 0, err = 0, file = 0, seen = 0;
-#ifdef P2_PACKS
+#if P2_PACKS
     meters_pack_info(&run, &err, &file, &seen);
 #else
     file = 0xFFu;                                                        /* a build without loadable meters: Winamp Bars alone */

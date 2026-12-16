@@ -6,7 +6,7 @@
 #include "meters_registry.c"
 #include "meters_presets.c"
 #include "meters_select.c"
-#ifdef P2_PACKS
+#if P2_PACKS
 #include "meters_packs.c"                                            /* the meter bin, its TOC and the window a pack runs in */
 #else
 #include "meters_builtin.c"                                          /* no meter bin: Winamp Bars is the one meter */

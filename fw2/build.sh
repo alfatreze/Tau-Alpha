@@ -25,7 +25,7 @@ INCS=()
 LDFLAGS=()
 # PACKS=1: loadable meters (a pack in the MPKB section of tau-assets.bin replaces a built-in meter; the built-in stays as the fallback). Reserves a 4 KB scratch under the tag zone (fw2/platform/link.ld).
 if [ "${PACKS:-0}" = "1" ]; then TAUMM="$(python3 "$ROOT/tools/tau_mm.py")" || exit 1; DEFS+=(-DP2_PACKS=1 -DMTR_TAU_MM=${TAUMM}u);      # MTR_TAU_MM: the firmware's own major.minor for the meters' tau_min, from core.json (tools/tau_mm.py)
-   LDFLAGS+=(-Wl,--defsym=_packs=1); SRCS+=("$FW2/art/mpreset_host.c"); fi
+   LDFLAGS+=(-Wl,--defsym=_packs=1); SRCS+=("$FW2/art/mpreset_host.c"); else DEFS+=(-DP2_PACKS=0); fi
 # The MP3 decoder is Mera (fw2/decode/mp3v2/, docs/specs/features/mera/MP3_DECODER_V2_PLAN_2026-11-25.md WP-19) behind the frame driver (fw2/cores/mp3_frames_core.h); it needs the window unit driver
 # (POLY=1). It is the only MP3 decoder (D-T32).
 [ "${POLY:-1}" = "1" ] || { echo "*** Mera needs POLY=1 (it has no software window) ***" >&2; exit 1; }
@@ -35,7 +35,8 @@ INCS+=(-I "$FW2/cores"); DEFS+=(-DMP3V2_COLD_SECTION)      # MP3V2_COLD_SECTION:
 SRCS+=("$FW2/decode/poly_hw.c")      # the window unit driver (fw2/decode/mp3_poly_hw.h)
 if [ "${FLAC:-1}" = "1" ]; then
     DEFS+=(-DP2_FLAC=1); SRCS+=("$FW2/decode/flac2_unit.c")
-    if [ "${LPC:-1}" = "1" ]; then DEFS+=(-DTAU_LPC_FW=1); SRCS+=("$FW2/decode/lpc_hw.c"); fi
+    if [ "${LPC:-1}" = "1" ]; then DEFS+=(-DTAU_LPC_FW=1); SRCS+=("$FW2/decode/lpc_hw.c"); else DEFS+=(-DTAU_LPC_FW=0); fi
+else DEFS+=(-DP2_FLAC=0 -DTAU_LPC_FW=0)
 fi
 # DIAG=1 (default): the Diagnostic Build (every counter, the Check, the raw Info page, Settings > Diagnostics). DIAG=0: the normal build (the About page, the support Report from the support set of counters,
 # no Check and no raw counter table: docs/project/DECISIONS.md D-U01/D-U02, docs/specs/features/settings-ui/ABOUT_PAGE_SPEC.md). The pieces left out are listed in fw2/diag_features.json and checked by sim/test_p2_diag_split.py.
@@ -48,7 +49,7 @@ else DEFS+=(-DP2_DIAG=1); fi
 SAVE_PROBE="${SAVE_PROBE:-0}"; DEFS+=(-DP2_SAVE_PROBE="$SAVE_PROBE")
 # Every source is compiled to its own object (OUT/obj/<name>.o): fw2/platform/link.ld puts the cold objects (UI, diagnostics, art, library, settings) in the PSRAM cold image BY FILE NAME.
 OBJ="$OUT/obj"; rm -rf "$OBJ"; mkdir -p "$OBJ"; : > "$OUT/build.log"; OBJS=()
-CFLAGS=(-march=rv32im -mabi=ilp32 -mno-relax -O2 -ffreestanding -nostartfiles -nostdlib -ffunction-sections -fdata-sections -Wall -Wextra -Wno-unused-parameter)
+CFLAGS=(-march=rv32im -mabi=ilp32 -mno-relax -O2 -ffreestanding -nostartfiles -nostdlib -ffunction-sections -fdata-sections -Wall -Wextra -Wno-unused-parameter -Werror=undef)      # -Werror=undef: every #if macro is defined (build.sh defines P2_DIAG, P2_PACKS, P2_FLAC, TAU_LPC_FW, P2_SAVE_PROBE in every configuration), so a typo fails the build
 for src in "${SRCS[@]}"; do
     o="$OBJ/$(basename "${src%.*}").o"
     [ ! -e "$o" ] || { echo "*** two sources with the same file name: $src ***" >&2; exit 1; }

@@ -45,7 +45,7 @@ static void hand_out_assets(void)
 {
     uint32_t total; const uint8_t *base = assets_file(&total); const uint8_t *p; uint32_t n;
     uint32_t t0 = cycles();
-#ifdef P2_PACKS
+#if P2_PACKS
     /* The meter bin (a v2 TOC, docs/specs/features/meters/EXTERNAL_METERS_SPEC.md section 2) first: the TOC, the previews and nothing else are read here, a pack only when its meter is selected. The user's tau-meters.bin (data slot 10, not
      * core-specific) wins when it is sound, else the core's own tau-packs.bin (data slot 9, shipped with the release); neither = Winamp Bars alone. The TOC copy lives in the PSRAM window: proven first. */
     if (assets_psram_ok() && !meters_packs_load_file(packfile_rd, (void *)1)) (void)meters_packs_load_file(packfile_rd, (void *)2);

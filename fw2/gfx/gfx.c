@@ -20,7 +20,7 @@ uint32_t gfx_cmds;                                         /* engine commands is
 #define FB_GO(v) do { gfx_cmds++; REG_WR(R_FB_GO, (v)); } while (0)
 static uint32_t color_shadow = 0xFFFFFFFFu;
 #ifndef P2_DIAG
-#define P2_DIAG 1                           /* the Diagnostic Build keeps the instrumentation (counters below); the normal build (fw2/build.sh DIAG=0) does not pay its hot bytes */
+#define P2_DIAG 1                           /* a host harness that does not say (fw2/build.sh always defines it, -Werror=undef). The Diagnostic Build keeps the instrumentation (counters below); the normal build (fw2/build.sh DIAG=0) does not pay its hot bytes */
 #endif
 #if P2_DIAG
 uint32_t gfx_polls, gfx_stalls, gfx_stall_cyc, gfx_fences, gfx_fence_cyc, gfx_fence_tmo;

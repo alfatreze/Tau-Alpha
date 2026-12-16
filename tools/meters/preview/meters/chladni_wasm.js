@@ -11,7 +11,7 @@
   "fw2/generated/meter_presets.h": "4d40c2e925bb9b7389473b51a0260dcd4ac1236d1f5a59fe34d0dc1f94e4dc62",
   "fw2/gfx/gfx.h": "e68985521816798da2f051912e773f6a60d1cf3ffa8552a4286b2a1d63983f56",
   "fw2/platform/mmio.h": "d94288bd59cc92e6a95b31a295abffe0737f8fe05802fd23186bb2a9c3cac8d5",
-  "fw2/ui/meter.h": "310efb80dcab32d7dbcaa90e997ef945b09503603d307c7797df6008d9a4de4e",
+  "fw2/ui/meter.h": "5b925dd7901c302823bdfb4daf93569d12d92a39943da4e7804c225e34e34e0c",
   "fw2/ui/meter_chladni.c": "fde30c3a62921019c665d02e6ebbbcf5d5bdec9e469605fb6bbe363f04fb5852",
   "fw2/ui/theme.h": "d225ff73ffa5a786a89abb67cf9d72303e98a8a7fbc500cfd61e5be041ff5b4a",
   "tools/meters/preview/wasm/chladni_wasm.c": "7c75e3d2b0b6465754dd6faf1823556fb7a820862bbf60104f4375cbb0676ae7"

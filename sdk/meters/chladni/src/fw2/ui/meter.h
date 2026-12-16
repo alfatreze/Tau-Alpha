@@ -89,7 +89,7 @@ uint32_t    meters_preset_id_saved(uint32_t meter);    /* and the preset FILE ch
 void        meters_preset_restore(uint32_t meter, uint32_t id1, uint32_t pos);   /* the persisted choice at boot: the file with id id1 - 1 (applied when the meter's files are in use, else when they come into use; gone: the defaults), or the position */
 void        meters_ext_enter(uint32_t meter);          /* the meter is now on screen: its preset files, when it has them, become its preset list (boot: call with the saved meter before the saved presets are applied) */
 uint32_t    meters_npre(uint32_t meter);               /* presets of a meter: the built-in ones, or the METR file's */
-#ifdef P2_PACKS
+#if P2_PACKS
 void        meters_packs_load(const uint8_t *p, uint32_t n);    /* the MPKB section of tau-assets.bin: loadable meters (a PACKS build) */
 int         meters_packs_load_file(int (*rd)(void *ctx, uint32_t off, uint8_t *dst, uint32_t len), void *ctx);   /* the core's own tau-packs.bin (data slot 9, shipped with the release): 1 = installed from it, 0 = no such file */
 uint32_t    meters_pack_source(void);                           /* where the packs came from: 0 none, 1 tau-assets.bin (MPKB), 2 tau-packs.bin */

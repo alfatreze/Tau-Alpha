@@ -16,7 +16,7 @@ enum { V_VOLUME = 0, V_RG, V_STRETCH, V_REPEAT, V_SHUFFLE, V_SEEKSTEP, V_SKIPSIL
 enum { RK_GROUP = 0, RK_CHOICE, RK_TOGGLE, RK_VOL, RK_ACTION, RK_SOON };
 enum { PG_HOME = 0, PG_APPEAR, PG_AUDIO, PG_PLAY, PG_DIAG, PG_CHOICE, PG_COUNT };   /* PG_CHOICE is the option list of the choice row that opened it */
 #ifndef P2_DIAG
-#define P2_DIAG 1       /* 1 = the Diagnostic Build, 0 = the normal build (no DIAGNOSTICS group, no INFO row) */
+#define P2_DIAG 1       /* (a host harness that does not say; fw2/build.sh always defines it) 1 = the Diagnostic Build, 0 = the normal build (no DIAGNOSTICS group, no INFO row) */
 #endif
 enum { ACT_INFO = 1, ACT_REPORT = 2, ACT_HALCYON = 3, ACT_CONFIGURE = 4 /* no row uses it since 0.7.5: Configure is reached from the METERS list (X) and Start+X */, ACT_CHECK = 5, ACT_CONTROLS = 6, ACT_HELP = 7, ACT_ABOUT = 8 };
 typedef struct { const char *label; uint8_t kind, arg; } mg_row_t;      /* arg: the page (GROUP), the value id (CHOICE/TOGGLE/VOL), the action (ACTION) */
