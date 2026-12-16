@@ -15,7 +15,7 @@
   "fw2/ui/meter.h": "310efb80dcab32d7dbcaa90e997ef945b09503603d307c7797df6008d9a4de4e",
   "fw2/ui/meter_grid.h": "0a433cc97b37ae5df437b165d1862491de05542aad5c148fa033e31a0c49ef1a",
   "fw2/ui/meter_sound_map.c": "50fe23e95633ac1bd41f64eeea8f928548d476aa58292c7578a106d9c9607d90",
-  "fw2/ui/theme.h": "2d5c3a7ebdd6c3d8ef95b54e42e3adb4f2e36168294e39b8ea863351de3a8be4",
+  "fw2/ui/theme.h": "d225ff73ffa5a786a89abb67cf9d72303e98a8a7fbc500cfd61e5be041ff5b4a",
   "tools/meters/preview/wasm/sound_map_wasm.c": "525bd6486091528ee973a13efd6da11833485e2eeea51acff850bb365a5edd04"
  }
 }META*/

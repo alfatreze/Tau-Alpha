@@ -45,6 +45,7 @@ static int fetch(uint32_t *m)                        /* a new window, read coher
     return 1;
 }
 
+#define TICK_DT_MAX_MS 200u          /* a meter's dt_ms (ms since its previous tick) is capped here: after a pause or a page away the animation resumes, it does not jump */
 meter_stats_t meter_stats;
 /* The per-meter cost measurement (Talos 2 T4 gate, cores/meter_cost_core.h) is fw2/ui/meters_cost.c, a separate object of the Diagnostic Build, so this module's ceilings
  * (tools/player2/meter_budget.py) do not carry it; meter_cost_mark/meter_cost_note are empty inline functions when P2_DIAG is 0 (fw2/ui/meters_cost.h). */
@@ -71,7 +72,7 @@ void meters_tick(int allowed)
     const uint32_t t = cycles(), dt = (t - last_t) / (CLK_HZ / 1000u); last_t = t;
     uint32_t pl = 0, pr = 0;
     if (caps.wave) { const uint32_t pk = REG_RD(R_WAVE_PK); pl = ((pk & 0xFFFFu) * 3u) / 4u; pr = ((pk >> 16) * 3u) / 4u; REG_WR(R_WAVE_CTL, 1u); }      /* peaks since the last tick, then cleared */
-    mtr_in_t in = { lvl, frame++, (uint16_t)(dt > 200u ? 200u : dt), (uint16_t)bx, (uint16_t)by, (uint16_t)bw, (uint16_t)bh, th_role[TR_BG_BOTTOM], (uint8_t)force_next, (uint8_t)mp3play_paused_now(), pl, pr, (uint8_t)dg };
+    mtr_in_t in = { lvl, frame++, (uint16_t)(dt > TICK_DT_MAX_MS ? TICK_DT_MAX_MS : dt), (uint16_t)bx, (uint16_t)by, (uint16_t)bw, (uint16_t)bh, th_role[TR_BG_BOTTOM], (uint8_t)force_next, (uint8_t)mp3play_paused_now(), pl, pr, (uint8_t)dg };
     /* ABI 1.1 statistics. Nothing is accumulated while paused (the block is still drained so a resume starts a fresh window). */
     if (caps.stats && stats_take(&in.rms_l, &in.rms_r, &in.corr)) in.stats_ok = 1u; else in.rms_l = in.rms_r = 0u, in.corr = 0;
     if (in.paused) { in.rms_l = in.rms_r = 0u; in.corr = 0; }

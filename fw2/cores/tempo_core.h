@@ -8,7 +8,7 @@
  * Stepping after every chunk keeps the core's ring inside the span a step reads (docs/specs/features/audio/CYMO_TEMPO_INTEGRATION.md section 4).
  *
  * The includer provides: TEMPO_PS_L and TEMPO_PS_R (volatile uint32_t pointers to the two planar staging rings, TEMPO_RING/2 words each), TEMPO_PUSH(l, r) (returns 0 to
- * abort, as cymo_push() does on a pending reload) and optionally TEMPO_METER(l, r, n) (n output pairs of one hop, for the meters).
+ * abort, as cymo_push() does on a pending reload).
  * Staging is word-wide (two samples per word): 32-bit accesses are what the PSRAM window is proven for. */
 #ifndef TEMPO_CORE_H
 #define TEMPO_CORE_H
@@ -98,9 +98,6 @@ TEMPO_FN int tempo_drain(tempo_t *t)
             ws2_step_emit(&t->ws, tempo_rd, 0, cg, a, n, t->out_l, t->out_r);
             for (uint32_t i = 0; i < n; i++)
                 if (!TEMPO_PUSH(t->out_l[i], st ? t->out_r[i] : t->out_l[i])) return 0;   /* an abort is a reload: the stretcher restarts from scratch (every flush clears tempo_cfg_key), so the half-emitted hop is simply dropped */
-#ifdef TEMPO_METER
-            TEMPO_METER(t->out_l, st ? t->out_r : (const int16_t *)0, n);
-#endif
         }
         ws2_step_end(&t->ws, tempo_rd, 0, cg);
 #else
@@ -108,9 +105,6 @@ TEMPO_FN int tempo_drain(tempo_t *t)
         const int st = t->ws.core.ch == 2u;
         for (uint32_t i = 0; i < h; i++)
             if (!TEMPO_PUSH(t->out_l[i], st ? t->out_r[i] : t->out_l[i])) return 0;
-#ifdef TEMPO_METER
-        TEMPO_METER(t->out_l, st ? t->out_r : (const int16_t *)0, h);
-#endif
 #endif
     }
     return 1;

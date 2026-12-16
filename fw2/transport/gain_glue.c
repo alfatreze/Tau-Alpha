@@ -15,15 +15,17 @@ static void rg_for_track(uint32_t id)
  * step; the normal step is put back once the ramp up has finished (dip_poll, once per loop pass). */
 #define GAIN_STEP_NORMAL 149u
 #define GAIN_STEP_DIP 43u
+#define DIP_MUTE_MS 17u          /* mp3play_dip_begin waits this long for the slow ramp to reach zero (about 16 ms) before the caller changes anything */
+#define DIP_SLOW_MS 40u          /* the slow step stays this long after the dip ends (the ramp back up), then the normal step returns */
 static uint8_t dip_slow; static uint32_t dip_t0;
 SMALL void mp3play_dip_begin(void)
 {
     REG_WR(R_GAIN_STEP, GAIN_STEP_DIP); dip_slow = 1; dip_t0 = cycles();
     aout_gain_set(0u);
-    const uint32_t t = cycles(); while ((uint32_t)(cycles() - t) < CLK_HZ / 1000u * 17u) { }
+    const uint32_t t = cycles(); while ((uint32_t)(cycles() - t) < CLK_HZ / 1000u * DIP_MUTE_MS) { }
 }
 SMALL void mp3play_dip_end(void) { aout_gain_set(mp.gain_tgt); dip_t0 = cycles(); }
-static void dip_poll(void) { if (dip_slow && (uint32_t)(cycles() - dip_t0) > CLK_HZ / 1000u * 40u) { REG_WR(R_GAIN_STEP, GAIN_STEP_NORMAL); dip_slow = 0; } }
+static void dip_poll(void) { if (dip_slow && (uint32_t)(cycles() - dip_t0) > CLK_HZ / 1000u * DIP_SLOW_MS) { REG_WR(R_GAIN_STEP, GAIN_STEP_NORMAL); dip_slow = 0; } }
 
 /* Diagnostics: the 16-bit I2S slot adds 6 dB in one sample, so the gain dips (muted, switched, faded back) around the change. */
 SMALL void mp3play_a16_set(uint32_t on)

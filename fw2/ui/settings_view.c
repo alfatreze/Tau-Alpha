@@ -9,6 +9,7 @@
 #include "../gfx/font.h"
 #include "../cores/menupages_core.h"
 #include "../cores/view_core.h"
+#include "../cores/theme_core.h"      /* TC_PALETTE_N */
 #include "nowplaying.h"
 #include "meterlist_view.h"
 #include "../generated/meter_registry.h"
@@ -149,7 +150,7 @@ void settings_view_init_choices(void)
     static const char *theme_names[8];
     uint32_t n = theme_count(); if (n > 8u) n = 8u;
     for (uint32_t i = 0; i < n; i++) theme_names[i] = theme_name(i);
-    mg_set_choice(V_COLOUR, th_palette_name, 19u);
+    mg_set_choice(V_COLOUR, th_palette_name, TC_PALETTE_N);
     mg_set_choice(V_THEME, theme_names, n);
     mg_set_choice(V_METER, 0, meters_ui_count());                      /* the list draws each name from the TOC (meterlist_view.c): only the count is kept here, up to 64 */
 }

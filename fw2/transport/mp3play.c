@@ -38,7 +38,7 @@ SMALL void mp3play_init(int cymo_present)
     stream_init(&lp_stream, RING_SZ, 5u * CLK_HZ);
     library_load();
     aout_gain_unity();
-    mp.volume = 94u; mp.rg_mode = RG_TRACK; mp.tempo_idx = 2u; mp.speed_idx = 2u; mp.sel_pitch = 2u; mp.sel_stretch = 0u; mp.seek_idx = 1u;                              /* the default volume; ReplayGain on Track */
+    mp.volume = 94u; mp.rg_mode = RG_TRACK; mp.tempo_idx = TEMPO_IDX_ONE; mp.speed_idx = SPEED_IDX_ONE; mp.sel_pitch = 2u; mp.sel_stretch = 0u; mp.seek_idx = 1u;                              /* the default volume; ReplayGain on Track */
     gain_apply_heard(); REG_WR(R_GAIN_CTRL, 1u | (3u << 4) | 2u);       /* snap to the volume target: no ramp from a stale value */
     aout_snap_t s = aout_snap(); tl_init(&mp_tl, s.cnt); gov_init(&mp_gov, AOUT_USABLE);
     if (lib_state != 1) return;
@@ -136,17 +136,17 @@ void mp3play_pump(void)
     }
     if (tempo_pend && mp.state == MPS_DEC && mp.cur_valid && mp.cur_gen == mp.gen) {
         const uint32_t s0 = mp.seeks; do_seek(0);
-        if (mp.seeks != s0 || ++tempo_tries > 20u) tempo_pend = 0u;
+        if (mp.seeks != s0 || ++tempo_tries > TEMPO_SEEK_TRIES) tempo_pend = 0u;
     }
     if (mp.state != MPS_DEC) return;
-    for (uint32_t k = 0; k < 2u; k++) {
+    for (uint32_t k = 0; k < PUMP_DECODE_STEPS; k++) {
         aout_snap_t sn = aout_snap(); uint32_t fill = aout_fill(&sn);
         gov_publish(&mp_gov, 1, fill, &mp.gov_mode, &mp.degrade);
         if (!gov_decode_wanted(&mp_gov, fill)) break;
 #if P2_FLAC
         if (is_flac) { if (flac_pass(s)) break; continue; }
 #endif
-        if (aout_room() < (tempo_q8[mp.tempo_idx] == 256u ? 1152u : TEMPO_OUT_CAP)) { mp.stalls++; break; }      /* the whole output of one decoded block must fit before it is decoded */
+        if (aout_room() < (tempo_q8[mp.tempo_idx] == Q8_ONE ? MP3_BLOCK_PAIRS : TEMPO_OUT_CAP)) { mp.stalls++; break; }      /* the whole output of one decoded block must fit before it is decoded */
         pcm_blk_t b;
 #if MERA_STAGES
         const uint32_t sc0 = mera_rdcycle(), si0 = mera_rdinstret();
@@ -167,14 +167,14 @@ void mp3play_pump(void)
             if (ok) mp.skip_applied++;
         }
         if (st == MS_BLOCK) {
-            const uint32_t q8 = tempo_q8[mp.tempo_idx], neutral = q8 == 256u;
+            const uint32_t q8 = tempo_q8[mp.tempo_idx], neutral = q8 == Q8_ONE;
             if (!neutral && !tempo_active) { tempo_start(&tempo_st, DEC.rate, (uint8_t)b.ch, q8); tempo_active = 1; }      /* (re)start the stretcher at the first block of a segment */
             if (!seg_open_) {
                 if (!cur_rate || DEC.rate != cur_rate) {                 /* a rate we are not at: only legal on an empty ring (flushed or drained) */
                     aout_set_rate(DEC.rate, cymo_present_); cur_rate = DEC.rate; mp.rate = DEC.rate; mp.rate_changes++;
                 }
                 uint32_t rest = DEC.pairs_total > b.src_pos ? DEC.pairs_total - b.src_pos : 0u;
-                tl_seg_t *g = tl_open(&mp_tl, mp.gen, b.src_pos, neutral ? rest : (uint32_t)(((uint64_t)rest * 256u) / q8), neutral ? 0u : 4096u, neutral ? 1u : 256u, neutral ? 1u : (uint16_t)q8, neutral ? 0u : TLF_TEMPO);
+                tl_seg_t *g = tl_open(&mp_tl, mp.gen, b.src_pos, neutral ? rest : (uint32_t)(((uint64_t)rest * Q8_ONE) / q8), neutral ? 0u : TEMPO_SEG_TOL, neutral ? 1u : Q8_ONE, neutral ? 1u : (uint16_t)q8, neutral ? 0u : TLF_TEMPO);
                 if (!g) break;
                 seg_open_ = 1; seg_gain[g->gen & 3u].gen = g->gen; seg_gain[g->gen & 3u].g = dec_g; seg_gain[g->gen & 3u].id = lp.cur_id;
             }
@@ -268,7 +268,7 @@ SMALL uint32_t mp3play_library(uint32_t *err, uint32_t *n_tracks) { *err = lib_e
 SMALL const np_info_t *mp3play_np(void)
 {
     np.fault = (uint32_t)(mp.poly_fail ? 1u : 0u);
-    np.playing = mp.playing; np.held = mp.held; np.volume = mp.volume; np.rg_mode = mp.rg_mode; np.repeat = q.repeat; np.shuffle = lp.shuffle; np.varispeed = mp.speed_idx != 2u; np.tempo_q8 = np.varispeed ? (uint32_t)speed_num[mp.speed_idx] * 256u / speed_den[mp.speed_idx] : tempo_q8[mp.tempo_idx]; np.gov = mp.gov_mode; np.degrade = mp.degrade;
+    np.playing = mp.playing; np.held = mp.held; np.volume = mp.volume; np.rg_mode = mp.rg_mode; np.repeat = q.repeat; np.shuffle = lp.shuffle; np.varispeed = mp.speed_idx != SPEED_IDX_ONE; np.tempo_q8 = np.varispeed ? (uint32_t)speed_num[mp.speed_idx] * Q8_ONE / speed_den[mp.speed_idx] : tempo_q8[mp.tempo_idx]; np.gov = mp.gov_mode; np.degrade = mp.degrade;
     return &np;
 }
 
@@ -285,7 +285,7 @@ SMALL void mp3play_io_quiesce(void)
     uint32_t t0 = cycles();
     while (lp_stream.fl.active) {
         if (stream_wait_idle(&lp_stream, cycles(), slot_read_poll())) break;
-        if ((uint32_t)(cycles() - t0) > 4u * CLK_HZ) break;
+        if ((uint32_t)(cycles() - t0) > IO_QUIESCE_MAX_S * CLK_HZ) break;
     }
 }
 /* The stream's foreground-read guard (fw2/stream/io_guard.h) is these two: aliases, so the port costs nothing. */

@@ -62,6 +62,12 @@ static uint32_t ft_cyc;                                   /* decode cycles since
 /* Tempo (spec 8.3): the Tau-written stretcher and funnel are reused unchanged. Staging ring: the PSRAM window at +6 MiB, planar (the library image, queue and dead-track bitmap are below it). */
 #define TEMPO_PS_L ((volatile uint32_t *)(uintptr_t)0xA4600000u)
 #define TEMPO_PS_R ((volatile uint32_t *)(uintptr_t)0xA4610000u)
+#define MP3_BLOCK_PAIRS 1152u                             /* output pairs of the largest decoded MP3 block (one MPEG-1 Layer III frame): the room a block needs at tempo 1.00 */
+#define Q8_ONE 256u                                       /* 1.00 in Q8 fixed point: the neutral tempo factor (tempo_q8[] entries are speed x 256) */
+#define TEMPO_SEG_TOL 4096u                               /* pairs a stretched segment's put total may differ from its expected length (tl_open tol; neutral segments: 0, exact) */
+#define PUMP_DECODE_STEPS 2u                              /* decode steps one pump pass may take (each re-asks the governor): the UI gets the CPU in between */
+#define IO_QUIESCE_MAX_S 4u                               /* seconds mp3play_io_quiesce waits for the stream's read in flight at most */
+#define TEMPO_SEEK_TRIES 20u                              /* pump passes the tempo restart's re-seek is retried before it is given up */
 #define TEMPO_OUT_CAP 2100u                               /* output pairs one decoded block can yield: 1152 / 0.75 = 1536 at the slowest offered speed, plus a hop (512) */
 #define TEMPO_SLICE 1                                     /* the RAM diet's slice mode (host-equivalent, B-674): about 1.75 KB less on-chip RAM */
 /* The stretched output goes to the ring in blocks of 128 pairs as it is produced; the room for the whole output of a decoded block is checked BEFORE decoding it, so no block is ever refused. */
@@ -73,7 +79,7 @@ static inline int tempo_push(int16_t l, int16_t r) { tempo_buf[2u * tempo_n] = l
 #define WS_DATA
 #include "../cores/tempo_core.h"
 static tempo_t tempo_st; static uint8_t tempo_active;
-static uint8_t tempo_pend, tempo_tries;
+static uint8_t tempo_pend, tempo_tries;              /* a tempo change waits for its re-seek; the pump passes it has been tried (TEMPO_SEEK_TRIES) */
 #define SMALL __attribute__((optimize("Os")))      /* not on the decode path: smaller code is what the 192 KB link needs */
 #include "../platform/linker_syms.h"
 #define RING_PTR ((const uint8_t *)(uintptr_t)(0xC0000000u + (uint32_t)(uintptr_t)&_ring_start))
