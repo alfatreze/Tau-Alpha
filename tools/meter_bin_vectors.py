@@ -28,13 +28,14 @@ def sha(b): return hashlib.sha256(b).hexdigest()
 
 def build_packs():
     """({key: window pack}, v1 bundle bytes of the slot-linked packs)"""
-    import pack_meter as pm, build_packs as bp, pack_bundle as pb
+    import pack_meter as pm, pack_bundle as pb
     win, slots = {}, []
     with tempfile.TemporaryDirectory() as td:
         for key in sorted(pm.SLOT, key=lambda k: pm.SLOT[k]):
             hid = int(real_id(key)[4:8], 16)               # the low 16 bits of the id hash
-            win[key], _ = pm.build(key, pm.SLOT_BASE + bp.WINDOW_SLOT * pm.SLOT_SIZE, Path(td) / (key + "_w.elf"), header_id=hid)
-        for k, b in bp.build_all(Path(td)): slots.append(b)
+            win[key], _ = pm.build(key, mb.WINDOW, Path(td) / (key + "_w.elf"), header_id=hid)
+            slot, _ = pm.build(key, pm.SLOT_BASE + pm.SLOT[key] * pm.SLOT_SIZE, Path(td) / (key + "_s.elf"))     # linked for its own slot (the v1 layout)
+            slots.append(slot)
     return win, pb.bundle(slots)
 
 
@@ -44,7 +45,7 @@ def write_packages(win, out):
         d = out / "packages" / key; d.mkdir(parents=True, exist_ok=True)
         (d / "meter.bin").write_bytes(pack)
         ph = mb.pack_header(pack)
-        man = {"schema": 1, "id": real_id(key), "name": manifest(key)["name"], "version": "0.7.0", "author": "Tau Alpha", "licence": "MIT", "abi": "%d.%d" % (ph["abi"] >> 8, ph["abi"] & 255), "params_rev": 1,
+        man = {"schema": 1, "id": real_id(key), "name": manifest(key)["name"], "version": "0.7.0", "author": "Tau Alpha", "licence": "Apache-2.0", "abi": "%d.%d" % (ph["abi"] >> 8, ph["abi"] & 255), "params_rev": 1,
                "files": {"meter.bin": sha(pack)}, "signature": None}
         (d / "meter.json").write_text(json.dumps(man, indent=1) + "\n"); dirs.append(d)
     return dirs

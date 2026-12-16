@@ -1,4 +1,4 @@
-# Map-only (analysis and synthesis) probe of the Talos engine, entity level. MIT licence.
+# Map-only (analysis and synthesis) probe of the Talos engine, entity level. Apache-2.0.
 # top = tau_talos itself (all its ports become pins; nothing is optimised away for lack of a consumer).
 # Staged FLAT by tools/probes/talos_feat/run_probe.py: this file, the .qpf, tau_talos.sv and its leaf modules at the root.
 # Device and the global synthesis settings are those of tools/sdram_probe/sdram_probe.qsf (= src/fpga/ap_core.qsf).

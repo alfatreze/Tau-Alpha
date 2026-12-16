@@ -4,7 +4,7 @@
  "name": "LAYERED WAVE",
  "version": "0.7.0",
  "author": "Tau Alpha",
- "licence": "MIT",
+ "licence": "Apache-2.0",
  "abi": "1.2",
  "params_rev": 1,
  "files": {

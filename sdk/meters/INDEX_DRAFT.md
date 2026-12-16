@@ -20,7 +20,7 @@ SHA256SUMS.txt
       "name": "WINAMP SCOPE", "version": "1.0.0", "abi": "1.0", "tau_min": "0.0", "params_rev": 1,
       "package": "dist/143acb80cbcd1b08b84c2661eeab3414.tmeter",
       "sha256": "<of the package>", "size": 38199,
-      "author": "alfatreze", "licence": "MIT",
+      "author": "alfatreze", "licence": "Apache-2.0",
       "source": "https://github.com/alfatreze/tau-alpha-meters/tree/<commit>/meters/winamp_scope",
       "commit": "<the commit CI built>" } ],
   "revoked": [ { "id": "...", "version": "1.0.0", "reason": "plain words" } ] }

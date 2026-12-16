@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: Apache-2.0
 # Copyright 2026 alfatreze
-"""Derive the glyph-coverage -> blend-weight table for text, from first principles (MIT, Tau Alpha).
+"""Derive the glyph-coverage -> blend-weight table for text, from first principles (Apache-2.0, Tau Alpha).
 
 Written new on 2026-11-25 for the Talos v2 rewrite (decision D-T20: the inherited 16-number table is redone).
 Nothing here reads, copies or adapts any earlier table-fitting tool.

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: Apache-2.0
 # Copyright 2026 alfatreze
-"""Text anti-aliasing weight table: fit, report and check (MIT, Tau Alpha). Rewritten clean-room from the callers (tools/gen_themes.py, docs/specs/reference/HELIOS.md,
+"""Text anti-aliasing weight table: fit, report and check (Apache-2.0, Tau Alpha). Rewritten clean-room from the callers (tools/gen_themes.py, docs/specs/reference/HELIOS.md,
 docs/specs/features/graphics/FONT_SPEC.md, THEME_SPEC.md) and the shipped tables in src/fpga/core/tau_talos.sv (cov_weight, cov_weight_light).
 
     python3 tools/gen_text_gamma.py            # fit the dark-polarity table, print the report and the SystemVerilog function

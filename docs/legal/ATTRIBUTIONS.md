@@ -4,7 +4,7 @@ Tau stands on other people's work. Where code or data is included, the name and 
 header or licence file, checked against the repository. The short, authoritative provenance statement is [NOTICE.md](../../NOTICE.md);
 this page expands it and must stay consistent with it. If they ever differ, NOTICE.md and the licence files win and this page is wrong.
 
-Contents: [What is MIT and what is not](#what-is-mit-and-what-is-not) · [Included in the repository](#included-in-the-repository) ·
+Contents: [What is Apache-2.0 and what is not](#what-is-apache-20-and-what-is-not) · [Included in the repository](#included-in-the-repository) ·
 [Studied or evaluated, not included](#studied-or-evaluated-not-included) · [Tooling and test dependencies](#tooling-and-test-dependencies) ·
 [The one-way GPL rule](#the-one-way-gpl-rule) · [Tau's own work](#taus-own-work) · [Licence text locations](#licence-text-locations)
 
@@ -81,9 +81,9 @@ Not shipped in the core, used to build or check it:
 
 ## The one-way GPL rule
 
-Tau's own code is MIT, so **GPL RTL must never be copied in**. GPL and unlicensed graphics-hardware designs (for example Minimig's blitter, PSX_MiSTer's GPU) were studied for
+Tau's own code is Apache-2.0 (MIT up to v0.7.5), so **GPL RTL must never be copied in**. GPL and unlicensed graphics-hardware designs (for example Minimig's blitter, PSX_MiSTer's GPU) were studied for
 technique only; the techniques are old and safe to reimplement independently, but their code would pull the GPL in. The blit engine, blend pipeline and other
-Tau RTL are written from the technique, not from those sources. The same one-way rule applies between Tau and its companion Tau Omega: code may flow from MIT into a
+Tau RTL are written from the technique, not from those sources. The same one-way rule applies between Tau and its companion Tau Omega: code may flow from Tau's permissive licence into a
 stricter host such as an AGPL project, never the reverse. Sources: [PHASE_F_SPEC.md](../PHASE_F_SPEC.md) (licence table and decision), [DECISIONS.md](../project/DECISIONS.md), AUDIT_TRAIL B-085.
 
 ## Tau's own work
@@ -99,7 +99,8 @@ No endorsement by HarpMudd, RealNetworks, Rasmus Andersson, Analogue, or other u
 
 | Licence | File |
 |---|---|
-| Tau and HarpMudd (MIT) | [LICENSE](../../LICENSE) |
+| Tau (Apache-2.0; releases up to v0.7.5: MIT) | [LICENSE](../../LICENSE) |
+| HarpMudd MP3 Player (MIT; its code was replaced by 2026-12) | the upstream repository's `LICENSE` ([HarpMudd.mp3player](https://github.com/harpmudd/HarpMudd.mp3player)) |
 | Space Grotesk (OFL 1.1) | `third_party/font/OFL-SpaceGrotesk.txt` |
 | Tamzen / Tamsyn | `third_party/font/LICENSE-Tamzen` |
 | VexRiscv (MIT) | `third_party/vexriscv/LICENSE` |

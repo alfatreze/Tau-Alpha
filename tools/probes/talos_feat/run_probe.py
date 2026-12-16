@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: Apache-2.0
 # Copyright 2026 alfatreze
-"""Run ONE map-only (quartus_map) configuration of the Talos engine on the Quartus VM. MIT licence.
+"""Run ONE map-only (quartus_map) configuration of the Talos engine on the Quartus VM. Apache-2.0.
 
   run_probe.py NAME [--engine PATH] [--param K=V ...] [--macro K[=V] ...] [--extra FILE ...] [--dry-run]
 

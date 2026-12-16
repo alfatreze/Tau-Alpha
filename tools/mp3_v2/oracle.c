@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright 2026 alfatreze
 /* MP3 v2 float oracle: a command-line decoder around the PRISTINE lieff/minimp3 (CC0 1.0, third_party/minimp3/minimp3.h, unchanged).
- * Own code (Tau Alpha, MIT). Decodes a whole MP3 file to 16-bit PCM and/or a float dump, deterministically:
+ * Own code (Tau Alpha, Apache-2.0). Decodes a whole MP3 file to 16-bit PCM and/or a float dump, deterministically:
  *   oracle <in.mp3> [--pcm out.s16le] [--f32 out.f32le] [--frames N] [--verbose]
  * Always prints one JSON line to stdout: frames, decoded frames, hz, channels, sample pairs, float peak (1.0 = 16-bit full scale), count of
  * samples beyond +-1.0 (clipping potential of the float output), count of rail samples in the 16-bit output.

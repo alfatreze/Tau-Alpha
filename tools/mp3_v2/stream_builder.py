@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: Apache-2.0
 # Copyright 2026 alfatreze
-"""MP3 decoder v2, WP-08: the synthetic Layer III stream builder (own code, MIT; written from the layout of ISO/IEC 11172-3 and 13818-3).
+"""MP3 decoder v2, WP-08: the synthetic Layer III stream builder (own code, Apache-2.0; written from the layout of ISO/IEC 11172-3 and 13818-3).
 
 It writes LEGAL MPEG-1 / MPEG-2 / MPEG-2.5 Layer III streams from random but seeded content, exercising every decoder feature, parses streams back (the parser
 works on the BYTES, not on the writer's intent), measures coverage from the parsed streams, and checks the streams against the float oracle (tools/mp3_v2/oracle.*):
