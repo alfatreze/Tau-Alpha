@@ -51,15 +51,15 @@ def poly_tables():
 
 
 def tree(src_dir=None):
-    """a source tree with fw2/decode/mp3v2 and fw/mp3_poly_hw.h at their relative places; src_dir overrides the WP-17 files (mutants)"""
+    """a source tree with fw2/decode/mp3v2 and fw2/decode/mp3_poly_hw.h at their relative places; src_dir overrides the WP-17 files (mutants)"""
     if not src_dir:
         return ROOT
     t = Path(src_dir)
-    (t / "fw2/decode/mp3v2").mkdir(parents=True, exist_ok=True); (t / "fw").mkdir(exist_ok=True)
+    (t / "fw2/decode/mp3v2").mkdir(parents=True, exist_ok=True)
     for n in THEIRS + MINE:
         dst = t / "fw2/decode/mp3v2" / n
         if not dst.exists(): shutil.copy(DEC / n, dst)
-    shutil.copy(ROOT / "fw/mp3_poly_hw.h", t / "fw/mp3_poly_hw.h")
+    shutil.copy(ROOT / "fw2/decode/mp3_poly_hw.h", t / "fw2/decode/mp3_poly_hw.h")
     return t
 
 

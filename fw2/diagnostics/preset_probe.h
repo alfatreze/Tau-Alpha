@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright 2026 alfatreze
-/* Preset-read probe (diagnostic only; docs/features/METER_PRESETS_EXTERNAL.md step 0b, B-963). On every new track, right after the cover is loaded and under the same rules (governor NORMAL, the media stream quiesced), it opens a
+/* Preset-read probe (diagnostic only). On every new track, right after the cover is loaded and under the same rules (governor NORMAL, the media stream quiesced), it opens a
  * 200-byte file by path through the cover's data slot and reads it, as a one-preset file would be read, and records how long each step took, whether the bytes are the expected ones, how full the audio ring was when it
  * started and whether the audio fell behind (the ring's `dry` and `under_ring` counters moved). The Report rows are "PP ...". The file is `preset-probe.bin` in the core's own Assets folder (the packager writes it). */
 #ifndef P2_PRESET_PROBE_H

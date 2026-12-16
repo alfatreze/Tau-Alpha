@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: Apache-2.0
 # Copyright 2026 alfatreze
-"""B-631: fw/halcyon_core.h (the real C, compiled here) against tools/lab/halcyon_model.py at Q2.22 with the analog-matched design: control positions to stage steps, the table
+"""B-631: fw2/cores/halcyon_core.h (the real C, compiled here) against tools/lab/halcyon_model.py at Q2.22 with the analog-matched design: control positions to stage steps, the table
 coefficients (exact integers), and the peak-safe preamp (never below the exact peak of the quantised cascade, at most 0.8 dB above it). Also: the generated table is fresh."""
 import math, os, random, subprocess, sys, tempfile
 os.environ["EQ_COEF_BITS"] = "24"
@@ -18,7 +18,7 @@ def check(name, ok, info=""):
     print(("ok   " if ok else "FAIL ") + name + (" " + info if info else ""))
     fails += 0 if ok else 1
 
-check("fw/halcyon_tab.h is up to date with tools/gen_halcyon_tab.py", (ROOT / "fw/halcyon_tab.h").read_text() == tab.render())
+check("fw2/cores/halcyon_tab.h is up to date with tools/gen_halcyon_tab.py", (ROOT / "fw2/cores/halcyon_tab.h").read_text() == tab.render())
 # Drift alarm (information only, never a failure): a fresh optimiser run against the committed fit. The tables are built from tools/halcyon_fit_q22.json, so a platform
 # whose numeric libraries move the last bits of the fit cannot break the build any more (B-938); this line says how far a fresh run is from the committed values.
 _drift = [max(abs(a - b) for a, b in zip(m.stage_q(i, (k - 18) / 2.0, True), tuple(g.quantise(v, "x", []) for v in g.design_stage(m.STAGES[i][1], m.STAGES[i][2], m.STAGES[i][3], (k - 18) / 2.0, True))))
@@ -30,7 +30,7 @@ sets += [{k: (rnd.randint(0, 5) if k == "sibilance" else rnd.randint(-5, 5)) for
 sets += [dict(m.ZERO, **{k: v}) for k in m.MACROS for v in ((0, 5) if k == "sibilance" else (-5, 5))]
 with tempfile.TemporaryDirectory() as d:
     exe = Path(d) / "h"
-    r = subprocess.run(["cc", "-std=gnu11", "-O1", "-Wall", "-Wextra", "-I", str(ROOT / "fw"), "-o", str(exe), str(ROOT / "sim/halcyon_core_harness.c")], capture_output=True, text=True)
+    r = subprocess.run(["cc", "-std=gnu11", "-O1", "-Wall", "-Wextra", "-I", str(ROOT / "fw2/cores"), "-o", str(exe), str(ROOT / "sim/halcyon_core_harness.c")], capture_output=True, text=True)
     if r.returncode:
         print(r.stdout, r.stderr); sys.exit(1)
     inp = "\n".join(" ".join(str(c[k]) for k in m.MACROS) for c in sets)

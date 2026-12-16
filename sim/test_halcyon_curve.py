@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: Apache-2.0
 # Copyright 2026 alfatreze
-"""B-644: fw/halcyon_curve.h (the real C) draws the response the model says: for the eight presets and 150 random control sets, the 40 curve values (the six selected table rows
+"""B-644: fw2/cores/halcyon_curve.h (the real C) draws the response the model says: for the eight presets and 150 random control sets, the 40 curve values (the six selected table rows
 added in dB, the infrasonic stage, minus the preamp's attenuation) match the exact response of the quantised cascade (six tone stages plus the infrasonic stage, Q2.22) minus the
 preamp, within 0.07 dB (a sum of seven 1/64 dB roundings); and three mutants (preamp ignored, infrasonic stage ignored, one stage's row dropped) are killed."""
 import os, random, subprocess, sys, tempfile
@@ -39,16 +39,16 @@ def worst(out):
     return w
 
 fails = 0
-w = worst(run(ROOT / "fw"))
+w = worst(run(ROOT / "fw2/cores"))
 ok = w <= 0.07
 print(("ok   " if ok else "FAIL ") + "curve equals the exact quantised cascade response minus the preamp for %d settings (worst error %.3f dB)" % (len(sets), w)); fails += not ok
-src = (ROOT / "fw/halcyon_curve.h").read_text()
+src = (ROOT / "fw2/cores/halcyon_curve.h").read_text()
 for name, (a, b) in {"preamp ignored": ("int32_t sum = hal_infra_mag[k] - n * 8;", "int32_t sum = hal_infra_mag[k];"),
                      "infrasonic stage ignored": ("int32_t sum = hal_infra_mag[k] - n * 8;", "int32_t sum = -n * 8;"),
                      "one stage dropped": ("for (uint32_t s = 0; s < HAL_NSTAGE; s++)", "for (uint32_t s = 1; s < HAL_NSTAGE; s++)")}.items():
     assert a in src, name
     d = Path(tmp.name) / ("m" + name.replace(" ", "_")); d.mkdir()
-    for f in ("halcyon_core.h", "halcyon_tab.h"): (d / f).write_text((ROOT / "fw" / f).read_text())
+    for f in ("halcyon_core.h", "halcyon_tab.h"): (d / f).write_text((ROOT / "fw2/cores" / f).read_text())
     (d / "halcyon_curve.h").write_text(src.replace(a, b, 1))
     killed = worst(run(d)) > 0.07
     print(("ok   mutant killed: " if killed else "FAIL mutant survived: ") + name); fails += not killed

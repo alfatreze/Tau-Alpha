@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright 2026 alfatreze
-/* fw2/cores/timeline_core.h -- Player 2 timeline (docs/features/PLAYER_V2_SPEC.md sections 3 (P2, P3, P4) and 5). Pure logic: no MMIO, host-tested (sim/test_p2_timeline.py).
+/* fw2/cores/timeline_core.h -- Player 2 timeline. Pure logic: no MMIO, host-tested (sim/test_p2_timeline.py).
  *
  * The timeline is a short queue of SEGMENTS. A segment is a contiguous run of the PCM ring that belongs to one track at one speed. Everything position-related is derived
  * from the queue and ONE hardware number, `heard`: the pairs the output side has consumed, in ring-push-count units (R_RING_CNT minus the FIFO level). The domain is a
@@ -46,9 +46,6 @@ typedef struct {
     uint32_t empty;              /* segments closed with no pair (dropped from the queue) */
 } tl_t;
 
-#ifndef BUG
-#define BUG 0
-#endif
 
 static inline void tl_init(tl_t *t, uint32_t push_count_now)
 {
@@ -64,11 +61,7 @@ static inline tl_seg_t *tl_open(tl_t *t, uint32_t gen, uint32_t src_start, uint3
     if (t->n >= TL_MAX) { t->overflow++; return 0; }
     tl_seg_t *g = tl_at(t, t->n); t->n++;
     g->gen = gen; g->ring_start = t->put_total; g->ring_end = TL_OPEN_END;
-#if BUG == 5
-    g->src_start = 0;
-#else
     g->src_start = src_start;
-#endif
     g->put = 0; g->expect = expect; g->tol = tol; g->num = num ? num : 1u; g->den = den ? den : 1u; g->flags = flags;
     return g;
 }
@@ -77,16 +70,8 @@ static inline tl_seg_t *tl_open(tl_t *t, uint32_t gen, uint32_t src_start, uint3
 static inline void tl_put(tl_t *t, uint32_t pairs)
 {
     if (!t->n) return;
-#if BUG == 6
-    tl_at(t, 0)->put += pairs;
-#else
     tl_at(t, (uint8_t)(t->n - 1u))->put += pairs;
-#endif
-#if BUG == 7
-    /* the put count forgets the pairs: the next segment starts at the wrong place */
-#else
     t->put_total += pairs;
-#endif
 }
 
 /* The decoder reached the end of the newest segment. Returns 0 if the accounting holds, 1 if not. */
@@ -96,18 +81,10 @@ static inline int tl_close(tl_t *t)
     tl_seg_t *g = tl_at(t, (uint8_t)(t->n - 1u));
     g->ring_end = t->put_total;
     if (!g->put) {               /* a track that produced no pair is never heard: it leaves the queue (no swap to it and back), the accounting still judges it */
-#if BUG != 9
         t->n--; t->empty++;
-#endif
     }
     if (!g->expect) return 0;
     int32_t d = (int32_t)(g->put - g->expect);
-#if BUG == 2
-    d = 0;                       /* the check never fires */
-#endif
-#if BUG == 8
-    if (d > 0) d = 0;            /* only a shortfall is reported: an overlong segment passes */
-#endif
     if ((d < 0 ? -d : d) > (int32_t)g->tol) { t->acct_err++; t->last_delta = d; return 1; }
     return 0;
 }
@@ -116,11 +93,7 @@ static inline int tl_close(tl_t *t)
 static inline void tl_flush(tl_t *t, uint32_t push_count_now)
 {
     t->head = 0; t->n = 0; t->flushes++;
-#if BUG == 4
-    (void)push_count_now;        /* keeps the old put count: the next segment starts in the future */
-#else
     t->put_total = push_count_now;
-#endif
 }
 
 /* The segment the output side is inside: the one with ring_start <= heard < ring_end. NULL when nothing is queued or heard is before the first segment. */
@@ -128,16 +101,8 @@ static inline const tl_seg_t *tl_current(const tl_t *t, uint32_t heard)
 {
     for (uint8_t i = 0; i < t->n; i++) {
         const tl_seg_t *g = tl_atc(t, i);
-#if BUG == 3
-        int after_start = heard >= g->ring_start;                   /* unsigned: wrong across the 2^32 wrap */
-        int before_end = g->ring_end == TL_OPEN_END || heard < g->ring_end;
-#elif BUG == 1
-        int after_start = (int32_t)(heard - g->ring_start) > 0;      /* the first pair of a segment is not "heard" yet */
-        int before_end = g->ring_end == TL_OPEN_END || (int32_t)(heard - g->ring_end) < 0;
-#else
         int after_start = (int32_t)(heard - g->ring_start) >= 0;
         int before_end = g->ring_end == TL_OPEN_END || (int32_t)(heard - g->ring_end) < 0;
-#endif
         if (after_start && before_end) return g;
     }
     return 0;

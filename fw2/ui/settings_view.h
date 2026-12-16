@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright 2026 alfatreze
-/* Player 2 Settings view (Home > Appearance / Audio / Playback / Diagnostics / Info, the previous player's structure): the pages and navigation are cores/menupages_core.h (host-tested); this file reads the values,
+/* Player 2 Settings view (Home > Appearance / Audio / Playback / Diagnostics / Info): the pages and navigation are cores/menupages_core.h (host-tested); this file reads the values,
  * applies what the core says changed (a transport preference through mp3play_pref_set, so every change takes effect at once and the persisted ones are saved by the settings service) and draws. */
 #ifndef P2_SETTINGS_VIEW_H
 #define P2_SETTINGS_VIEW_H

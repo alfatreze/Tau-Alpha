@@ -1,0 +1,56 @@
+# Mutants of fw2/cores/timeline_core.h (red-then-green: a host test builds each one and must fail; sim/mutate.py applies them).
+# Each edit's find text must occur exactly once in the source (sim/test_mutants_integrity.py).
+file: fw2/cores/timeline_core.h
+macro: BUG
+=== mutant 1
+<<< find
+        int after_start = (int32_t)(heard - g->ring_start) >= 0;
+>>> replace
+        int after_start = (int32_t)(heard - g->ring_start) > 0;      /* the first pair of a segment is not "heard" yet */
+=== mutant 2
+<<< find
+    int32_t d = (int32_t)(g->put - g->expect);
+    if ((d < 0 ? -d : d) > (int32_t)g->tol) { t->acct_err++; t->last_delta = d; return 1; }
+>>> replace
+    int32_t d = (int32_t)(g->put - g->expect);
+    d = 0;                       /* the check never fires */
+    if ((d < 0 ? -d : d) > (int32_t)g->tol) { t->acct_err++; t->last_delta = d; return 1; }
+=== mutant 3
+<<< find
+        int after_start = (int32_t)(heard - g->ring_start) >= 0;
+        int before_end = g->ring_end == TL_OPEN_END || (int32_t)(heard - g->ring_end) < 0;
+>>> replace
+        int after_start = heard >= g->ring_start;                   /* unsigned: wrong across the 2^32 wrap */
+        int before_end = g->ring_end == TL_OPEN_END || heard < g->ring_end;
+=== mutant 4
+<<< find
+    t->put_total = push_count_now;
+>>> replace
+    (void)push_count_now;        /* keeps the old put count: the next segment starts in the future */
+=== mutant 5
+<<< find
+    g->src_start = src_start;
+>>> replace
+    g->src_start = 0;
+=== mutant 6
+<<< find
+    tl_at(t, (uint8_t)(t->n - 1u))->put += pairs;
+>>> replace
+    tl_at(t, 0)->put += pairs;
+=== mutant 7
+<<< find
+    t->put_total += pairs;
+>>> replace
+    /* the put count forgets the pairs: the next segment starts at the wrong place */
+=== mutant 8
+<<< find
+    int32_t d = (int32_t)(g->put - g->expect);
+    if ((d < 0 ? -d : d) > (int32_t)g->tol) { t->acct_err++; t->last_delta = d; return 1; }
+>>> replace
+    int32_t d = (int32_t)(g->put - g->expect);
+    if (d > 0) d = 0;            /* only a shortfall is reported: an overlong segment passes */
+    if ((d < 0 ? -d : d) > (int32_t)g->tol) { t->acct_err++; t->last_delta = d; return 1; }
+=== mutant 9
+<<< find
+        t->n--; t->empty++;
+>>> replace

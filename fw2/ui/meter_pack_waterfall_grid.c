@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 alfatreze
 /* Waterfall as a loadable meter pack: meter_waterfall_grid.c included under P2_PACK, where its real code exists (the firmware has only a stub): see meter_pack_winamp_bars.c. It draws with the framework's
  * methods through the host table: rectangles for the cells, gfx_scroll_down for the spectrogram's scroll and a palette blit (gfx_cblit from a one-row plane in the stash) for the entering row. Build: tools/player2/pack_meter.py waterfall_grid. */
 #define MTR_PACK_NEEDS_MINOR 2                    /* gfx_scroll_left (ABI 1.2): the horizontal spectrogram */

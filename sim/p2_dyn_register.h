@@ -5,6 +5,17 @@
  * those buffers from descriptor files (what tools/player2/meter_desc.py builds) -- row = the descriptor's manifest slot, the rows in between present but hidden (not selectable), the ids those of the shipped meters of that slot --
  * and runs the real registry on it (toc_index: selectable rows, fallback row, tuning collisions), and provides the window loader: selecting a row puts "its pack" in the window (a 64-byte stub whose first word is the row
  * number, then the descriptor as the image's last section), so the real dyn_register, tick dispatch, strikes, presets and tuning run on it. Include AFTER meters.c. */
+/* The music stream and the preset files (fw2/transport/mp3play.c, fw2/art/mpreset_host.c) are not linked: no stream to quiesce, no preset file found. A harness that
+ * links the real preset-file code (and its own quiesce) defines HARNESS_REAL_MPH. */
+#ifndef HARNESS_REAL_MPH
+void mp3play_io_quiesce(void) { }
+uint32_t mph_enter(uint32_t hash, uint32_t mid) { (void)hash; (void)mid; return 0u; }
+void mph_name(uint32_t pos, char *out) { (void)pos; out[0] = 0; }
+void mph_forget(uint32_t hash) { (void)hash; }
+uint32_t mph_id1(uint32_t pos) { (void)pos; return 0u; }
+int mph_find(uint32_t id1) { (void)id1; return -1; }
+int mph_values(uint32_t hash, uint32_t pos, const mp_param_t *ps, uint32_t np, uint16_t *vals) { (void)hash; (void)pos; (void)ps; (void)np; (void)vals; return 0; }
+#endif
 static uint8_t desc_by_row[8][4096]; static uint32_t desc_len_by_row[8];
 typedef struct { const uint8_t *b; uint32_t n; } dyn_buf_t;
 static int dyn_buf_rd(void *c, uint32_t off, uint8_t *dst, uint32_t n) { const dyn_buf_t *d = (const dyn_buf_t *)c; if (off > d->n || n > d->n - off) return 0; memcpy(dst, d->b + off, n); return 1; }

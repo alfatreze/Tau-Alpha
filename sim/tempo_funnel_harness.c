@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright 2026 alfatreze
-/* Host harness for fw/tempo_core.h (B-557): decoded PCM read from a raw int16 file (interleaved when stereo), delivered in frames of a given size through tempo_frame(),
+/* Host harness for fw2/cores/tempo_core.h (B-557): decoded PCM read from a raw int16 file (interleaved when stereo), delivered in frames of a given size through tempo_frame(),
  * every output pair collected. usage: tempo_funnel_harness <in.raw> <out.raw> <rate> <channels> <speed_q8> <frame_samples> [abort_after_pairs]
  * stderr: "pairs frames_done aborted". The staging ring is a host array; a second start (after an abort) replays the input from the beginning into a fresh stretcher. */
 #include <stdio.h>
@@ -18,7 +18,7 @@ static int push_pair(int32_t l, int32_t r)
     return 1;
 }
 #define TEMPO_PUSH(l, r) push_pair((l), (r))
-#include "../fw/tempo_core.h"
+#include "../fw2/cores/tempo_core.h"
 static tempo_t T;
 int main(int argc, char **argv)
 {

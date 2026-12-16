@@ -2,7 +2,7 @@
 // Copyright 2026 alfatreze
 /* fw2/decode/mp3v2/front_c.c -- MP3 decoder v2, front end C (WP-15): stereo processing, short-block reorder, spectrum metadata. See front_c.h for the interface and the rules.
  * Own code (Tau Alpha), structured after lieff/minimp3's stereo and reorder functions (CC0 1.0, third_party/minimp3/, courtesy credit); the adapted functions are listed in
- * docs/features/MP3_V2_FRONT_C_NOTES.md. The arithmetic is WP-12's (tools/mp3v2/fixed_model.c, formats doc 3.4).
+ * the front end C notes. The arithmetic is the fixed-point model's (tools/mp3v2/fixed_model.c, formats doc 3.4).
  * No stream data is read here (every input is a decoded line), so there is no unaligned-access question; no division, no float, no libgcc call. */
 #include "front_c.h"
 #include "tables.h"

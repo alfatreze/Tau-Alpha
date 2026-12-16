@@ -1,13 +1,10 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright 2026 alfatreze
-/* fw2/cores/about_core.h -- the About page: what a person wants to know about the player, in words (docs/features/ABOUT_PAGE_SPEC.md, decisions D-U01/D-U02). Pure: the caller fills an `about_in_t` from the player's state;
+/* fw2/cores/about_core.h -- the About page: what a person wants to know about the player, in words. Pure: the caller fills an `about_in_t` from the player's state;
  * `about_get` returns the i-th visible row (sections that do not apply, such as PLAYING NOW with no track, are skipped). Host-tested by sim/test_p2_about.py with a fixture for every state of every row. */
 #ifndef ABOUT_CORE_H
 #define ABOUT_CORE_H
 #include <stdint.h>
-#ifndef BUG
-#define BUG 0
-#endif
 enum { AB_HEAD = 0, AB_ROW, AB_TEXT };                         /* a section heading (label), a label and a value, a line of text (value) */
 typedef struct { uint8_t kind; char label[24]; char value[44]; } about_row_t;
 typedef struct {
@@ -67,7 +64,7 @@ static inline void ab_fill(const about_in_t *in, uint32_t r, about_row_t *o)
     case AR_HW: LBL("HARDWARE"); { static const char hx[] = "0123456789ABCDEF"; for (int s = 28; s >= 0; s -= 4) v[n++] = hx[(in->core_version >> s) & 15u]; v[n] = 0; } break;
     case AR_MADE: LBL("MADE BY"); ab_str(v, 0, C, "ALFATREZE"); break;
     case AR_WEB: LBL("WEBSITE"); ab_str(v, 0, C, "GITHUB.COM/ALFATREZE/TAU-ALPHA"); break;
-    case AR_LICENCE: LBL("LICENCE"); ab_str(v, 0, C, "MIT, PARTS KEEP THEIR OWN"); break;
+    case AR_LICENCE: LBL("LICENCE"); ab_str(v, 0, C, "APACHE-2.0, PARTS KEEP THEIR OWN"); break;
     case AR_NOW_H: HEAD("PLAYING NOW"); break;
     case AR_FORMAT: LBL("FORMAT"); ab_str(v, 0, C, in->quality[0] ? in->quality : "-"); break;
     case AR_GAIN: LBL("REPLAYGAIN"); ab_str(v, 0, C, in->rg_mode == 1u ? "TRACK" : in->rg_mode == 2u ? "ALBUM" : "OFF"); break;
@@ -101,11 +98,7 @@ static inline void ab_fill(const about_in_t *in, uint32_t r, about_row_t *o)
         break;
     case AR_SETTINGS: LBL("SETTINGS"); ab_str(v, 0, C, in->migrated ? "CARRIED OVER FROM AN OLDER VERSION" : "OK"); break;
     case AR_SETFILE: LBL("SETTINGS FILE");                    /* where every meter's own settings are kept (spec METER_SAVE_FILE_SPEC.md): "2 METERS ONLY" is the old pool, the fallback */
-#if BUG == 2
-        ab_str(v, 0, C, "ON: SAVED WHEN YOU QUIT");                                  /* mutant: the state is never shown */
-#else
         ab_str(v, 0, C, in->settings_file == 1u ? "NEWER VERSION: NOT USED" : in->settings_file == 2u ? "NOT LOADED: 2 METERS ONLY" : in->settings_file == 3u ? "NOT AVAILABLE: 2 METERS ONLY" : "ON: SAVED WHEN YOU QUIT");
-#endif
         break;
     case AR_HEALTH_H: HEAD("HEALTH"); break;
     case AR_AUDIO: LBL("AUDIO");
@@ -122,7 +115,7 @@ static inline void ab_fill(const about_in_t *in, uint32_t r, about_row_t *o)
         else { n = ab_num(v, 0, C, in->uptime_s / 3600u); n = ab_str(v, n, C, " H "); n = ab_num(v, n, C, (in->uptime_s / 60u) % 60u); ab_str(v, n, C, " MIN"); }
         break;
     case AR_CRED_H: HEAD("CREDITS AND LICENCES"); break;
-    case AR_C1: TEXT("MP3 DECODER: MERA (OWN CODE, MIT)"); break;
+    case AR_C1: TEXT("MP3 DECODER: MERA (OWN CODE, APACHE-2.0)"); break;
     case AR_C2: TEXT("FONTS: TAMZEN, SPACE GROTESK (OPEN)"); break;
     case AR_C3: TEXT("PLAYER BASE: HARPMUDD (MIT)"); break;
     case AR_C4: TEXT("PLATFORM: ANALOGUE POCKET"); break;
@@ -143,9 +136,6 @@ static inline int about_get(const about_in_t *in, uint32_t i, about_row_t *o)
     for (uint32_t r = 0; r < AR_COUNT; r++) {
         if (!ab_visible(in, r)) continue;
         if (k++ == i) { ab_fill(in, r, o);
-#if BUG == 1
-            if (r == AR_AUDIO) ab_str(o->value, 0, sizeof o->value, "NO DROPOUTS");          /* the dropout count is never shown */
-#endif
             return 1; }
     }
     return 0;

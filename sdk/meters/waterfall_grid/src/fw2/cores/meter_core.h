@@ -1,9 +1,11 @@
-/* Shared meter core, tranche 1 (docs/METER_MODULE_SPEC.md sections 13 and 17, M1.5): the transversal functions that were written
+// SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 alfatreze
+/* Shared meter core: the transversal functions that were written
  * inside the Winamp meters and are needed by the next meter. Portable: no MMIO, no engine calls, no float, no player.c state
  * (tools/check_meter_deps.py enforces it), so it is tested natively (sim/test_meter_core.py) and has a JS twin
  * (tools/meters/preview/tau_core.js) checked against the same vectors.
  *
- * These are the exact functions and arithmetic that fw/player.c's wviz_bars_tick() carried; moving them here changed no behaviour
+ * These functions keep the arithmetic of the Winamp bars meter bit for bit
  * (sim/test_meter_core.py compares them with the original code over exhaustive and randomised inputs).
  * Rule 3 of the spec: a function enters the core when a second meter needs it; the Winamp pair is the first user, the first
  * additional user of each is listed below. */
@@ -82,7 +84,7 @@ static inline uint32_t mtr_band_target(const uint8_t *spec, uint32_t nspec, uint
 /* ---- Redraw cache -----------------------------------------------------------------------------------------------------------
  * "Did anything change since I last drew this column?" Records the new pair as drawn and returns 1, or returns 0 to skip. `force`
  * (context changed: preset, mode, page) always redraws; this is the one tested implementation of the cache whose ad hoc
- * version broke in B-234. */
+ * version broke. */
 static inline int mtr_delta(uint8_t *drawn_a, uint8_t *drawn_b, uint8_t a, uint8_t b, uint8_t force)
 {
     if (!force && a == *drawn_a && b == *drawn_b) return 0;

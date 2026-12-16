@@ -6,6 +6,7 @@ refused (CRC); an entry for a meter with a different parameter count is skipped 
 import json, struct, subprocess, sys, tempfile
 from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT / "sim")); import mutate     # mutant builds (sim/mutants/)
 sys.path.insert(0, str(ROOT / "tools"))
 import tau_assets as ta
 fails = 0
@@ -15,7 +16,7 @@ def check(name, ok):
     if not ok: fails += 1
 def build(td, bug):
     exe = Path(td) / f"m{bug}"
-    r = subprocess.run(["cc", "-O1", "-w", f"-DBUG={bug}", "-I", str(ROOT / "fw2/cores"), "-o", str(exe), str(ROOT / "sim/p2_metr_harness.c")], capture_output=True, text=True)
+    r = subprocess.run(mutate.argv(["cc", "-O1", "-w", "-I", str(ROOT / "fw2/cores"), "-o", str(exe), str(ROOT / "sim/p2_metr_harness.c")], bug), capture_output=True, text=True)
     if r.returncode: print(r.stderr); sys.exit(1)
     return exe
 def spec():

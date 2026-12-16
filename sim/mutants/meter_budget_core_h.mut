@@ -1,0 +1,14 @@
+# Mutants of fw2/cores/meter_budget_core.h (red-then-green: a host test builds each one and must fail; sim/mutate.py applies them).
+# Each edit's find text must occur exactly once in the source (sim/test_mutants_integrity.py).
+file: fw2/cores/meter_budget_core.h
+macro: BUG
+=== mutant 1
+<<< find
+static inline int mb_over(uint32_t used, uint32_t limit) { return limit && used > limit; }
+>>> replace
+static inline int mb_over(uint32_t used, uint32_t limit) { return limit && used >= limit; }       /* off by one: a tick exactly at the ceiling counts as over */
+=== mutant 2
+<<< find
+        if (++m->clean >= MB_RECOVER) { m->level--; m->clean = 0; }
+>>> replace
+        m->level--; m->clean = 0;                                          /* no hysteresis: one good tick drops the level */

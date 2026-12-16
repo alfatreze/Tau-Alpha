@@ -8,9 +8,6 @@
 #include <stdint.h>
 #include "helios_core.h"
 #include "../generated/icon_data.h"
-#ifndef BUG
-#define BUG 0
-#endif
 enum { CI_NONE = 0xFF, CI_VOLUME = 0xFE };                    /* an icon slot: an ICON_* id, nothing, or the speaker for the current volume */
 typedef struct { const char *key, *what; uint8_t ic[3]; } ctl_row_t;
 #define CTL_VIS 8u
@@ -43,11 +40,7 @@ static const ctl_row_t ctl_rows[] = {
 /* The speaker for a volume 0..100: the five ranges of the icon sheet (0 / 1-33 / 34-66 / 67-99 / 100). Names follow the strip order: ICON_MUTE is the crossed speaker, ICON_VOL0 the plain one. */
 static inline uint32_t ctl_vol_icon(uint32_t vol)
 {
-#if BUG == 2
-    return vol == 0u ? ICON_MUTE : vol < 33u ? ICON_VOL0 : vol < 66u ? ICON_VOL1 : vol < 99u ? ICON_VOL2 : ICON_VOL3;     /* off-by-one at the range ends */
-#else
     return vol == 0u ? ICON_MUTE : vol <= 33u ? ICON_VOL0 : vol <= 66u ? ICON_VOL1 : vol <= 99u ? ICON_VOL2 : ICON_VOL3;
-#endif
 }
 typedef struct { uint8_t sel, top; } ctl_t;
 static inline void ctl_open(ctl_t *c) { c->sel = 0; c->top = 0; }
@@ -64,11 +57,7 @@ static inline void ctl_fix(ctl_t *c)
 static inline int ctl_input(ctl_t *c, uint32_t edge)
 {
     if (edge & ((1u << 0) | (1u << 1))) {
-#if BUG == 1
-        c->sel = (uint8_t)(((edge & 1u) ? (c->sel ? c->sel - 1u : 0u) : (c->sel + 1u < CTL_N ? c->sel + 1u : CTL_N - 1u)));       /* clamps instead of wrapping */
-#else
         c->sel = (uint8_t)hl_wrap(c->sel, CTL_N, (edge & 1u) != 0);
-#endif
         ctl_fix(c); return 0;
     }
     return (edge & ((1u << 2) | (1u << 5))) != 0;

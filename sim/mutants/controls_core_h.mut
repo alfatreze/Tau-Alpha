@@ -1,0 +1,14 @@
+# Mutants of fw2/cores/controls_core.h (red-then-green: a host test builds each one and must fail; sim/mutate.py applies them).
+# Each edit's find text must occur exactly once in the source (sim/test_mutants_integrity.py).
+file: fw2/cores/controls_core.h
+macro: BUG
+=== mutant 1
+<<< find
+        c->sel = (uint8_t)hl_wrap(c->sel, CTL_N, (edge & 1u) != 0);
+>>> replace
+        c->sel = (uint8_t)(((edge & 1u) ? (c->sel ? c->sel - 1u : 0u) : (c->sel + 1u < CTL_N ? c->sel + 1u : CTL_N - 1u)));       /* clamps instead of wrapping */
+=== mutant 2
+<<< find
+    return vol == 0u ? ICON_MUTE : vol <= 33u ? ICON_VOL0 : vol <= 66u ? ICON_VOL1 : vol <= 99u ? ICON_VOL2 : ICON_VOL3;
+>>> replace
+    return vol == 0u ? ICON_MUTE : vol < 33u ? ICON_VOL0 : vol < 66u ? ICON_VOL1 : vol < 99u ? ICON_VOL2 : ICON_VOL3;     /* off-by-one at the range ends */

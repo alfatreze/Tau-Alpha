@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: Apache-2.0
 # Copyright 2026 alfatreze
-"""True-peak limiter host model (parallel plan A8, B-622; prepared for gate G-ISP, docs/features/CYMO_RECORDING_PLAN_DEV105.md section 6).
+"""True-peak limiter host model (parallel plan A8, B-622; prepared for gate G-ISP, docs/archive/superseded/CYMO_RECORDING_PLAN_DEV105.md section 6).
 
 WHY. A sample-domain soft clipper (tools/lab/cymo_out_model.softclip, knee 0.9 FS) bounds the SAMPLES but not the reconstructed waveform: a hot master still has inter-sample peaks
 above full scale (+1.8 dB on the hot proxy used here). If the recording plan finds the converter or amp clips inter-sample overs, the ceiling has to bound the TRUE peak, which needs a detector

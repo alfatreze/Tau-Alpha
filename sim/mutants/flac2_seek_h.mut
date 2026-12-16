@@ -1,0 +1,22 @@
+# Mutants of fw2/cores/flac2_seek.h (red-then-green: a host test builds each one and must fail; sim/mutate.py applies them).
+# Each edit's find text must occur exactly once in the source (sim/test_mutants_integrity.py).
+file: fw2/cores/flac2_seek.h
+macro: BUG
+=== mutant 27
+<<< find
+        if (smp < k->lo_s || smp >= k->hi_s || aoff <= k->lo_off || aoff >= k->hi_off) { from = off + 1u; continue; }         /* implausible: a false sync */
+>>> replace
+=== mutant 29
+<<< find
+        if (smp + h.bs <= k->target) { k->lo_off = aoff; k->lo_s = smp; k->found_off = aoff; k->found_s = smp; progressed = 1; from = off + 1u; continue; }   /* wholly before the target */
+        k->hi_off = aoff; k->hi_s = smp; progressed = 1; break;                                                               /* wholly after */
+>>> replace
+        if (smp + h.bs > k->target) { k->lo_off = aoff; k->lo_s = smp; k->found_off = aoff; k->found_s = smp; progressed = 1; from = off + 1u; continue; }
+        k->hi_off = aoff; k->hi_s = smp; progressed = 1; break;                                                               /* the sides swapped */
+=== mutant 30
+<<< find
+        if (smp + h.bs <= k->target) { k->lo_off = aoff; k->lo_s = smp; k->found_off = aoff; k->found_s = smp; progressed = 1; from = off + 1u; continue; }   /* wholly before the target */
+        k->hi_off = aoff; k->hi_s = smp; progressed = 1; break;                                                               /* wholly after */
+>>> replace
+        if (smp + h.bs <= k->target) { k->lo_off = aoff; k->lo_s = smp; progressed = 1; from = off + 1u; continue; }       /* the fallback frame is not remembered */
+        k->hi_off = aoff; k->hi_s = smp; progressed = 1; break;

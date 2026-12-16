@@ -1,0 +1,14 @@
+# Mutants of fw2/cores/histring_core.h (red-then-green: a host test builds each one and must fail; sim/mutate.py applies them).
+# Each edit's find text must occur exactly once in the source (sim/test_mutants_integrity.py).
+file: fw2/cores/histring_core.h
+macro: BUG
+=== mutant 1
+<<< find
+    return head == 0u ? len - 1u : head - 1u;
+>>> replace
+    return head == 0u ? len : head - 1u;                                                  /* wraps to len (one past the end) */
+=== mutant 2
+<<< find
+    w[wi] = (w[wi] & ~(0xFFu << sh)) | ((v & 0xFFu) << sh);
+>>> replace
+    w[wi] = w[wi] | ((v & 0xFFu) << sh);                                                    /* only sets bits: an old sample bleeds into the new one */

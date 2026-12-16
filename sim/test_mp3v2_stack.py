@@ -24,7 +24,7 @@ def check(name, ok, extra=""):
 
 def copy_with(path, a, b):
     td = Path(tempfile.mkdtemp(prefix="mera_stack_"))
-    for d in ("fw2/decode", "fw2/cores", "fw2/platform", "fw"):
+    for d in ("fw2/decode", "fw2/cores", "fw2/platform"):
         shutil.copytree(ROOT / d, td / d)
     p = td / path; s = p.read_text(); assert a in s, a
     p.write_text(s.replace(a, b, 1))

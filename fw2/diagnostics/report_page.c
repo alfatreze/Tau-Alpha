@@ -7,18 +7,18 @@
 #include "../gfx/gfx.h"
 #include "../platform/mmio.h"
 #define TPG_FN static
-#include "../../fw/tpg.h"            /* the TPG2 pixel-grid encoder core (pure, tested against tools/tpg.py): where the block is and which value is pixel (x, y) */
+#include "../cores/tpg.h"            /* the TPG2 pixel-grid encoder core (pure, tested against tools/tpg.py): where the block is and which value is pixel (x, y) */
 
 #define BG   RGB565(0, 0, 0)
 #define DIM  RGB565(140, 146, 160)
 #define ACC  RGB565(255, 160, 40)
 #define FRAME RGB565(90, 96, 110)
 
-/* Where the report record lives. The counter table grew past 4 KB (B-867: "REPORT TOO BIG FOR A PIXEL GRID" on DEV 187 although the lossless grid holds 259 KB), so the record is built in a PSRAM scratch of
+/* Where the report record lives. The counter table is larger than 4 KB, so the record is built in a PSRAM scratch of
  * 32 KB (offset 0x530000, a gap of the PSRAM map that no other user touches: the report is built and read inside one page draw, never while a library, art or assets load runs); the 4 KB tag landing zone
  * (idle after the boot load, so no RAM of its own) is only the fall-back for a bitstream without the PSRAM window. The grid then picks its density: robust when the record fits (6,059 bytes), lossless
  * when it does not (259,184), so a bigger table makes the report denser, never refuses it. sim/test_report_capacity.py keeps the worst-case record under the scratch size. */
-extern char _tag_start;
+#include "../platform/linker_syms.h"
 #define PS_SCRATCH 0xA4530000u
 #define PS_SCRATCH_CAP 0x8000u
 #define TAG_CAP 4096u

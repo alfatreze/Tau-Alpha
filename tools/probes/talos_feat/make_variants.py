@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: Apache-2.0
 # Copyright 2026 alfatreze
-"""Make the scratch copy of Tau Gallery's tau_talos.sv with per-feature compile-out macros. MIT licence.
+"""Make the scratch copy of Tau Gallery's tau_talos.sv with per-feature compile-out macros. Apache-2.0.
 
   make_variants.py GALLERY_TAU_TALOS.sv OUT.sv
 

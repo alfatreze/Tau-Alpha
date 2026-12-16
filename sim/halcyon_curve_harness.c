@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright 2026 alfatreze
-/* B-644: drives fw/halcyon_curve.h. stdin: "w b v p s a" per line. stdout per line: the attenuation in eighths and the 40 curve values in 1/64 dB. */
+/* B-644: drives fw2/cores/halcyon_curve.h. stdin: "w b v p s a" per line. stdout per line: the attenuation in eighths and the 40 curve values in 1/64 dB. */
 #include <stdio.h>
 #include "halcyon_curve.h"
 int main(void)

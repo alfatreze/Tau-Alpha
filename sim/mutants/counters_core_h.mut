@@ -1,0 +1,38 @@
+# Mutants of fw2/cores/counters_core.h (red-then-green: a host test builds each one and must fail; sim/mutate.py applies them).
+# Each edit's find text must occur exactly once in the source (sim/test_mutants_integrity.py).
+file: fw2/cores/counters_core.h
+macro: BUG
+=== mutant 1
+<<< find
+    uint32_t emitted = 0;
+    for (uint32_t i = 0; i < n; i++) {
+>>> replace
+    uint32_t emitted = 0;
+    if (n) n--;                                                            /* the last counter is never exported */
+    for (uint32_t i = 0; i < n; i++) {
+=== mutant 2
+<<< find
+        char v[CNT_VALUE_MAX + 1]; char *end = cnt_fmt(&t[i], v); uint32_t vl = (uint32_t)(end - v);
+        e[k++] = (uint8_t)i;
+>>> replace
+        char v[CNT_VALUE_MAX + 1]; char *end = cnt_fmt(&t[i], v); uint32_t vl = (uint32_t)(end - v);
+        if (vl > 28u) vl = 28u;                                            /* the old export cut every value at 28 characters */
+        e[k++] = (uint8_t)i;
+=== mutant 3
+<<< find
+        if (!*a && !*b) return (int)i;
+>>> replace
+        if (!*b) return (int)i;                                            /* a prefix matches */
+=== mutant 4
+<<< find
+    case CK_U16: return (int32_t)*(const volatile uint16_t *)c->src;
+>>> replace
+    case CK_U16: return (int32_t)*(const volatile uint32_t *)c->src;      /* reads the neighbour's bytes too */
+=== mutant 5
+<<< find
+    if (is_signed && v < 0) { *o++ = '-'; u = (uint32_t)(-(int64_t)v); } else u = (uint32_t)v;
+    do { tmp[n++] = (char)('0' + u % 10u); u /= 10u; } while (u);
+>>> replace
+    if (is_signed && v < 0) { *o++ = '-'; u = (uint32_t)(-(int64_t)v); } else u = (uint32_t)v;
+    if (!is_signed && v < 0) { *o++ = '-'; u = (uint32_t)(-(int64_t)v); }  /* an unsigned counter above 2^31 prints negative */
+    do { tmp[n++] = (char)('0' + u % 10u); u /= 10u; } while (u);

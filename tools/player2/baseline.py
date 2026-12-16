@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: Apache-2.0
 # Copyright 2026 alfatreze
-"""Player 2, stage S0 (docs/features/PLAYER_V2_SPEC.md section 16): pin the baselines every later stage is compared against.
+"""Player 2, stage S0 (docs/specs/reference/PLAYER_V2_SPEC.md section 16): pin the baselines every later stage is compared against.
 
 Records, for the checkout it runs in: the git commit, the SHA-256 and size of the shipped ROM / cold image / loading image / bitstream in dist/, of an optional
 installed-package directory (--package, e.g. a TAU DEV build's `pocket` folder), and the heap-gap snapshots in tools/ram_snapshots/. Writes JSON (default

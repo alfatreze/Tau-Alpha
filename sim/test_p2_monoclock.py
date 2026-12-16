@@ -5,6 +5,7 @@
 import subprocess, sys, tempfile
 from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT / "sim")); import mutate     # mutant builds (sim/mutants/)
 fails = 0
 def check(name, ok):
     global fails
@@ -14,7 +15,7 @@ HZ = 66666667
 def run(d, bug, start, step, n):
     exe = d / f"m{bug}"
     if not exe.exists():
-        r = subprocess.run(["cc", "-O1", "-Wall", "-Werror", f"-DBUG={bug}", "-I", str(ROOT / "fw2/cores"), "-o", str(exe), str(ROOT / "sim/p2_monoclock_harness.c")], capture_output=True, text=True)
+        r = subprocess.run(mutate.argv(["cc", "-O1", "-Wall", "-Werror", "-I", str(ROOT / "fw2/cores"), "-o", str(exe), str(ROOT / "sim/p2_monoclock_harness.c")], bug), capture_output=True, text=True)
         if r.returncode: print(r.stderr); sys.exit(1)
     return [int(x) for x in subprocess.run([str(exe)], input=f"{HZ} {start} {step} {n}\n", capture_output=True, text=True).stdout.split()]
 def exact(out, step, n):

@@ -6,6 +6,7 @@ and the count survives the cycle counter wrapping. Mutant: a second counts as a 
 import subprocess, sys, tempfile
 from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT / "sim")); import mutate     # mutant builds (sim/mutants/)
 fails = 0
 def check(name, ok):
     global fails
@@ -14,7 +15,7 @@ def check(name, ok):
 HZ = 1000
 def build(td, bug):
     exe = Path(td) / f"b{bug}"
-    r = subprocess.run(["cc", "-O1", "-Wall", "-Werror", f"-DBUG={bug}", "-I", str(ROOT / "fw2/cores"), "-o", str(exe), str(ROOT / "sim/p2_blank_harness.c")], capture_output=True, text=True)
+    r = subprocess.run(mutate.argv(["cc", "-O1", "-Wall", "-Werror", "-I", str(ROOT / "fw2/cores"), "-o", str(exe), str(ROOT / "sim/p2_blank_harness.c")], bug), capture_output=True, text=True)
     if r.returncode: print(r.stderr); sys.exit(1)
     return exe
 def run(exe, lines):

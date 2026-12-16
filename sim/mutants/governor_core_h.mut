@@ -1,0 +1,31 @@
+# Mutants of fw2/cores/governor_core.h (red-then-green: a host test builds each one and must fail; sim/mutate.py applies them).
+# Each edit's find text must occur exactly once in the source (sim/test_mutants_integrity.py).
+file: fw2/cores/governor_core.h
+macro: BUG
+=== mutant 1
+<<< find
+    if (fill >= g->t50) return GOV_NORMAL;
+>>> replace
+    if (fill > g->t50) return GOV_NORMAL;              /* strict: a level exactly at the threshold falls a mode */
+=== mutant 2
+<<< find
+        uint32_t margin = g->hyst;
+>>> replace
+        uint32_t margin = 0;                                                               /* no hysteresis: the mode flaps around a threshold */
+=== mutant 3
+<<< find
+            gov_mode_t up = (gov_mode_t)(g->mode - 1);                                    /* one step per call: recovery is gradual */
+            g->mode = up; g->entered[up]++;
+>>> replace
+            gov_mode_t up = (gov_mode_t)(g->mode - 1);                                    /* one step per call: recovery is gradual */
+            up = want;                                                                    /* jumps straight to the wanted mode */
+            g->mode = up; g->entered[up]++;
+=== mutant 4
+<<< find
+    return above >= span * 2u / 3u ? 0u : above >= span / 3u ? 1u : 2u;
+>>> replace
+    return above >= span / 2u ? 0u : above >= span / 4u ? 1u : 2u;                       /* wrong thirds */
+=== mutant 5
+<<< find
+        *mode = 0u; *degrade = 0u;
+>>> replace

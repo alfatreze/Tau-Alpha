@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: Apache-2.0
 # Copyright 2026 alfatreze
-"""Decoder (and reference encoder) for the Tau diagnostics report (fw/suite_core.h, docs/TEST_SUITE_SPEC.md).
+"""Decoder (and reference encoder) for the Tau diagnostics report (fw2/cores/suite_core.h, docs/archive/finished/TEST_SUITE_SPEC.md).
 
   decode_tau_suite.py --text 'TAUD1:...'          full report from the QR text (also reads it from stdin with '-')
   decode_tau_suite.py --grid screenshot.png       decode a Tau pixel grid (TPG1, tools/tpg.py) in a screenshot; needs only numpy and Pillow
@@ -32,7 +32,7 @@ TESTS = {0: "SDRAM window test", 1: "SDRAM read/write cost", 2: "PSRAM window te
                                      # called once per ui_draw_dynamic() (~38 Hz); diagnostic-only, TAU_COLD_FRAME_PROBE builds
 TAGS = {1: "build", 2: "memory", 3: "test", 4: "sdram", 5: "psram", 6: "cold", 7: "time", 8: "audio", 9: "library",
         10: "settings", 11: "errors", 12: "notes", 13: "decprof", 14: "decsweep", 15: "blittest", 16: "stack",
-        22: "decprof2", 23: "heap", 24: "load", 25: "load2", 26: "infotext", 27: "nowplaying", 28: "trackinfo"}   # SR_T_DECPROF2 (2026-09-28): the finer decode-stage split, see fw/suite_core.h
+        22: "decprof2", 23: "heap", 24: "load", 25: "load2", 26: "infotext", 27: "nowplaying", 28: "trackinfo"}   # SR_T_DECPROF2 (2026-09-28): the finer decode-stage split, see fw2/cores/suite_core.h
 BLIT_OPS = ["RUN", "RECT", "CHAR", "COPY", "BLIT", "BAR", "SBLIT", "CBLIT"]
 # meters/*/meter.json (meter module M0, tools/gen_meters.py) index order -- the VIZ_* enum.
 VIZ_NAMES = ["BARS", "WATERFALL", "-", "PHASE SCOPE", "OSCILLOSCOPE", "VU", "WAVEFORM", "-", "PEAK DOTS", "-",
@@ -182,7 +182,7 @@ def parse_record(rec: bytes) -> dict:
                 "wave": [b - 256 if b > 127 else b for b in v[18:82]]})
         elif tag == 17 and n == 13:               # SR_T_WVIZCFG (B-218): a one-off export of the Winamp
                                                     # Bars/Scope Configure page's live wviz_cfg, not part
-                                                    # of a Check run -- see fw/suite_core.h's own comment
+                                                    # of a Check run -- see fw2/cores/suite_core.h's own comment
             peak_hold_ms = int.from_bytes(v[8:10], "little")
             out["entries"]["wvizcfg"] = {
                 "mode": "scope" if v[0] else "bars",
@@ -314,7 +314,7 @@ def qr_text(path: str) -> str:
 
 
 def grid_record(path: str) -> bytes:
-    import tpg                                    # tools/tpg.py: the TPG1 container (docs/features/BARCODE_STUDY.md)
+    import tpg                                    # tools/tpg.py: the TPG1 container (docs/research/studies/BARCODE_STUDY.md)
     return tpg.decode_file(path)
 
 

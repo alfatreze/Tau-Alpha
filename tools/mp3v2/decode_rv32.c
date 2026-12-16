@@ -8,7 +8,7 @@
  * every slot is pushed (the counting build measures the decoder with a working unit). */
 #include <stdint.h>
 #include "mp3v2_api.h"
-#include "fw/mp3_poly_hw.h"
+#include "fw2/decode/mp3_poly_hw.h"
 #include "frame_walk.h"
 
 #define IO(a) (*(volatile uint32_t *)(a))

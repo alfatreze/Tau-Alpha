@@ -22,11 +22,13 @@
 #endif
 
 #ifndef NAMES_IMG
-#define NAMES_IMG ((volatile uint8_t *)(uintptr_t)(PS_BASE + 0x410000u))     /* tau-names.bin image, 1 MiB cap (docs/features/NAME_SIDECAR_SPEC.md): the reserved range +0x410000..+0x50FFFF between the index image and the queue. NOT +0x700000: that is the PCM audio ring (aout.c RING_BASE_W), which overwrote the image on DEV 217/218 (B-1006) */
+/* tau-names.bin image, 1 MiB cap: the reserved range +0x410000..+0x50FFFF between the index image and the queue. NOT +0x700000: that is the PCM audio ring
+ * (aout.c RING_BASE_W), which would overwrite the image */
+#define NAMES_IMG ((volatile uint8_t *)(uintptr_t)(PS_BASE + 0x410000u))
 #endif
 #define NAMES_SLOT 7u                                                       /* opened by path at boot, like the cover and the skip list: no data slot of its own */
 
-extern char _tag_start;
+#include "../platform/linker_syms.h"
 uint8_t lib_state, lib_err; uint32_t lib_ms, lib_n_tracks;
 uint8_t names_state, names_err; uint32_t names_ms;
 static lib_t lib;
@@ -44,7 +46,8 @@ static int nrd(void *ctx, uint32_t off, uint8_t *dst, uint32_t len)
     return slot_read_blocking(NAMES_SLOT, off, (uint32_t)(uintptr_t)&_tag_start, len, CLK_HZ * 5u);
 }
 
-/* The original-name sidecar <root>/tau-names.bin: optional. Absent, damaged, for another index or too big = no sidecar and the index text is shown as before. names_state 0 none tried, 1 loaded, 2 absent or refused (names_err: 0 not on the card, 1 path, else NAMES_E_*). */
+/* The original-name sidecar <root>/tau-names.bin: optional. Absent, damaged, for another index or too big = no sidecar and the index text is shown as before. names_state
+ * 0 none tried, 1 loaded, 2 absent or refused (names_err: 0 not on the card, 1 path, else NAMES_E_*). */
 static void names_load_sidecar(void)
 {
     names_state = 0; names_err = 0; names_ms = 0;
@@ -100,7 +103,11 @@ uint32_t library_album_jump(uint32_t id, int dir)
     if (!a.first_track) return 0xFFFFFFFFu;
     lib_track(&lib, a.first_track - 1u, &t); lib_album(&lib, t.album, &a); return a.first_track;
 }
-int library_rg(uint32_t id, uint32_t *flags, int32_t *tg, int32_t *ag, uint32_t *tp, uint32_t *ap) { lib_det_t d; if (lib_state != 1 || !lib_details(&lib, id, &d)) return 0; *flags = d.flags; *tg = d.tg; *ag = d.ag; *tp = d.tp; *ap = d.ap; return 1; }
+int library_rg(uint32_t id, uint32_t *flags, int32_t *tg, int32_t *ag, uint32_t *tp, uint32_t *ap)
+{
+    lib_det_t d; if (lib_state != 1 || !lib_details(&lib, id, &d)) return 0;
+    *flags = d.flags; *tg = d.tg; *ag = d.ag; *tp = d.tp; *ap = d.ap; return 1;
+}
 void library_meta(uint32_t id, char *title, uint32_t tcap, char *artist, uint32_t acap, char *album, uint32_t bcap)
 {
     title[0] = artist[0] = album[0] = 0;
@@ -157,7 +164,10 @@ void library_br_text(uint8_t kind, uint32_t parent, uint32_t pos, char *out, uin
     switch (kind) {
     case BK_HOME: { const char *s = home[pos < 5u ? pos : 4u]; uint32_t i = 0; for (; s[i] && i + 1u < cap; i++) out[i] = s[i]; out[i] = 0; break; }
     case BK_ARTISTS: { lib_artist_t r; lib_artist(&lib, pos, &r); lib_str(&lib, r.name, out, cap); if (names_state == 1) names_display(&nms, NAMES_ARTIST, pos, 0, out, cap); break; }
-    case BK_ALBUMS: case BK_ALBUMS_OF: { uint32_t ai = library_br_child(kind, parent, pos); lib_album_t a; lib_album(&lib, ai, &a); lib_str(&lib, a.title, out, cap); if (names_state == 1) names_display(&nms, NAMES_ALBUM, ai, NF_ALBUM_TITLE, out, cap); break; }
+    case BK_ALBUMS: case BK_ALBUMS_OF: {
+        uint32_t ai = library_br_child(kind, parent, pos); lib_album_t a; lib_album(&lib, ai, &a); lib_str(&lib, a.title, out, cap);
+        if (names_state == 1) names_display(&nms, NAMES_ALBUM, ai, NF_ALBUM_TITLE, out, cap);
+        break; }
     case BK_LISTS: { lib_list_t l; lib_list(&lib, pos, &l); lib_str(&lib, l.name, out, cap); break; }
     default: { uint32_t ti = library_br_child(kind, parent, pos); lib_track_t t; lib_track(&lib, ti, &t); lib_str(&lib, t.title, out, cap); if (names_state == 1) names_display(&nms, NAMES_TRACK, ti, NF_TITLE, out, cap); break; }
     }
@@ -175,7 +185,7 @@ uint32_t library_build_queue(uint8_t kind, uint32_t parent, uint32_t pos, uint16
     }
     return n;
 }
-uint32_t library_root(char *out, uint32_t cap)                       /* the media root the library was built for ("/Assets/tau/common"): where Omega puts the per-core files that are not tracks (the meter presets, B-967); 0 when no library is loaded */
+uint32_t library_root(char *out, uint32_t cap)                       /* the media root the library was built for ("/Assets/tau/common"): where Omega puts the per-core files that are not tracks (the meter presets); 0 when no library is loaded */
 {
     return lib_state == 1 ? lib_str(&lib, lib.root, out, cap) : 0u;
 }

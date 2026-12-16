@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: Apache-2.0
 # Copyright 2026 alfatreze
-"""Direct form I biquad vs trapezoidal (TPT) state-variable filter: sensitivity to coefficient quantisation (B-611, docs/features/CYMO_DSP_REVIEW.md).
+"""Direct form I biquad vs trapezoidal (TPT) state-variable filter: sensitivity to coefficient quantisation (B-611, docs/research/reviews/CYMO_DSP_REVIEW.md).
 
 The TPT SVF equations are the public ones (Zavalishin, "The Art of VA Filter Design"; Simper/Cytomic, "Solving the continuous SVF equations using trapezoidal integration and
 equivalent currents", 2013). The shelf/bell output-mix coefficients are re-derived here and VERIFIED numerically against the cookbook digital response (the float SVF must

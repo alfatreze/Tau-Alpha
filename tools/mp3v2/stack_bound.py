@@ -37,7 +37,7 @@ def bound(src=ROOT):
         files = [src / "fw2/decode/mp3v2" / n for n in SRCS] + [src / "fw2/decode/poly_hw.c"]
         for f in files:
             o = td / (f.stem + ".o")
-            r = subprocess.run([str(BIN / "riscv-none-elf-gcc"), *flags(), "-I", str(src / "fw2/cores"), "-I", str(src / "fw"), "-fstack-usage", "-c", str(f), "-o", str(o)],
+            r = subprocess.run([str(BIN / "riscv-none-elf-gcc"), *flags(), "-I", str(src / "fw2/cores"), "-fstack-usage", "-c", str(f), "-o", str(o)],
                                capture_output=True, text=True, cwd=td)
             if r.returncode: raise RuntimeError(r.stderr[-2000:])
             objs.append(o)

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: Apache-2.0
 # Copyright 2026 alfatreze
-"""Generate the SignalTap session file (.stp) for the proof build (docs/JTAG_DEBUG_ACCESS.md s5).
+"""Generate the SignalTap session file (.stp) for the proof build (docs/project/JTAG_DEBUG_ACCESS.md s5).
 
   gen_signaltap_stp.py [--out tau_proof.stp] [--depth 2048] [--ram MLAB]
 

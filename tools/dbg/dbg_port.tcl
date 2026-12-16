@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: Apache-2.0
 # Copyright 2026 alfatreze
 # system-console procs for the Tau debug port (tools/dbg/pocket_dbg.py generates the calls). NOT YET RUN ON A POCKET: the ISSP calls follow
-# docs/JTAG_DEBUG_ACCESS.md section 6.3 (claim_service, never open_service; issp_read_probe_data takes the claimed path positionally).
+# docs/project/JTAG_DEBUG_ACCESS.md section 6.3 (claim_service, never open_service; issp_read_probe_data takes the claimed path positionally).
 # Reload the debug-port .sof first (the Pocket menu reload silently replaces a JTAG-loaded bitstream, B-190).
 proc dbg_claim {id} {
     foreach p [get_service_paths issp] {

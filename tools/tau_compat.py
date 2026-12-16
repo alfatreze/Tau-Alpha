@@ -7,7 +7,7 @@ Schema 2 = schema 1 plus packages[].layout (RELEASE_SYSTEM_SPEC section 11): eve
 what an installer may do with it (owned / shared / generated / user / obsolete). The JSON Schema is
 docs/schemas/tau-compat.schema.json; `check-card` checks a card (or an unpacked install) against the manifest.
 
-Spec: docs/features/RELEASE_SYSTEM_SPEC.md section 10 (Tau Omega's request). One extra release asset next to the zips and
+Spec: docs/specs/features/build-release/RELEASE_SYSTEM_SPEC.md section 10 (Tau Omega's request). One extra release asset next to the zips and
 SHA256SUMS.txt; the zips themselves are unchanged. Every field is derived, never typed:
 
   release, prerelease       --release, refused unless CHANGELOG.md has that heading and core.json carries its X.Y.Z
@@ -15,10 +15,10 @@ SHA256SUMS.txt; the zips themselves are unchanged. Every field is derived, never
   bitstream_core_version    the RBF's fit manifest (<rbf>.json, B-653) evaluated through the CORE_VERSION ifdefs in
                             src/fpga/core/tau_soc.v (not the first literal), or --bitstream-version for an RBF without one;
                             the RBF must be the one in the zips and every ROM must accept the value
-  library_index_version     fw/library_core.h (the newest index version the firmware reads), cross-checked with tools/tau_library.py
+  library_index_version     fw2/cores/library_core.h (the newest index version the firmware reads), cross-checked with tools/tau_library.py
   assets_sections           every as_find(..., "XXXX") / assets_section("XXXX", ...) Player 2 does (fw2/)
-  assets_read_limit_bytes   AS_MAX_FILE in fw/assets_core.h
-  report_tags_max           the last SR_T_* tag in fw/suite_core.h
+  assets_read_limit_bytes   AS_MAX_FILE in fw2/cores/assets_core.h
+  report_tags_max           the last SR_T_* tag in fw2/cores/suite_core.h
   persist_layout            SF_LAYOUT_VERSION in fw2/cores/settings_core.h: the version of the persisted-settings layout this release writes
                             (a file of the legacy layout has none, see tools/persist_layout.py); Omega must read it to decode or edit settings
   packs_abi                 MTR_PACK_ABI_MAJOR in fw2/cores/meter_pack_core.h: the ABI of the meter pack bundle (tau-packs.bin); a tool that
@@ -201,11 +201,11 @@ def source_state(root=ROOT):
 # ---------------------------------------------------------------- facts from the firmware tree
 
 def tree_facts(root=ROOT):
-    fw = root / "fw"
-    lib = re.search(r"lib_ld16\(win \+ 6\) > (\d+)u", (fw / "library_core.h").read_text())
+    fw = root / "fw2" / "cores"
+    lib = re.search(r"bytes_ld16le_v\(win \+ 6\) > (\d+)u", (fw / "library_core.h").read_text())
     tl = re.search(r"^VERSION = (\d+)", (root / "tools/tau_library.py").read_text(), re.M)
     if not lib or not tl:
-        raise CompatError("cannot find the library index version in fw/library_core.h or tools/tau_library.py")
+        raise CompatError("cannot find the library index version in fw2/cores/library_core.h or tools/tau_library.py")
     if int(lib.group(1)) != int(tl.group(1)):
         raise CompatError(f"firmware reads index version <= {lib.group(1)} but tools/tau_library.py writes {tl.group(1)}")
     sections = set()
@@ -302,7 +302,7 @@ def persist_ids_changed(pkgs, previous, registry=None, previous_release=None):
 # ---------------------------------------------------------------- schema 2: the card layout of each package
 
 def settings_file_version(root=ROOT):
-    """The version of the meter-settings save file this firmware reads and writes: MF_VERSION in fw2/cores/mset_file_core.h (docs/features/meters/METER_SAVE_FILE_SPEC.md section 4)."""
+    """The version of the meter-settings save file this firmware reads and writes: MF_VERSION in fw2/cores/mset_file_core.h (docs/specs/features/meters/METER_SAVE_FILE_SPEC.md section 4)."""
     m = re.search(r"#define\s+MF_VERSION\s+(\d+)u", (root / "fw2/cores/mset_file_core.h").read_text())
     if not m:
         raise CompatError("cannot read MF_VERSION (fw2/cores/mset_file_core.h)")
@@ -319,13 +319,13 @@ def has_settings_file(layouts):
 
 def firmware_formats(root=ROOT):
     """Format names and the versions this firmware reads, from the firmware's own checks."""
-    fw = root / "fw"
-    taua = re.search(r"lib_ld16\(b \+ 4\) != (\d+)u\) return AS_E_VERSION", (fw / "assets_core.h").read_text())
+    fw = root / "fw2" / "cores"
+    taua = re.search(r"bytes_ld16le_v\(b \+ 4\) != (\d+)u\) return AS_E_VERSION", (fw / "assets_core.h").read_text())
     tail = re.search(r'static const char tail\[\] = "([^"]+)"', (root / "fw2/stream/library.c").read_text())
     if not taua or not tail:
-        raise CompatError("cannot read the TAUA version check (fw/assets_core.h) or the cover file name (fw2/stream/library.c)")
+        raise CompatError("cannot read the TAUA version check (fw2/cores/assets_core.h) or the cover file name (fw2/stream/library.c)")
     t = tree_facts(root)
-    nm = re.search(r"lib_ld16\(win \+ 4\) > (\d+)u\) return NAMES_E_HDR", (root / "fw2/cores/names_core.h").read_text())
+    nm = re.search(r"bytes_ld16le_v\(win \+ 4\) > (\d+)u\) return NAMES_E_HDR", (root / "fw2/cores/names_core.h").read_text())
     if not nm:
         raise CompatError("cannot read the name sidecar version check (fw2/cores/names_core.h)")
     return {"tau-names.bin": {"name": "tau-names", "version": int(nm.group(1))}, "tau-names.json": {"name": "tau-names-manifest", "version": 1},
@@ -340,10 +340,10 @@ def firmware_formats(root=ROOT):
 # Files a data slot names that are NOT shipped in the zip, and what they are. A slot filename missing from both the zip and
 # this table stops the release: someone added a slot and must say who makes the file.
 NOT_SHIPPED = {"tau-library.tdb": "generated", "tau-assets.bin": "user", "tau-meters.bin": "user"}
-# Generated files in the media root that have NO data slot (the firmware opens tau-names.bin by path, like the cover and the skip list): the name sidecar of docs/features/NAME_SIDECAR_SPEC.md.
+# Generated files in the media root that have NO data slot (the firmware opens tau-names.bin by path, like the cover and the skip list): the name sidecar of docs/specs/features/library/NAME_SIDECAR_SPEC.md.
 GENERATED_NO_SLOT = ("tau-names.bin", "tau-names.json")
 # The files of nonvolatile data slots (the Pocket writes them back at Quit, so they are the USER's state, the one thing an update must never overwrite): they live in Saves/<platform>/<core>/ (parameter bit 1)
-# or Saves/<platform>/common/. A zip may ship ONE zeroed seed so the first boot has a file to load (the Pocket only writes back a slot it loaded: docs/features/meters/METER_SAVE_FILE_SPEC.md); an installer creates it
+# or Saves/<platform>/common/. A zip may ship ONE zeroed seed so the first boot has a file to load (the Pocket only writes back a slot it loaded: docs/specs/features/meters/METER_SAVE_FILE_SPEC.md); an installer creates it
 # when missing and leaves an existing one alone (role "user", "seed" true). tau-save-probe.bin is the S1 spike's 8 KB probe file; tau-meter-settings.bin is the release file (format v1 of the same spec).
 SAVE_FILES = ("tau-save-probe.bin", "tau-meter-settings.bin")
 # Slots opened by name at run time (no filename), by extension set.

@@ -73,7 +73,7 @@ def render(vals, commit, sha):
     o = ["# MPEG-1 Audio synthesis window D[i], ISO/IEC 11172-3 Annex B Table 3-B.3. Value = D[i] * 65536 (every entry is an integer). i = 0..256.",
          "# For 256 < i < 512: D[i] = -D[512-i], except at multiples of 64 where D[i] = D[512-i] (the prototype (-1)^(i div 64) D[i] is symmetric about 256).",
          "# Source: lieff/minimp3 minimp3.h (CC0 1.0 Universal), g_win[] and the integer literals of mp3d_synth_pair, extracted by tools/extract_mp3_window.py.",
-         "# minimp3 commit %s, minimp3.h SHA-256 %s. Provenance and verification: docs/features/MP3_WINDOW_TABLE_PROVENANCE_2026-11-25.md." % (commit, sha),
+         "# minimp3 commit %s, minimp3.h SHA-256 %s. Provenance and verification: docs/research/provenance/MP3_WINDOW_TABLE_PROVENANCE_2026-11-25.md." % (commit, sha),
          "# format: <i> <D[i]*65536>"]
     return "\n".join(o + ["%d %d" % (i, v) for i, v in enumerate(vals)]) + "\n"
 

@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 alfatreze
 /* WINAMP SCOPE for the meter lab (Tau Omega's Meter Lab, tools/meters/preview/index.html): the pack's OWN drawing source (fw2/ui/meter_winamp_scope.c, as the pack builds it with P2_PACK) compiled to WebAssembly, so the preview is the
  * firmware's code, not a port that can drift (owner decision D-M15: every Player 2 meter has a module; the same approach as SOUND MAP, LAYERED WAVE and WATERFALL GRID). The engine calls the meter makes become imports of
  * the module and land in the lab's framebuffer (tau_fb.js). The hardware capture block (tau_wave_meter.sv) the meter reads through registers is modelled here: the lab writes the 256 min/max words of a capture into cap_ptr(), and the meter's R_WAVE_IDX / R_WAVE_DATA / R_WAVE_ST accesses are answered from it (a capture is always complete). Build: python3 tools/meters/preview/wasm/build_wasm.py winamp_scope (needs Homebrew llvm + lld; the result is committed as meters/winamp_scope_wasm.js so nobody else

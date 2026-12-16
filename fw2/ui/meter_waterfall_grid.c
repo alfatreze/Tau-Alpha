@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 alfatreze
 #pragma GCC optimize ("Os")
 #include "meter.h"
 #include "theme.h"
@@ -5,7 +7,7 @@
 #include "../generated/meter_presets.h"
 #include "../cores/ramp_core.h"
 #include "../cores/meter_core.h"
-#include "meter_grid.h"                              /* the cell grid: geometry, nibble state, delta drawing (B-814) */
+#include "meter_grid.h"                              /* the cell grid: geometry, nibble state, delta drawing */
 
 /* Waterfall (meters/waterfall_grid/meter.json): a grid of small cells lit by the spectrum. The grid is ALWAYS visible: an unlit cell is a dim cell, never the background.
  * SPECTROGRAM: frequency across, time down. The grid scrolls smoothly, a few pixels every picture at a set pixel speed (so the speed does not depend on the cell size), by the engine's copy (gfx_scroll_down, a
@@ -19,14 +21,18 @@
  * Compose is the host's (manifest p2: composed only in SPECTROGRAM, so the scroll happens in the idle buffer and is never seen tearing). The standard degrade: the host skips windows by mtr_in_t.degrade; the still
  * modes also refresh fewer rows (mtr_degrade_div).
  *
- * A pack-only meter (the framework test, docs/features/meters/METER_FRAMEWORK_FINDINGS.md): the real code exists only with P2_PACK (meter_pack_waterfall_grid.c); the firmware carries a stub that tells the
+ * A pack-only meter (the framework test): the real code exists only with P2_PACK (meter_pack_waterfall_grid.c); the firmware carries a stub that tells the
  * viewer the pack is missing, so a build without the pack costs a few dozen bytes, not the meter. */
 #define WF_COLS 67u                                      /* the most the fullscreen box holds at the smallest cell (5 px + 1: 400 / 6 columns, 323 / 6 rows): the grid always fills the box */
 #define WF_ROWS 54u
 typedef struct { uint8_t mode, gain, cell, palette, flow; uint16_t speed, fade; } wf_cfg_t;
 static wf_cfg_t cfg = { 0u, 100u, 8u, 1u, 1u, 90u, 450u };
 /* wf_load: the live parameters (the manifest's order) into the working configuration; a pack calls it each tick with the host's table. */
-static void wf_load(const uint16_t *v) { cfg.mode = (uint8_t)v[MPP_WF_MODE]; cfg.speed = v[MPP_WF_SPEED]; cfg.gain = (uint8_t)v[MPP_WF_GAIN]; cfg.cell = (uint8_t)v[MPP_WF_CELL]; cfg.fade = v[MPP_WF_FADE]; cfg.palette = (uint8_t)v[MPP_WF_PALETTE]; cfg.flow = (uint8_t)v[MPP_WF_FLOW]; }
+static void wf_load(const uint16_t *v)
+{
+    cfg.mode = (uint8_t)v[MPP_WF_MODE]; cfg.speed = v[MPP_WF_SPEED]; cfg.gain = (uint8_t)v[MPP_WF_GAIN]; cfg.cell = (uint8_t)v[MPP_WF_CELL];
+    cfg.fade = v[MPP_WF_FADE]; cfg.palette = (uint8_t)v[MPP_WF_PALETTE]; cfg.flow = (uint8_t)v[MPP_WF_FLOW];
+}
 
 #ifdef P2_PACK
 static uint8_t zone[CG_BYTES(WF_COLS, WF_ROWS)];     /* a nibble a cell: the still modes' brightness step (0..3), SPARKLE's heat (0..15) */
@@ -181,7 +187,11 @@ static void wf_tick(const mtr_in_t *in)
             const uint32_t over = expo - pitch;
             plane_blit(gw, 0u, over, pitch);
             expo = over; step_n++;
-            for (uint32_t c = 0; c < cols; c++) { const int32_t lv = (int32_t)col_level(spec, c, cols) + ((int32_t)bayer(c, step_n) - 8) * 2; rowv[c] = (uint8_t)(cfg.palette ? (lv < 20 ? 0u : lv >= 255 ? WF_LEVELS - 1u : 1u + (uint32_t)(lv - 20) * (WF_LEVELS - 2u) / 235u) : (lv < 40 ? 0u : lv < 110 ? 1u : lv < 180 ? 2u : 3u)); }
+            for (uint32_t c = 0; c < cols; c++) {
+                const int32_t lv = (int32_t)col_level(spec, c, cols) + ((int32_t)bayer(c, step_n) - 8) * 2;
+                rowv[c] = (uint8_t)(cfg.palette ? (lv < 20 ? 0u : lv >= 255 ? WF_LEVELS - 1u : 1u + (uint32_t)(lv - 20) * (WF_LEVELS - 2u) / 235u)
+                                                : (lv < 40 ? 0u : lv < 110 ? 1u : lv < 180 ? 2u : 3u));
+            }
             plane_build(cols, pitch, gw);
         }
         if (expo) plane_blit(gw, pitch - expo, 0u, expo);               /* the part of the entering row that is in view: the plane's lower rows come in first (the gap, then the cells) */
@@ -213,7 +223,9 @@ static void wf_tick(const mtr_in_t *in)
                 cell_at(cc, r, pitch, pal[3]);
             }
         }
-    } else if (cfg.mode == 1u) {                                        /* ZONES: only the regions whose band moved are visited (a band's level in sixteenths: a cell flips when its band crosses its threshold, a sixteenth of the range is finer than the eye) */
+    /* ZONES: only the regions whose band moved are visited (a band's level in sixteenths: a cell flips when its band crosses its threshold, a sixteenth of the range is
+     * finer than the eye) */
+    } else if (cfg.mode == 1u) {
         const uint32_t div = mtr_degrade_div(in->degrade);
         for (uint32_t rr = 0; rr < 4u; rr++) for (uint32_t rc = 0; rc < 4u; rc++) {
             const uint32_t band = rr * 4u + rc, q = (uint32_t)spec[band] >> 4;

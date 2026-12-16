@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright 2026 alfatreze
-/* Runs fw/library_core.h (the real firmware code, real toolchain) under tools/rv32sim.py against an index file given
+/* Runs fw2/cores/library_core.h (the real firmware code, real toolchain) under tools/rv32sim.py against an index file given
  * as the simulator's data file. Prints the load result and hashes of everything the core can read back; sim/test_library_fw.py
  * computes the same values from tools/tau_library.py and compares. */
 #include "hostio.h"
-#include "../../fw/library_core.h"
+#include "../../fw2/cores/library_core.h"
 
 #ifndef HMEM
 #define HMEM (3u << 19)                          /* 1.5 MiB index memory (PSRAM stand-in); -DHMEM=... to shrink */

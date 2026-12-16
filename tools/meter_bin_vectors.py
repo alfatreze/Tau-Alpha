@@ -28,13 +28,14 @@ def sha(b): return hashlib.sha256(b).hexdigest()
 
 def build_packs():
     """({key: window pack}, v1 bundle bytes of the slot-linked packs)"""
-    import pack_meter as pm, build_packs as bp, pack_bundle as pb
+    import pack_meter as pm, pack_bundle as pb
     win, slots = {}, []
     with tempfile.TemporaryDirectory() as td:
         for key in sorted(pm.SLOT, key=lambda k: pm.SLOT[k]):
             hid = int(real_id(key)[4:8], 16)               # the low 16 bits of the id hash
-            win[key], _ = pm.build(key, pm.SLOT_BASE + bp.WINDOW_SLOT * pm.SLOT_SIZE, Path(td) / (key + "_w.elf"), header_id=hid)
-        for k, b in bp.build_all(Path(td)): slots.append(b)
+            win[key], _ = pm.build(key, mb.WINDOW, Path(td) / (key + "_w.elf"), header_id=hid)
+            slot, _ = pm.build(key, pm.SLOT_BASE + pm.SLOT[key] * pm.SLOT_SIZE, Path(td) / (key + "_s.elf"))     # linked for its own slot (the v1 layout)
+            slots.append(slot)
     return win, pb.bundle(slots)
 
 
@@ -44,7 +45,7 @@ def write_packages(win, out):
         d = out / "packages" / key; d.mkdir(parents=True, exist_ok=True)
         (d / "meter.bin").write_bytes(pack)
         ph = mb.pack_header(pack)
-        man = {"schema": 1, "id": real_id(key), "name": manifest(key)["name"], "version": "0.7.0", "author": "Tau Alpha", "licence": "MIT", "abi": "%d.%d" % (ph["abi"] >> 8, ph["abi"] & 255), "params_rev": 1,
+        man = {"schema": 1, "id": real_id(key), "name": manifest(key)["name"], "version": "0.7.0", "author": "Tau Alpha", "licence": "Apache-2.0", "abi": "%d.%d" % (ph["abi"] >> 8, ph["abi"] & 255), "params_rev": 1,
                "files": {"meter.bin": sha(pack)}, "signature": None}
         (d / "meter.json").write_text(json.dumps(man, indent=1) + "\n"); dirs.append(d)
     return dirs
@@ -102,7 +103,7 @@ def damaged(v2, v1, slot_pack, slot_pack_w):
 
 README = """# Golden vectors for the meter bin v2 (plan P2.1, for Tau Omega: O021/1)
 
-Made by `tools/meter_bin_vectors.py` (which also writes this file), read by the independent Python reference `tools/meter_bin.py` and by the firmware's reader `fw2/cores/meterbin_core.h`; `sim/test_p2_meterbin.py` proves both give the results in `expected.json` (and each other's, on about 800 random bins). Format: `docs/features/meters/EXTERNAL_METERS_SPEC.md` sections 2, 3, 7. **HOST-ONLY: nothing here has run on a Pocket.**
+Made by `tools/meter_bin_vectors.py` (which also writes this file), read by the independent Python reference `tools/meter_bin.py` and by the firmware's reader `fw2/cores/meterbin_core.h`; `sim/test_p2_meterbin.py` proves both give the results in `expected.json` (and each other's, on about 800 random bins). Format: `docs/specs/features/meters/EXTERNAL_METERS_SPEC.md` sections 2, 3, 7. **HOST-ONLY: nothing here has run on a Pocket.**
 
 ## What is real and what is not
 * The seven packs are the CURRENT firmware's packs (ABI 1.2), built once from the current source, linked for the window `0x24970000`, with the low 16 bits of the id hash as their header `meter id`. Their ids and names are the PERMANENT ones of `meters/<key>/meter.json` (B-1047).

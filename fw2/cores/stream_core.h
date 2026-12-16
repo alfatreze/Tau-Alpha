@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright 2026 alfatreze
-/* fw2/cores/stream_core.h -- Player 2 compressed-stream reader (docs/features/PLAYER_V2_SPEC.md section 9.3). Pure logic, host-tested (sim/test_p2_stream.py).
+/* fw2/cores/stream_core.h -- Player 2 compressed-stream reader. Pure logic, host-tested (sim/test_p2_stream.py).
  *
  * One circular byte ring (the protected 24 KB) is filled by READ commands of the single APF target channel. Rules:
  *   - ONE request in flight, ever. Its completion carries the generation it was issued under; open/seek bump the generation, and a completion of an older
@@ -15,12 +15,9 @@
 #ifndef STREAM_CORE_H
 #define STREAM_CORE_H
 #include <stdint.h>
-#ifndef BUG
-#define BUG 0
-#endif
 
 #ifndef P2_STREAM_LAT
-#define P2_STREAM_LAT 0     /* 1 = keep the read latency histogram (B-879, answered: the slow reads were screenshots); off in the firmware to save hot bytes, on in sim/test_p2_stream.py */
+#define P2_STREAM_LAT 0     /* 1 = keep the read latency histogram (it showed the slow reads were screenshots); off in the firmware to save hot bytes, on in sim/test_p2_stream.py */
 #endif
 #ifndef CLK_HZ_ST
 #define CLK_HZ_ST 66666667u      /* the core clock, for the latency buckets (a host test may override it) */
@@ -52,7 +49,7 @@ typedef struct {
     uint32_t chunk;                /* bytes per read (0 = ST_CHUNK); kept across open/seek, set by the transport per codec */
     uint32_t to_off, to_len;       /* the request that last timed out */
 #if P2_STREAM_LAT
-    /* read latency (B-879, the 4 s read after a skip): how long each finished read took, by bucket, and the slowest one's circumstances */
+    /* read latency (a 4 s read after a skip was traced with it): how long each finished read took, by bucket, and the slowest one's circumstances */
     uint32_t lat_hist[7];          /* reads that took < 5 ms, < 20 ms, < 50 ms, < 200 ms, < 1 s, < 3 s, 3 s or more (a stale read counts too) */
     uint32_t max_lat_fresh, max_lat_stale;   /* the slowest read of the current generation, and the slowest whose generation had moved on (issued before a skip or an open) */
     uint32_t slow_off, slow_len, slow_stale; /* the slowest read overall: its file offset, its length, 1 when it was stale */
@@ -87,11 +84,7 @@ static inline int stream_pump(stream_t *s, uint32_t now, io_result_t res, io_req
         uint32_t lat = now - s->fl.t0;
         int timed_out = res == IO_PENDING && (int32_t)(lat - s->timeout) >= 0;
         if (res == IO_PENDING && !timed_out) {                        /* still going: nothing else may be issued */
-#if BUG == 4
-            goto issue;
-#else
             return 0;
-#endif
         }
         if (timed_out) {                                              /* give up waiting, but the command is still owned by the platform */
             if (!s->fl.orphan) { s->timeouts++; s->err = SE_TIMEOUT; s->fl.orphan = 1; s->to_off = s->fl.r.off; s->to_len = s->fl.r.len; }
@@ -102,21 +95,13 @@ static inline int stream_pump(stream_t *s, uint32_t now, io_result_t res, io_req
         {
             const uint32_t ms = lat / (CLK_HZ_ST / 1000u); const int stale_rd = orphan || r.gen != s->gen;
             s->lat_hist[ms < 5u ? 0 : ms < 20u ? 1 : ms < 50u ? 2 : ms < 200u ? 3 : ms < 1000u ? 4 : ms < 3000u ? 5 : 6]++;
-#if BUG == 6
-            if (lat > s->max_lat_fresh) s->max_lat_fresh = lat;                                  /* stale reads are not told apart */
-#else
             if (stale_rd) { if (lat > s->max_lat_stale) s->max_lat_stale = lat; } else if (lat > s->max_lat_fresh) s->max_lat_fresh = lat;
-#endif
             if (lat > s->max_lat) { s->max_lat = lat; s->slow_off = r.off; s->slow_len = r.len; s->slow_stale = stale_rd ? 1u : 0u; }
         }
 #else
         if (lat > s->max_lat) s->max_lat = lat;
 #endif
-#if BUG == 1
-        if (0) { s->stale++; }                                        /* the generation check is missing */
-#else
         if (orphan || r.gen != s->gen) { s->stale++; }
-#endif
         else if (0) {}                /* an old generation's completion: dropped */
         else if (res == IO_OK) {
             s->reads++; s->bytes += r.len; s->wr = (s->wr + r.len) % s->cap; s->avail += r.len; s->pos += r.len; s->fails = 0; s->min_fails = 0;
@@ -127,28 +112,16 @@ static inline int stream_pump(stream_t *s, uint32_t now, io_result_t res, io_req
             s->fails++;
             if (s->size) {
                 if (s->fails >= ST_RETRIES) { s->err = SE_SHORT; s->eof = 1; } else s->retries++;
-            } else if (BUG != 5 && r.len > ST_MIN_READ) {
+            } else if (r.len > ST_MIN_READ) {
                 s->retries++;                                         /* halve toward the true boundary: a read across the end fails as a whole */
                 s->fail_len = r.len / 2u;
-            } else if (BUG == 5 || ++s->min_fails >= ST_RETRIES) { s->size = s->pos; s->eof = 1; }     /* three failures at the minimum length: the end */
+            } else if (++s->min_fails >= ST_RETRIES) { s->size = s->pos; s->eof = 1; }     /* three failures at the minimum length: the end */
             else s->retries++;
         }
     }
-#if BUG == 4
-issue:
-    if (!s->open || s->eof) return 0;
-#else
     if (!s->open || s->eof || s->fl.active) return 0;
-#endif
-#if BUG == 3
-    if (s->avail) return 0;                                       /* reads only once the ring is dry */
-#endif
     uint32_t ch = s->chunk ? s->chunk : ST_CHUNK, free_b = s->cap - s->avail;
-    #if BUG == 2
-    uint32_t len = st_min(ch, free_b);
-#else
     uint32_t len = st_min(ch, st_min(s->cap - s->wr, free_b));
-#endif
     if (s->fail_len) len = st_min(len, s->fail_len);
     uint32_t left = s->size ? s->size - s->pos : 0xFFFFFFFFu;
     int to_end = left <= len;
@@ -164,15 +137,11 @@ issue:
 
 /* Waits an in-flight read out WITHOUT starting another (the caller needs the one command channel for itself). Call it with the platform's answer for the request in flight until it returns 1.
  * stream_pump() marks a NEW request as in flight the moment it returns 1; a caller that does not start it must cancel it, or the stream waits for a read that was never issued (it
- * times out after 5 s and nothing is ever read again: the Rite of Spring lock, DEV 152-155). */
+ * times out after 5 s and nothing is ever read again). */
 static inline int stream_wait_idle(stream_t *s, uint32_t now, io_result_t res)
 {
     io_req_t rq;
-#if BUG == 60
-    stream_pump(s, now, res, &rq);                                /* the old quiesce: the returned request is dropped but stays marked in flight */
-#else
     if (stream_pump(s, now, res, &rq)) s->fl.active = 0;          /* nothing was started: cancel the request just marked */
-#endif
     return !s->fl.active;
 }
 static inline uint32_t stream_avail(const stream_t *s) { return s->avail; }
@@ -191,7 +160,7 @@ static inline void stream_take(stream_t *s, const uint8_t *buf, uint8_t *dst, ui
     s->avail -= n;
     if (s->open && s->avail < s->min_avail) s->min_avail = s->avail;
 }
-/* B-1214: stream_take with no per-byte wrap test and word reads. The ring is read through the uncached alias on the device (an access costs 4 cycles whatever its width, B-1213),
+/* stream_take with no per-byte wrap test and word reads. The ring is read through the uncached alias on the device (an access costs 4 cycles whatever its width),
  * so a copy reads each aligned source word ONCE. The destination is made word-aligned by a few head bytes, then whole words are stored: from an aligned source directly, from a
  * misaligned one by merging two consecutive aligned words (shifts, no extra reads). Same bytes as stream_take (sim/test_stream_take_fast.py). Little-endian (RV32 and every host the
  * tests run on). A merge reads only aligned words that lie wholly inside [src, src+n), except the first, which starts at most 3 bytes before src (the same aligned word): the caller

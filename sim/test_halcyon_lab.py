@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: Apache-2.0
 # Copyright 2026 alfatreze
 """B-632: the Halcyon Lab page (tools/lab/halcyon_lab.html) is up to date, and its JavaScript computes exactly what the firmware core computes (stage steps, peak boost, attenuation in
-eighths) for the eight presets and 60 random settings, by running the page's own script under node against the compiled fw/halcyon_core.h. Skipped when node is not installed."""
+eighths) for the eight presets and 60 random settings, by running the page's own script under node against the compiled fw2/cores/halcyon_core.h. Skipped when node is not installed."""
 import json, os, random, re, shutil, subprocess, sys, tempfile
 os.environ["EQ_COEF_BITS"] = "24"
 from pathlib import Path
@@ -36,7 +36,7 @@ with tempfile.TemporaryDirectory() as d:
     (d / "t.js").write_text(JS)
     js = json.loads(subprocess.run(["node", str(d / "t.js")], input=json.dumps(sets), capture_output=True, text=True, check=True).stdout)
     exe = d / "h"
-    r = subprocess.run(["cc", "-std=gnu11", "-O1", "-Wall", "-I", str(ROOT / "fw"), "-o", str(exe), str(ROOT / "sim/halcyon_core_harness.c")], capture_output=True, text=True)
+    r = subprocess.run(["cc", "-std=gnu11", "-O1", "-Wall", "-I", str(ROOT / "fw2/cores"), "-o", str(exe), str(ROOT / "sim/halcyon_core_harness.c")], capture_output=True, text=True)
     if r.returncode:
         print(r.stderr); sys.exit(1)
     inp = "\n".join(" ".join(str(c.get(k, 0)) for k in m.MACROS) for c in sets)

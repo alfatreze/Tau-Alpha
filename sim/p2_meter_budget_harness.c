@@ -27,6 +27,7 @@ static uint32_t pack_call(uint32_t e, const void *in, const void *api) { (void)a
 #include "../fw2/ui/meters.c"
 #include "p2_dyn_register.h"
 void gfx_touch_reset(void) { gt_reset(&gfx_touch); } uint32_t gfx_touch_rows(void) { return gt_visible(&gfx_touch) ? ((uint32_t)gfx_touch.y0 << 16) | gfx_touch.y1 : 0u; } uint32_t gfx_cur_buf(void) { return 0; } uint32_t gfx_front_buf(void) { return 0; }
+void gfx_recover(void) { }                                     /* fw2/gfx/gfx_engine.h: after a pack tick the watchdog cut (no engine on the host) */
 uint32_t host_rd(uint32_t a) { if (a == R_CYCLES) return now; if (a == R_SPEC_ST) return win << 16; if (a == R_SCAN) return scan; return 0; }
 void host_wr(uint32_t a, uint32_t v) { (void)a; (void)v; }
 uint16_t th_role[TR_COUNT]; uint32_t mp3play_paused_now(void) { return 0; } uint32_t degrade_level; uint32_t mp3play_degrade_now(void) { return degrade_level; } caps_t caps;

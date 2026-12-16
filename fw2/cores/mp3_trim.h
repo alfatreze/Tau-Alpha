@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright 2026 alfatreze
-/* fw/mp3_trim.h -- the gapless trim of an MP3 (parallel plan A4 / Cymo C6, B-737). Pure arithmetic, host-tested (sim/test_mp3_trim.py).
+/* fw2/cores/mp3_trim.h -- the gapless trim of an MP3 (Cymo C6). Pure arithmetic, host-tested (sim/test_mp3_trim.py).
  *
  * A LAME file's Info frame carries the encoder delay and end padding. The decoded stream (Mera, as the firmware runs it) is: the Info frame itself (one frame of silence, `spf`
  * pairs), then the audio frames. The real music starts `delay + 529` pairs into the AUDIO frames (529 = the decoder's own delay) and there are `frames * spf - delay - padding`

@@ -187,7 +187,8 @@ Built in this step (all simulation-verified, nothing installed):
 - Tests in `make test`: `test-rtl-psram-probe` (mailbox, hold-off, guard, dials,
   watchdog), `test-rtl-psram-fw` (the real firmware on the real VexRiscv against
   the RTL and strict chip model, two runs, then one injected bit flip that must be
-  caught on the right die), `sim/test_psram_decode.py`, and the static macro-on/off
+  caught on the right die; retired in B-1312 with the old player's `psram-diag-sim`
+  ROM, its bench is in `archive/fw-old-player/sim/`), `sim/test_psram_decode.py`, and the static macro-on/off
   pin check.
 Done (B-005..B-008): two builds x two seeds, 0 timing failures, RAM blocks 300/308.
 The final candidate (B-007 seed 2, RBF `8e9d9c16...873d`, setup +1.012 / hold +0.121 ns)

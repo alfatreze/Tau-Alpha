@@ -2,7 +2,7 @@
 #
 # IMPORTANT CORRECTION (found while preparing this file): the bundle's own header comment below
 # describes the ORIGINAL pre-T2-00 fit (`all6-combined`, worst-case hold +0.037 ns, razor-thin).
-# T2-00 (the glyphbuf single-write-port fix, docs/research/TALOS_REVIEW_2026-09-28.md section 1a)
+# T2-00 (the glyphbuf single-write-port fix, docs/archive/retired-components/TALOS_REVIEW_2026-09-28.md section 1a)
 # is NOT a macro -- it is unconditionally how mp3_fb.sv's glyphbuf is now structured -- so staging
 # the CURRENT tree with this same qsf file reproduces `glyphbuf-t200` (B-388/B-398), not the old
 # `all6-combined` fit: real margin (worst corner Slow 0C hold +0.244 ns / setup +0.963 ns, Slow 85C
@@ -17,7 +17,7 @@
 # never installed on the SD card as a real core, loaded via `quartus_pgm` over JTAG for a live debug
 # session only. Adds the B-435 second ISSP instance (`u_issp_blend`, "BLND") probing the B5 blend
 # pipeline (bl_fg/bl_bg/bl_r/bl_i1/blend_active/key_dst_done/bl_v0/bl_v1) alongside the existing
-# "BLIT" dispatch-state instance -- see docs/JTAG_DEBUG_ACCESS.md section 6.2b.
+# "BLIT" dispatch-state instance -- see docs/project/JTAG_DEBUG_ACCESS.md section 6.2b.
 set_global_assignment -name VERILOG_MACRO "TAU_PHASE2_WINDOW=1"
 set_global_assignment -name VERILOG_MACRO "TAU_PSRAM_PROBE=1"
 set_global_assignment -name VERILOG_MACRO "TAU_PSRAM_WINDOW=1"

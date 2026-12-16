@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: Apache-2.0
 # Copyright 2026 alfatreze
-"""Builds the STRESS bins for the external-meters registry (plan P2.4, docs/features/meters/EXTERNAL_METERS_P2_4_TEST.md): user bins `tau-meters.bin` with 64 rows (the maximum), made of the seven real meters and then
+"""Builds the STRESS bins for the external-meters registry (plan P2.4, docs/archive/finished/EXTERNAL_METERS_P2_PLAN.md): user bins `tau-meters.bin` with 64 rows (the maximum), made of the seven real meters and then
 synthetic rows that REUSE the real packs under fresh, unique ids and names ("TEST 08" ... "TEST 64"), so the Settings list, X over many rows, the TOC read time at boot and the commit rule can be tried on a Pocket without
 writing 57 meters.
 
@@ -75,7 +75,7 @@ def build(rows=MAX_ROWS, hang=False, collide=False, workdir=None, real=None, han
         return out
 
 
-README = """Synthetic meter bins for the external-meters stress tests (docs/features/meters/EXTERNAL_METERS_P2_4_TEST.md, EXTERNAL_METERS_P2_5_TEST.md).
+README = """Synthetic meter bins for the external-meters stress tests (plans P2.4 and P2.5 in docs/archive/finished/EXTERNAL_METERS_P2_PLAN.md).
 
   tau-meters.bin        %d rows: the seven shipped meters, then TEST 08 ... TEST %02d (each runs like one of the real meters:
                         TEST 08+6k Scope, 09+6k Chladni, 10+6k Layered Wave, 11+6k VU Master, 12+6k Waterfall Grid, 13+6k Sound Map)

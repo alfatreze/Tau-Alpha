@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright 2026 alfatreze
-/* B-640: drives fw/halcyon_hw.h with a logging HAL_WR. stdin: "w b v p s a live" per line. stdout per line: the write log as "idx:value" pairs, ending with the control writes. */
+/* B-640: drives fw2/aout/halcyon_hw.h with a logging HAL_WR. stdin: "w b v p s a live" per line. stdout per line: the write log as "idx:value" pairs, ending with the control writes. */
 #include <stdio.h>
 #include <stdint.h>
 #define R_HAL_CTRL 0x178u

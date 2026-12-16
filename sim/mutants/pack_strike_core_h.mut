@@ -1,0 +1,23 @@
+# Mutants of fw2/cores/pack_strike_core.h (red-then-green: a host test builds each one and must fail; sim/mutate.py applies them).
+# Each edit's find text must occur exactly once in the source (sim/test_mutants_integrity.py).
+file: fw2/cores/pack_strike_core.h
+macro: BUG
+=== mutant 1
+<<< find
+    if (spent > limit)
+>>> replace
+    if (spent >= limit)                                                    /* off by one: exactly at the limit is a strike */
+=== mutant 2
+<<< find
+        return p->strikes >= PS_MAX_STRIKES;
+>>> replace
+        return p->strikes > PS_MAX_STRIKES;                                 /* one strike too many allowed */
+=== mutant 3
+<<< find
+    if (p->strikes && ++p->clean >= PS_FORGIVE_TICKS) { p->strikes--; p->clean = 0; }
+>>> replace
+=== mutant 4
+<<< find
+    uint32_t v = soft > WD_CEIL / WD_MULT ? WD_CEIL : soft * WD_MULT;
+>>> replace
+    uint32_t v = soft * WD_MULT;                                           /* no overflow guard: a huge soft limit wraps to a tiny window */

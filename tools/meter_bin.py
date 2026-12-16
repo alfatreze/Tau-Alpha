@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 alfatreze
 """The meter bin: compose a v2 bin (`tau-meters.bin`, `tau-packs.bin`) from meter packages, read and validate a v1 or v2 bin. The independent Python reference of fw2/cores/meterbin_core.h, written from
-docs/features/meters/EXTERNAL_METERS_SPEC.md sections 2, 3 and 7 and docs/features/TAU_PACKS_FORMAT.md (v1), the way tools/tau_packs_info.py stands beside the firmware's pack reader. No code is taken from any other project.
+docs/specs/features/meters/EXTERNAL_METERS_SPEC.md sections 2, 3 and 7 and docs/specs/reference/TAU_PACKS_FORMAT.md (v1), the way tools/tau_packs_info.py stands beside the firmware's pack reader. No code is taken from any other project.
 
   python3 tools/meter_bin.py compose OUT.bin PKG [PKG ...] [--fallback ID] [--hide ID]     PKG = a directory holding meter.json + meter.bin (+ source/), in display order
   python3 tools/meter_bin.py info BIN [--fw-abi 1.2] [--tau 0.8]                           JSON on stdout (exit 1 when the bin is refused: the code and its name are in the JSON)
@@ -21,7 +23,7 @@ FLAG_VISIBLE, FLAG_FALLBACK, FLAG_BINARY_ONLY, FLAG_V1 = 1, 2, 4, 8       # bit 
 ABI = 0x0102                                    # the host table this tree builds (fw2/cores/meter_pack_core.h MTR_PACK_ABI)
 # refusal codes: the whole bin is refused (the Info row `MTOC ERR n`, then the player runs on Winamp Bars)
 E_OK, E_SIZE, E_MAGIC, E_VERSION, E_CRC, E_COUNT, E_LAYOUT, E_ID, E_HASH, E_DUP, E_NAME, E_PACK, E_WINDOW, E_PREVIEW, E_RESERVED, E_ORIGIN, E_PARAMS, E_READ, E_DESC, E_FILECRC = range(20)
-E_NOFALLBACK = 20      # a FIRMWARE rule on top of the reader (fw2/ui/meters.c MTOC_E_NOFALLBACK): a bin whose boot check is sound must still carry the built-in fallback row (flag bit 1). The reader itself accepts such a bin.
+E_NOFALLBACK = 20      # a FIRMWARE rule on top of the reader (fw2/ui/meters_packs.c MTOC_E_NOFALLBACK): a bin whose boot check is sound must still carry the built-in fallback row (flag bit 1). The reader itself accepts such a bin.
 CODE_NAMES = ["OK", "SIZE", "MAGIC", "VERSION", "CRC", "COUNT", "LAYOUT", "ID", "HASH", "DUP", "NAME", "PACK", "WINDOW", "PREVIEW", "RESERVED", "ORIGIN", "PARAMS", "READ", "DESC", "FILECRC", "NOFALLBACK"]
 # availability of a row of a sound bin (the list greys it; the bin is not refused)
 U_OK, U_ABI, U_TAU = 0, 1, 2

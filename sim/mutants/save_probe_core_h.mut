@@ -1,0 +1,19 @@
+# Mutants of fw2/cores/save_probe_core.h (red-then-green: a host test builds each one and must fail; sim/mutate.py applies them).
+# Each edit's find text must occur exactly once in the source (sim/test_mutants_integrity.py).
+file: fw2/cores/save_probe_core.h
+macro: BUG
+=== mutant 1
+<<< find
+        boots = h[2] + 1u; seed = h[4] + 1u; last = h[3];
+>>> replace
+        boots = h[2] + 1u; seed = h[4] + (1 == 1 ? 0u : 1u); last = h[3];      /* BUG 1: the seed never advances */
+=== mutant 2: the bytes in big-endian order
+<<< find
+        crc = bytes_crc32_byte(crc, w >> (8u * b));
+>>> replace
+        crc = bytes_crc32_byte(crc, w >> (24u - 8u * b));               /* mutant: the bytes in big-endian order */
+=== mutant 3: the early test compares word j, not j+1
+<<< find
+            if (j + 1u < SVP_WORDS && w == svp_pat(h[3], j + 1u)) hitE++;
+>>> replace
+            if (j + 1u < SVP_WORDS && w == svp_pat(h[3], j)) hitE++;                    /* mutant: the early test compares word j, not j+1 */

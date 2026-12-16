@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: Apache-2.0
 # Copyright 2026 alfatreze
-"""Headphone crossfeed host model (docs/features/CYMO_HEADPHONE_PLAN.md section 4, parallel plan A3, B-621). Our own derivation from the textbook interaural time and level difference
+"""Headphone crossfeed host model (docs/specs/features/audio/CYMO_HEADPHONE_PLAN.md section 4, parallel plan A3, B-621). Our own derivation from the textbook interaural time and level difference
 principle; no third-party crossfeed code was read (docs/legal/PROVENANCE.md).
 
 DIFFERENCE FORM (the candidate).  d = R - L ;  c = b * z^-D * LP(d) ;  L' = L + c ,  R' = R - c.

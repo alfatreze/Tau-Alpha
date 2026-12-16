@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright 2026 alfatreze
 #include "gfx.h"
+#include "gfx_engine.h"
 #include "../platform/mmio.h"
 #include "../platform/platform.h"
 #include "../cores/gfx_touch_core.h"
@@ -19,14 +20,18 @@ uint32_t gfx_cmds;                                         /* engine commands is
 #define FB_GO(v) do { gfx_cmds++; REG_WR(R_FB_GO, (v)); } while (0)
 static uint32_t color_shadow = 0xFFFFFFFFu;
 #ifndef P2_DIAG
-#define P2_DIAG 1                           /* the Diagnostic Build keeps the instrumentation (counters below); the normal build (fw2/build.sh DIAG=0) does not pay its hot bytes */
+/* a host harness that does not say (fw2/build.sh always defines it, -Werror=undef). The Diagnostic Build keeps the instrumentation (counters below); the normal build
+ * (fw2/build.sh DIAG=0) does not pay its hot bytes */
+#define P2_DIAG 1
 #endif
 #if P2_DIAG
 uint32_t gfx_polls, gfx_stalls, gfx_stall_cyc, gfx_fences, gfx_fence_cyc, gfx_fence_tmo;
 uint32_t gfx_flip_n, gfx_flip_cyc, gfx_flip_max;                    /* the wait for the flip to land at a vblank after a frame ends (the second spin of a frame, after the fence): count, cycles, the longest */
 uint32_t gfx_hw_fence_st;                                              /* which fence is in use: 0 not probed yet, 1 the mailbox fence (a bitstream without the T3 block, or the hardware one timed out), 2 the hardware FENCE command */
 uint32_t gfx_hw_ovf, gfx_hw_uf;                                         /* Talos T3: queue pushes dropped / scanout lines late (R_GFX_COUNTS), read after each hardware fence; 0 on a healthy build */
-uint32_t gfx_fence_n[7], gfx_fence_c[7];                              /* the same, by reason: 0 other (public gfx_fence), 1 frame end, 2 palette load, 3 bases, 4 compose before, 5 compose after, 6 blend off */   /* T0 of the Talos plan: how the CPU spends its time feeding the engine (Info GFX rows) */
+/* the same, by reason: 0 other (public gfx_fence), 1 frame end, 2 palette load, 3 bases, 4 compose before, 5 compose after, 6 blend off. How the CPU spends its time
+ * feeding the engine (Info GFX rows) */
+uint32_t gfx_fence_n[GFX_FENCE_REASONS], gfx_fence_c[GFX_FENCE_REASONS];
 static inline void wait_fifo(void)
 {
     gfx_polls++;                                                        /* one command-FIFO "full" read per call, whether it waits or not */
@@ -75,7 +80,7 @@ void gfx_bar(uint32_t x, uint32_t y, uint32_t w, uint32_t h, uint32_t lit, uint1
 void gfx_rect_stash(uint32_t x, uint32_t y, uint32_t w, uint32_t h, uint16_t color) { if (w && h) rect_raw(x, y, w, h, color); }      /* the off-screen stash (rows 360.., columns 400..): not clipped to the screen */
 
 
-/* Text is Latin-1, one byte per character (docs/features/FONT_SPEC.md 3.6). The font memory holds U+0020..U+007E and U+00A0..U+00FF (191 glyphs; the engine takes the code as 8 bits, bit 7 on R_FB_GO bit 15);
+/* Text is Latin-1, one byte per character. The font memory holds U+0020..U+007E and U+00A0..U+00FF (191 glyphs; the engine takes the code as 8 bits, bit 7 on R_FB_GO bit 15);
  * every other code (controls, 0x7F..0x9F) draws as a space. The advance of each glyph is in font_adv_cur, which belongs to the font in the memory: the power-up font's table until fw2/gfx/font.c loads another. */
 uint8_t font_adv_cur[FONT_GLYPHS] = FONT_DEFAULT_ADV;
 static uint32_t glyph_of(char ch)
@@ -206,7 +211,7 @@ void gfx_sblit(uint32_t sx, uint32_t sy, uint32_t dx, uint32_t dy, uint32_t w, u
 }
 uint32_t gfx_cur_buf(void) { return cpu_buf; }
 int gfx_mb_write_buf(uint32_t a, uint32_t d) { return gfx_mb_write(a + (cpu_buf && a < GFX_STRIDE * GFX_H ? DBUF_BASE1_W : 0u), d); }      /* the mailbox write that follows the drawing buffer (visible rows only: the stash is shared) */
-/* A frame's flip is requested at gfx_frame_end() and lands at the next vblank (0 to one frame later). The CPU no longer spins for it there (that was about 10 ms per whole-screen frame, B-890): the wait is paid
+/* A frame's flip is requested at gfx_frame_end() and lands at the next vblank (0 to one frame later). The CPU does not spin for it there (that would cost about 10 ms per whole-screen frame): the wait is paid
  * by whoever next needs to know which buffer is shown (frame_begin, compose_begin, front_buf, the crossfade step), and then only for what is left of it. Until the flip lands cpu_buf is already the buffer that will be shown,
  * so drawing issued meanwhile goes where the new picture is. */
 static uint8_t flip_open;
@@ -224,7 +229,7 @@ void gfx_set_target(uint32_t buf)
 {
     if (!caps_dbuf) return;
     buf &= 1u;
-    if (buf != cpu_buf) fence_why(3u);                 /* the engine takes the drawing buffer per row, when a command EXECUTES: whatever is queued must run against the old buffer first (D-T25, Talos v2 contract C-DBUF-4); counted with the bases */
+    if (buf != cpu_buf) fence_why(3u);                 /* the engine takes the drawing buffer per row, when a command EXECUTES: whatever is queued must run against the old buffer first (Talos v2 contract C-DBUF-4); counted with the bases */
     wait_fifo();
     REG_WR(R_DBUF_CPU, buf); cpu_buf = (uint8_t)buf;
 }
@@ -242,7 +247,8 @@ P2_COLD_TEXT void gfx_recover(void)
 }
 
 /* ---- a redraw into the idle buffer, shown at the next vblank --------------------------------------------------------------------------------------------
- * begin: the idle buffer is brought up to date with the displayed one (a copy) and becomes the CPU's target (returns 0 and touches nothing when the bitstream has no H2 or a flip is still pending). end: every queued command has executed (a fence), the flip
+ * begin: the idle buffer is brought up to date with the displayed one (a copy) and becomes the CPU's target (returns 0 and touches nothing when the bitstream has no H2
+ * or a flip is still pending). end: every queued command has executed (a fence), the flip
  * is requested and awaited (about one frame), and the target goes back to the displayed buffer so incremental drawing after it lands where it is seen. */
 static uint8_t hold_next, held;
 void gfx_hold_next(void) { hold_next = 1; }
@@ -253,7 +259,8 @@ int gfx_frame_begin(void)
     if (!caps_dbuf || held || (REG_RD(R_DBUF_DISP) & 2u)) return 0;
     const uint32_t front = REG_RD(R_DBUF_DISP) & 1u;
     gfx_set_target(front ^ 1u);
-    for (uint32_t cx = 0; cx < GFX_W; cx += 120u) blit_op(cx, 0u, cx, 0u, 120u < GFX_W - cx ? 120u : GFX_W - cx, GFX_H, OP_BLIT, buf_base(front), buf_base(front ^ 1u));      /* the idle buffer starts as a copy of what is shown: a partial redraw is then complete */
+    /* the idle buffer starts as a copy of what is shown: a partial redraw is then complete */
+    for (uint32_t cx = 0; cx < GFX_W; cx += 120u) blit_op(cx, 0u, cx, 0u, 120u < GFX_W - cx ? 120u : GFX_W - cx, GFX_H, OP_BLIT, buf_base(front), buf_base(front ^ 1u));
     return 1;
 }
 void gfx_frame_end(int active)
@@ -272,7 +279,8 @@ int gfx_compose_begin(uint32_t x, uint32_t y, uint32_t w, uint32_t h)
     if (!caps_dbuf || held || (REG_RD(R_DBUF_DISP) & 2u) || cpu_buf != (REG_RD(R_DBUF_DISP) & 1u)) return 0;
     const uint32_t front = cpu_buf;
     gfx_set_target(front ^ 1u);
-    for (uint32_t cx = 0; cx < w; cx += 120u) { const uint32_t c = w - cx < 120u ? w - cx : 120u; blit_op(x + cx, y, x + cx, y, c, h, OP_BLIT, buf_base(front), buf_base(front ^ 1u)); }   /* the box starts as a copy of what is shown: a figure that draws nothing this time presents what is already there */
+    /* the box starts as a copy of what is shown: a figure that draws nothing this time presents what is already there */
+    for (uint32_t cx = 0; cx < w; cx += 120u) { const uint32_t c = w - cx < 120u ? w - cx : 120u; blit_op(x + cx, y, x + cx, y, c, h, OP_BLIT, buf_base(front), buf_base(front ^ 1u)); }
     return 1;
 }
 void gfx_compose_present(uint32_t x, uint32_t y, uint32_t w, uint32_t h)
@@ -280,7 +288,7 @@ void gfx_compose_present(uint32_t x, uint32_t y, uint32_t w, uint32_t h)
     fence_why(4u);                                                /* everything drawn into the idle buffer has executed */
     const uint32_t back = cpu_buf, front = back ^ 1u;
     for (uint32_t cx = 0; cx < w; cx += 120u) { const uint32_t c = w - cx < 120u ? w - cx : 120u; blit_op(x + cx, y, x + cx, y, c, h, OP_BLIT, buf_base(back), buf_base(front)); }
-    /* No wait for the copy and no fence for the target change (B-1243): the copy blits take their addresses from the bases, never from R_DBUF_CPU, and fence(4) has just drained everything that does read it (rects, text),
+    /* No wait for the copy and no fence for the target change: the copy blits take their addresses from the bases, never from R_DBUF_CPU, and fence(4) has just drained everything that does read it (rects, text),
      * so the target can move while the copy is still queued. The queue is in order: whatever is drawn next runs after the copy, and the next compose_begin/frame_begin fences when it changes the target again. */
     wait_fifo(); REG_WR(R_DBUF_CPU, front); cpu_buf = (uint8_t)front;
 }

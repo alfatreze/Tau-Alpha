@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright 2026 alfatreze
 /* fw2/cores/tune_core.h -- saving a tuned meter (the Configure page's edits). The persisted words 8..11 and 16, 17, 18, 21 (interact.json ids 20..23 and 27, 28, 29, 33; 31 bits each = 124 bits per slot) hold two slots, each ONE
- * tuning: which meter, which preset it started from and the parameters that differ from that preset, so a tuning survives a restart. persist_layout 2 (external meters, docs/features/PERSISTENCE_LAYOUT.md): the meter is no longer a table
+ * tuning: which meter, which preset it started from and the parameters that differ from that preset, so a tuning survives a restart. persist_layout 2 (external meters): the meter is not a table
  * index but the KEY of the meter's identity, so a tuning follows its meter when meters are installed, removed or reordered and is refused when the meter's parameters changed. Layout, least significant bit first, 31 bits of each word in order:
  *   check 8 | key 20 | preset 7 | count 4 | count x { index 6 | value, as many bits as the parameter's largest value needs }          the entries start at bit 39: 85 bits for them (layout 1 had 100)
  * key = the low 16 bits of the meter's id_hash, then the low 4 bits of its params_rev (tune_key); `preset` is the anchor: the preset FILE's id + 1 when the meter runs on preset files, else the position in the pack's list.
@@ -11,9 +11,6 @@
 #ifndef TUNE_CORE_H
 #define TUNE_CORE_H
 #include <stdint.h>
-#ifndef BUG
-#define BUG 0
-#endif
 #define TUNE_WORDS 4u
 #define TUNE_BITS (TUNE_WORDS * 31u)
 #define TUNE_MAX 24u
@@ -34,9 +31,6 @@ static inline uint8_t tune_check_seed(const uint8_t *b, uint8_t seed)
 static inline uint8_t tune_check(const uint8_t *b)
 {
     uint8_t c = tune_check_seed(b, TUNE_SEED);
-#if BUG == 1
-    c = TUNE_SEED;                                                                          /* mutant: the check ignores the data */
-#endif
     return c;
 }
 static inline uint32_t tune_key(uint32_t id_hash, uint32_t params_rev) { return (id_hash & 0xFFFFu) | ((params_rev & 15u) << 16); }
@@ -47,16 +41,12 @@ static inline void tune_from_words(const uint32_t *w, uint8_t *b) { for (uint32_
  * row at TOC load (the meter runs from its defaults). A hash that appears twice counts as another meter. */
 static inline int tune_key_ambiguous(const uint32_t *id_hashes, uint32_t n, uint32_t id_hash)
 {
-#if BUG == 2
-    (void)id_hashes; (void)n; (void)id_hash; return 0;                                      /* mutant: the collision is ignored */
-#else
     uint32_t self = 0;                                                                      /* the row itself is normally in the list: it is one match, not a collision */
     for (uint32_t i = 0; i < n; i++) {
         if ((id_hashes[i] & 0xFFFFu) != (id_hash & 0xFFFFu)) continue;
         if (id_hashes[i] != id_hash || ++self > 1u) return 1;                                  /* a different hash with the same low 16 bits, or the same hash twice */
     }
     return 0;
-#endif
 }
 /* Stores the n_in entries (idx[], val[], in index order; `max` the largest value of each parameter) of the meter `key` that started from `preset`. Entries that do not fit are skipped and at most 15 are stored. Returns how many were
  * stored; the words are all zero when none. */

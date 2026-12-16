@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright 2026 alfatreze
 /* fw2/cores/flac2_track_core.h -- the Player 2 FLAC track driver: open (metadata), play, seek, end, on top of the stream reader (stream_core.h) and the FLAC core (flac2_core.h). Pure logic, host-tested
- * (sim/test_p2_flac2_track.py) against a card model; fw2/decode/flac2.c is the thin firmware wrapper. Spec: docs/features/FLAC_DECODER_V2_REVIEW.md 5.
+ * (sim/test_p2_flac2_track.py) against a card model; fw2/decode/flac2.c is the thin firmware wrapper.
  *
  * The caller owns the loop: it pumps the stream (starting the reads the pump asks for), calls f2t_step, and acts on what comes back:
  *   F2T_NEED    nothing can happen until more bytes have arrived: call again later;
@@ -97,11 +97,9 @@ static inline int f2t_play_step(f2t_t *t, stream_t *s, const uint8_t *ring, int3
     st = f2_rec_step(r, ring + s->rd, c, out, outcap, maxres, &used, &n, &e);
     if (used) stream_skip(s, used);
     if (st == F2_NEED && used == 0u && n == 0u && e == F2_EV_NONE && c < avail) {            /* the unit straddles the wrap point: the bridge */
-#if BUG != 41
         uint32_t bn = f2t_gather(t, s, ring);
         st = f2_rec_step(r, t->bridge, bn, out, outcap, maxres, &used, &n, &e);
         if (used) stream_skip(s, used);
-#endif
     }
     if (e & F2_EV_GIVEUP) { f2t_fail(t, F2T_WHY_GIVEUP); return F2T_FAIL; }
     if (t->hw && !r->d.hw) t->hw = 0;                       /* the unit faulted: off for the rest of the session
@@ -123,20 +121,13 @@ static inline int f2t_play_step(f2t_t *t, stream_t *s, const uint8_t *ring, int3
                         t->discard_known = 1;
                     }
                     uint32_t d = t->skip_left < n ? (uint32_t)t->skip_left : n;
-#if BUG == 40
-                    if (d && t->skip_left > 1u) d--;                                               /* one pair too many kept at the front of a seek */
-#endif
                     if (d) { n = f2t_drop_front(out, n, d); t->skip_left -= d; }
                 }
                 if (e & F2_EV_FRAME_OK) { t->discard_known = 0; if (t->skip_left == 0u) t->dropping = 0; }
             }
         }
         if (e & F2_EV_SILENCE) t->put += n;
-#if BUG == 43
-        else if (e & F2_EV_FRAME_BAD) { t->put += t->staged; t->staged = 0; }                  /* a failed frame's pairs counted as delivered */
-#else
         else if (e & F2_EV_FRAME_BAD) t->staged = 0;
-#endif
         else { t->staged += n; if (e & F2_EV_FRAME_OK) { t->put += t->staged; t->staged = 0; } }
         *np = n; *ev = e; return F2T_PAIRS;
     }
@@ -147,9 +138,7 @@ static inline int f2t_play_step(f2t_t *t, stream_t *s, const uint8_t *ring, int3
             if (r->in_frame) { r->in_frame = 0; f2_dec_abort(&r->d); t->staged = 0; *ev = F2_EV_FRAME_BAD; r->owed += 0u; return F2T_PAIRS; }       /* the last frame is cut off: it is lost */
             if (s->err) { f2t_fail(t, F2T_WHY_IO); return F2T_FAIL; }                      /* the stream ended because the card failed, not because the file did: the track is cut short */
             uint32_t total = r->d.si.total, got = t->base + t->put; (void)total; (void)got;
-#if BUG != 42
             if (total && got < total && r->owed == 0u) { r->owed = total - got; return F2T_WORK; }
-#endif
             if (r->owed == 0u) { t->phase = F2T_PH_END; return F2T_END; }
             return F2T_WORK;                                // (the debt is paid out as silence by the next calls)
         }

@@ -293,10 +293,10 @@ Where each field comes from, and what needs fixing first:
 | `date_release`, `zip`, `zip_sha256`, `core_id`, hashes | The zips | Straightforward. Assert both packages carry the same bitstream hash |
 | `rom_accepts`, `rom_needs` | `TAUFWPAIR`/`TAUFWNEED` in each zipped `tau.rom` (reuse `check_fw_bitstream_pair.py`) | Straightforward |
 | `bitstream_core_version` | Asked to come from "the source the pairing gate uses" | **Weak source.** `tree_core_version()` takes the first `CORE_VERSION` literal in `mp3_soc.v`, but there are four, selected by `TAU_RAM_192K`/`TAU_CLK66`. The first one happens to be the shipped one. Correct source: the macros in the RBF's fit manifest (`<rbf>.json`, written by `vm_fit.py collect` since B-653) mapped through the same ifdef table. Refuse a release whose RBF has no manifest unless `--bitstream-version` is given explicitly. Fix the pairing gate the same way, so both read one function |
-| `library_index_version` | `tools/tau_library.py VERSION` cross-checked with `fw/library_core.h` | Straightforward |
+| `library_index_version` | `tools/tau_library.py VERSION` cross-checked with `fw2/cores/library_core.h` | Straightforward |
 | `assets_sections` | Sections the firmware reads (`as_find(..., "THEM"/"METR")` in `fw/assets.inc`, `PRST` via `hal_prst_load`) | Derive by scanning the firmware source, or the ROM strings, not from `tau_assets.py`. That tool's docstring still calls METR "planned" |
 | `assets_read_limit_bytes` | The firmware constant (D-A01, 64 KiB) | Read the constant from the firmware source |
-| `report_tags_max` | Last `SR_T_*` in `fw/suite_core.h` | Parse the enum. Next free is 28, so 27 today |
+| `report_tags_max` | Last `SR_T_*` in `fw2/cores/suite_core.h` | Parse the enum. Next free is 28, so 27 today |
 | `persist_ids_changed` | Cannot come from one release's files | Diff the zipped `interact.json` variables (id to name and range) against the previous release's zip. Example: id 16 changed from preset EQ to the Halcyon preset. Needs `--previous ZIP` (or the previous tag's asset). Exact definition: ids whose name, range or default changed, plus ids removed |
 | `min_omega` | Judgement | Keep it in a small checked-in file (`tools/omega_compat.json`) so it is reviewed, not typed at release time |
 | `notes` | Judgement | Take it from an `Omega:` subsection of the release's CHANGELOG entry. It is still hand-written, but versioned with the changelog |
@@ -340,8 +340,8 @@ Entry fields: `path` (card-relative; `pattern: true` paths use `**` and `*.{a,b}
   in the platform `common/` folder is `owned`. `Platforms/` is `shared`. **Anything else stops the release**.
 - Every slot filename that is not shipped must be listed in `tau_compat.NOT_SHIPPED` (generated or user), and every
   slot opened by name (no filename) must match `BY_EXTENSION`. A new slot nobody classified stops the release.
-- Format versions come from the firmware's own checks: the library reader version in `fw/library_core.h`, the TAUA
-  version in `fw/assets_core.h`, sections and the 64 KiB limit from schema 1, and the cover file name from `fw/timg.inc`.
+- Format versions come from the firmware's own checks: the library reader version in `fw2/cores/library_core.h`, the TAUA
+  version in `fw2/cores/assets_core.h`, sections and the 64 KiB limit from schema 1, and the cover file name from `fw/timg.inc`.
 - An `obsolete` path that the release still ships or uses stops the release.
 
 **How both sides test their reading.**

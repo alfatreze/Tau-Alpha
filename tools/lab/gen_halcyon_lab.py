@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: Apache-2.0
 # Copyright 2026 alfatreze
 """Writes tools/lab/halcyon_lab.html: the Halcyon tuning lab (parallel plan A5, B-632). One self-contained page: six control sliders and the eight default presets drive the SAME integer
-macro mapping and the SAME quantised Q2.22 coefficient rows the firmware core uses (fw/halcyon_core.h, generated tables), the page draws the composite magnitude (and each stage), shows
+macro mapping and the SAME quantised Q2.22 coefficient rows the firmware core uses (fw2/cores/halcyon_core.h, generated tables), the page draws the composite magnitude (and each stage), shows
 the stage gains, the peak boost and the peak-safe preamp exactly as the firmware would compute them, and dumps the six coefficient rows. Host-only: nothing here talks to a Pocket.
     python3 tools/lab/gen_halcyon_lab.py            (writes the page)      --check   (fails if the page is stale)"""
 import json, os, sys

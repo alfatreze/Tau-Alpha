@@ -4,8 +4,8 @@
 """Tau image formats: encoders, decoders, a small container, and a load-time model.
 
 One place to add and compare cover/thumbnail formats. Nothing here is read by the firmware yet (the library
-thumbnail file is deferred, docs/MEDIA_LIBRARY_0.4_SPEC.md section 3); the formats are an offline study
-(docs/IMAGE_FORMATS.md) that tools/sync_media.py can write next to the music with --art-variants, so real
+thumbnail file is deferred, docs/specs/features/library/MEDIA_LIBRARY_0.4_SPEC.md section 3); the formats are an offline study
+(docs/specs/reference/IMAGE_FORMATS.md) that tools/sync_media.py can write next to the music with --art-variants, so real
 covers on a real card can be tried as soon as a reader exists.
 
 Requires Pillow and numpy (imported lazily; sync_media works without them unless art variants are asked for).
@@ -278,7 +278,7 @@ VARIANTS = {
     "jpg75": lambda a: enc_jpeg(a, 75),
     "jpg85": lambda a: enc_jpeg(a, 85),
 }
-DEFAULT_VARIANTS = "pal256"                    # the chosen default (owner, 2026-09-26): see docs/IMAGE_FORMATS.md
+DEFAULT_VARIANTS = "pal256"                    # the chosen default (owner, 2026-09-26): see docs/specs/reference/IMAGE_FORMATS.md
 DEFAULT_SIZE = 128                              # main cover size, long side in px
 AUTO_CANDIDATES = ("pal64", "pal256", "bc1")   # what 'auto' picks between (jpeg is the fallback, never chosen here)
 AUTO_MARGIN_DB = 1.5

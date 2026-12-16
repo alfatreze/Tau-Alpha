@@ -13,7 +13,7 @@ def check(name, ok, extra=""):
     if not ok: fails += 1
 def build(td, mutant):
     d = Path(td)
-    for sub in ("sim", "fw2/gfx", "fw2/platform", "fw2/ui", "fw2/generated", "fw"): (d / sub).mkdir(parents=True, exist_ok=True)
+    for sub in ("sim", "fw2/gfx", "fw2/platform", "fw2/ui", "fw2/generated"): (d / sub).mkdir(parents=True, exist_ok=True)
     src = (ROOT / "fw2/ui/meter_winamp_scope.c").read_text()
     def m(a, b):
         nonlocal src
@@ -22,7 +22,7 @@ def build(td, mutant):
     if mutant == "ignored": m("if (trail && gfx_blend_ready()) {", "if (0) {")
     (d / "fw2/ui/meter_winamp_scope.c").write_text(src)
     (d / "fw2/cores").mkdir(parents=True, exist_ok=True); (d / "fw2/cores/gfx_touch_core.h").write_text((ROOT / "fw2/cores/gfx_touch_core.h").read_text())
-    for f in ("gfx/gfx.h", "gfx/gfx.c", "platform/mmio.h", "platform/platform.h", "ui/meter.h", "ui/theme.h", "generated/meter_presets.h"): (d / "fw2" / f).write_text((ROOT / "fw2" / f).read_text())
+    for f in ("gfx/gfx.h", "gfx/gfx_engine.h", "gfx/gfx.c", "platform/mmio.h", "platform/platform.h", "ui/meter.h", "ui/theme.h", "generated/meter_presets.h"): (d / "fw2" / f).write_text((ROOT / "fw2" / f).read_text())
     (d / "fw2/generated").mkdir(parents=True, exist_ok=True); (d / "fw2/generated/font_data.h").write_text((ROOT / "fw2/generated/font_data.h").read_text())
     (d / "sim/p2_engine_model.h").write_text((ROOT / "sim/p2_engine_model.h").read_text())
     (d / "sim/h.c").write_text((ROOT / "sim/p2_scope_trail_harness.c").read_text())

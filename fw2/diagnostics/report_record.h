@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright 2026 alfatreze
-/* Player 2 report record (pure, host-tested): every counter of a table as one SR_T_INFOTEXT entry in the shared TAUD record format (fw/suite_core.h), so the existing decoder
+/* Player 2 report record (pure, host-tested): every counter of a table as one SR_T_INFOTEXT entry in the shared TAUD record format (fw2/cores/suite_core.h), so the existing decoder
  * (tools/decode_tau_suite.py --grid shot.png --table) reads a screenshot of the pixel grid back into the same name/value rows the Info page shows. */
 #ifndef P2_REPORT_RECORD_H
 #define P2_REPORT_RECORD_H

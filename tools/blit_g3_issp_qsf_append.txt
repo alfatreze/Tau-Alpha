@@ -2,7 +2,7 @@
 #
 # In-System Sources and Probes on mp3_fb.sv's draw-engine dispatch state (astate, command FIFO
 # occupancy, and the multi-cycle-operation mode flags), for live JTAG readback of exactly "what is
-# the draw engine stuck on" when a hang recurs (docs/JTAG_DEBUG_ACCESS.md section 3 -- no internal-
+# the draw engine stuck on" when a hang recurs (docs/project/JTAG_DEBUG_ACCESS.md section 3 -- no internal-
 # signal visibility exists in any shipped bitstream today; this is the cheapest tool for a hang
 # specifically, near-zero M10K unlike SignalTap's capture buffers).
 #

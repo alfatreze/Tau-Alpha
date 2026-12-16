@@ -14,6 +14,7 @@ Host-simulated only."""
 import hashlib, json, random, struct, subprocess, sys, tempfile, zlib
 from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT / "sim")); import mutate     # mutant builds (sim/mutants/)
 sys.path.insert(0, str(ROOT / "tools"))
 import meter_bin as mb
 fails = 0
@@ -23,7 +24,7 @@ def check(name, ok, info=""):
     fails += 0 if ok else 1
 def build(td, bug=0):
     exe = Path(td) / ("h%d" % bug)
-    r = subprocess.run(["cc", "-std=gnu11", "-O1", "-Wall", "-Wextra", "-Werror", "-DBUG=%d" % bug, "-o", str(exe), str(ROOT / "sim/p2_meterbin_harness.c")], capture_output=True, text=True)
+    r = subprocess.run(mutate.argv(["cc", "-std=gnu11", "-O1", "-Wall", "-Wextra", "-Werror", "-o", str(exe), str(ROOT / "sim/p2_meterbin_harness.c")], bug), capture_output=True, text=True)
     if r.returncode: print(r.stderr); sys.exit(1)
     return exe
 def c_report(exe, td, blobs, mode="file", fw_abi=0x0102, fw_tau=0x0008):

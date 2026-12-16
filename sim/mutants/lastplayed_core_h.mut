@@ -1,0 +1,13 @@
+# Mutants of fw2/cores/lastplayed_core.h (red-then-green: a host test builds each one and must fail; sim/mutate.py applies them).
+# Each edit's find text must occur exactly once in the source (sim/test_mutants_integrity.py).
+file: fw2/cores/lastplayed_core.h
+macro: BUG
+=== mutant 1
+<<< find
+    if ((w[1] >> 4) != lastp_check(w[0], w[1] & 15u)) return 0;
+>>> replace
+=== mutant 2
+<<< find
+    for (uint32_t i = 0; i < n; i++) if (ids[i] == id) return (int32_t)i;
+>>> replace
+    for (uint32_t i = 0; i + 1u < n; i++) if (ids[i] == id) return (int32_t)i;          /* misses the last track */

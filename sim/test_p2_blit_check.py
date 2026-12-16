@@ -13,13 +13,13 @@ def check(name, ok):
     if not ok: fails += 1
 def build(td, model_mut=None, gfx_mut=None):
     d = Path(td)
-    for sub in ("sim", "fw2/gfx", "fw2/platform", "fw2/cores", "fw2/generated", "fw2/diagnostics", "fw2/ui", "fw"): (d / sub).mkdir(parents=True, exist_ok=True)
+    for sub in ("sim", "fw2/gfx", "fw2/platform", "fw2/cores", "fw2/generated", "fw2/diagnostics", "fw2/ui"): (d / sub).mkdir(parents=True, exist_ok=True)
     gfx = (ROOT / "fw2/gfx/gfx.c").read_text(); model = (ROOT / "sim/p2_engine_model.h").read_text()
     if gfx_mut: a, b = gfx_mut; assert a in gfx, a; gfx = gfx.replace(a, b, 1)
     if model_mut: a, b = model_mut; assert a in model, a; model = model.replace(a, b, 1)
     (d / "fw2/gfx/gfx.c").write_text(gfx); (d / "sim/p2_engine_model.h").write_text(model)
     (d / "fw2/cores/gfx_touch_core.h").write_text((ROOT / "fw2/cores/gfx_touch_core.h").read_text())
-    for f in ("gfx/gfx.h", "platform/mmio.h", "platform/platform.h", "diagnostics/blit_check.c", "diagnostics/blit_check.h"): (d / "fw2" / f).write_text((ROOT / "fw2" / f).read_text())
+    for f in ("gfx/gfx.h", "gfx/gfx_engine.h", "platform/mmio.h", "platform/platform.h", "diagnostics/blit_check.c", "diagnostics/blit_check.h"): (d / "fw2" / f).write_text((ROOT / "fw2" / f).read_text())
     (d / "fw2/generated/font_data.h").write_text((ROOT / "fw2/generated/font_data.h").read_text())
     (d / "sim/h.c").write_text((ROOT / "sim/p2_blitcheck_harness.c").read_text())
     exe = d / "h"

@@ -7,7 +7,7 @@
  *   lab -> embedder   {type:"tau-lab-applied", meter, ignored:[key...], clamped:{key:appliedValue}, values:{every parameter as the lab now holds it}}   (+ error:"unknown meter" when the id has no module)
  *
  *
- * CONTRACT 1 (docs/features/LAB_EMBED_CONTRACT.md), added for Tau Omega message 014 (R-1 to R-5):
+ * CONTRACT 1 (docs/specs/reference/LAB_EMBED_CONTRACT.md), added for Tau Omega message 014 (R-1 to R-5):
  *   embedder -> lab   {type:"tau-lab-embed", on:true|false}           embed mode: no heading, panel or parameter list, transparent, the canvas cropped to the current view and drawn at its own pixel size
  *                                                                      (the page also starts in embed mode when its URL fragment is #embed)
  *   lab -> embedder   {type:"tau-lab-size", view:"small"|"full", rect:{x,y,w,h}, w, h}      the meter view's size (the crop in embed mode), sent when it changes

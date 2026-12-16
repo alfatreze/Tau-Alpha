@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 alfatreze
 /* SOUND MAP for the meter lab (Tau Omega's Meter Lab, tools/meters/preview/index.html): the pack's OWN drawing source (fw2/ui/meter_sound_map.c) compiled to WebAssembly, so the preview is the firmware's code, not a port
  * that can drift. The draw calls the pack makes through the host table become imports of the module; the framework's per-picture statistics (what fw2/ui/meters.c computes before it calls a pack: centroid, spectral flux
  * and onset, crest) are done here with the same core (fw2/cores/audio_stats_core.h). Build: python3 tools/meters/preview/wasm/build_wasm.py (needs Homebrew llvm + lld; the result is committed as meters/sound_map_wasm.js,

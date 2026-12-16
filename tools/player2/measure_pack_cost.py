@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: Apache-2.0
 # Copyright 2026 alfatreze
-"""Layered Wave as a pack against the built-in meter: instructions per picture under tools/rv32sim.py (docs/features/meters/METER_PACKS_PLAYER2.md, "Pack cost").
+"""Layered Wave as a pack against the built-in meter: instructions per picture under tools/rv32sim.py (docs/specs/features/meters/METER_PACKS_PLAYER2.md, "Pack cost").
 
 Both run the same input trace (sim/p2_pack_trace.h, -DTR_NOHASH so an engine call costs the same few instructions either way): the built-in compiled straight in (tools/host/p2_builtin_harness.c) and the pack loaded
 through the firmware's loader and called through the host table (tools/host/p2_pack_harness.c). The per-picture cost is the marginal one, (run of 90 frames - run of 10 frames) / frames, so the trace generator and the
@@ -19,7 +19,7 @@ SIMREGS = ["-include", str(ROOT / "sim/p2_pack_sim_regs.h")]
 def gcc(out, src, extra):
     cmd = [pm.tool("gcc"), "-march=rv32im", "-mabi=ilp32", "-mno-relax", "-O2", "-ffreestanding", "-nostdlib", "-nostartfiles", "-Wall", "-Wno-unused-function", "-Wno-unused-variable", "-Wno-unused-const-variable", "-Wno-comment",
            "-DPACK_LW", "-DTR_NOHASH"] + extra + ["-Wl,--no-warn-rwx-segments", "-T", str(ROOT / "tools/host/link.ld"), str(ROOT / "tools/host/start.S"), str(src),
-           "-I", str(ROOT / "fw2/ui"), "-I", str(ROOT / "fw2/cores"), "-I", str(ROOT / "fw"), "-o", str(out), "-lgcc"]
+           "-I", str(ROOT / "fw2/ui"), "-I", str(ROOT / "fw2/cores"), "-o", str(out), "-lgcc"]
     r = subprocess.run(cmd, capture_output=True, text=True)
     if r.returncode: sys.exit(r.stderr)
 def sim(elf, blob=None):

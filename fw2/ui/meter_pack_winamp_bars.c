@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 alfatreze
 /* Winamp Bars as a loadable meter pack. The meter's own source, meter_winamp_bars.c, is included unchanged (the firmware compiles the same file for the built-in meter): P2_PACK leaves out its
  * firmware-only part (presets, the live parameter array) and the services it uses are redirected to the host table the entry point receives. Its working state is ordinary .data/.bss, which the
  * link script places in the on-chip meter scratch area. Build: tools/player2/pack_meter.py winamp_bars. */

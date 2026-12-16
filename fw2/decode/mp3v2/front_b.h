@@ -1,12 +1,12 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright 2026 alfatreze
 /* fw2/decode/mp3v2/front_b.h -- MP3 decoder v2 ("Mera"), front end B (work package WP-14): Huffman decoding of one granule-channel FUSED with the requantisation to the
- * spectrum format (int32 Q4.28 in the standard's scale, docs/features/MP3_V2_FIXED_POINT_FORMATS.md section 3.2). Integer C for rv32im: no float, no libm, no division, 32x32->64
+ * spectrum format (int32 Q4.28 in the standard's scale). Integer C for rv32im: no float, no libm, no division, 32x32->64
  * products (mul + mulhu), every stream load is a single byte. Not included by any firmware build yet.
  *
  * Provenance: the Huffman walk (first-level lookup with a pointer second level, count1 quadruples, linbits escapes, regions, rzero) follows the structure of lieff/minimp3's
  * L3_huffman (CC0 1.0, third_party/minimp3/); the requantiser is our own (WP-12's method, tools/mp3v2/fixed_model.c). The adapted functions and what changed are listed in
- * docs/features/MP3_V2_FRONT_B_NOTES.md (for the WP-24 provenance close-out). Helix (RPSL) and GPL code were not read.
+ * the front end B notes. Helix (RPSL) and GPL code were not read.
  *
  * ---------------------------------------------------------------------------------------------------------------------------------------------------------------------
  * WHAT mp3v2_fb_decode DOES (one granule-channel, called after front end A's mp3v2_fa_plan_granule / _read_scalefactors / _bands):
@@ -26,7 +26,7 @@
  *                       R = M - S (saturating, counted) on the two channels' lines. No multiply there. The fold is for the whole channel: in an MS + intensity frame the left
  *                       channel's intensity bands carry it too (formats doc 3.4: WP-15 multiplies the pan factors by sqrt 2 there). The right channel's lines above the intensity
  *                       bound are zero.
- *   pre-gain            already applied (D-C04) on both channels; intensity bands inherit it from the left channel (do not apply it again).
+ *   pre-gain            already applied on both channels; intensity bands inherit it from the left channel (do not apply it again).
  *   result->nz_coded    exact: 1 + the coded index of the last nonzero line (0 = all zero);
  *   result->nz_lines    an upper bound in INTERFACE order (xr_interface[i] == 0 for i >= nz_lines), what spectrum.h's meta wants; equals nz_coded for long blocks and for the long
  *                       part of a mixed block; for short blocks 3 * (end of the last band that holds a nonzero line); 576 for a mixed block at 8 kHz with a nonzero line beyond the
@@ -71,7 +71,7 @@ typedef struct {
 typedef struct { uint32_t m; int32_t e; } mp3v2_fb_bsc_t;
 
 /* General form: the exponent E4 (quarter steps) and the pre-gain g15 (the contract's pregain_q15, 1..32768 = unity; 0 is read as 1, above 32768 as 32768: boosts are not applied
- * here, D-C04). */
+ * here). */
 void mp3v2_fb_band_scale(int32_t e4, uint32_t g15, mp3v2_fb_bsc_t *s);
 /* The unity-gain form (no multiply): equals mp3v2_fb_band_scale(e4, 32768, s) bit for bit (exhaustive test). */
 void mp3v2_fb_band_scale_unity(int32_t e4, mp3v2_fb_bsc_t *s);
@@ -84,7 +84,7 @@ uint32_t mp3v2_fb_requant(uint32_t q, const mp3v2_fb_bsc_t *s, uint32_t *sat);
  *   p                      the geometry (mp3v2_fa_plan_granule + mp3v2_fa_read_scalefactors: huff_bit must be set)
  *   b                      the band layout and exponents (mp3v2_fa_bands) of this granule-channel
  *   ms                     nonzero: mid/side frame, fold the 1/sqrt 2 (E4 - 2) into every band of this channel
- *   pregain_q15            D-C04 pre-gain, 32768 = unity
+ *   pregain_q15            pre-gain, 32768 = unity
  *   xr                     576 int32 out, coded order, always fully written
  *   r                      the result (never NULL)
  * Returns MP3V2_CONCEAL_NONE or MP3V2_CONCEAL_HUFFMAN (OVERRUN). */

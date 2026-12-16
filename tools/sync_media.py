@@ -12,7 +12,7 @@ verifies every file by SHA-256 and can write a manifest.
   sync_media.py MUSIC_DIR --all-tau                      # every alfatreze.TAU* core on the card
   sync_media.py MUSIC_DIR --from-core alfatreze.TAU --core alfatreze.TAU_PSRAM_05   # clone one core's media
   add --library to build and verify the media library index (tau-library.tdb) in each destination after copying (with it the name sidecar tau-names.json and
-  tau-names.bin, docs/features/NAME_SIDECAR_SPEC.md: the original file names and tags where they differ from what the index can show; --no-names skips it),
+  tau-names.bin, docs/specs/features/library/NAME_SIDECAR_SPEC.md: the original file names and tags where they differ from what the index can show; --no-names skips it),
   add --dry-run to see the plan, --mirror to delete files in the destination folder that are not in the source,
   --manifest FILE to write what was done as JSON.
 
@@ -30,7 +30,7 @@ Rules:
     Loose image files are not copied unless --copy-images (the player would not use them).
   * A folder of tracks with no .m3u/.m3u8 gets a playlist.m3u generated in the destination (bare filenames, natural
     track order) for the media library to import as a "list"; --no-playlist turns that off.
-  * Names keep every character the Pocket can open (BUG-001, docs/issues/001): it reads a path as code page 437, so Nausicaä, Café, Søren's
+  * Names keep every character the Pocket can open (BUG-001, docs/project/issues/001-unicode-playlist-paths.md): it reads a path as code page 437, so Nausicaä, Café, Søren's
     ö/é/ñ/ß/æ stay as they are (written precomposed); only a character outside code page 437 (Cyrillic, CJK, emoji, Á, Ø, Č ...) is
     transliterated (Japanese with pykakasi if installed, the rest with anyascii; emoji dropped). Folders and files both, and every playlist line is rewritten to match. --ascii-only folds ALL
     non-ASCII characters (the old behaviour); --keep-names leaves names alone. Two names that convert to the same name get " (2)", " (3)" in sorted order.
@@ -38,7 +38,7 @@ Rules:
     them (fw/timg.inc) and uses them in preference to decoding the embedded JPEG, which is slow and may be removed. Missing Pillow/numpy only warns when the default is
     in force. --art-variants [LIST] writes pre-scaled cover files in the study formats of tools/tau_image.py (default
     pal256 at 128 px on the long side, scaled proportionally, never cropped or padded; 'auto' picks per cover; see
-    docs/IMAGE_FORMATS.md) to <album>/tau-art/cover_<size>.<variant>.timg,
+    docs/specs/reference/IMAGE_FORMATS.md) to <album>/tau-art/cover_<size>.<variant>.timg,
     from the cover: --cover, else a named cover image in the folder (cover.jpg, folder.jpg, front.jpg, cover-*), else art embedded in the first track that has
     any (MP3 APIC or FLAC PICTURE), else any image in the folder or one level below (a front/cover name first, then the largest). They are
     sidecars, copied unchanged on later --from-core clones. Needs Pillow and numpy.
@@ -240,8 +240,8 @@ def _is_greek(c):
 
 
 def card_part(name, ascii_only=False, is_file=True):
-    """a file or folder name as it goes on the card (rules: docs/features/CARD_NAME_RULES.md). The Pocket decodes a path as code page 437
-    (docs/issues/001, B-1000), so every character that exists there (accented Latin letters, ss, ae, cent, ...) is KEPT in the precomposed
+    """a file or folder name as it goes on the card (rules: docs/specs/reference/CARD_NAME_RULES.md). The Pocket decodes a path as code page 437
+    (docs/project/issues/001-unicode-playlist-paths.md, B-1000), so every character that exists there (accented Latin letters, ss, ae, cent, ...) is KEPT in the precomposed
     (NFC) form the card stores; a run of other characters is transliterated (_translit). A run of Greek letters is kept only when ALL of it
     is in code page 437 (pi, mu), else the whole run is transliterated, so a Greek word never comes out half Greek, half Latin.
     Controls become a space; dropped characters leave no double space; the stem loses leading/trailing spaces and dots; a Windows device
@@ -292,7 +292,7 @@ def card_part(name, ascii_only=False, is_file=True):
 class NameMap:
     """original card-relative path -> converted path, every folder and file; two different originals that convert to the same name (compared
     without case: the card is ExFAT) in one folder get " (2)", " (3)" ... in sorted order, so a run never stops on a collision and the result
-    is the same on every run (the same rule is in docs/features/CARD_NAME_RULES.md for Tau Omega)."""
+    is the same on every run (the same rule is in docs/specs/reference/CARD_NAME_RULES.md for Tau Omega)."""
 
     def __init__(self, rels, ascii_only=False):
         self.ascii_only = ascii_only

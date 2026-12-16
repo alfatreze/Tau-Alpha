@@ -11,7 +11,7 @@ plus the protected top-level documents named by CLAUDE.md. Stubs (one-line point
 """
 import os, re, subprocess, sys
 ROOT = subprocess.check_output(['git', 'rev-parse', '--show-toplevel'], text=True).strip()
-SKIP = ('docs/INDEX.md', 'docs/interop/', 'docs/research/provenance-', 'docs/research/commit_maps/', 'docs/research/docs-reorg-')
+SKIP = ('docs/INDEX.md', 'docs/interop/', 'docs/research/docs-reorg-')
 files = [f for f in subprocess.check_output(['git', 'ls-files', '-z'], cwd=ROOT).decode().split('\0')
          if f.endswith('.md') and (f.startswith('docs/') or '/' not in f) and not f.startswith(SKIP) and os.path.exists(os.path.join(ROOT, f))]
 def info(f):

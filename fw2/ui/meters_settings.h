@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright 2026 alfatreze
-/* fw2/ui/meters_settings.h -- ONE interface for what a meter's Configure page edits (release 0.7.5, workstream W1; D-M25).
+/* fw2/ui/meters_settings.h -- ONE interface for what a meter's Configure page edits.
  *
  * Why it exists: workstream W2 replaces the storage (a save file in the Pocket's own save slot, one record per meter) and W1 must not have to change again when it does. Every reader and writer of a meter's saved
  * settings goes through these four functions and nothing else: ui/meters.c (the registry) calls them when a parameter is edited, when a meter is selected and when the Configure page of a meter is opened.
@@ -40,7 +40,8 @@ int      meter_settings_get(uint32_t id_hash, uint32_t params_rev, const uint16_
 /* The preset a stored record started from, without checking its entries: 1 = a record exists (*preset is its anchor). The registry selects that preset FIRST, because the entries only apply to it. */
 int      meter_settings_preset(uint32_t id_hash, uint32_t params_rev, uint32_t *preset);
 void     meter_settings_drop(uint32_t id_hash, uint32_t params_rev);
-/* Where settings are kept right now, for the About page: 0 = the settings file (in use), 1 = a file of a NEWER version is present (ignored, nothing written), 2 = the RAM is there but the Pocket did not load a whole file (the old two-tuning pool serves), 3 = this bitstream has no save RAM (same). */
+/* Where settings are kept right now, for the About page: 0 = the settings file (in use), 1 = a file of a NEWER version is present (ignored, nothing written), 2 = the RAM
+ * is there but the Pocket did not load a whole file (the old two-tuning pool serves), 3 = this bitstream has no save RAM (same). */
 uint32_t meter_settings_state(void);
 /* ---- the pool backend (ui/meters.c): the persisted tuning words ---- */
 int             mset_pool_find(uint32_t key);                         /* the slot (0 or 1) of the record with this tune_key, -1 when there is none */

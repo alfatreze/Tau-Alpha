@@ -3,12 +3,12 @@
 # together with the actual shipped product's PSRAM/window RTL paths (TAU_PHASE2_WINDOW,
 # TAU_PSRAM_PROBE, TAU_PSRAM_WINDOW, TAU_PSRAM_IFETCH). Every prior blit-engine fit (B-100
 # through B-117) was built WITHOUT these, which is what made TAU DEV 43 unusable on hardware
-# (docs/AUDIT_TRAIL.md B-130) -- this file exists so that mistake cannot be repeated silently.
+# (docs/project/AUDIT_TRAIL.md B-130) -- this file exists so that mistake cannot be repeated silently.
 #
 # Contents: tools/psram_window_qsf_append.txt (verbatim: TAU_PHASE2_WINDOW/TAU_PSRAM_PROBE/
 # TAU_PSRAM_WINDOW + the 22 FAST_* CRAM register-packing lines) + tools/psram_ifetch_qsf_append.txt
 # (TAU_PSRAM_IFETCH) -- this exact pair, in this exact order, is what the shipped v0.4.0 "G3"
-# bitstream (rbf_r c81b33f9...) was built from (docs/AUDIT_TRAIL.md, the PSRAM G3 build entries)
+# bitstream (rbf_r c81b33f9...) was built from (docs/project/AUDIT_TRAIL.md, the PSRAM G3 build entries)
 # -- plus tools/blit_step2_noblend_qsf_append.txt's four macros (TAU_MLAB_MIGRATE, TAU_FONT_REPACK,
 # TAU_SDRAM_BUSY, TAU_BLIT; deliberately NOT TAU_BLIT_BLEND, which stays shelved pending its own
 # timing fix per PHASE_F_SPEC.md section 11).

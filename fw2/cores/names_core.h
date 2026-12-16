@@ -1,13 +1,13 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright 2026 alfatreze
-/* Name sidecar: portable core of the firmware reader (spec: docs/features/NAME_SIDECAR_SPEC.md; reference: tools/name_sidecar.py).
+/* Name sidecar: portable core of the firmware reader (reference: tools/name_sidecar.py).
  *
  * Pure logic like library_core.h (no MMIO, no firmware globals), so the SAME code is compiled into the Player 2 firmware (fw2/stream/library.c)
  * and into sim/p2_names_harness.c, which loads files built by tools/name_sidecar.py. State: names_t (about 48 B); everything else is read
  * from the image on demand (PSRAM in the firmware, an array in the harness). No 64-bit arithmetic, no division, no libc.
  *
  * What it does: loads and validates tau-names.bin (any failed check = "no sidecar", never a reason to refuse the library), then answers
- * "the original text of this track / album / artist field, as the screen can draw it". Today the screen font is Latin-1 (docs/features/FONT_SPEC.md),
+ * "the original text of this track / album / artist field, as the screen can draw it". Today the screen font is Latin-1,
  * so the original is used only when EVERY character is in U+0020..U+007E or U+00A1..U+00FF (except U+00AD); then it is converted from UTF-8 to
  * one byte per character. A larger font changes names_cov() and the output conversion, nothing else here. A path is never taken from here: the
  * index owns paths. */
@@ -15,7 +15,7 @@
 #define P2_NAMES_CORE_H
 
 #include <stdint.h>
-#include "library_core.h"               /* lib_read_fn, lib_crc_update (the same CRC-32), lib_ld32 */
+#include "library_core.h"               /* lib_read_fn, LIB_WIN; bytes_core.h: the same CRC-32 and the loads */
 
 #define NAMES_HDR        48u
 #define NAMES_MAX_FILE   (1u << 20)    /* spec 5: hard cap 1 MiB */
@@ -46,19 +46,21 @@ static int names_load(names_t *n, lib_read_fn rd, void *ctx, uint8_t *win, volat
 {
     if (!rd(ctx, 0u, win, NAMES_HDR))
         return rd(ctx, 0u, win, 1u) ? NAMES_E_HDR : NAMES_E_NOFILE;
-    if (win[0] != 'T' || win[1] != 'N' || win[2] != 'M' || win[3] != 'S' || lib_ld16(win + 4) > 1u) return NAMES_E_HDR;
-    if (~lib_crc_update(0xFFFFFFFFu, win, 32u) != lib_ld32(win + 32)) return NAMES_E_HDR;
-    if (lib_ld32(win + 8) != build_id) return NAMES_E_BIND;
-    uint32_t nt = lib_ld32(win + 12), na = lib_ld32(win + 16), nr = lib_ld32(win + 20);
+    if (win[0] != 'T' || win[1] != 'N' || win[2] != 'M' || win[3] != 'S' || bytes_ld16le_v(win + 4) > 1u) return NAMES_E_HDR;
+    if (~bytes_crc32_update_nib(0xFFFFFFFFu, win, 32u) != bytes_ld32le_v(win + 32)) return NAMES_E_HDR;
+    if (bytes_ld32le_v(win + 8) != build_id) return NAMES_E_BIND;
+    uint32_t nt = bytes_ld32le_v(win + 12), na = bytes_ld32le_v(win + 16), nr = bytes_ld32le_v(win + 20);
     if (nt != n_tracks || na != n_albums || nr != n_artists) return NAMES_E_COUNT;
     uint32_t o_trk = NAMES_HDR, o_alb = names_align16(o_trk + nt * 16u), o_art = names_align16(o_alb + na * 8u);
-    uint32_t o_pool = lib_ld32(win + 24), n_pool = lib_ld32(win + 28);
+    uint32_t o_pool = bytes_ld32le_v(win + 24), n_pool = bytes_ld32le_v(win + 28);
     if (o_pool != names_align16(o_art + nr * 4u) || n_pool < 1u) return NAMES_E_LAYOUT;
     if (o_pool > NAMES_MAX_FILE || n_pool > NAMES_MAX_FILE - o_pool) return NAMES_E_TOOBIG;
     uint32_t fsz = o_pool + n_pool;
     if (fsz > mem_cap) return NAMES_E_TOOBIG;
     for (uint32_t i = 0; i < NAMES_HDR; i++) mem[i] = win[i];
-    if (!rd(ctx, fsz - 1u, win, 1u)) return NAMES_E_SIZE;                       /* the last byte the header promises must exist; NO read past the end (what a path-opened slot does there is unproven on a Pocket, and a stuck bridge read froze the player): bytes after it are ignored */
+    /* the last byte the header promises must exist; NO read past the end (what a path-opened slot does there is unproven on a Pocket, and a stuck bridge read froze the
+     * player): bytes after it are ignored */
+    if (!rd(ctx, fsz - 1u, win, 1u)) return NAMES_E_SIZE;
     for (uint32_t off = NAMES_HDR; off < fsz; ) {
         uint32_t c = fsz - off;
         if (c > LIB_WIN) c = LIB_WIN;
@@ -78,11 +80,11 @@ static int names_load(names_t *n, lib_read_fn rd, void *ctx, uint8_t *win, volat
     /* every offset: 0 (absent) or the start of a string (the byte before it is the NUL that ended the last one) */
     uint32_t nwords = nt * 4u + na * 2u;
     for (uint32_t i = 0; i < nwords; i++) {
-        uint32_t off = lib_ld32(h + (i < nt * 4u ? o_trk + 4u * i : o_alb + 4u * (i - nt * 4u)));
+        uint32_t off = bytes_ld32le_v(h + (i < nt * 4u ? o_trk + 4u * i : o_alb + 4u * (i - nt * 4u)));
         if (off && (off >= n_pool || pool[off - 1u] != 0u)) return NAMES_E_STR;
     }
     for (uint32_t i = 0; i < nr; i++) {
-        uint32_t off = lib_ld32(h + o_art + 4u * i);
+        uint32_t off = bytes_ld32le_v(h + o_art + 4u * i);
         if (off && (off >= n_pool || pool[off - 1u] != 0u)) return NAMES_E_STR;
     }
     n->img = h; n->size = fsz; n->o_trk = o_trk; n->o_alb = o_alb; n->o_art = o_art; n->o_pool = o_pool; n->n_pool = n_pool;
@@ -95,9 +97,9 @@ static const volatile uint8_t *names_ptr(const names_t *n, uint8_t kind, uint32_
 {
     uint32_t off;
     switch (kind) {
-    case NAMES_TRACK:  if (id >= n->n_tracks || field > 3u) return 0;  off = lib_ld32(n->img + n->o_trk + 16u * id + 4u * field); break;
-    case NAMES_ALBUM:  if (id >= n->n_albums || field > 1u) return 0;  off = lib_ld32(n->img + n->o_alb + 8u * id + 4u * field); break;
-    case NAMES_ARTIST: if (id >= n->n_artists || field) return 0;      off = lib_ld32(n->img + n->o_art + 4u * id); break;
+    case NAMES_TRACK:  if (id >= n->n_tracks || field > 3u) return 0;  off = bytes_ld32le_v(n->img + n->o_trk + 16u * id + 4u * field); break;
+    case NAMES_ALBUM:  if (id >= n->n_albums || field > 1u) return 0;  off = bytes_ld32le_v(n->img + n->o_alb + 8u * id + 4u * field); break;
+    case NAMES_ARTIST: if (id >= n->n_artists || field) return 0;      off = bytes_ld32le_v(n->img + n->o_art + 4u * id); break;
     default: return 0;
     }
     return off ? n->img + n->o_pool + off : 0;

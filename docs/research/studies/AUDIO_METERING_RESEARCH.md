@@ -7,7 +7,7 @@ session's notes).
 
 This is deliberately **transversal**, not a per-meter spec: every meter in `docs/features/meters/` draws
 a *picture* from a small set of underlying *measurements*, and those measurements are shared plumbing
-(`mtr_in_t`, `fw/meter.h`) feeding eleven different draw functions. A gap or an opportunity here affects
+(`mtr_in_t`, `archive/fw-old-player/fw/meter.h`) feeding eleven different draw functions. A gap or an opportunity here affects
 every meter at once, which is why it lives here rather than inside any one meter's own doc. Extends
 `docs/archive/superseded/HARDWARE_METER_IDEAS.md` (items 2 and 3 below supersede that doc's rows 2 and 3
 with the full picture; items 1, 4, 5, 6 there are unaffected and not repeated here) and
@@ -16,7 +16,7 @@ have to be added).
 
 ## 1. What's measured today
 
-Every meter reads one of four fields of `mtr_in_t` (`fw/meter.h`). There are really only three distinct
+Every meter reads one of four fields of `mtr_in_t` (`archive/fw-old-player/fw/meter.h`). There are really only three distinct
 underlying measurements; several meters draw different pictures from the *same* number.
 
 | Measurement | Where it's computed | Consumers |
@@ -67,7 +67,7 @@ shape with a different accumulator.
 
 ## 4. Where this would land, concretely
 
-- **`mtr_in_t` (`fw/meter.h`) gains fields**, not a parallel struct — RMS/correlation/centroid/clip-count/
+- **`mtr_in_t` (`archive/fw-old-player/fw/meter.h`) gains fields**, not a parallel struct — RMS/correlation/centroid/clip-count/
   onset all belong beside `peak`/`peak_l`/`peak_r` in the one struct every meter already reads.
 - **MMIO**: the 128-slot page (`docs/specs/reference/MMIO_ALLOCATION.md`) has room after Cymo's block (`0x150`-`0x15C`);
   a new RMS/correlation block would follow the same register shape as `tau_wave_meter.sv` (control,

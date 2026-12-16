@@ -3,20 +3,19 @@
 /* fw2/cores/settings_core.h -- Player 2 settings table (spec section 10): ONE description of every persisted value (which register-file word, which bits, range, default). Persisted state,
  * runtime state and the menu come from this table, so they cannot drift apart. Pure, host-tested (sim/test_p2_settings.py).
  *
- * The words are the ones the old player already uses (fw/settings.inc; interact.json persist ids are the word numbers and NEVER change, so a saved setting survives an update):
- * (a word's persist id is the word plus 10: word 0 = id 10 Volume, word 1 = id 11 Color, word 6 = id 16 Halcyon preset, word 16 = id 26 (internal) theme, word 17 = id 27 (internal) theme mode.) Words: 0 volume, 2 repeat, 6 Halcyon preset, 17 theme polarity (bit 0) and ReplayGain mode (bits 5:4). Pack touches only the bits of its own fields (a neighbour in the same word, such as the
+ * The word layout is fixed (interact.json persist ids are the word numbers and NEVER change, so a saved setting survives an update):
+ * (a word's persist id is the word plus 10: word 0 = id 10 Volume, word 1 = id 11 Color, word 6 = id 16 Halcyon preset, word 16 = id 26 (internal) theme, word 17 = id 27
+ * (internal) theme mode.) Words: 0 volume, 2 repeat, 6 Halcyon preset, 17 theme polarity (bit 0) and ReplayGain mode (bits 5:4). Pack touches only the bits of its own
+ * fields (a neighbour in the same word, such as the
  * polarity bit, is kept); unpack validates every field and falls back to the default for a value out of range (a stale or foreign value must never reach a setting). */
 #ifndef SETTINGS_CORE_H
 #define SETTINGS_CORE_H
 #include <stdint.h>
 #include "tune_core.h"
 #include "shipped_meter_ids.h"
-#ifndef BUG
-#define BUG 0
-#endif
 typedef struct { uint8_t word, shift, width; uint32_t min, max, def; } sf_field_t;
-/* THE LAYOUT (docs/features/PERSISTENCE_LAYOUT.md): one register-file word per area, the persist ids unchanged (tools/persist_registry.json records what each id means by version):
- *   word 0  Playback + layout version  (layout version 4 bits: 0 = the legacy layout of TAU DEV 181 and older, 1 = the layout by area (TAU DEV 182 .. 219, v0.7.x), 2 = this one; which tuning slot is newer; room for shuffle, stretch, speed)
+/* THE LAYOUT: one register-file word per area, the persist ids unchanged (tools/persist_registry.json records what each id means by version):
+ *   word 0  Playback + layout version  (layout version 4 bits: 0 = the legacy layout, 1 = the layout by area (v0.7.x), 2 = this one; which tuning slot is newer; room for shuffle, stretch, speed)
  *   word 1  Appearance                 (accent colour, theme, polarity, font)
  *   word 2  Audio                      (volume, repeat, ReplayGain, Halcyon preset)
  *   word 5  The selected meter         (its id_hash, 31 bits: the identity of an external meter, EXTERNAL_METERS_SPEC.md section 5; 0 = none = Winamp Bars)
@@ -65,19 +64,20 @@ static const sf_field_t sf_table[SF_COUNT] = {
 static const uint8_t sf_mark_word[] = { 1u, 2u, 6u };
 static const uint8_t sf_mark_bit[]  = { 30u, 30u, 29u };
 static const uint8_t sf_write_order[] = { 1u, 2u, 6u, 5u, 15u, 16u, 17u, 18u, 21u, 8u, 9u, 10u, 11u, 19u, 20u };
-/* ---- the LEGACY layout (TAU DEV 181 and older, layout version 0): read once to migrate. The meter and its presets are read into the compatibility slots (scratch) ---- */
+/* ---- the LEGACY layout (layout version 0): read once to migrate. The meter and its presets are read into the compatibility slots (scratch) ---- */
 #define SF_LG_METER 100u               /* the legacy table's scratch targets (not fields of sf_table): the layout-0 meter index and the seven per-meter preset positions */
 typedef struct { uint8_t field, word, shift, width; uint32_t min, max, def; } sf_legacy_t;
 static const sf_legacy_t sf_legacy[] = {
     { SF_VOLUME,  0u,  0u, 32u, 0u, 100u, 94u }, { SF_REPEAT, 2u, 0u, 32u, 0u, 2u, 0u }, { SF_RGMODE, 17u, 4u, 2u, 0u, 2u, 0u }, { SF_HALCYON, 6u, 0u, 32u, 0u, 30u, 0u },
     { SF_COLOUR,  1u,  0u, 32u, 0u, 18u, 1u }, { SF_THEME, 16u, 0u, 32u, 0u, 31u, 0u }, { SF_POLARITY, 17u, 0u, 1u, 0u, 1u, 0u }, { SF_LG_METER, 5u, 0u, 32u, 0u, 14u, 0u },
-    { SF_LG_METER + 1u, 18u, 0u, 4u, 0u, 7u, 0u }, { SF_LG_METER + 1u + 1, 18u, 4u, 4u, 0u, 7u, 0u }, { SF_LG_METER + 1u + 2, 18u, 8u, 4u, 0u, 7u, 0u }, { SF_LG_METER + 1u + 3, 18u, 12u, 4u, 0u, 15u, 0u }, { SF_LG_METER + 1u + 4, 18u, 16u, 4u, 0u, 7u, 0u },
+    { SF_LG_METER + 1u, 18u, 0u, 4u, 0u, 7u, 0u }, { SF_LG_METER + 1u + 1, 18u, 4u, 4u, 0u, 7u, 0u }, { SF_LG_METER + 1u + 2, 18u, 8u, 4u, 0u, 7u, 0u },
+    { SF_LG_METER + 1u + 3, 18u, 12u, 4u, 0u, 15u, 0u }, { SF_LG_METER + 1u + 4, 18u, 16u, 4u, 0u, 7u, 0u },
     { SF_FONT, 18u, 20u, 3u, 0u, 7u, 0u }, { SF_LG_METER + 1u + 5, 18u, 23u, 4u, 0u, 7u, 0u }, { SF_LG_METER + 1u + 6, 15u, 0u, 4u, 0u, 15u, 0u },
     { SF_LAST0, 19u, 0u, 31u, 0u, 0x7FFFFFFFu, 0u }, { SF_LAST1, 20u, 0u, 31u, 0u, 0x7FFFFFFFu, 0u },
 };
 #define SF_LEGACY_N (sizeof sf_legacy / sizeof sf_legacy[0])
 #define SF_LAZY_FIRST SF_LAST0           /* the fields from here on are saved only when nothing is streaming, or after a long delay: a track change must not disturb the card stream with an APF save */
-/* ---- layout 1 (TAU DEV 182 .. 219, v0.7.x): only the meter parts differ from layout 2. word, shift, width ---- */
+/* ---- layout 1 (v0.7.x): only the meter parts differ from layout 2. word, shift, width ---- */
 static const uint8_t sf_v1_meter[3] = { 5u, 0u, 6u };                                          /* the selected meter's table index, 0..62 */
 static const uint8_t sf_v1_mpre[SF_METERS_MAX][3] = { { 5u, 6u, 4u }, { 5u, 10u, 4u }, { 5u, 14u, 4u }, { 5u, 18u, 4u }, { 5u, 22u, 4u }, { 5u, 26u, 4u }, { 6u, 0u, 4u } };      /* preset positions */
 static const uint8_t sf_v1_mpid[SF_METERS_MAX][3] = { { 6u, 4u, 7u }, { 6u, 11u, 7u }, { 6u, 18u, 7u }, { 15u, 0u, 7u }, { 15u, 7u, 7u }, { 15u, 14u, 7u }, { 15u, 21u, 7u } };    /* preset file ids + 1 */
@@ -85,16 +85,8 @@ static inline uint32_t sf_mask(const sf_field_t *f) { return f->width >= 32u ? 0
 static inline uint32_t sf_unpack1(const uint32_t *words, uint32_t i)
 {
     const sf_field_t *f = &sf_table[i];
-#if BUG == 1
-    uint32_t v = (words[f->word] >> (f->shift + 1u)) & sf_mask(f);       /* shift off by one */
-#elif BUG == 2
-    uint32_t v = (words[f->word] >> f->shift);                           /* no mask: the neighbouring bits leak in */
-#else
     uint32_t v = (words[f->word] >> f->shift) & sf_mask(f);
-#endif
-#if BUG != 3
     if (v < f->min || v > f->max) v = f->def;                            /* a value out of range is not a setting */
-#endif
     return v;
 }
 static inline void sf_unpack(const uint32_t *words, uint32_t *vals) { for (uint32_t i = 0; i < SF_COUNT; i++) vals[i] = sf_unpack1(words, i); }
@@ -105,41 +97,25 @@ static inline void sf_pack(uint32_t *words, const uint32_t *vals)
         const sf_field_t *f = &sf_table[i];
         uint32_t v = vals[i]; if (v > f->max) v = f->max; if (v < f->min) v = f->min;
         const uint32_t m __attribute__((unused)) = sf_mask(f) << (f->shift & 31u);
-#if BUG == 4
-        words[f->word] = (v << f->shift);                                /* clobbers the neighbours (the theme polarity bit) */
-#else
         words[f->word] = (words[f->word] & ~m) | ((v << f->shift) & m);
-#endif
     }
     for (uint32_t k = 0; k < sizeof sf_mark_word; k++) words[sf_mark_word[k]] |= 1u << sf_mark_bit[k];             /* a packed word is in layout 2 (the resume marks) */
 }
 /* ---- migration from layout 0 or 1 (version 0 or 1 in word 0) to layout 2 ---- */
 static inline int sf_is_legacy(const uint32_t *words)
 {
-#if BUG == 5
-    return 0;                                                            /* mutant: a legacy card is never migrated (its volume word is read as the new layout) */
-#else
     return ((words[0] >> sf_table[SF_LAYOUT].shift) & sf_mask(&sf_table[SF_LAYOUT])) == 0u;
-#endif
 }
 static inline int sf_is_v1(const uint32_t *words) { return ((words[0] >> sf_table[SF_LAYOUT].shift) & sf_mask(&sf_table[SF_LAYOUT])) == 1u; }
 static inline int sf_needs_migration(const uint32_t *words) { return sf_is_legacy(words) || sf_is_v1(words); }
 /* the identity of a shipped meter by its layout-0/1 table index: the 31 bits that are persisted (0 = none for an index that is not a shipped meter), and the key of its tunings (TUNE_KEY_NONE for none) */
 static inline uint32_t sf_hash31_of_index(uint32_t i)
 {
-#if BUG == 7
-    return i < SHIPPED_METERS_N ? (shipped_meter_hash[i] & 0x7FFFFFFFu) >> 1 : 0u;           /* mutant: the hash loses a bit */
-#else
     return i < SHIPPED_METERS_N ? (shipped_meter_hash[i] & 0x7FFFFFFFu) : 0u;
-#endif
 }
 static inline uint32_t sf_key_of_index(uint32_t i)
 {
-#if BUG == 8
-    return i < SHIPPED_METERS_N ? (shipped_meter_hash[i] & 0xFFFFu) : TUNE_KEY_NONE;         /* mutant: the key forgets params_rev */
-#else
     return i < SHIPPED_METERS_N ? tune_key(shipped_meter_hash[i], shipped_meter_rev[i]) : TUNE_KEY_NONE;
-#endif
 }
 typedef const uint16_t *(*sf_max_of_t)(uint32_t meter, uint32_t *np);
 /* The values a LEGACY register file held, every field validated with its own ranges, the other fields at their default. The legacy meter index goes to *idx_out and the per-meter preset positions stay in local scratch (the
@@ -200,10 +176,8 @@ static inline void sf_migrate_words_t(const uint32_t *words, uint32_t *out, sf_m
 static inline void sf_migrate_resume_t(const uint32_t *words, uint32_t *out, sf_max_of_t max_of)
 {
     sf_migrate_words_t(words, out, max_of);
-#if BUG != 6
     if (sf_is_legacy(words)) for (uint32_t k = 0; k < 2u; k++) if (words[sf_mark_word[k]] & SF_WORD_NEW) out[sf_mark_word[k]] = words[sf_mark_word[k]];
     if (words[6] & SF_MARK6) { out[6] = words[6]; out[5] = sf_hash31_of_index((words[6] >> SF_SCRATCH_SHIFT) & 63u); }
-#endif
 }
 /* the entry points that existed before layout 2: no tuning table, so every layout-1 tuning is dropped */
 static inline void sf_migrate_words(const uint32_t *words, uint32_t *out) { sf_migrate_words_t(words, out, 0); }

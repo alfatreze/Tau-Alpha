@@ -7,6 +7,7 @@ pattern agree between C and Python; three mutants of the firmware core must FAIL
 import re, struct, subprocess, sys, tempfile, zlib
 from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT / "sim")); import mutate     # mutant builds (sim/mutants/)
 sys.path.insert(0, str(ROOT / "tools"))
 import decode_save_probe as dec
 import toolchain
@@ -17,7 +18,7 @@ def check(name, ok, extra=""):
     if not ok: fails += 1
 def build(td, bug=0):
     exe = Path(td) / f"svp{bug}"
-    r = subprocess.run(["cc", "-std=gnu11", "-O1", "-Wall", "-Wextra", "-Werror", f"-DBUG={bug}", "-o", str(exe), str(ROOT / "sim/p2_save_probe_harness.c")], capture_output=True, text=True, env=toolchain.host_env())
+    r = subprocess.run(mutate.argv(["cc", "-std=gnu11", "-O1", "-Wall", "-Wextra", "-Werror", "-o", str(exe), str(ROOT / "sim/p2_save_probe_harness.c")], bug), capture_output=True, text=True, env=toolchain.host_env())
     if r.returncode: print(r.stderr); sys.exit(1)
     return exe
 def run(exe, inp, out, epoch, tear=None):

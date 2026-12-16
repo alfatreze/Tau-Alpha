@@ -1,13 +1,13 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright 2026 alfatreze
-/* Mera (MP3 decoder v2), WP-17: the window-unit glue (unit_glue.h). Own code (Tau Alpha). Protocol facts from docs/features/MP3_WINDOW_UNIT_ABI_2026-11-25.md
- * section 6 and fw/mp3_poly_hw.h: every _start() must be preceded by the previous slot's _finish() (the unit ignores pushes while busy); _start() returns 0 only
+/* Mera (MP3 decoder v2), WP-17: the window-unit glue (unit_glue.h). Own code (Tau Alpha). Protocol facts from the window unit ABI
+ * section 6 and fw2/decode/mp3_poly_hw.h: every _start() must be preceded by the previous slot's _finish() (the unit ignores pushes while busy); _start() returns 0 only
  * when the unit is disabled; _finish() returns 0 on a timeout (the unit is then disabled for the session and pcm is untouched). */
 #include "unit_glue.h"
 #include "dct32.h"
 #include "mp3v2_api.h"
 #include "spectrum.h"
-#include "../../../fw/mp3_poly_hw.h"
+#include "../mp3_poly_hw.h"
 
 /* a slot that cannot come from the unit: silence, counted (M-208); out of line and cold (WP-19: kept out of the DCT32 phase's hot code) */
 static __attribute__((noinline, cold)) uint32_t silent_slot(int16_t *pcm, int n, mp3v2_unit_cnt_t *cnt)
@@ -18,7 +18,7 @@ static __attribute__((noinline, cold)) uint32_t silent_slot(int16_t *pcm, int n,
     return MP3V2_F_UNIT_SILENT;
 }
 
-/* read the slot in flight into its place in pcm: stereo straight into the interleaved output, mono the left half (B-1172: the right half is a copy), read
+/* read the slot in flight into its place in pcm: stereo straight into the interleaved output, mono the left half (the right half is a copy), read
  * straight into place by poly_hw.c's tau_poly_hw_finish_left (WP-19: no 64-value copy; poly_hw.c, which also unrolls the push and read) */
 MP3V2_HOT("d4") static uint32_t finish_slot(int16_t *pcm, int t, int nch, mp3v2_unit_cnt_t *cnt)
 {

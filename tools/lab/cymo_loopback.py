@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: Apache-2.0
 # Copyright 2026 alfatreze
-"""Cymo analog loopback measurement: test files and analyser (docs/features/CYMO_AUDIO_ENGINE.md section 6.7).
+"""Cymo analog loopback measurement: test files and analyser (docs/specs/features/audio/CYMO_AUDIO_ENGINE.md section 6.7).
 
 Purpose: show what the Pocket's real analog output does, so every later Cymo change can be
 compared against a recorded baseline instead of a model. Standard library only (uses numpy for
@@ -31,7 +31,7 @@ Three steps:
 
          python3 tools/lab/cymo_loopback.py track off_1.wav off_2.wav on_1.wav on_2.wav --freq 1000
 
-     The recording protocol and how to read the outcome: docs/features/CYMO_AUDIO_ENGINE.md section 6.8.
+     The recording protocol and how to read the outcome: docs/specs/features/audio/CYMO_AUDIO_ENGINE.md section 6.8.
 
 `selftest` checks the analyser against known signals, including the nearest-neighbour
 resampling error the plan predicts for 44.1 kHz material on a 48 kHz DAC.

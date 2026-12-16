@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: Apache-2.0
 # Copyright 2026 alfatreze
-"""Build the Tau meter lab (docs/METER_MODULE_SPEC.md section 7): ONE self-contained html file with the registry, the themes, the real
+"""Build the Tau meter lab (docs/specs/features/meters/METER_MODULE_SPEC.md section 7): ONE self-contained html file with the registry, the themes, the real
 accent palette and every meter module inlined, so it can be opened from disk, published as an artifact or embedded by Tau Omega as a
 versioned vendor drop (record its SHA-256).
 
@@ -27,7 +27,7 @@ def data():
     return {"contract": CONTRACT, "themes": themes, "palette": pal, "lightAccMaxL": gt.LIGHT_ACC_MAX_L, "schema": schema, "views": views(schema)}
 
 
-CONTRACT = 1   # the embedding contract (docs/features/LAB_EMBED_CONTRACT.md): bump it when a message, a field or a documented element id changes or goes
+CONTRACT = 1   # the embedding contract (docs/specs/reference/LAB_EMBED_CONTRACT.md): bump it when a message, a field or a documented element id changes or goes
 # The two views a meter is drawn in, as rectangles of the lab's 400 x 360 canvas. The sizes and x are the firmware's (fw2/ui/regions.h NP_METER_*, fw2/ui/fullscreen_view.c FS_*; checked by
 # sim/test_lab_host.py); the small view's y is the lab's own 152 (the firmware's Now Playing meter starts at 154: a two-pixel offset of the lab's canvas, not changed here because the golden vectors are drawn in this box).
 VIEW_RECTS = {"small": {"x": 16, "y": 152, "w": 368, "h": 122}, "full": {"x": 0, "y": 0, "w": 400, "h": 323}}

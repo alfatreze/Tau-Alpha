@@ -1,5 +1,7 @@
 #!/usr/bin/env python3
-"""The meter package, `<id>.tmeter` (docs/features/meters/EXTERNAL_METERS_SPEC.md section 1): pack a shipped meter, verify a package against every rule of the spec, compose a v2 bin from packages.
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 alfatreze
+"""The meter package, `<id>.tmeter` (docs/specs/features/meters/EXTERNAL_METERS_SPEC.md section 1): pack a shipped meter, verify a package against every rule of the spec, compose a v2 bin from packages.
 
   python3 tools/meter_package.py pack KEY [KEY ...] --out DIR     a shipped meter (meters/<key>/meter.json + fw2/ui/meter_pack_<key>.c) -> DIR/<id>.tmeter, deterministic (same sources, same bytes)
   python3 tools/meter_package.py verify FILE [FILE ...]           exit 1 and a reason in plain words for every rule a package breaks

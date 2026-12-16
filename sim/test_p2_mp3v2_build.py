@@ -70,7 +70,7 @@ def alias_pairs(s, names, sets=128, line=32):
 
 
 def copy_tree(dst):
-    for d in ("fw2", "fw", "tools"):
+    for d in ("fw2", "tools"):
         shutil.copytree(ROOT / d, dst / d, ignore=shutil.ignore_patterns("__pycache__", "*.pyc"))
 
 

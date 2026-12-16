@@ -14,7 +14,7 @@ pack-only meter you can edit instead of seven hand-wired places. It creates
 
 then runs the generators (tools/player2/gen_meters_p2.py, tools/gen_meters.py) and builds the pack (tools/player2/pack_meter.py). The pack test (sim/test_p2_meter_pack.py) picks the meter up from its manifest with a generic
 trace (every preset, loud and quiet stretches, a pause, the degrade levels, the fullscreen box) and checks the pack against the source compiled straight in. Edit the source, the manifest and the thumbnail, then `make test-host`
-and `python3 tools/player2/pack_meter.py <key> --out work/packs-p2/<key>.tmpk`. The pack is delivered to the Pocket in the MPKB section of tau-assets.bin (docs/features/meters/METER_PACKS_PLAYER2.md).
+and `python3 tools/player2/pack_meter.py <key> --out work/packs-p2/<key>.tmpk`. The pack is delivered to the Pocket in the MPKB section of tau-assets.bin (docs/specs/features/meters/METER_PACKS_PLAYER2.md).
   python3 tools/player2/new_meter.py KEY [--tag TAG] [--label LABEL] [--no-generate]"""
 import argparse, json, re, subprocess, sys
 from pathlib import Path

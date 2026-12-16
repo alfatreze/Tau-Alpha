@@ -17,6 +17,7 @@ import numpy as np
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import flac2_enc as enc
 ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT / "sim")); import mutate     # mutant builds (sim/mutants/)
 MUSIC = ROOT.parent / "test music"
 fails = 0
 def check(name, ok, extra=""):
@@ -25,7 +26,7 @@ def check(name, ok, extra=""):
     if not ok: fails += 1
 def build(d, bug, src="p2_flac2_seek_harness.c", name="s"):
     exe = d / f"{name}{bug}"
-    r = subprocess.run(["cc", "-std=gnu11", "-O1", "-Wall", "-Wextra", "-Werror", "-Wno-unused-function", "-Wno-misleading-indentation", f"-DBUG={bug}", "-I", str(ROOT / "fw2/cores"), "-o", str(exe), str(ROOT / "sim" / src)], capture_output=True, text=True)
+    r = subprocess.run(mutate.argv(["cc", "-std=gnu11", "-O1", "-Wall", "-Wextra", "-Werror", "-Wno-unused-function", "-Wno-misleading-indentation", "-I", str(ROOT / "fw2/cores"), "-o", str(exe), str(ROOT / "sim" / src)], bug), capture_output=True, text=True)
     if r.returncode: print(r.stderr); sys.exit(1)
     return exe
 def index(exe, path, si):

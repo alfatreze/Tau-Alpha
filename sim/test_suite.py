@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: Apache-2.0
 # Copyright 2026 alfatreze
-"""fw/suite_core.h (real firmware code under rv32sim) against tools/decode_tau_suite.py: record bytes, QR text, persisted words
+"""fw2/cores/suite_core.h (real firmware code under rv32sim) against tools/decode_tau_suite.py: record bytes, QR text, persisted words
 and short code must equal the Python reference; corruption must be rejected; unknown tags must be skipped."""
 import subprocess
 import sys
@@ -96,7 +96,7 @@ def main():
     l2 = D.parse_record(D.build_record(0, [(25, le(2, 37, 4, 6, 2, 53))]))["entries"]["load2"]
     check("decode load2", l2 == {"dec_pct": 37, "feed_pct": 4, "push_pct": 6, "ui_pct": 2, "wait_pct": 53}, l2)
     # SR_T_WVIZCFG (B-218): a one-off Configure-page export, not part of a Check run -- 13 raw bytes,
-    # mixed widths (see fw/suite_core.h's own comment for the exact layout).
+    # mixed widths (see fw2/cores/suite_core.h's own comment for the exact layout).
     wviz_bytes = bytes([1, 0xFF, 12, 3, 60, 25, 1, 1]) + (250).to_bytes(2, "little") + bytes([30, 45, 20])
     wviz = D.parse_record(D.build_record(0, [(17, wviz_bytes)]))["entries"]["wvizcfg"]
     check("decode wvizcfg", wviz == {

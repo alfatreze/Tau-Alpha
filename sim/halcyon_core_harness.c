@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright 2026 alfatreze
-/* B-631: drives fw/halcyon_core.h. stdin: "w b v p s a" per line. stdout: six steps, 30 coefficients, attenuation in eighths, the preamp. */
+/* B-631: drives fw2/cores/halcyon_core.h. stdin: "w b v p s a" per line. stdout: six steps, 30 coefficients, attenuation in eighths, the preamp. */
 #include <stdio.h>
 #include "halcyon_core.h"
 int main(void)

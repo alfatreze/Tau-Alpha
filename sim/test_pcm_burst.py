@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: Apache-2.0
 # Copyright 2026 alfatreze
-"""fw/pcm_push.h pcm_push_pairs (B-592): the burst push must put EXACTLY the same stream into the FIFO as the per-pair path it replaces, never overflow the FIFO
+"""fw2/cores/pcm_push.h pcm_push_pairs (B-592): the burst push must put EXACTLY the same stream into the FIFO as the per-pair path it replaces, never overflow the FIFO
 (the hardware silently drops a push when full), honour an abort, and read the status register far less often. A FIFO model drains at random rates between operations."""
 import subprocess, sys, tempfile
 from pathlib import Path
@@ -63,7 +63,7 @@ int main(void)
 def main():
     with tempfile.TemporaryDirectory() as d:
         src = Path(d) / "t.c"; exe = Path(d) / "t"
-        src.write_text(HARNESS % str(ROOT / "fw/pcm_push.h"))
+        src.write_text(HARNESS % str(ROOT / "fw2/cores/pcm_push.h"))
         r = subprocess.run(["cc", "-O1", "-Wall", "-Wno-unused-label", "-o", str(exe), str(src)], capture_output=True, text=True)
         if r.returncode: print(r.stderr); sys.exit(1)
         r = subprocess.run([str(exe)], capture_output=True, text=True)

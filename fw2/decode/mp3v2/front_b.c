@@ -2,7 +2,7 @@
 // Copyright 2026 alfatreze
 /* fw2/decode/mp3v2/front_b.c -- MP3 decoder v2, front end B (WP-14): Huffman decoding fused with requantisation. See front_b.h for the interface, the handoff to WP-15 and the
  * bit-budget rules. Own code (Tau Alpha), structured after lieff/minimp3's L3_huffman (CC0 1.0, third_party/minimp3/, courtesy credit); adapted functions are listed in
- * docs/features/MP3_V2_FRONT_B_NOTES.md. The requantiser is WP-12's method (tools/mp3v2/fixed_model.c, formats doc 3.2) written with 32/64-bit integers only; it is bit-exact
+ * the front end B notes. The requantiser is WP-12's method (tools/mp3v2/fixed_model.c, formats doc 3.2) written with 32/64-bit integers only; it is bit-exact
  * with that model (exhaustive test).
  * Unaligned-access audit: every load from stream data is a single uint8_t load; no pointer to a wider type is formed from a byte pointer. */
 #include "front_b.h"
@@ -140,7 +140,12 @@ uint32_t mp3v2_fb_requant(uint32_t q, const mp3v2_fb_bsc_t *s, uint32_t *sat)
  * cache, nb (valid bits), bi (next byte index), buf, nlim. */
 typedef struct { const uint8_t *buf; uint32_t cache, nb, bi, nlim; } fb_rd_t;
 
-#define REFILL() do {         if (nb <= 24u) {             if (bi + 4u <= nlim) { do { cache |= (uint32_t)buf[bi] << (24u - nb); bi++; nb += 8u; } while (nb <= 24u); }             else { do { uint32_t by_ = bi < nlim ? (uint32_t)buf[bi] : 0u; cache |= by_ << (24u - nb); bi++; nb += 8u; } while (nb <= 24u); }         }     } while (0)
+#define REFILL() do { \
+        if (nb <= 24u) { \
+            if (bi + 4u <= nlim) { do { cache |= (uint32_t)buf[bi] << (24u - nb); bi++; nb += 8u; } while (nb <= 24u); } \
+            else { do { uint32_t by_ = bi < nlim ? (uint32_t)buf[bi] : 0u; cache |= by_ << (24u - nb); bi++; nb += 8u; } while (nb <= 24u); } \
+        } \
+    } while (0)
 #define EAT(n)  do { cache <<= (n); nb -= (n); } while (0)
 #define POS()   ((bi << 3) - nb)
 

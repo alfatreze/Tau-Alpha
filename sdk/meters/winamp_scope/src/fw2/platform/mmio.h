@@ -1,4 +1,6 @@
-/* Player 2 register map (hardware facts: docs/MMIO_ALLOCATION.md). Only what a stage uses is listed; a stage adds its registers here and nowhere else. */
+// SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 alfatreze
+/* Player 2 register map (hardware facts: the MMIO allocation of mp3_soc.v). Only what a stage uses is listed; a stage adds its registers here and nowhere else. */
 #ifndef P2_MMIO_H
 #define P2_MMIO_H
 #include <stdint.h>
@@ -63,7 +65,9 @@
 #define R_WDOG_ST    0x800001E0u        /* read: [31] built in, [1] expired (sticky until acknowledged), [0] armed (0 when not built) */
 #define R_WDOG_ACK   0x800001E4u        /* write any value: clear the expiry and drop the interrupt */
 #define R_WDOG_CNT   0x800001E8u        /* read: [31:16] arms, [15:0] expiries (wrap) */
-#define R_SDA_SEL    0x800001D4u        /* per-port SDRAM statistics window (tau_sdr_stat_win.sv): write {port[1:0], stat[2:0]} (stat 0 requests, 1 words, 2 busy cycles, 3 worst wait, 4 urgent over the bound, 5 bad requests; port 0 scan-out, 1 engine, 2 CPU) -- ignored while pending; read [31] built in, [8] a snapshot is pending, [4:0] the selection */
+/* per-port SDRAM statistics window (tau_sdr_stat_win.sv): write {port[1:0], stat[2:0]} (stat 0 requests, 1 words, 2 busy cycles, 3 worst wait, 4 urgent over the bound,
+ * 5 bad requests; port 0 scan-out, 1 engine, 2 CPU) -- ignored while pending; read [31] built in, [8] a snapshot is pending, [4:0] the selection */
+#define R_SDA_SEL    0x800001D4u
 #define R_SDA_VAL    0x800001D8u        /* read: the snapshot of the selected counter, stable until the next select; valid once R_SDA_SEL bit 8 is 0 */
 #define R_DBUF_CPU   0x80000118u        /* Helios H2: bit 0 = the buffer plain RECT/CHAR/COPY commands target (rows of the visible frame only; the off-screen stash rows are shared); read bit 31 = built in */
 #define R_DBUF_DISP  0x8000011Cu        /* write bit 0 = 1: flip at the next vblank; read: bit 31 built in, bit 1 flip pending, bit 0 the displayed buffer */
@@ -90,7 +94,7 @@
 #define R_RING_CTRL  0x80000194u         /* read bit 31 = the reader is built in */
 #define R_RING_CNT   0x80000198u
 #define R_UNDER      0x8000019Cu         /* P6: [31] present, [30:16] underrun events, [15:0] underrun ticks (free-running, reset-only; reads 0 on an older bitstream) */
-#define R_RELOAD     0x80000044u         /* the 008A data-slot-update notification (hardware-proven in the old player): bit 0 pending, 1 ready, 2 allcomplete now, 3 allcomplete fell; write 1 = ack */         /* pairs pushed into the FIFO by the reader */
+#define R_RELOAD     0x80000044u         /* the 008A data-slot-update notification (hardware-proven): bit 0 pending, 1 ready, 2 allcomplete now, 3 allcomplete fell; write 1 = ack */         /* pairs pushed into the FIFO by the reader */
 
 #define KEY_UP     (1u << 0)
 #define KEY_DOWN   (1u << 1)

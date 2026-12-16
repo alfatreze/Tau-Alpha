@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright 2026 alfatreze
-/* Builds a fixed sample report with fw/suite_core.h under tools/rv32sim.py and prints the record (hex), the QR text, the
+/* Builds a fixed sample report with fw2/cores/suite_core.h under tools/rv32sim.py and prints the record (hex), the QR text, the
  * persisted words and the short code; sim/test_suite.py compares them with tools/decode_tau_suite.py's own encoder. */
 #include "hostio.h"
-#include "../../fw/suite_core.h"
+#include "../../fw2/cores/suite_core.h"
 
 static uint8_t rec[300];
 static char txt[500];

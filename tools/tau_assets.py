@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: Apache-2.0
 # Copyright 2026 alfatreze
-"""tau-assets.bin: the one optional data file a Tau core reads for user-supplied assets (docs/THEME_FILE_FORMAT.md, decision D-M01).
+"""tau-assets.bin: the one optional data file a Tau core reads for user-supplied assets (docs/specs/reference/THEME_FILE_FORMAT.md, decision D-M01).
 Today it carries the THEM section (extra themes); METR (meter config) and ICON/FONT sections are planned. Read by fw/assets.inc
 through data slot 8. Any problem with the file means the built-in themes only; the firmware never trusts it beyond CRCs and clamps.
 
@@ -19,16 +19,16 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "tools"))
 import gen_themes as gt  # noqa: E402
 
-FILE_MAX_THEMES = 4          # fw/theme.h TH_FILE_MAX
-FILE_MAX_BYTES = 0x10000     # fw/assets_core.h AS_MAX_FILE (B-628: was 1024); up to 4096 bytes is read into the tag buffer as before, larger files go through the PSRAM staging area
+FILE_MAX_THEMES = 4          # fw2/ui/theme.h TH_FILE_MAX
+FILE_MAX_BYTES = 0x10000     # fw2/cores/assets_core.h AS_MAX_FILE (B-628: was 1024); up to 4096 bytes is read into the tag buffer as before, larger files go through the PSRAM staging area
 NAME_LEN = 16
 ASSETS_MAGIC, THEM_MAGIC = b"TAUA", b"TTHM"
 VERSION = 1
 
 
 def role_indices():
-    """Enum index of every role key, read from fw/theme.h so the file layout can never drift from the firmware."""
-    txt = (ROOT / "fw" / "theme.h").read_text()
+    """Enum index of every role key, read from fw2/ui/theme.h so the file layout can never drift from the firmware."""
+    txt = (ROOT / "fw2" / "ui" / "theme.h").read_text()
     body = txt[txt.index("enum {"):txt.index("TR_COUNT")]
     names = re.findall(r"\bTR_[A-Z0-9_]+\b", re.sub(r"/\*.*?\*/", "", body, flags=re.S))
     idx = {n: i for i, n in enumerate(names)}
@@ -89,7 +89,7 @@ def pack_container(sections):
 
 
 def parse(blob):
-    """Independent reference reader (the firmware's fw/assets_core.h must agree with it). Returns dict or raises ValueError."""
+    """Independent reference reader (the firmware's fw2/cores/assets_core.h must agree with it). Returns dict or raises ValueError."""
     if len(blob) < 12 or blob[:4] != ASSETS_MAGIC:
         raise ValueError("bad container magic")
     ver, n, tcrc = struct.unpack("<HHI", blob[4:12])
@@ -113,10 +113,10 @@ def parse(blob):
         out["themes"] = parse_themes(out["sections"]["THEM"])
     if "METR" in out["sections"]:
         out["meters"] = parse_meters(out["sections"]["METR"])
-    if "PRST" in out["sections"]:                      # B-626: Halcyon presets (tools/halcyon_assets.py, docs/features/HALCYON_DATA_FORMAT.md)
+    if "PRST" in out["sections"]:                      # B-626: Halcyon presets (tools/halcyon_assets.py, docs/specs/reference/HALCYON_DATA_FORMAT.md)
         import halcyon_assets
         out["presets"] = halcyon_assets.parse_presets(out["sections"]["PRST"])
-    if "MPKB" in out["sections"]:                      # meter packs (docs/features/meters/METER_PACKS.md): the bundle of tools/player2/pack_bundle.py
+    if "MPKB" in out["sections"]:                      # meter packs (docs/specs/features/meters/METER_PACKS_PLAYER2.md): the bundle of tools/player2/pack_bundle.py
         out["packs"] = parse_packs(out["sections"]["MPKB"])
     return out
 
@@ -166,7 +166,7 @@ def parse_themes(d):
     return themes
 
 
-# ---- METR: per-meter preset sets (docs/THEME_FILE_FORMAT.md) -----------------------------------------------------------------------
+# ---- METR: per-meter preset sets (docs/specs/reference/THEME_FILE_FORMAT.md) -----------------------------------------------------------------------
 MAX_PRESETS = 8
 SCHEMA_PATH = ROOT / "tools" / "meters_schema.json"
 
@@ -258,7 +258,7 @@ def cmd_pack(a):
         raise ValueError("nothing to pack: give theme files, --meters and/or --packs")
     blob = pack_container(secs)
     if len(blob) > FILE_MAX_BYTES:
-        raise ValueError(f"file is {len(blob)} bytes; the firmware reads at most {FILE_MAX_BYTES} (fw/assets_core.h AS_MAX_FILE; files over 4096 bytes are staged in PSRAM)")
+        raise ValueError(f"file is {len(blob)} bytes; the firmware reads at most {FILE_MAX_BYTES} (fw2/cores/assets_core.h AS_MAX_FILE; files over 4096 bytes are staged in PSRAM)")
     Path(a.output).write_bytes(blob)
     print(f"wrote {a.output}: {len(blob)} bytes, {len(themes)} theme(s), sections: " + ", ".join(t.decode() for t, _ in secs))
 

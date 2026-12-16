@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 alfatreze
 #pragma GCC optimize ("Os")
 #include "meter.h"
 #include "theme.h"
@@ -5,10 +7,10 @@
 #include "../platform/mmio.h"
 #include "../generated/lw_presets.h"
 
-/* Layered Wave (docs/features/meters/LAYERED_WAVE_METER_SPEC.md): nested, mirrored envelope layers on a solid background, driven by the 16 spectrum bands (or, for the DYNAMICS split, the loudest sample).
- * The module body is the old player's, unchanged (fw2/ui/layered_wave.inc: integer-only, the C twin of tools/meters/preview/meters/layered_wave.js, compared command for command by
+/* Layered Wave: nested, mirrored envelope layers on a solid background, driven by the 16 spectrum bands (or, for the DYNAMICS split, the loudest sample).
+ * The module body is fw2/ui/layered_wave.inc ( integer-only, the C twin of tools/meters/preview/meters/layered_wave.js, compared command for command by
  * sim/test_layered_wave_golden.py); this file supplies what that body expects: plain gfx_rect, the parameters of the selected preset, the colour roles, and a proven PSRAM window for the history ring.
- * The whole object is cold code. Experimental parameters (anti-aliasing, blend modes, per-layer gains) are on in Player 2 (the old player had them in the Diagnostic Build only). */
+ * The whole object is cold code. Experimental parameters (anti-aliasing, blend modes, per-layer gains) are on in every build. */
 #define COLD_FN3
 #define COLD_DATA
 #define fb_rect gfx_rect
@@ -22,10 +24,10 @@
 #else
 #define MTR_PSRAM
 #endif
-#if !defined(LW_TIME_GUARD) && !defined(P2_HOST)           /* on the real CPU the cost guard counts CPU time (B-948); the host builds keep the command-count rule the golden test compares. The simulated-clock test defines it itself. */
+#if !defined(LW_TIME_GUARD) && !defined(P2_HOST)           /* on the real CPU the cost guard counts CPU time; the host builds keep the command-count rule the golden test compares. The simulated-clock test defines it itself. */
 #define LW_TIME_GUARD 1
 #endif
-#define LW_SCROLL_VIEW 1                                   /* the SCROLL view (B-952) needs the engine's copy: gfx_scroll_left (ABI 1.2) */
+#define LW_SCROLL_VIEW 1                                   /* the SCROLL view needs the engine's copy: gfx_scroll_left (ABI 1.2) */
 #define lw_scroll_left gfx_scroll_left
 #define lw_blit gfx_blit
 #ifdef P2_PACK                                            /* code placement against instruction-cache conflicts: see the comment in layered_wave.inc and fw2/ui/meter_pack.ld */

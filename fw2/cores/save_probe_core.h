@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright 2026 alfatreze
-/* fw2/cores/save_probe_core.h -- the self-test of the meter-settings save slot (S1 spike of docs/features/meters/METER_SAVE_FILE_SPEC.md; test: docs/features/meters/METER_SAVE_FILE_TEST.md).
+/* fw2/cores/save_probe_core.h -- the self-test of the meter-settings save slot (diagnostic only).
  * Pure logic, host-tested (sim/test_p2_save_probe.py) and run on the real CPU in simulation (sim/fw_save/main.c with sim/tb_save_soc.v): the RAM is reached only through the small
  * accessor struct `svp_io_t`, so the same code runs against a model, against the simulated SoC and on the Pocket.
  *
@@ -15,9 +15,7 @@
 #ifndef SAVE_PROBE_CORE_H
 #define SAVE_PROBE_CORE_H
 #include <stdint.h>
-#ifndef BUG
-#define BUG 0
-#endif
+#include "bytes_core.h"      /* the shared LE/BE loads and CRC-32 */
 #ifndef SVP_FN
 #define SVP_FN static inline        /* the firmware build places these in the cold image (fw2/diagnostics/save_probe.c) */
 #endif
@@ -53,12 +51,7 @@ typedef struct {
 SVP_FN uint32_t svp_crc_word(uint32_t crc, uint32_t w)       /* zlib CRC-32 (reflected 0xEDB88320), the four bytes of the word in file order (little-endian) */
 {
     for (uint32_t b = 0; b < 4u; b++) {
-#if BUG == 2
-        crc ^= (w >> (24u - 8u * b)) & 0xFFu;                           /* mutant: the bytes in big-endian order */
-#else
-        crc ^= (w >> (8u * b)) & 0xFFu;
-#endif
-        for (uint32_t k = 0; k < 8u; k++) crc = (crc >> 1) ^ (0xEDB88320u & (uint32_t)-(int32_t)(crc & 1u));
+        crc = bytes_crc32_byte(crc, w >> (8u * b));
     }
     return crc;
 }
@@ -79,16 +72,13 @@ SVP_FN void svp_run(const svp_io_t *io, uint32_t epoch, svp_res_t *r)
     const uint32_t valid = (h[0] == SVP_MAGIC && h[1] == SVP_VERSION);
     r->first = !valid; r->crc_state = SVP_CRC_NA; r->pat_bad = 0; r->prev_epoch = 0; r->last_value_loaded = 0;
     r->w0 = h[0]; r->w1 = h[1];
-    {   /* B-1125: where did the Pocket's boot WRITE put the file? The DEV 227 file came back from a Quit one word early and the magic check hid what the load did. Each place has its own seed word (header word 3, 4 or 5) and is judged on the words it should hold. */
+    {   /* Where did the Pocket's boot WRITE put the file? A file can come back from a Quit one word early, and the magic check alone would hide what the load did.
+         * Each place has its own seed word (header word 3, 4 or 5) and is judged on the words it should hold. */
         uint32_t hitE = h[7] == svp_pat(h[3], 8u), hitA = 0, hitL = 0;                  /* EARLY: RAM[j] holds word j+1, from j = 7 (word 8) to the last RAM word 2,046 (word 2,047) */
         io->seek(SVP_HDR);
         for (uint32_t j = SVP_HDR; j < SVP_WORDS; j++) {
             const uint32_t w = io->rd();
-#if BUG == 3
-            if (j + 1u < SVP_WORDS && w == svp_pat(h[3], j)) hitE++;                    /* mutant: the early test compares word j, not j+1 */
-#else
             if (j + 1u < SVP_WORDS && w == svp_pat(h[3], j + 1u)) hitE++;
-#endif
             if (w == svp_pat(h[4], j)) hitA++;                                           /* ALIGNED: RAM[j] holds word j */
             if (j >= SVP_HDR + 1u && w == svp_pat(h[5], j - 1u)) hitL++;                  /* LATE: RAM[j] holds word j-1, from j = 9 */
         }
@@ -105,7 +95,7 @@ SVP_FN void svp_run(const svp_io_t *io, uint32_t epoch, svp_res_t *r)
         for (uint32_t i = SVP_HDR; i < SVP_WORDS; i++) { const uint32_t w = io->rd(); crc = svp_crc_word(crc, w); if (w != svp_pat(h[4], i)) bad++; }
         r->crc_state = ((crc ^ 0xFFFFFFFFu) == h[5]) ? SVP_CRC_OK : SVP_CRC_BAD; r->pat_bad = bad;
         r->prev_epoch = h[6]; r->last_value_loaded = h[3];
-        boots = h[2] + 1u; seed = h[4] + (BUG == 1 ? 0u : 1u); last = h[3];      /* BUG 1: the seed never advances */
+        boots = h[2] + 1u; seed = h[4] + 1u; last = h[3];
     }
     const uint32_t value = svp_next_value(last, boots);
     uint32_t crc = 0xFFFFFFFFu;

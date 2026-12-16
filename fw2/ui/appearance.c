@@ -6,7 +6,8 @@
 #include "../cores/settings_core.h"
 #include "../gfx/font.h"
 #include "meters_toc.h"
-/* Persistence layout 2 (docs/features/PERSISTENCE_LAYOUT.md): the selected meter by its id hash (31 bits), its preset (position and preset file id), and the two tunings. What is written is the COMMITTED meter (the commit rule in fw2/ui/meters.c: a newly chosen meter reaches
+/* Persistence layout 2: the selected meter by its id hash (31 bits), its preset (position and preset file id), and the two
+ * tunings. What is written is the COMMITTED meter (the commit rule in fw2/ui/meters.c: a newly chosen meter reaches
  * the saved word only after it has run cleanly for a few seconds). The declarations are in meters_toc.h, not meter.h (the WebAssembly twins of the meters hash that header). */
 void appearance_get(uint32_t *sv)
 {
@@ -22,6 +23,8 @@ void appearance_set(const uint32_t *sv)
     font_select(sv[SF_FONT]);                                          /* the saved font (an unknown index is font 0); a failure leaves the font in the memory as it is */
     const int ok = meters_select_hash(sv[SF_METER_HASH]);
     meters_keep_preset(sv[SF_METER_PRE_POS], sv[SF_METER_PRE_ID]);    /* a saved meter that is gone or refused: its preset is written back with it */
-    if (ok) meters_preset_restore(meters_cur(), sv[SF_METER_PRE_ID], sv[SF_METER_PRE_POS]);      /* the meter, then its preset (a file by its id when one was chosen, else the position in the pack's own list); a meter that is gone leaves Winamp Bars on its defaults */
+    /* the meter, then its preset (a file by its id when one was chosen, else the position in the pack's own list); a meter that is gone leaves Winamp Bars on its
+     * defaults */
+    if (ok) meters_preset_restore(meters_cur(), sv[SF_METER_PRE_ID], sv[SF_METER_PRE_POS]);
     meters_tune_apply(&sv[SF_TUNE0], sv[SF_TUNE_NEW]);                                 /* last: a tuning belongs to the preset it started from; the meter on screen takes its tuning now, the other slot's meter when it is selected */
 }

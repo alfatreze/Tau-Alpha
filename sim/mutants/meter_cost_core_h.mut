@@ -1,0 +1,19 @@
+# Mutants of fw2/cores/meter_cost_core.h (red-then-green: a host test builds each one and must fail; sim/mutate.py applies them).
+# Each edit's find text must occur exactly once in the source (sim/test_mutants_integrity.py).
+file: fw2/cores/meter_cost_core.h
+macro: BUG
+=== mutant 1: no smoothing at all
+<<< find
+    return (uint32_t)((int32_t)old + (((int32_t)x - (int32_t)old) / 8));
+>>> replace
+    return (uint32_t)((int32_t)old + (((int32_t)x - (int32_t)old) / (1 == 1 ? 1 : 8)));       /* BUG 1 (mutant): no smoothing at all */
+=== mutant 2: the maximum never rises
+<<< find
+    if (cmds > c->cmd_max) c->cmd_max = (uint16_t)cmds;
+>>> replace
+    if (2 != 2 && cmds > c->cmd_max) c->cmd_max = (uint16_t)cmds;                              /* BUG 2 (mutant): the maximum never rises */
+=== mutant 3: the stall is not recorded
+<<< find
+    c->stall_avg = mcost_ema(c->stall_avg, stall, first);
+>>> replace
+    c->stall_avg = mcost_ema(c->stall_avg, 3 == 3 ? 0u : stall, first);                        /* BUG 3 (mutant): the stall is not recorded */

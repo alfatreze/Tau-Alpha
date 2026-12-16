@@ -1,6 +1,8 @@
 # Diagnostic-Build features, chosen at build time (ram-diet)
 
-Everything that exists only in the Diagnostic Build used to hang off ONE switch, `TAU_DIAGNOSTIC` (about 90 uses), so nothing could be removed on its own and a feature incubating in the Diagnostic Build looked the same as a test. Now every piece has a name in one register, `fw/diag_features.json`, and a macro that defaults to `TAU_DIAGNOSTIC` (so the default Diagnostic Build is byte-identical to before; proved by hashing five configs after every conversion).
+Everything that exists only in the Diagnostic Build used to hang off ONE switch, `TAU_DIAGNOSTIC` (about 90 uses), so nothing could be removed on its own and a feature incubating in the Diagnostic Build looked the same as a test. Now every piece has a name in one register, `fw2/diag_macros.json`, and a macro that defaults to `TAU_DIAGNOSTIC` (so the default Diagnostic Build is byte-identical to before; proved by hashing five configs after every conversion).
+
+> Player 2 (B-1312): the old player's `fw/` tree is gone. Player 2's register of Diagnostic-Build-only code is `fw2/diag_features.json` (flag `P2_DIAG`, `fw2/build.sh DIAG=0|1`, checked by `sim/test_p2_diag_split.py`). The `TAU_DX_`/`TAU_FX_` macro register described below moved from `fw/diag_features.json` to `fw2/diag_macros.json` (header `fw2/generated/diag_features.h`) and holds one feature, `meter_experimental`; the sixteen others, the presets, the measurements and the `fw/build.sh` hints below describe the retired old player.
 
 ## Two kinds, kept apart
 | Kind | Meaning | Macro | Lifecycle |
@@ -45,7 +47,7 @@ Diagnostic Build on the shipped 192 KB link, one feature dropped at a time (`too
 
 Reading it: `stress` is the only large hot cost (2.9 KB). `check` is mostly cold code (10 KB). Everything marked "yes" changes nothing the remaining tests measure. The one that does is `cymo_toggle`: the hardware resampler is ON by default in the Diagnostic Build, so a build without it plays 44.1 kHz tracks through the old path.
 
-## Presets (`fw/diag_features.json` "presets")
+## Presets (`fw2/diag_macros.json` "presets")
 | Build | Hot RAM free | Cold image |
 |---|---|---|
 | default Diagnostic Build | 1,600 B (+0) | 183.5 KB (+0.0) |
@@ -61,7 +63,7 @@ Reading it: `stress` is the only large hot cost (2.9 KB). `check` is mostly cold
 With the tempo diet (`TEMPO_SLICE=1 TEMPO_RING=512`, +2.8 KB) every row gains that much on top.
 
 ## Adding a feature
-1. Add it to `fw/diag_features.json` (id, kind, class, influences, safe_to_drop, depends) and run `python3 tools/gen_diag_features.py`.
+1. Add it to `fw2/diag_macros.json` (id, kind, class, influences, safe_to_drop, depends) and run `python3 tools/gen_diag_features.py`.
 2. Put its code, its menu row, its page-table row, its hooks and its Info-row text under `#if TAU_DX_<ID>` / `TAU_FX_<ID>`, with the release behaviour in the `#else` (a "-" in an Info row, the placeholder row stays so the row positions never move).
 3. Prove the default is unchanged: hash `tau.rom` / `tau-cold.bin` of release, diagnostic and profile (256 KB link) and release and diagnostic (192 KB / CLK66 / SDRAM_BUSY) before and after.
 4. `python3 tools/diag_cost.py`, `make test-host`.
@@ -72,7 +74,7 @@ With the tempo diet (`TEMPO_SLICE=1 TEMPO_RING=512`, +2.8 KB) every row gains th
 - The decode sweep only exists in profile builds (`MP3_PROFILE || FLAC_PROFILE`) on top of `sweeps`.
 
 ## Standing rules and owner decisions (moved here from CLAUDE.md section 3b, 2026-10-14)
-Free hot RAM is scarce (the shipped 192 KB link: release about 9 KB, Diagnostic Build 1.6 KB by default). Everything that exists only in the Diagnostic Build is a **registered feature** in `fw/diag_features.json` (17 so far; kind `dx` diagnostic or `fx` incubating feature; full guide `docs/specs/features/build-release/DIAG_FEATURES.md`, plan `docs/archive/finished/RAM_DIET_PLAN.md`).
+Free hot RAM is scarce (the shipped 192 KB link: release about 9 KB, Diagnostic Build 1.6 KB by default). Everything that exists only in the Diagnostic Build is a **registered feature** in `fw2/diag_macros.json` (17 so far; kind `dx` diagnostic or `fx` incubating feature; full guide `docs/specs/features/build-release/DIAG_FEATURES.md`, plan `docs/archive/finished/RAM_DIET_PLAN.md`).
 - **New diagnostic-only code is a new registered feature, never a new bare `#if TAU_DIAGNOSTIC`** (`sim/test_diag_features.py` fails if a bare site is added). Steps: register it, wrap its code, menu row, page-table row and hooks in `TAU_DX_<ID>` / `TAU_FX_<ID>`, keep the release behaviour in the `#else` (Info rows keep their slot and read "-"), prove the default builds are byte-identical (hash `tau.rom` and `tau-cold.bin` before and after), then run `python3 tools/diag_cost.py` to record its cost.
 - **If a build falls under its heap floor, drop, do not lower the floor.** `fw/build.sh` prints the cheapest features to drop (`DIAG_DROP=<ids>`, or `DIAG_PRESET=perf|slim`); each feature's class and "safe to drop" note say what dropping it does to the remaining tests. Only `cymo_toggle` changes the default audio path; `stress` is the only large hot cost (2.9 KB).
 - **A feature that proved itself graduates** (`FEATURES_ON=<id>` in the release target) or is deleted; do not leave it behind the flag indefinitely.

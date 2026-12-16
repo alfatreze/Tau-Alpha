@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: Apache-2.0
 # Copyright 2026 alfatreze
-"""How much does the EQ's coefficient precision matter for the Sound Shaping stages? (B-608; docs/features/CYMO_AUDIO_STACK_REVIEW.md)
+"""How much does the EQ's coefficient precision matter for the Sound Shaping stages? (B-608; docs/research/reviews/CYMO_AUDIO_STACK_REVIEW.md)
 
 The shipped EQ stores coefficients as 18-bit signed Q2.16 (tools/gen_eq_coeffs.py). A low-frequency shelf has its poles close to z = 1, so its
 response is very sensitive to the last bits of the coefficients. This prints, per stage and gain: the worst response error against the unrounded design,

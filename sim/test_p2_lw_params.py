@@ -31,7 +31,7 @@ def harness(tmp, preset, extra):
     cmd = [pm.tool("gcc"), "-march=rv32im", "-mabi=ilp32", "-mno-relax", "-O2", "-ffreestanding", "-nostdlib", "-nostartfiles", "-w"] + SIMREGS + [
         "-DPACK_LW", "-DLW_TRACE", "-DLW_P=%d" % preset, "-DLW_FS=0", "-DNF=14", "-DPACK_ORG=0x400000", "-DSCRATCH_ORG=0x300000", "-DPACK_METER=%d" % pm.METER_IDS["layered_wave"], "-DPACK_SLOT=%d" % pm.SLOT["layered_wave"],
         "-Wl,--no-warn-rwx-segments", "-T", str(ROOT / "tools/host/link.ld"), str(ROOT / "tools/host/start.S"), str(ROOT / "tools/host/p2_lw_cost_harness.c"),
-        "-I", str(ROOT / "fw2/ui"), "-I", str(ROOT / "fw2/cores"), "-I", str(ROOT / "fw"), "-I", str(ROOT / "tools/host"), "-o", str(elf), "-lgcc"] + extra
+        "-I", str(ROOT / "fw2/ui"), "-I", str(ROOT / "fw2/cores"), "-I", str(ROOT / "tools/host"), "-o", str(elf), "-lgcc"] + extra
     r = subprocess.run(cmd, capture_output=True, text=True)
     if r.returncode: print(r.stderr[:600]); sys.exit(1)
     return elf

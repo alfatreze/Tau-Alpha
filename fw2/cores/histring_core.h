@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 alfatreze
 /* fw2/cores/histring_core.h -- a ring of byte samples kept in WORD-addressed memory (the PSRAM window takes word accesses only; the history of a time-series meter lives there, off the scarce on-chip RAM). Pure: the
  * memory is a `volatile uint32_t` array the caller places (a pack's .pstate, Layered Wave's ring). Host-tested (sim/test_p2_meter_helpers.py); Layered Wave's six layers use it.
  *
@@ -7,27 +9,16 @@
 #ifndef HISTRING_CORE_H
 #define HISTRING_CORE_H
 #include <stdint.h>
-#ifndef BUG
-#define BUG 0
-#endif
 #define HR_WORDS(len) ((len) / 4u)
 /* The head after a push (the new newest slot): one slot back, wrapping. Call once per push, then hr_store() the sample into every ring that shares the head. */
 static inline uint32_t hr_back(uint32_t head, uint32_t len)
 {
-#if BUG == 1
-    return head == 0u ? len : head - 1u;                                                  /* wraps to len (one past the end) */
-#else
     return head == 0u ? len - 1u : head - 1u;
-#endif
 }
 static inline void hr_store(volatile uint32_t *w, uint32_t head, uint32_t v)
 {
     const uint32_t wi = head >> 2, sh = (head & 3u) * 8u;
-#if BUG == 2
-    w[wi] = w[wi] | ((v & 0xFFu) << sh);                                                    /* only sets bits: an old sample bleeds into the new one */
-#else
     w[wi] = (w[wi] & ~(0xFFu << sh)) | ((v & 0xFFu) << sh);
-#endif
 }
 /* The newest `n` samples (newest first) into dst: dst[j] = the sample pushed j pushes ago. One word read per four samples. */
 static inline void hr_unwrap(const volatile uint32_t *w, uint32_t head, uint32_t len, uint8_t *dst, uint32_t n)

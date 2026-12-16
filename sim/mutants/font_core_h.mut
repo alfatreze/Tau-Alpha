@@ -1,0 +1,17 @@
+# Mutants of fw2/cores/font_core.h (red-then-green: a host test builds each one and must fail; sim/mutate.py applies them).
+# Each edit's find text must occur exactly once in the source (sim/test_mutants_integrity.py).
+file: fw2/cores/font_core.h
+macro: BUG
+=== mutant 1
+<<< find
+    if (bytes_crc32(rec + 12, len - 12u) != bytes_ld32le(rec + 8)) return 1;
+>>> replace
+=== mutant 2
+<<< find
+    ops->fence(ops->ctx);
+>>> replace
+=== mutant 3: the counter is not checked
+<<< find
+    if (((c1 >> 16) & 0xFFFu) != (((c0 >> 16) + 1u) & 0xFFFu)) return FTE_LOAD;
+>>> replace
+    (void)c1;                                                       /* mutant: the counter is not checked */

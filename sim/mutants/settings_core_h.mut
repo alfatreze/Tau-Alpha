@@ -1,0 +1,43 @@
+# Mutants of fw2/cores/settings_core.h (red-then-green: a host test builds each one and must fail; sim/mutate.py applies them).
+# Each edit's find text must occur exactly once in the source (sim/test_mutants_integrity.py).
+file: fw2/cores/settings_core.h
+macro: BUG
+=== mutant 1
+<<< find
+    uint32_t v = (words[f->word] >> f->shift) & sf_mask(f);
+>>> replace
+    uint32_t v = (words[f->word] >> (f->shift + 1u)) & sf_mask(f);       /* shift off by one */
+=== mutant 2
+<<< find
+    uint32_t v = (words[f->word] >> f->shift) & sf_mask(f);
+>>> replace
+    uint32_t v = (words[f->word] >> f->shift);                           /* no mask: the neighbouring bits leak in */
+=== mutant 3
+<<< find
+    if (v < f->min || v > f->max) v = f->def;                            /* a value out of range is not a setting */
+>>> replace
+=== mutant 4
+<<< find
+        words[f->word] = (words[f->word] & ~m) | ((v << f->shift) & m);
+>>> replace
+        words[f->word] = (v << f->shift);                                /* clobbers the neighbours (the theme polarity bit) */
+=== mutant 5: a legacy card is never migrated (its volume word is read as the new layout)
+<<< find
+    return ((words[0] >> sf_table[SF_LAYOUT].shift) & sf_mask(&sf_table[SF_LAYOUT])) == 0u;
+>>> replace
+    return 0;                                                            /* mutant: a legacy card is never migrated (its volume word is read as the new layout) */
+=== mutant 6
+<<< find
+    if (sf_is_legacy(words)) for (uint32_t k = 0; k < 2u; k++) if (words[sf_mark_word[k]] & SF_WORD_NEW) out[sf_mark_word[k]] = words[sf_mark_word[k]];
+    if (words[6] & SF_MARK6) { out[6] = words[6]; out[5] = sf_hash31_of_index((words[6] >> SF_SCRATCH_SHIFT) & 63u); }
+>>> replace
+=== mutant 7: the hash loses a bit
+<<< find
+    return i < SHIPPED_METERS_N ? (shipped_meter_hash[i] & 0x7FFFFFFFu) : 0u;
+>>> replace
+    return i < SHIPPED_METERS_N ? (shipped_meter_hash[i] & 0x7FFFFFFFu) >> 1 : 0u;           /* mutant: the hash loses a bit */
+=== mutant 8: the key forgets params_rev
+<<< find
+    return i < SHIPPED_METERS_N ? tune_key(shipped_meter_hash[i], shipped_meter_rev[i]) : TUNE_KEY_NONE;
+>>> replace
+    return i < SHIPPED_METERS_N ? (shipped_meter_hash[i] & 0xFFFFu) : TUNE_KEY_NONE;         /* mutant: the key forgets params_rev */

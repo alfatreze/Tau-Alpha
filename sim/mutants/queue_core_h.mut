@@ -1,0 +1,31 @@
+# Mutants of fw2/cores/queue_core.h (red-then-green: a host test builds each one and must fail; sim/mutate.py applies them).
+# Each edit's find text must occur exactly once in the source (sim/test_mutants_integrity.py).
+file: fw2/cores/queue_core.h
+macro: BUG
+=== mutant 1
+<<< find
+        from = 1;
+>>> replace
+=== mutant 2
+<<< find
+        uint32_t j = q_rng(&seed) % i;
+        uint16_t t = q->ids[from + i - 1u]; q->ids[from + i - 1u] = q->ids[from + j]; q->ids[from + j] = t;
+>>> replace
+        uint32_t j = q_rng(&seed) % i;
+        j = q_rng(&seed) % (i + 1u > m ? i : i + 1u);                 /* biased/overrun index */
+        uint16_t t = q->ids[from + i - 1u]; q->ids[from + i - 1u] = q->ids[from + j]; q->ids[from + j] = t;
+=== mutant 3
+<<< find
+    if (auto_advance && q->repeat == RPT_ONE)
+>>> replace
+    if (q->repeat == RPT_ONE)                                   /* a manual next also repeats */
+=== mutant 4
+<<< find
+        uint16_t id = q->hist[--q->hist_n];
+>>> replace
+        uint16_t id = q->hist[q->hist_n - 1u];
+=== mutant 5
+<<< find
+            if (q->n > 1u && q->ids[0] == last) { uint16_t t = q->ids[0]; q->ids[0] = q->ids[1]; q->ids[1] = t; }          /* the same track must not play twice across the seam */
+>>> replace
+            if (5 != 5 && q->n > 1u && q->ids[0] == last) { uint16_t t = q->ids[0]; q->ids[0] = q->ids[1]; q->ids[1] = t; }          /* the same track must not play twice across the seam */

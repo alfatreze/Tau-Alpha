@@ -1,11 +1,12 @@
 {
-  "about": "The pieces of Player 2 that only the Diagnostic Build carries (fw2/build.sh DIAG=1, the default; DIAG=0 is the normal build). Rule 5 of docs/PROJECT_RULES.md for fw2 (the register of fw/diag_features.json covers the old player): new diagnostic-only code is listed here and checked by sim/test_p2_diag_split.py, never a bare #if.",
+  "about": "The pieces of Player 2 that only the Diagnostic Build carries (fw2/build.sh DIAG=1, the default; DIAG=0 is the normal build). Rule 5 of docs/project/PROJECT_RULES.md for fw2 (the register of fw2/diag_macros.json covers the old player): new diagnostic-only code is listed here and checked by sim/test_p2_diag_split.py, never a bare #if.",
   "flag": "P2_DIAG",
   "sources_left_out_when_off": [
     "fw2/diagnostics/check_page.c",
     "fw2/diagnostics/blit_check.c",
     "fw2/diagnostics/info_page.c",
     "fw2/diagnostics/sdram_soak.c",
+    "fw2/ui/meters_cost.c",
     "fw2/diagnostics/soak_hot.c",
     "fw2/diagnostics/preset_probe.c",
     "fw2/diagnostics/name_matrix.c",
@@ -136,5 +137,5 @@
     "overhead": "rv32 model (sim/test_mera_stages.py): +164..172 instructions per stereo frame (0.07 %), +0.35..0.38 % model cycles including the image layout shift; stage_fold ~180 instructions per mp3d_step; one lap costs 9 cycles on the shipped VexRiscv (sim/run_soc_cycles.py)",
     "test": "sim/test_mera_stages.py"
   },
-  "counter_rows_note": "SDA <SCAN|ENG|CPU> <REQ|WORDS|BUSY|WAIT|URGENT|BAD>: the per-port SDRAM statistics of tau_sdram_sched_v read through the MMIO window 0x1D4/0x1D8 (docs/MMIO_ALLOCATION.md), inside '#if P2_DIAG' in fw2/diagnostics/info_counters.c (the 54 bytes of shadow values and the refresh are also P2_DIAG only). The four wall-clock rows are the support set: the normal build's Report carries the host's boot time and the clock now. sim/test_p2_diag_split.py checks both lists against the cold image of each build. MTOC / MWIN / MSEL rows (external meters P2.2 and P2.4, fw2/ui/meters.c state in .psram_state): in '#ifdef P2_PACKS' inside the Diagnostic Build's table only; the variables themselves are functional state (the TOC reader and the window loader) and stay in both builds, cold code, no hot RAM. SV rows (the save-slot self-test, S1 spike of docs/features/meters/METER_SAVE_FILE_SPEC.md; fw2/diagnostics/save_probe.c): Diagnostic Build only; the state is in the cold image (.cold_data), so it costs no hot RAM; the self-test does nothing on a bitstream without TAU_SAVE."
+  "counter_rows_note": "SDA <SCAN|ENG|CPU> <REQ|WORDS|BUSY|WAIT|URGENT|BAD>: the per-port SDRAM statistics of tau_sdram_sched_v read through the MMIO window 0x1D4/0x1D8 (docs/specs/reference/MMIO_ALLOCATION.md), inside '#if P2_DIAG' in fw2/diagnostics/info_counters.c (the 54 bytes of shadow values and the refresh are also P2_DIAG only). The four wall-clock rows are the support set: the normal build's Report carries the host's boot time and the clock now. sim/test_p2_diag_split.py checks both lists against the cold image of each build. MTOC / MWIN / MSEL rows (external meters P2.2 and P2.4, fw2/ui/meters.c state in .psram_state): in '#ifdef P2_PACKS' inside the Diagnostic Build's table only; the variables themselves are functional state (the TOC reader and the window loader) and stay in both builds, cold code, no hot RAM. SV rows (the save-slot self-test, S1 spike of docs/specs/features/meters/METER_SAVE_FILE_SPEC.md; fw2/diagnostics/save_probe.c): Diagnostic Build only; the state is in the cold image (.cold_data), so it costs no hot RAM; the self-test does nothing on a bitstream without TAU_SAVE."
 }

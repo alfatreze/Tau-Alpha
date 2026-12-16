@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 alfatreze
 #pragma GCC optimize ("Os")
 #include "meter.h"
 #include "theme.h"
@@ -7,7 +9,7 @@
 
 /* Winamp scope (meters/winamp_scope/meter.json): the hardware capture block (tau_wave_meter.sv) records the mono mix as 256 columns, each the min..max envelope over two samples, started at a rising zero
  * crossing. The module draws 64 columns (four hardware columns each, so one frame is at most 64 x 2 = 128 rectangles plus the clear and the centre line: the 256-column draw measured 21 times the cost of the
- * bars and caused audible jitter in the old player), normalised to the PREVIOUS frame's peak, with temporal smoothing. The capture is re-armed after every draw and read next time round; while it is still
+ * bars and caused audible jitter), normalised to the PREVIOUS frame's peak, with temporal smoothing. The capture is re-armed after every draw and read next time round; while it is still
  * running the last picture stays. */
 #define COLS 64u
 #define HW_COLS 256u

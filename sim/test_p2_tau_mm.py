@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: Apache-2.0
 # Copyright 2026 alfatreze
-"""MTR_TAU_MM (the firmware's own major.minor, what a meter's tau_min is compared with, fw2/ui/meters.c) is generated at build time from dist/Cores/alfatreze.TAU/core.json `version` by tools/tau_mm.py,
+"""MTR_TAU_MM (the firmware's own major.minor, what a meter's tau_min is compared with, fw2/ui/meters_packs.c) is generated at build time from dist/Cores/alfatreze.TAU/core.json `version` by tools/tau_mm.py,
 passed by fw2/build.sh, and has no hand-edited value in a firmware build: a release cannot forget it. Mutant: a build.sh without the define."""
 import json, re, subprocess, sys
 from pathlib import Path
@@ -20,6 +20,6 @@ r = subprocess.run([sys.executable, str(ROOT / "tools/tau_mm.py"), "--version", 
 check("a version it cannot read stops the build (non-zero exit)", r.returncode != 0)
 bs = (ROOT / "fw2/build.sh").read_text()
 check("fw2/build.sh passes -DMTR_TAU_MM from tools/tau_mm.py", "tau_mm.py" in bs and "MTR_TAU_MM=" in bs)
-src = (ROOT / "fw2/ui/meters.c").read_text()
-check("meters.c has no hand-edited value for a firmware build (only the host-test default under P2_HOST)", re.search(r"#ifdef P2_HOST\s*\n#define MTR_TAU_MM", src) is not None and "#error \"MTR_TAU_MM" in src)
+src = (ROOT / "fw2/ui/meters_packs.c").read_text()
+check("meters_packs.c has no hand-edited value for a firmware build (only the host-test default under P2_HOST)", re.search(r"#ifdef P2_HOST\s*\n#define MTR_TAU_MM", src) is not None and "#error \"MTR_TAU_MM" in src)
 print("PASSED" if not fails else "FAILED (%d)" % fails); sys.exit(1 if fails else 0)

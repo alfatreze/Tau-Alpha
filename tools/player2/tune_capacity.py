@@ -3,7 +3,7 @@
 # Copyright 2026 alfatreze
 """How many parameters of each shipped meter a saved tuning holds, with the layout-1 record (entries from bit 24, 100 bits) and the layout-2 record (entries from bit 39, 85 bits): fw2/cores/tune_core.h
 (tune_nbits: the value width of a parameter; each entry costs 6 + that; entries are taken in index order, one that does not fit is skipped, at most 15). Real manifests (meters/*/meter.json).
-  python3 tools/player2/tune_capacity.py     prints the markdown table that docs/features/PERSISTENCE_LAYOUT.md and B-1049 carry"""
+  python3 tools/player2/tune_capacity.py     prints the markdown table that docs/specs/reference/PERSISTENCE_LAYOUT.md and B-1049 carry"""
 import sys
 from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent.parent

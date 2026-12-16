@@ -4,7 +4,7 @@
 #include "../platform/mmio.h"
 #include "../gfx/gfx.h"
 
-#define R_SCAN 0x800000E8u                  /* B-267 beam position: bit 9 = present, bits 8:0 = the video line counter */
+#define R_SCAN 0x800000E8u                  /* beam position: bit 9 = present, bits 8:0 = the video line counter */
 hl_t helios;
 uint32_t helios_beam;
 

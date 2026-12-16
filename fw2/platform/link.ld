@@ -5,7 +5,7 @@
 MEMORY {
 	ram   : ORIGIN = 0x00000000, LENGTH = 0x00030000
 	/* Cold image (spec P5): read-only data in the PSRAM window at 8 MiB (loaded at boot from tau-cold.bin, data slot 6), code executed from the same PSRAM through the instruction alias
-	 * (PSRAM byte offset = address - 0x2400_0000). One 1 MiB region carries both, data first. Same addresses as the old player and the bitstream's instruction fetch. */
+	 * (PSRAM byte offset = address - 0x2400_0000). One 1 MiB region carries both, data first, at the addresses of the bitstream's instruction fetch. */
 	pcold : ORIGIN = 0xA4800000, LENGTH = 0x00100000
 	pcode : ORIGIN = 0x24800000, LENGTH = 0x00100000
 	/* Mutable meter state that does not fit on-chip (Layered Wave's history ring), in free PSRAM between the PRST copy (0xA4540000) and the tempo staging (0xA4600000); never initialised by the image, proven at first use (meter_layered_wave.c). */
@@ -37,6 +37,8 @@ SECTIONS {
 		*/xfade.o(.rodata .rodata.* .srodata .srodata.*)
 		*/settings_view.o(.rodata .rodata.* .srodata .srodata.*)
 		*/info_counters.o(.rodata .rodata.* .srodata .srodata.*)
+		*/counters_refresh.o(.rodata .rodata.* .srodata .srodata.*)
+		*/meters_cost.o(.rodata .rodata.* .srodata .srodata.*)
 		*/info_page.o(.rodata .rodata.* .srodata .srodata.*)
 		*/report_page.o(.rodata .rodata.* .srodata .srodata.*)
 		*/check_page.o(.rodata .rodata.* .srodata .srodata.*)
@@ -80,6 +82,8 @@ SECTIONS {
 		*/xfade.o(.text .text.*)
 		*/settings_view.o(.text .text.*)
 		*/info_counters.o(.text .text.*)
+		*/counters_refresh.o(.text .text.*)
+		*/meters_cost.o(.text .text.*)
 		*/info_page.o(.text .text.*)
 		*/report_page.o(.text .text.*)
 		*/check_page.o(.text .text.*)

@@ -3,7 +3,7 @@
 # Copyright 2026 alfatreze
 """Talos engine v2: executable reference model (G1), written from the behavioural contract alone.
 
-Source: docs/TALOS_ENGINE_V2_CONTRACT.md (v0.1, draft for review X1). Every rule implemented below is tagged with
+Source: docs/specs/features/talos/TALOS_ENGINE_V2_CONTRACT.md (v0.1, draft for review X1). Every rule implemented below is tagged with
 its contract identifier (C-...). Where the contract is silent or ambiguous the chosen reading is tagged GAP-nn and
 explained in GAPS.md (folder root). Nothing outside this folder was read to write this file (clean room, D-T07/D-P01).
 

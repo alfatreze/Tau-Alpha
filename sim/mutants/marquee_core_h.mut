@@ -1,0 +1,14 @@
+# Mutants of fw2/cores/marquee_core.h (red-then-green: a host test builds each one and must fail; sim/mutate.py applies them).
+# Each edit's find text must occur exactly once in the source (sim/test_mutants_integrity.py).
+file: fw2/cores/marquee_core.h
+macro: BUG
+=== mutant 1
+<<< find
+    if (!tail_fits && dt >= (m->k ? MQ_STEP_MS : MQ_FIRST_MS)) { m->k++; m->t0 = now; }
+>>> replace
+    if (!tail_fits && dt >= MQ_STEP_MS) { m->k++; m->t0 = now; }                  /* no pause before it starts */
+=== mutant 2
+<<< find
+    else if (tail_fits && dt >= MQ_END_MS) { m->k = 0; m->t0 = now; }
+>>> replace
+    else if (tail_fits && dt >= MQ_END_MS) { m->t0 = now; }                       /* never starts over */

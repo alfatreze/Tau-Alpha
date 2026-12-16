@@ -29,7 +29,7 @@ Contents: [Repository map](#repository-map) · [Building](#building) · [Testing
 | `docs/` | All documentation (see [docs/README.md](../README.md)) |
 | `assets/` | Branding and UI artwork sources |
 | `sdk/` | The meter SDK for authors: `sdk/sdk/` (header, build driver, conformance suite), `sdk/template/`, `sdk/meters/` (the seven shipped meters as SDK projects), `sdk/docs/`; exported into three public repositories by `tools/export_sdk.py`. Start at [sdk/docs/GETTING_STARTED.md](../../sdk/docs/GETTING_STARTED.md); `tools/player2/new_meter.py` stays the scaffolder for meters inside this repository |
-| `archive/` | Retired code kept for reference (the cassette meter) |
+| `archive/` | Retired code kept for reference (`archive/fw-old-player/`: the old player's `fw/` leftovers and the benches that only served them) |
 | `toolchain/` | Vendored RISC-V toolchain and isolation experiments (large; not needed to read the code) |
 | `work/` | Local scratch: diagnostics builds, card backups, previews (not part of the release) |
 | `CHANGELOG.md`, `NOTICE.md`, `PROJECT.md`, `ROADMAP.md`, `AGENTS.md`, `CLAUDE.md` | Release history, provenance, milestone ledger, roadmap, working agreements |
@@ -40,19 +40,17 @@ Toolchain check: `make check` (or `check-firmware`, `check-fpga`). The firmware 
 `toolchain/`, or set `RISCV_TOOLCHAIN_BIN`).
 
 ```bash
-bash fw/build.sh release                          # the shipped firmware -> dist/Assets/tau/common/tau.rom (+ tau-cold.bin)
-bash fw/build.sh player-library-diagnostic        # the Diagnostic Build's firmware
-bash fw/build.sh player-library-diagnostic-profile  # the same plus per-stage decode profiling
-bash fw/build.sh psram-diag                       # PSRAM diagnostic firmware (needs a matching bitstream)
-bash fw/build.sh psram-diag-sim                   # the same for simulation
-make firmware                                     # = build.sh release
+bash fw2/build.sh DIAG=0 PACKS=1                  # the normal build -> work/diagnostics/player2/tau.rom (+ tau-cold.bin)
+bash fw2/build.sh DIAG=1 PACKS=1                  # the Diagnostic Build (DIAG=1 is the default)
+make firmware                                     # = bash fw2/build.sh
 make fpga                                         # full Quartus compile (very long; see the fit workflow)
 make package                                      # package.py: the dist/ payload
 python3 tools/make_release.py                     # both release zips (TAU and TAU_DIAGNOSTIC) with checks and SHA256SUMS
 ```
 
-`build.sh` accepts overrides such as `POLY_FW=1` (MP3 window unit firmware), `SDRAM_BUSY=1`, `ART_TIMG`, `G4`, `PICOJPEG_COLD`, and `RAM_192K=1`
-(link for the 192 KB RAM build). It enforces a minimum heap gap and refuses to build a target that does not fit. The link map and the cold/hot rules are in
+`fw2/build.sh` options are `NAME=value` arguments (`DIAG`, `PACKS`, `FLAC`, `LPC`, `TAU_BUILD_OUT`; see `fw2/README.md`). `tools/check_heap_gap.py`
+holds the hot-RAM gap of the shipped link to its ratchet. (The old player's `fw/build.sh` and its targets, `psram-diag-sim` among them, are gone; what was
+left of `fw/` is in `archive/fw-old-player/`.) The link map and the cold/hot rules are in
 [TECHNICAL_SPEC.md](../specs/reference/TECHNICAL_SPEC.md) section 4 and PHASE_G_SPEC.md (removed). Note that hot code may call cold code only through a `COLD_READY()` gate;
 `tools/check_cold_calls.py` checks this.
 

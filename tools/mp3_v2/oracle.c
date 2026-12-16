@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright 2026 alfatreze
 /* MP3 v2 float oracle: a command-line decoder around the PRISTINE lieff/minimp3 (CC0 1.0, third_party/minimp3/minimp3.h, unchanged).
- * Own code (Tau Alpha, MIT). Decodes a whole MP3 file to 16-bit PCM and/or a float dump, deterministically:
+ * Own code (Tau Alpha, Apache-2.0). Decodes a whole MP3 file to 16-bit PCM and/or a float dump, deterministically:
  *   oracle <in.mp3> [--pcm out.s16le] [--f32 out.f32le] [--frames N] [--verbose]
  * Always prints one JSON line to stdout: frames, decoded frames, hz, channels, sample pairs, float peak (1.0 = 16-bit full scale), count of
  * samples beyond +-1.0 (clipping potential of the float output), count of rail samples in the 16-bit output.
@@ -11,7 +11,7 @@
  * output (cross-checked once against a build without MINIMP3_FLOAT_OUTPUT, result in the WP-01 report). */
 /* Stage dump (WP-06): built only with -DORACLE_STAGE_DUMP against an INSTRUMENTED COPY of minimp3.h that oracle.py writes into build/mp3_v2/stage/ (three hook calls
  * inserted at anchors that must each occur exactly once; third_party/minimp3/ is never edited). The hooks only copy data out; the decode is unchanged (the test
- * checks the stage build's PCM against the plain build byte for byte). Record format: see the comment above g_stage and docs/features/MP3_V2_WP06_REFERENCE_MODEL_2026-11-25.md. */
+ * checks the stage build's PCM against the plain build byte for byte). Record format: see the comment above g_stage and docs/specs/features/mera/MP3_V2_WP06_REFERENCE_MODEL_2026-11-25.md. */
 #ifdef ORACLE_STAGE_DUMP
 #include <stdint.h>
 void oracle_hook_spectrum(const float *grbuf, const uint8_t *sfbtab, int n_long_sfb, int n_short_sfb, int block_type, int n_long_bands, const float *overlap, int ch);

@@ -1,25 +1,23 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright 2026 alfatreze
-/* fw2/cores/menupages_core.h -- Player 2 Settings: the previous player's menu structure (Home > Appearance / Audio / Playback / Diagnostics / Info), as data, with the navigation as pure logic.
+/* fw2/cores/menupages_core.h -- Player 2 Settings: the menu structure (Home > Appearance / Audio / Playback / Diagnostics / Info), as data, with the navigation as pure logic.
  * Rows come in six kinds: GROUP (opens a page), CHOICE (A or Right opens a list of its options; A picks one and goes back), TOGGLE (A, Left or Right flips it), VOL (Left/Right changes by 3),
- * ACTION (A runs it) and SOON (a feature of the previous player not ported yet: shown dimmed so the structure is the one you know, does nothing). B or Left goes back a level; on the Home page it
+ * ACTION (A runs it) and SOON (a feature not built yet: shown dimmed so the structure stays complete; it does nothing). B or Left goes back a level; on the Home page it
  * closes Settings. Up/Down wrap (Helios's wrap rule). Values live with the caller; this module only says what changed.
  * Pure: no drawing, no registers. Host-tested (sim/test_p2_menupages.py). */
 #ifndef MENUPAGES_CORE_H
 #define MENUPAGES_CORE_H
 #include <stdint.h>
 #include "helios_core.h"
-#ifndef BUG
-#define BUG 0
-#endif
-/* 0.7.5 (D-M25): METERS is its own row of Home, directly below APPEARANCE; it is a CHOICE row of the V_METER value, so A or Right opens the METER list on the ACTIVE meter (and even over one row: the only meter must still be configurable). The list is handled by ui/settings_view.c
- * (A sets the meter, X configures the highlighted one); Appearance no longer has METER or METER: CONFIGURE rows. */
+/* METERS is its own row of Home, directly below APPEARANCE; it is a CHOICE row of the V_METER value, so A or Right opens the METER list on the ACTIVE meter (and
+ * even over one row: the only meter must still be configurable). The list is handled by ui/settings_view.c
+ * (A sets the meter, X configures the highlighted one); Appearance has no METER or METER: CONFIGURE rows. */
 /* Value ids: 0..6 mirror PREF_* (cores/settings_core.h, asserted in ui/settings_view.c); 7 and up are view-level flags that are not persisted. */
 enum { V_VOLUME = 0, V_RG, V_STRETCH, V_REPEAT, V_SHUFFLE, V_SEEKSTEP, V_SKIPSIL, V_SPEED, V_ART, V_ACCEPT_ALL, V_COLOUR, V_THEME, V_MODE, V_METER, V_BLANK, V_CYMO, V_A16, V_FONT, V_COUNT };
 enum { RK_GROUP = 0, RK_CHOICE, RK_TOGGLE, RK_VOL, RK_ACTION, RK_SOON };
 enum { PG_HOME = 0, PG_APPEAR, PG_AUDIO, PG_PLAY, PG_DIAG, PG_CHOICE, PG_COUNT };   /* PG_CHOICE is the option list of the choice row that opened it */
 #ifndef P2_DIAG
-#define P2_DIAG 1       /* 1 = the Diagnostic Build, 0 = the normal build (no DIAGNOSTICS group, no INFO row) */
+#define P2_DIAG 1       /* (a host harness that does not say; fw2/build.sh always defines it) 1 = the Diagnostic Build, 0 = the normal build (no DIAGNOSTICS group, no INFO row) */
 #endif
 enum { ACT_INFO = 1, ACT_REPORT = 2, ACT_HALCYON = 3, ACT_CONFIGURE = 4 /* no row uses it since 0.7.5: Configure is reached from the METERS list (X) and Start+X */, ACT_CHECK = 5, ACT_CONTROLS = 6, ACT_HELP = 7, ACT_ABOUT = 8 };
 typedef struct { const char *label; uint8_t kind, arg; } mg_row_t;      /* arg: the page (GROUP), the value id (CHOICE/TOGGLE/VOL), the action (ACTION) */
@@ -55,9 +53,15 @@ static const char *const mg_rg_opt[] = { "OFF", "TRACK", "ALBUM" }, *const mg_rp
                          *const mg_sk_opt[] = { "10 S", "30 S", "60 S", "120 S" };
 static const char *const mg_mode_opt[] = { "DARK", "LIGHT" }, *const mg_bl_opt[] = { "OFF", "1 MIN", "5 MIN", "10 MIN", "30 MIN" };
 /* The option lists of THEME, COLOUR and METER depend on the build and the files on the card: the firmware sets them (mg_set_choice) before the first draw. */
-static mg_choice_t mg_choices[V_COUNT] = { [V_RG] = { mg_rg_opt, 3 }, [V_REPEAT] = { mg_rp_opt, 3 }, [V_STRETCH] = { mg_st_opt, 3 }, [V_FONT] = { mg_ft_opt, 4 }, [V_SPEED] = { mg_sp_normal, 1 }, [V_SEEKSTEP] = { mg_sk_opt, 4 }, [V_MODE] = { mg_mode_opt, 2 }, [V_BLANK] = { mg_bl_opt, 5 } };
+static mg_choice_t mg_choices[V_COUNT] = { [V_RG] = { mg_rg_opt, 3 }, [V_REPEAT] = { mg_rp_opt, 3 }, [V_STRETCH] = { mg_st_opt, 3 }, [V_FONT] = { mg_ft_opt, 4 },
+                                           [V_SPEED] = { mg_sp_normal, 1 }, [V_SEEKSTEP] = { mg_sk_opt, 4 }, [V_MODE] = { mg_mode_opt, 2 }, [V_BLANK] = { mg_bl_opt, 5 } };
 /* The speed list follows the Time Stretch mode (0 Normal, 1 Pitch, 2 Stretch). */
-static inline void mg_speed_for_mode(uint32_t mode) { if (mode == 1u) { mg_choices[V_SPEED].opt = mg_sp_pitch; mg_choices[V_SPEED].n = 8; } else if (mode == 2u) { mg_choices[V_SPEED].opt = mg_sp_stretch; mg_choices[V_SPEED].n = 5; } else { mg_choices[V_SPEED].opt = mg_sp_normal; mg_choices[V_SPEED].n = 1; } }
+static inline void mg_speed_for_mode(uint32_t mode)
+{
+    if (mode == 1u) { mg_choices[V_SPEED].opt = mg_sp_pitch; mg_choices[V_SPEED].n = 8; }
+    else if (mode == 2u) { mg_choices[V_SPEED].opt = mg_sp_stretch; mg_choices[V_SPEED].n = 5; }
+    else { mg_choices[V_SPEED].opt = mg_sp_normal; mg_choices[V_SPEED].n = 1; }
+}
 static inline void mg_set_choice(uint32_t id, const char *const *opt, uint32_t n) { mg_choices[id].opt = opt; mg_choices[id].n = (uint8_t)n; }
 
 #define MG_DEPTH 4u
@@ -69,11 +73,7 @@ typedef struct { uint8_t page[MG_DEPTH], sel[MG_DEPTH], top[MG_DEPTH], choice_va
 /* The rows visible on level d: the METER list shows fewer than any other page, so its scroll window must be that size (with 8 the seventh row below the top was selected but off screen). */
 static inline uint32_t mg_vis(const mg_t *m, uint32_t d)
 {
-#if BUG == 4
-    (void)m; (void)d; return MG_VIS;
-#else
     return m->page[d] == PG_CHOICE && m->choice_val[d] == V_METER ? MG_VIS_METER : MG_VIS;
-#endif
 }
 
 static inline void mg_open(mg_t *m) { m->depth = 0; m->page[0] = PG_HOME; m->sel[0] = 0; m->top[0] = 0; }
@@ -108,27 +108,16 @@ static inline mg_effect_t mg_input(mg_t *m, uint32_t edge, const uint32_t *vals)
     if (m->page[d] == PG_CHOICE) {                                       /* an option list: A picks, B or Left backs out without a change */
         if (edge & A) {
             e.kind = EF_SET; e.value = m->sel[d];
-#if BUG == 2
-            e.id = 0;                                                    /* the wrong value id */
-#else
             e.id = m->choice_val[d];
-#endif
             m->depth--; mg_fix(m); return e;
         }
         if (back) {
-#if BUG == 3
-            e.kind = EF_SET; e.id = m->choice_val[d]; e.value = m->sel[d];      /* backing out applies the highlighted option */
-#endif
             m->depth--; mg_fix(m);
         }
         return e;
     }
     const mg_row_t *r = &mg_pages[m->page[d]].rows[m->sel[d]];
-#if BUG == 1
-    if (back) {                                                          /* Left always goes back, even on the volume */
-#else
     if (back && !(r->kind == RK_VOL && (edge & LEFT)) && !(r->kind == RK_TOGGLE && (edge & LEFT))) {      /* Left changes a value on a toggle or the volume; elsewhere it is back */
-#endif      /* Left changes a value on a toggle or the volume; elsewhere it is back */
         if (d == 0) e.kind = EF_CLOSE; else { m->depth--; mg_fix(m); }
         return e;
     }

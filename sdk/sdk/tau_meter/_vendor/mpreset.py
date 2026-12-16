@@ -1,5 +1,7 @@
 #!/usr/bin/env python3
-"""Meter presets as separate files (docs/features/METER_PRESETS_EXTERNAL.md, B-966): the writer, the reader and the factory generator for the two file kinds that fw2/cores/mpreset_core.h reads.
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 alfatreze
+"""Meter presets as separate files (docs/specs/features/meters/METER_PRESETS_EXTERNAL.md, B-966): the writer, the reader and the factory generator for the two file kinds that fw2/cores/mpreset_core.h reads.
 
   <folder>/index.tpi    the presets of one meter in list order (id, hidden flag, name); the folder is the first 8 lower-case hex digits of the meter's id (its id_hash, external meters P2.4;
                         the `meter id` u16 inside the files is the hash's low 16 bits). Cards made before external meters have the DECIMAL manifest id as the folder (12 ... 18, the meter id u16 = that number):

@@ -9,9 +9,6 @@
 #define HELP_CORE_H
 #include <stdint.h>
 #include "helios_core.h"
-#ifndef BUG
-#define BUG 0
-#endif
 #define HP_URL_OMEGA "github.com/alfatreze/Tau-Omega"
 #define HP_URL_REPO  "github.com/alfatreze/Tau-Alpha"
 #define HP_MAXCH 36u
@@ -48,11 +45,7 @@ static inline void hp_open(hp_t *h) { h->page = 0; }
 static inline int hp_input(hp_t *h, uint32_t edge)
 {
     if (edge & ((1u << 0) | (1u << 1))) {
-#if BUG == 1
-        h->page = (uint8_t)((edge & 1u) ? (h->page ? h->page - 1u : 0u) : (h->page + 1u < HP_PAGES ? h->page + 1u : HP_PAGES - 1u));       /* clamps instead of wrapping */
-#else
         h->page = (uint8_t)hl_wrap(h->page, HP_PAGES, (edge & 1u) != 0);
-#endif
         return 0;
     }
     return (edge & ((1u << 2) | (1u << 5))) != 0;
@@ -65,11 +58,7 @@ enum { FB_NONE = 0, FB_NOLIB, FB_UNREADABLE, FB_EMPTY, FB_NOFILES };
 static inline uint32_t fb_kind(uint32_t lib_state, uint32_t lib_err, uint32_t n_tracks, uint32_t open_failed)
 {
     if (lib_state == 2u) {
-#if BUG == 2
-        (void)lib_err; return FB_UNREADABLE;                  /* a missing file shown as damaged */
-#else
         return lib_err == FB_LIB_NOFILE ? FB_NOLIB : FB_UNREADABLE;
-#endif
     }
     if (lib_state != 1u) return FB_NONE;
     if (!n_tracks) return FB_EMPTY;

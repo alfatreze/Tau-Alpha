@@ -1,0 +1,22 @@
+# Mutants of fw2/cores/tune_core.h (red-then-green: a host test builds each one and must fail; sim/mutate.py applies them).
+# Each edit's find text must occur exactly once in the source (sim/test_mutants_integrity.py).
+file: fw2/cores/tune_core.h
+macro: BUG
+=== mutant 1: the check ignores the data
+<<< find
+    uint8_t c = tune_check_seed(b, TUNE_SEED);
+    return c;
+>>> replace
+    uint8_t c = tune_check_seed(b, TUNE_SEED);
+    c = TUNE_SEED;                                                                          /* mutant: the check ignores the data */
+    return c;
+=== mutant 2: the collision is ignored
+<<< find
+    uint32_t self = 0;                                                                      /* the row itself is normally in the list: it is one match, not a collision */
+    for (uint32_t i = 0; i < n; i++) {
+        if ((id_hashes[i] & 0xFFFFu) != (id_hash & 0xFFFFu)) continue;
+        if (id_hashes[i] != id_hash || ++self > 1u) return 1;                                  /* a different hash with the same low 16 bits, or the same hash twice */
+    }
+    return 0;
+>>> replace
+    (void)id_hashes; (void)n; (void)id_hash; return 0;                                      /* mutant: the collision is ignored */

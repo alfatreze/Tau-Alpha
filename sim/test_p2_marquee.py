@@ -6,6 +6,7 @@ string starts again at its first character; two mutants (no initial pause, never
 import subprocess, sys, tempfile
 from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT / "sim")); import mutate     # mutant builds (sim/mutants/)
 fails = 0
 def check(a, b):
     global fails
@@ -15,7 +16,7 @@ def check(a, b):
 def run(bug):
     with tempfile.TemporaryDirectory() as td:
         exe = Path(td) / "h"
-        r = subprocess.run(["cc", "-std=gnu11", "-O1", "-w", f"-DBUG={bug}", "-o", str(exe), str(ROOT / "sim/p2_marquee_harness.c")], capture_output=True, text=True)
+        r = subprocess.run(mutate.argv(["cc", "-std=gnu11", "-O1", "-w", "-o", str(exe), str(ROOT / "sim/p2_marquee_harness.c")], bug), capture_output=True, text=True)
         if r.returncode: print(r.stderr); sys.exit(1)
         out = subprocess.run([str(exe)], capture_output=True, text=True).stdout.split("\n")
     pts = {}; new = None

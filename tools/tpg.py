@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: Apache-2.0
 # Copyright 2026 alfatreze
-"""TPG: Tau pixel grid, a screenshot-native container for a Tau report (docs/features/BARCODE_STUDY.md).
+"""TPG: Tau pixel grid, a screenshot-native container for a Tau report (docs/research/studies/BARCODE_STUDY.md).
 
 The Pocket's screenshot is a lossless 400x360 PNG whose pixels are exact RGB565 values (hardware-confirmed 2026-10-04: four
 dense test patterns and a real Check report came back 100% exact). TPG puts the report's binary record straight into those
@@ -33,7 +33,7 @@ Mode R: one 4x4 pixel cell per 6 stream bits (MSB first: R, G, B, two bits each)
 Layout TPG1 (legacy, the first hardware test 2026-10-04): the stream starts at pixel (0, 0) and runs row-major over the whole
 screen (mode L: 1 px per 16 bits; mode R: a 100 x 90 cell grid), magic `TPG1`. Still decoded; no longer produced.
 
-The payload CRC32 makes a bad channel fail loudly. The payload is the Check/Sweep/Info record (`fw/suite_core.h`, parsed by
+The payload CRC32 makes a bad channel fail loudly. The payload is the Check/Sweep/Info record (`fw2/cores/suite_core.h`, parsed by
 `decode_tau_suite.py`).
 
   tpg.py encode record.bin out.png [--mode L|R]

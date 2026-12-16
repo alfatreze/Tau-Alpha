@@ -6,6 +6,7 @@ restatement; the colour pick wraps; an invalid saved index falls back."""
 import random, subprocess, sys, tempfile
 from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT / "sim")); import mutate     # mutant builds (sim/mutants/)
 fails = 0
 def check(name, ok, extra=""):
     global fails
@@ -13,7 +14,7 @@ def check(name, ok, extra=""):
     if not ok: fails += 1
 def build(td, bug):
     exe = Path(td) / f"t{bug}"
-    r = subprocess.run(["cc", "-std=gnu11", "-O1", "-Wall", "-Wextra", "-Werror", f"-DBUG={bug}", "-I", str(ROOT / "fw2/cores"), "-o", str(exe), str(ROOT / "sim/p2_theme_harness.c")], capture_output=True, text=True)
+    r = subprocess.run(mutate.argv(["cc", "-std=gnu11", "-O1", "-Wall", "-Wextra", "-Werror", "-I", str(ROOT / "fw2/cores"), "-o", str(exe), str(ROOT / "sim/p2_theme_harness.c")], bug), capture_output=True, text=True)
     if r.returncode: print(r.stderr); sys.exit(1)
     return exe
 def ask(exe, text): return subprocess.run([str(exe)], input=text, capture_output=True, text=True).stdout.split()

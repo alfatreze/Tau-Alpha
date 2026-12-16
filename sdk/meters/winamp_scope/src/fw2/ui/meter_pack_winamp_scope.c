@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 alfatreze
 /* Winamp Scope as a loadable meter pack: meter_winamp_scope.c included unchanged under P2_PACK (see meter_pack_winamp_bars.c). It reads the capture block's registers directly (hardware addresses from
  * platform/mmio.h) and draws through the host table, including the blended trail. Build: tools/player2/pack_meter.py winamp_scope. */
 #define P2_PACK 1

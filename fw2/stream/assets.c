@@ -5,11 +5,11 @@
 #include "slot.h"
 #include "../platform/mmio.h"
 #define AS_FN static
-#include "../../fw/assets_core.h"
+#include "../cores/assets_core.h"
 
 #define ASSETS_SLOT 8u
-#define ASSETS_PSRAM_BASE 0xA4520000u        /* 64 KiB staging for a file larger than the 4 KiB window (the old player's address, free in Player 2's PSRAM map) */
-extern char _tag_start;
+#define ASSETS_PSRAM_BASE 0xA4520000u        /* 64 KiB staging for a file larger than the 4 KiB window (free in Player 2's PSRAM map) */
+#include "../platform/linker_syms.h"
 uint8_t assets_state; uint32_t assets_err, assets_bytes;
 static const uint8_t *file_base; static uint32_t file_total;
 

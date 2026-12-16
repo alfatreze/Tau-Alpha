@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: Apache-2.0
 # Copyright 2026 alfatreze
-"""Cascade (shipped plan) vs PARALLEL weighted-band-pass EQ for the six Sound Shaping stages (B-611, docs/features/CYMO_DSP_REVIEW.md).
+"""Cascade (shipped plan) vs PARALLEL weighted-band-pass EQ for the six Sound Shaping stages (B-611, docs/research/reviews/CYMO_DSP_REVIEW.md).
 
 Parallel form:  y = x + sum_i w_i * F_i(x),  F_i = a FIXED unity-peak filter (low-pass for the low shelf, band-passes for the bells, high-pass for the high shelf), w_i = gain_i - 1.
 Every control becomes one multiplier on a fixed filter's output: no coefficient tables, no coefficient quantisation at the controls, click-free per-sample gain ramps, a dynamic band

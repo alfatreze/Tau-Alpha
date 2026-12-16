@@ -26,6 +26,8 @@ HDRS = {"fw2/stream/slot.h": "#include <stdint.h>\nint slot_open_path(uint32_t, 
         "fw2/stream/library.h": "#include <stdint.h>\nuint32_t library_root(char *out, uint32_t cap);\n",
         "fw2/platform/mmio.h": "#include <stdint.h>\n#define CLK_HZ 66666667u\n#define P2_COLD_TEXT\n",
         "fw2/platform/platform.h": "#include <stdint.h>\n",
+        "fw2/platform/linker_syms.h": "extern char _tag_start;\n",
+        "fw2/transport/mp3play.h": "#include <stdint.h>\nvoid mp3play_io_quiesce(void); uint32_t mp3play_degrade_now(void);\n",
         "fw2/aout/aout.h": "#include <stdint.h>\ntypedef struct { uint32_t dry, under_ring; } aout_stats_t;\nextern aout_stats_t aout_stats;\n"}
 def build(td, mut=None):
     d = Path(td)

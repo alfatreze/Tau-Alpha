@@ -147,7 +147,7 @@ def build_run(emit):
     with tempfile.TemporaryDirectory() as d:
         c, exe = Path(d) / "h.c", Path(d) / "h"
         c.write_text(HARNESS)
-        r = subprocess.run(["cc", "-O2", "-Wall", "-Werror", "-Wno-unused-function", "-I", str(ROOT / "fw"), "-I", str(ROOT / "fw2/cores"), "-o", str(exe), str(c)], capture_output=True, text=True)
+        r = subprocess.run(["cc", "-O2", "-Wall", "-Werror", "-Wno-unused-function", "-I", str(ROOT / "fw2/cores"), "-o", str(exe), str(c)], capture_output=True, text=True)
         if r.returncode:
             print(r.stderr); sys.exit(1)
         p = subprocess.run([str(exe)] + (["emit"] if emit else []), capture_output=True, text=True)

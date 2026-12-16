@@ -6,6 +6,7 @@
 #include "theme.h"
 #include "helios.h"
 #include "regions.h"
+#include "ui_consts.h"
 #include "views.h"
 #include "../gfx/gfx.h"
 #include "../transport/mp3play.h"
@@ -46,7 +47,7 @@ static void paint_all(void)
 }
 void configure_view_enter(void)
 {
-    { const uint32_t r = meters_cfg_reopen(); if (r != 0xFFFFFFFFu && r != meters_cur()) meters_cfg_begin(r); }      /* back from the Report: the meter that was being configured is loaded again (a refusal leaves the set meter) */
+    { const uint32_t r = meters_cfg_reopen(); if (r != UI_NONE32 && r != meters_cur()) meters_cfg_begin(r); }      /* back from the Report: the meter that was being configured is loaded again (a refusal leaves the set meter) */
     meter = meters_cur(); cf.n = 0; cf.sel = 0; cf.top = 0; picking = 0;
     meters_ext_enter(meter);                                           /* the preset files of this meter, when selection could not read them (busy governor, a failed card read): asked again when the page opens */
     rebuild(); paint_all();

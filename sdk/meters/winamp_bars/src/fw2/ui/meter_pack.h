@@ -1,4 +1,6 @@
-/* Meter pack ABI for Player 2 (docs/features/meters/METER_PACKS.md): what a loadable meter and the firmware agree on.
+// SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 alfatreze
+/* Meter pack ABI for Player 2: what a loadable meter and the firmware agree on.
  *
  * A pack is one meter's drawing code, compiled freestanding and linked at a fixed address (its slot in the PSRAM code window). It reaches the firmware ONLY through the table below and never names a firmware
  * symbol, so a pack built against ABI N works with every firmware that speaks ABI N however the ROM changes around it. The table is a thin layer over gfx_* (fw2/gfx/gfx.h); a function is added to it only

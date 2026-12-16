@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: Apache-2.0
 # Copyright 2026 alfatreze
-"""MP3 v2 WP-02: executable check of the window unit's ABI (docs/features/MP3_WINDOW_UNIT_ABI_2026-11-25.md).
+"""MP3 v2 WP-02: executable check of the window unit's ABI (docs/specs/features/mera/MP3_WINDOW_UNIT_ABI_2026-11-25.md).
 
 Proves, against the unit's golden model (sim/mp3_poly_model_core.h, compiled through tools/mp3_v2/window_model_cli.c), and against the RTL
 (src/fpga/core/tau_mp3_poly.sv in iverilog, when iverilog is installed), that the unit expects

@@ -1,0 +1,45 @@
+# Mutants of fw2/cores/flac2_bits.h (red-then-green: a host test builds each one and must fail; sim/mutate.py applies them).
+# Each edit's find text must occur exactly once in the source (sim/test_mutants_integrity.py).
+file: fw2/cores/flac2_bits.h
+macro: BUG
+=== mutant 1
+<<< find
+            if (!f2_get(b, r->raw, &v)) { rc = F2_NEED; break; }
+            out[d++] = (int32_t)f2_sext(v, r->raw); r->left--;
+>>> replace
+            if (!f2_get(b, r->raw ? r->raw : 1u, &v)) { rc = F2_NEED; break; }   /* raw width 0 read as 1 bit */
+            out[d++] = (int32_t)f2_sext(v, r->raw ? r->raw : 1u); r->left--;
+=== mutant 2
+<<< find
+            uint32_t rem = k ? f2_shl(b->w, q + 1u) >> (32u - k) : 0u;
+>>> replace
+            uint32_t rem = k ? f2_shl(b->w, q) >> (32u - k) : 0u;                  /* forgets the stop bit */
+<<< find
+        uint32_t u = (q << k) | ((t >> 1) >> (31u - k));              /* k = 0 gives 0 */
+>>> replace
+        uint32_t u = (q << k) | ((w << q) >> 1 >> (31u - k));         /* forgets the stop bit */
+=== mutant 3
+<<< find
+            if (r->is_esc && !f2_get(b, 5, &raw)) { *b = s; rc = F2_NEED; break; }
+>>> replace
+            if (r->is_esc && !f2_get(b, 5, &raw)) { rc = F2_NEED; break; }     /* partial header consumed */
+=== mutant 4
+<<< find
+static inline int32_t f2_unzig(uint32_t u) { return (int32_t)((u >> 1) ^ (0u - (u & 1u))); }
+>>> replace
+static inline int32_t f2_unzig(uint32_t u) { return (u & 1u) ? -(int32_t)(u >> 1) : (int32_t)(u >> 1); }      /* off by one for odd values */
+=== mutant 5
+<<< find
+            r->left = r->per - (r->part == 0u ? r->order : 0u);
+>>> replace
+            r->left = r->per;                                                   /* ignores the predictor order */
+=== mutant 6
+<<< find
+        *v = (hi << 16) | lo; return 1;
+>>> replace
+        *v = (lo << 16) | hi; return 1;                       /* halves swapped */
+=== mutant 7
+<<< find
+            if (!f2_get(b, 1, &bit)) { *b = s; return F2_NEED; }
+>>> replace
+            if (!f2_get(b, 1, &bit)) { return F2_NEED; }                       /* the reader is not restored */

@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 alfatreze
 /* Layered Wave as a loadable meter pack: meter_layered_wave.c included unchanged under P2_PACK (see meter_pack_winamp_bars.c). Its 6 x 404-byte history ring is the pack's own PSRAM state (.pstate, in the slot after
  * the image, zeroed on activation and proven before first use); the rest of its working state is in the on-chip scratch. Build: tools/player2/pack_meter.py layered_wave. */
 #define P2_PACK 1

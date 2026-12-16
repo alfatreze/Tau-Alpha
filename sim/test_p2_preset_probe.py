@@ -21,13 +21,14 @@ def run(src_mut=None):
         if src_mut: src = src_mut(src)
         (d / "fw2/diagnostics/preset_probe.c").write_text(src)
         for f in ("preset_probe.h",): (d / "fw2/diagnostics" / f).write_text((ROOT / "fw2/diagnostics" / f).read_text())
-        for sub, hs in (("stream", ("slot.h",)), ("platform", ("mmio.h", "platform.h")), ("aout", ("aout.h",)), ("transport", ("mp3play.h",))):
+        for sub, hs in (("stream", ("slot.h",)), ("platform", ("mmio.h", "platform.h", "linker_syms.h")), ("aout", ("aout.h",)), ("transport", ("mp3play.h",))):
             (d / "fw2" / sub).mkdir(parents=True, exist_ok=True)
             for h in hs: (d / "fw2" / sub / h).write_text("")          # replaced below by the harness's own declarations
         (d / "fw2/cores").mkdir(); (d / "sim").mkdir()
         # minimal declarations the module needs (the real headers pull in far more than a host test wants)
         (d / "fw2/stream/slot.h").write_text("#include <stdint.h>\nint slot_open_path(uint32_t, const char *); int slot_read_blocking(uint32_t, uint32_t, uint32_t, uint32_t, uint32_t);\n")
         (d / "fw2/platform/mmio.h").write_text("#include <stdint.h>\n#define CLK_HZ 66666667u\n#define P2_COLD_TEXT\nstatic inline uint32_t cycles(void) { extern uint32_t clk; return clk += 1000u; }\n")
+        (d / "fw2/platform/linker_syms.h").write_text("extern char _tag_start;\n")
         (d / "fw2/platform/platform.h").write_text("#include <stdint.h>\nextern const char p2_ver_field[48];\n")
         (d / "fw2/aout/aout.h").write_text("#include <stdint.h>\ntypedef struct { uint32_t cnt, fifo, ridx, wptr; } aout_snap_t;\ntypedef struct { uint32_t dry, under_ring; } aout_stats_t;\nextern aout_stats_t aout_stats;\naout_snap_t aout_snap(void);\n#define AOUT_RING_PAIRS 65536u\nstatic inline uint32_t aout_fill(const aout_snap_t *s) { return s->wptr >= s->ridx ? s->wptr - s->ridx : s->wptr + AOUT_RING_PAIRS - s->ridx; }\n")
         (d / "fw2/transport/mp3play.h").write_text("void mp3play_io_quiesce(void);\n")

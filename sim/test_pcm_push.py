@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: Apache-2.0
 # Copyright 2026 alfatreze
-"""Host test for fw/pcm_push.h (Cymo C1, B-533; dB taper and ramp B-598).
+"""Host test for fw2/cores/pcm_push.h (Cymo C1, B-533; dB taper and ramp B-598).
 1. The volume table is the dB formula (position 100 = 0 dB, 0.6 dB per position, position 0 = mute), monotonic, Q15, with the end points exact.
 2. A volume change never jumps: the gain moves toward its target by at most PCM_VOL_RAMP per pair, reaches it in at most ceil(32768 / RAMP) pairs, and a steady gain costs nothing.
 3. The arithmetic after the gain (fade-in, pack) is the old arithmetic: checked against an independent reference over samples, positions and fade positions.
@@ -92,7 +92,7 @@ int main(void)
 def main():
     with tempfile.TemporaryDirectory() as d:
         src = Path(d) / "t.c"; exe = Path(d) / "t"
-        src.write_text(HARNESS % str(ROOT / "fw/pcm_push.h"))
+        src.write_text(HARNESS % str(ROOT / "fw2/cores/pcm_push.h"))
         subprocess.run(["cc", "-O1", "-Wall", "-Werror", "-o", str(exe), str(src)], check=True)
         r = subprocess.run([str(exe)], capture_output=True, text=True)
         lines = r.stdout.splitlines()

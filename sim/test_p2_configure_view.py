@@ -17,7 +17,7 @@ def build(td, mutant):
     if mutant == "nodirty": a = "    dirty = 1;\n    switch (e.kind)"; assert a in src; src = src.replace(a, "    switch (e.kind)")
     if mutant == "noexit": a = "void configure_view_exit(void) { meters_cfg_end(); }"; assert a in src; src = src.replace(a, "void configure_view_exit(void) { }")
     if mutant == "noremember": a = "meters_cfg_remember(); return V_REPORT;"; assert a in src; src = src.replace(a, "return V_REPORT;")
-    if mutant == "noreopen": a = "if (r != 0xFFFFFFFFu && r != meters_cur()) meters_cfg_begin(r);"; assert a in src; src = src.replace(a, "(void)r;")
+    if mutant == "noreopen": a = "if (r != UI_NONE32 && r != meters_cur()) meters_cfg_begin(r);"; assert a in src; src = src.replace(a, "(void)r;")
     if mutant == "nolost": a = "static int lost(void) { return meters_cur() != meter; }"; assert a in src; src = src.replace(a, "static int lost(void) { return 0; }")
     if mutant == "noreport": a = "case CFE_PARAM: meters_params_changed(meter); break;"; assert a in src; src = src.replace(a, "case CFE_PARAM: break;")
     p.write_text(src)

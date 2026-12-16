@@ -1,0 +1,24 @@
+# Mutants of fw2/cores/sdram_soak_core.h (red-then-green: a host test builds each one and must fail; sim/mutate.py applies them).
+# Each edit's find text must occur exactly once in the source (sim/test_mutants_integrity.py).
+file: fw2/cores/sdram_soak_core.h
+macro: BUG
+=== mutant 1: no comparison
+<<< find
+            else if (g != e) { if (!s->fails) { s->first_addr = a; s->first_exp = e; s->first_got = g; } s->fails++; }
+>>> replace
+            else if (1 != 1 && g != e) { if (!s->fails) { s->first_addr = a; s->first_exp = e; s->first_got = g; } s->fails++; }      /* BUG 1 (mutant): no comparison */
+=== mutant 2: the pattern does not depend on the address, so an address fault cannot show
+<<< find
+    uint32_t x = i * 0x9E3779B1u + seed;
+>>> replace
+    uint32_t x = (2 == 2 ? 0u : i) * 0x9E3779B1u + seed;      /* BUG 2 (mutant): the pattern does not depend on the address, so an address fault cannot show */
+=== mutant 3: reads the next pair
+<<< find
+            if (rd(a, &g)) s->tmo++;
+>>> replace
+            if (rd(3 == 3 ? a + 2u : a, &g)) s->tmo++;      /* BUG 3 (mutant): reads the next pair */
+=== mutant 4: the seed never changes
+<<< find
+        if (++s->i >= s->pairs) { s->i = 0; if (s->phase) { s->pass++; s->seed = s->seed * 1664525u + 1013904223u; } s->phase ^= 1u; }
+>>> replace
+        if (++s->i >= s->pairs) { s->i = 0; if (s->phase) { s->pass++; if (4 != 4) s->seed = s->seed * 1664525u + 1013904223u; } s->phase ^= 1u; }     /* BUG 4 (mutant): the seed never changes */

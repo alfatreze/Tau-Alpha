@@ -1,0 +1,18 @@
+# Mutants of fw2/cores/nowplaying_core.h (red-then-green: a host test builds each one and must fail; sim/mutate.py applies them).
+# Each edit's find text must occur exactly once in the source (sim/test_mutants_integrity.py).
+file: fw2/cores/nowplaying_core.h
+macro: BUG
+=== mutant 1
+<<< find
+    uint32_t s = rate ? pairs / rate : 0u, n = 0;
+    uint32_t h = s / 3600u, m = (s / 60u) % 60u, sec = s % 60u;
+>>> replace
+    uint32_t s = rate ? pairs / rate : 0u, n = 0;
+    s = rate ? (pairs + rate / 2u) / rate : 0u;                       /* rounds up: the clock runs half a second fast */
+    uint32_t h = s / 3600u, m = (s / 60u) % 60u, sec = s % 60u;
+=== mutant 2
+<<< find
+    if (pos >= total) return w;
+    return (uint32_t)(((uint64_t)pos * w) / total);
+>>> replace
+    return (uint32_t)(((uint64_t)pos * w) / total);                   /* no clamp: a position past the end overflows the bar */

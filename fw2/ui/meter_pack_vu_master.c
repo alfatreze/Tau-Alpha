@@ -1,4 +1,7 @@
-/* Master VU as a loadable meter pack: meter_vu_master.c included unchanged under P2_PACK (see meter_pack_winamp_bars.c). Its tables (the dB-to-segment table, the tick marks) are read-only data in the slot. Build: tools/player2/pack_meter.py vu_master. */
+// SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 alfatreze
+/* Master VU as a loadable meter pack: meter_vu_master.c included unchanged under P2_PACK (see meter_pack_winamp_bars.c). Its tables (the dB-to-segment table, the tick
+ * marks) are read-only data in the slot. Build: tools/player2/pack_meter.py vu_master. */
 #define P2_PACK 1
 #include <stdint.h>
 #include "meter_pack.h"

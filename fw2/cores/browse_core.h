@@ -7,9 +7,6 @@
 #ifndef BROWSE_CORE_H
 #define BROWSE_CORE_H
 #include <stdint.h>
-#ifndef BUG
-#define BUG 0
-#endif
 enum { BK_HOME = 0, BK_ARTISTS, BK_ALBUMS, BK_ALBUMS_OF, BK_TRACKS_OF, BK_TRACKS, BK_LISTS, BK_TRACKS_LIST };
 typedef struct {
     uint32_t (*count)(uint8_t kind, uint32_t parent);                   /* rows of a level */
@@ -28,10 +25,8 @@ static inline void br_fix(br_t *b)                                      /* keep 
     br_lv_t *l = br_cur(b);
     if (!l->count) { l->sel = l->top = 0; return; }
     if (l->sel >= l->count) l->sel = l->count - 1u;
-#if BUG != 1
     if (l->sel < l->top) l->top = l->sel;
     if (l->sel >= l->top + b->rows) l->top = l->sel + 1u - b->rows;
-#endif
     uint32_t maxtop = l->count > b->rows ? l->count - b->rows : 0u;
     if (l->top > maxtop) l->top = maxtop;
 }
@@ -64,11 +59,7 @@ static inline void br_page(br_t *b, int dir)                            /* a pag
 static inline int br_back(br_t *b)
 {
     if (!b->depth) return 0;
-#if BUG == 2
-    b->depth--; br_cur(b)->sel = 0; br_cur(b)->top = 0;                 /* forgets where you were */
-#else
     b->depth--;
-#endif
     return 1;
 }
 static inline br_result_t br_enter(br_t *b, const br_ops_t *o)

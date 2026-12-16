@@ -2,7 +2,7 @@
 // Copyright 2026 alfatreze
 /* Mera WP-18 host harness (own code, Tau Alpha): the WHOLE decoder (fw2/decode/mp3v2/mp3v2_decode.c and every stage) over a stream file, through the real
  * fw2/decode/poly_hw.c and a register-level model of the window unit whose arithmetic is the unit's golden model sim/mp3_poly_model_core.h (the same model as
- * tools/mp3v2/backend_unit_harness.c, WP-17; protocol of docs/features/MP3_WINDOW_UNIT_ABI_2026-11-25.md section 6). Frames come from tools/mp3v2/frame_walk.h.
+ * tools/mp3v2/backend_unit_harness.c, WP-17; protocol of docs/specs/features/mera/MP3_WINDOW_UNIT_ABI_2026-11-25.md section 6). Frames come from tools/mp3v2/frame_walk.h.
  *
  *   decode_harness IN [--pcm F.s16] [--wide F.f64] [--rec F.i32] [--trace F.bin] [--max N] [--land L] [--prefix K] [--pregain Q] [--pregain-at F Q]
  *                     [--snapshot K] [--second IN2] [--unconfirmed-last] [--no-tag] [--absent] [--calls F.txt] [--badarg]
@@ -20,7 +20,7 @@
 #include "mp3_poly_model_core.h"
 #include "mp3v2_api.h"
 #include "spectrum.h"
-#include "fw/mp3_poly_hw.h"
+#include "fw2/decode/mp3_poly_hw.h"
 #include "frame_walk.h"
 
 /* ---------------------------------------------------------------- the register-level unit model (as in backend_unit_harness.c) */

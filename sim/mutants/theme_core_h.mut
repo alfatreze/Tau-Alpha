@@ -1,0 +1,14 @@
+# Mutants of fw2/cores/theme_core.h (red-then-green: a host test builds each one and must fail; sim/mutate.py applies them).
+# Each edit's find text must occur exactly once in the source (sim/test_mutants_integrity.py).
+file: fw2/cores/theme_core.h
+macro: BUG
+=== mutant 1
+<<< find
+    if (l > TC_LIGHT_ACC_MAX_L) {
+>>> replace
+    if (l >= TC_LIGHT_ACC_MAX_L + 40u) {                                      /* too late: bright accents survive */
+=== mutant 2
+<<< find
+    return dir > 0 ? (idx + 1u < TC_PALETTE_N ? idx + 1u : 0u) : (idx ? idx - 1u : TC_PALETTE_N - 1u);
+>>> replace
+    return dir > 0 ? (idx + 1u < TC_PALETTE_N ? idx + 1u : TC_PALETTE_N - 1u) : (idx ? idx - 1u : 0u);   /* clamps */

@@ -65,9 +65,9 @@ def classify(path, reg, root=ROOT):
     except OSError:
         return "no-style", st
     top = "\n".join(lines)
-    if GENERATED.search(top): return "exempt:generated-marker", st            # written by a generator: the generator carries the licence note
     has_spdx = f"SPDX-License-Identifier: {reg['spdx']}" in top and f"Copyright {reg['year']} {reg['holder']}" in top
-    if has_spdx: return "ok", st
+    if has_spdx: return "ok", st                                               # a generator that emits the header makes its output an ordinary file
+    if GENERATED.search(top): return "exempt:generated-marker", st            # written by a generator that does not emit it: the generator carries the licence note
     if "SPDX-License-Identifier" in top or "Copyright" in top or "copyright" in top: return "foreign", st
     return "missing", st
 

@@ -1,12 +1,11 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: Apache-2.0
 # Copyright 2026 alfatreze
-"""Layer check for the meter code (docs/METER_MODULE_SPEC.md section 14): engine primitives <- meter_core <- meter modules <- host.
+"""Layer check for the meter code (docs/specs/features/meters/METER_MODULE_SPEC.md section 14): engine primitives <- meter_core <- meter modules <- host.
 Fails if a lower layer reaches upward or a module reaches past its contract.
 
-  fw2/cores/meter_core.h, fw/meter_module.h   portable: only <stdint.h>; no MMIO (REG(, R_*), no fb_*, no player.c state, no float
-  fw/meters/*.inc        modules: no REG(, no raw framebuffer/SDRAM pointers, no other module's include, colours only via
-                         the role table (no 0x____u colour literals); they draw through mtr_* only
+  fw2/cores/meter_core.h, fw2/cores/meter_module.h   portable: only <stdint.h>; no MMIO (REG(, R_*), no fb_*, no UI state, no float
+The Player 2 meter modules (fw2/ui/meter_<key>.c) are held to their include contract by tools/check_deps.py.
 """
 import re, sys
 from pathlib import Path
@@ -20,7 +19,7 @@ def strip(s):
     return re.sub(r"//[^\n]*", "", s)
 
 
-PORTABLE = [ROOT / "fw2" / "cores" / "meter_core.h", ROOT / "fw" / "meter_module.h"]
+PORTABLE = [ROOT / "fw2" / "cores" / "meter_core.h", ROOT / "fw2" / "cores" / "meter_module.h"]
 for core in PORTABLE:
     if not core.exists():
         continue
@@ -34,18 +33,7 @@ for core in PORTABLE:
         if re.search(pat, t):
             bad.append(f"{core.name} uses {why}")
 
-mods = sorted((ROOT / "fw" / "meters").glob("*.inc")) if (ROOT / "fw" / "meters").is_dir() else []
-for m in mods:
-    t = strip(m.read_text())
-    for pat, why in [(r"\bREG\s*\(", "MMIO access"), (r"\bfb_[a-z_]+\s*\(", "an engine call (use mtr_*)"),
-                     (r"0x[0-9A-Fa-f]{4}u\b", "a colour literal (use the role table)"), (r"0xA0[0-9A-Fa-f]{6}", "a raw SDRAM address")]:
-        if re.search(pat, t):
-            bad.append(f"{m.name} uses {why}")
-    for inc in re.findall(r'#include\s*"([^"]+)"', t):
-        if inc.startswith("meters/") or (inc.endswith(".inc") and inc != "meter_core.h"):
-            bad.append(f"{m.name} includes {inc}: a module may include only meter_core.h")
-
 if bad:
     print("meter layer violations:\n  " + "\n  ".join(bad), file=sys.stderr)
     sys.exit(1)
-print(f"meter layers OK ({sum(p.exists() for p in PORTABLE)} portable header(s), {len(mods)} module file(s))")
+print(f"meter layers OK ({sum(p.exists() for p in PORTABLE)} portable header(s))")

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: Apache-2.0
 # Copyright 2026 alfatreze
-"""fw/diag_features.json and tools/gen_diag_features.py: the register is complete and consistent, the generated header matches, presets and the build flags
+"""fw2/diag_macros.json and tools/gen_diag_features.py: the register is complete and consistent, the generated header matches, presets and the build flags
 behave, and bad requests stop the build instead of silently doing nothing. Red cases are the ones the generator must refuse."""
 import json, re, subprocess, sys
 from pathlib import Path
@@ -15,7 +15,7 @@ def gen(*a):
     r = subprocess.run([sys.executable, str(ROOT / "tools/gen_diag_features.py"), *a], capture_output=True, text=True)
     return r.returncode, (r.stdout + r.stderr).strip()
 
-d = json.loads((ROOT / "fw/diag_features.json").read_text())
+d = json.loads((ROOT / "fw2/diag_macros.json").read_text())
 feats = {f["id"]: f for f in d["features"]}
 classes = set(d["_classes"])
 check("ids are unique", len(feats) == len(d["features"]))
@@ -23,13 +23,13 @@ check("every feature has kind, class, influences and safe_to_drop", all(f["kind"
 check("every feature is converted (nothing left hanging off TAU_DIAGNOSTIC alone)", all(f["converted"] for f in feats.values()))
 check("dependencies name real features", all(x in feats for f in feats.values() for x in f["depends"]))
 check("generated header is up to date", gen("--check")[0] == 0)
-hdr = (ROOT / "fw/diag_features.h").read_text()
+hdr = (ROOT / "fw2/generated/diag_features.h").read_text()
 check("every converted feature has its macro defaulting to TAU_DIAGNOSTIC (or 0 when the register says default_off)", all(re.search(r"#define TAU_%s_%s %s\b" % (f["kind"].upper(), i.upper(), "0" if f.get("default_off") else "TAU_DIAGNOSTIC"), hdr) for i, f in feats.items()))
 def fw_sources():
-    """The firmware sources the register is checked against: the headers and .inc that stay in fw/, and Player 2 (fw2/). The old player (legacy-harpmudd/) is gone
+    """The firmware sources the register is checked against: Player 2 (fw2/). The old player (legacy-harpmudd/, then the fw/ leftovers) is gone
     (archived outside git, D-T32 break-away step 1); sixteen of the register's seventeen features existed only there and were deleted with it, one is left."""
     out = []
-    for base in (ROOT / "fw", ROOT / "fw2"):
+    for base in (ROOT / "fw2",):
         if base.is_dir():
             for ext in ("*.inc", "*.c", "*.h"):
                 out += sorted(base.rglob(ext))
@@ -58,7 +58,7 @@ for p in fw_sources():
     if p.name == "diag_features.h": continue
     for i, line in enumerate(p.read_text().splitlines(), 1):
         if re.match(r"\s*#\s*(if|elif)\b.*\bTAU_DIAGNOSTIC\b", line) or "defined(TAU_DIAGNOSTIC)" in line: bare.append(f"{p.name}:{i}")
-check(f"no new bare '#if TAU_DIAGNOSTIC' ({d['_shell_sites']['count']} allowed shell sites, found {len(bare)}): register the code as a feature in fw/diag_features.json instead (docs/specs/features/build-release/DIAG_FEATURES.md)", len(bare) <= d["_shell_sites"]["count"], str(bare))
+check(f"no new bare '#if TAU_DIAGNOSTIC' ({d['_shell_sites']['count']} allowed shell sites, found {len(bare)}): register the code as a feature in fw2/diag_macros.json instead (docs/specs/features/build-release/DIAG_FEATURES.md)", len(bare) <= d["_shell_sites"]["count"], str(bare))
 # the stored measurements cover exactly the registered features (a new feature must be measured: python3 tools/diag_cost.py)
 cost = json.loads((ROOT / "tools/diag_cost.json").read_text())["rows"]
 missing = [i for i in feats if i not in cost and not any(k.startswith(i + " ") for k in cost)]

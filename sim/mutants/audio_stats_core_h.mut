@@ -1,0 +1,23 @@
+# Mutants of fw2/cores/audio_stats_core.h (red-then-green: a host test builds each one and must fail; sim/mutate.py applies them).
+# Each edit's find text must occur exactly once in the source (sim/test_mutants_integrity.py).
+file: fw2/cores/audio_stats_core.h
+macro: BUG
+=== mutant 1
+<<< find
+    while (sum >> 32) { sum >>= 1; sh++; }                                                /* fit 32 bits; the mean is shifted back up after the divide (n is never rounded) */
+>>> replace
+=== mutant 2
+<<< find
+    int32_t c = (x * 256) / (int32_t)den;
+>>> replace
+    int32_t c = -(x * 256) / (int32_t)den;
+=== mutant 3
+<<< find
+    return (num * 255u) / ((AS_BANDS - 1u) * tot);
+>>> replace
+    return (num * 255u) / (16u * tot);
+=== mutant 4
+<<< find
+    s->onset = rise > thr && (now_ms - s->last_ms) > AS_ONSET_REFRACT_MS;
+>>> replace
+    s->onset = rise > thr;

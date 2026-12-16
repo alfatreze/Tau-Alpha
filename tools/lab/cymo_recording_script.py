@@ -3,7 +3,7 @@
 # Copyright 2026 alfatreze
 """B-654: the detailed recording script, generated from ONE list so the names, the order and the counts cannot disagree.
 
-    python3 tools/lab/cymo_recording_script.py            # rewrite docs/features/CYMO_RECORDING_SCRIPT.md and .csv
+    python3 tools/lab/cymo_recording_script.py            # rewrite docs/specs/features/audio/CYMO_RECORDING_SCRIPT.md and .csv
     python3 tools/lab/cymo_recording_script.py --check    # fail on a duplicate name or a malformed row
 
 Naming rule (the handover rule): `<core>_<group>_<what>[_<condition>].wav`, lowercase, underscores, no spaces. <core> is the number of the TAU DEV build under test (105 for the original plan;
@@ -49,7 +49,7 @@ GROUP_START = {
 def add(session, name, tfile, setup, do, analysis, gate, status):
     R.append((session, name, tfile, setup, do, analysis, gate, status))
 
-# ---- the original plan (docs/features/CYMO_RECORDING_PLAN_DEV105.md section 3), names unchanged -------------------------------------------------------------------------------------------
+# ---- the original plan (docs/archive/superseded/CYMO_RECORDING_PLAN_DEV105.md section 3), names unchanged -------------------------------------------------------------------------------------------
 add("0 floors", "105_if_short", "-", "interface alone: shorted 3.5 mm plug (or the cable with the Pocket off)", "record 15 s", "cymo_loopback.py analyze", "Q1 / G-FLOOR: interface floor", DONE0.replace("B-691","B-694"))
 add("0 floors", "105_idle", "-", "core loaded, nothing playing", "record 15 s", "cymo_loopback.py analyze", "Q1 / G-FLOOR: Pocket idle floor", DONE0.replace("B-691","B-694"))
 for v in (100, 70, 40, 10):

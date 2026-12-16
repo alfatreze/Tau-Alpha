@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 alfatreze
 /* LAYERED WAVE for the meter lab and Tau Omega (Meter Lab, tools/meters/preview/index.html): the firmware's OWN drawing source (fw2/ui/meter_layered_wave.c, which includes fw2/ui/layered_wave.inc) compiled to WebAssembly, so the
  * preview is the Pocket's code, not a hand-written twin that can drift (B-959; the same approach as SOUND MAP, sound_map_wasm.c). The engine calls the meter makes (gfx_rect, gfx_scroll_left) become imports of the module and land
  * in the lab's framebuffer; the hardware registers it reads (the PSRAM window proof) are answered here as the simulator's device model answers them. Build: python3 tools/meters/preview/wasm/build_wasm.py (needs Homebrew

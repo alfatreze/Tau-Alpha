@@ -22,7 +22,7 @@ Sections today: `THEM` (themes) and `METR` (per-meter presets). Planned: `ICON`,
 theme  : name[16] (uppercase A-Z 0-9 space _ -, NUL padded, 1..15 chars) | bg_luma_dark u8 | bg_luma_light u8 | pad u16 = 0
          | dark[role_count] u16 RGB565 | light[role_count] u16 RGB565
 ```
-- **Role numbers are the `TR_*` enum in `fw/theme.h`** (0 bg/top, 1 bg/bottom, 2 surface, 3 surface-track, 4 text/primary, 5 text/secondary,
+- **Role numbers are the `TR_*` enum in `archive/fw-old-player/fw/theme.h`** (0 bg/top, 1 bg/bottom, 2 surface, 3 surface-track, 4 text/primary, 5 text/secondary,
   6 accent, 7 on-accent, 8 accent-2, 9 ok, 10 warn, 11 danger, then the extension roles 12..20). Append-only. Roles 0, 6 and 8 are not
   stored in a theme (bg/top is derived from the accent and `bg_luma`, accent is the user's palette pick, accent-2 is unused): their slots are ignored.
 - A file with fewer roles than the firmware knows (`role_count` smaller) keeps built-in theme 0's values for the rest; more roles than the firmware
@@ -40,7 +40,7 @@ until persist is widened (`docs/project/ROADMAP.md` item 8).
 python3 tools/tau_assets.py pack themes/user_examples/sunset.json -o tau-assets.bin
 python3 tools/tau_assets.py dump tau-assets.bin
 python3 tools/tau_assets.py install tau-assets.bin --core alfatreze.TAU_0_5_0_A_32      # copies to the card and verifies
-python3 sim/test_tau_assets.py       # the real fw/assets_core.h against the reference reader; every byte flip and truncation is refused
+python3 sim/test_tau_assets.py       # the real fw2/cores/assets_core.h against the reference reader; every byte flip and truncation is refused
 ```
 Theme source JSON has the shape of `themes/*.json` (a `name`, `dark` and `light` objects with the 18 role keys and `bg_luma`, colours as `#RRGGBB`
 or `0xRGB565`). `themes/user_examples/sunset.json` is an example.

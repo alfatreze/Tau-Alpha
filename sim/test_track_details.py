@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: Apache-2.0
 # Copyright 2026 alfatreze
 """B-727: tools/tau_details.py (the per-track technical details stored in the library index) against hand-built MP3 and FLAC files whose every field is known, the packed record
-round trip, the ReplayGain peak/gain parsers against the firmware's own (fw/replaygain.h compiled and run), and the index builder carrying the records."""
+round trip, the ReplayGain peak/gain parsers against the firmware's own (fw2/cores/replaygain.h compiled and run), and the index builder carrying the records."""
 import struct, subprocess, sys, tempfile
 from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
@@ -97,10 +97,10 @@ with tempfile.TemporaryDirectory() as td:
     ok(ix.details and len(ix.details) == len(entries) == 5 and L.verify(idx) == [], "the index carries one details record per track and verifies")
     names = {ix.str(t[1]): i for i, t in enumerate(ix.tracks)}
     ok(ix.details[names["a.flac"]]["flags"] & D.F_SIDECAR and ix.str(ix.details[names["a.mp3"]]["enc_off"]) == "LAME4.0", "records follow the index's track order (album order), strings resolve", names)
-    # gain / peak parsers: the same answers as the firmware's (fw/replaygain.h compiled and run)
+    # gain / peak parsers: the same answers as the firmware's (fw2/cores/replaygain.h compiled and run)
     c = td / "rg.c"
     c.write_text('#include <stdio.h>\n#include <string.h>\n#include "replaygain.h"\nint main(void){char l[64];while(fgets(l,64,stdin)){size_t n=strlen(l);if(n&&l[n-1]==10)l[--n]=0;char k=l[0];uint32_t pv=0;int32_t gv=0;int ok=0;if(k==\'P\')ok=rg_parse_peak_q15(l+1,n-1,&pv);else ok=rg_parse_cdb(l+1,n-1,&gv);printf("%d %lld\\n",ok,k==\'P\'?(long long)pv:(long long)gv);}return 0;}\n')
-    subprocess.run(["cc", "-O1", "-w", "-I", str(ROOT / "fw"), "-o", str(td / "rg"), str(c)], check=True)
+    subprocess.run(["cc", "-O1", "-w", "-I", str(ROOT / "fw2/cores"), "-o", str(td / "rg"), str(c)], check=True)
     peaks = ["0.988553", "1", "1.000000", "0.5", "0", "0.0001", "2.5", "9.9", " 0.75 ", ".5", "0.98765432", "0.999999", "0.00005", "7.99999", "abc"]
     gains = ["-6.48 dB", "+3.2 dB", "0.00 dB", " -0.5", "-12 dB", "1.005 dB", "-45.00 dB", "+99.9 dB", "-.5", "abc"]
     r = subprocess.run([str(td / "rg")], input="".join(f"P{x}\n" for x in peaks) + "".join(f"G{x}\n" for x in gains), capture_output=True, text=True).stdout.split("\n")[:-1]

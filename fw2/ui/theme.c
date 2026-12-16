@@ -9,14 +9,15 @@ uint16_t th_role[TR_COUNT];
 uint8_t th_theme, th_pol, th_pal = 1u, th_file_n, th_file_err, th_changed;
 static uint8_t text_mode_hw;
 
-#include "../../fw/theme_data.h"                      /* th_themes[] (generated), TH_THEME_N, TH_LIGHT_ACC_MAX_L */
+#include "../cores/theme_data.h"                      /* th_themes[] (generated), TH_THEME_N, TH_LIGHT_ACC_MAX_L */
 _Static_assert(TH_LIGHT_ACC_MAX_L == TC_LIGHT_ACC_MAX_L, "the generated themes and the core must agree on the light accent ceiling");
 
 static const uint16_t palette[TC_PALETTE_N] = {
     0x18C3u, 0xF7BEu, 0x2A83u, 0xE73Bu, 0x8C51u, 0xD1E6u, 0xE429u, 0x5D0Du, 0x4BD4u, 0x9BF6u, 0xFEA0u, 0xE429u, 0xD1E6u, 0xE4B6u, 0x4BD4u, 0x5D0Du, 0x6AD2u, 0xBDF7u, 0x8C71u };
-const char *const th_palette_name[19] = {
+const char *const th_palette_name[] = {
     "BLACK", "WHITE", "GLOW", "TRANS_CLEAR", "TRANS_SMOKE", "TRANS_RED", "TRANS_ORANGE", "TRANS_GREEN", "TRANS_BLUE", "TRANS_PURPLE",
     "CLASSIC_YELLOW", "CLASSIC_ORANGE", "CLASSIC_RED", "CLASSIC_PINK", "CLASSIC_BLUE", "CLASSIC_GREEN", "CLASSIC_INDIGO", "CLASSIC_SILVER", "ALUMINUM" };
+_Static_assert(sizeof th_palette_name / sizeof th_palette_name[0] == TC_PALETTE_N, "one name per palette entry");
 
 uint32_t theme_count(void) { return TH_THEME_N + th_file_n; }
 const char *theme_name(uint32_t i) { return i < TH_THEME_N ? th_themes[i].name : theme_file_name(i - TH_THEME_N); }

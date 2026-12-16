@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: Apache-2.0
 # Copyright 2026 alfatreze
-"""B-628: fw/assets_core.h as_load() (the real C, compiled here) reads tau-assets.bin through the 4 KiB window, staging files larger than one window in PSRAM chunk by chunk.
+"""B-628: fw2/cores/assets_core.h as_load() (the real C, compiled here) reads tau-assets.bin through the 4 KiB window, staging files larger than one window in PSRAM chunk by chunk.
 Checks: small files stay in the window (no PSRAM touched), large files arrive byte-exact in the scratch area at every size around the window and chunk boundaries and up to 64 KiB,
 a read failure at any call is AS_E_READ, an oversized file, a bad magic, a bad section count, a missing file and an unusable PSRAM window give the right result, and a big container
 still yields its THEM section through as_find (CRCs checked after loading)."""
@@ -24,7 +24,7 @@ def container(body_len, tag=b"BLOB"):
 
 with tempfile.TemporaryDirectory() as d:
     d = Path(d); exe = d / "h"
-    r = subprocess.run(["cc", "-std=gnu11", "-O1", "-Wall", "-Wextra", "-Wno-unused-result", "-I", str(ROOT / "fw"), "-o", str(exe), str(ROOT / "sim/assets_load_harness.c")], capture_output=True, text=True)
+    r = subprocess.run(["cc", "-std=gnu11", "-O1", "-Wall", "-Wextra", "-Wno-unused-result", "-I", str(ROOT / "fw2/cores"), "-o", str(exe), str(ROOT / "sim/assets_load_harness.c")], capture_output=True, text=True)
     if r.returncode:
         print(r.stdout, r.stderr); sys.exit(1)
     def run(blob, fail_at=0, cap=0, prove=1, name="f.bin"):

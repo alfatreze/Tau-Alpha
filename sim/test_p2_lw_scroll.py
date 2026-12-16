@@ -48,7 +48,7 @@ def harness(tmp, preset, view, taper=None, direction=None):
     cmd = [pm.tool("gcc"), "-march=rv32im", "-mabi=ilp32", "-mno-relax", "-O2", "-ffreestanding", "-nostdlib", "-nostartfiles", "-w"] + SIMREGS + [
            "-DPACK_LW", "-DTR_NOHASH", "-DLW_TRACE", "-DLW_P=%d" % preset, "-DLW_FS=0", "-DNF=%d" % NF, "-DLW_VIEWOVR=%d" % view, ] + (["-DLW_TAPEROVR=%d" % taper] if taper is not None else []) + (["-DLW_SETIDX=%d" % DIRIDX, "-DLW_SETVAL=%d" % direction] if direction is not None else []) + ["-DPACK_ORG=0x%X" % SIM_ORG, "-DSCRATCH_ORG=0x%X" % SIM_SCRATCH,
            "-DPACK_METER=%d" % pm.METER_IDS["layered_wave"], "-DPACK_SLOT=%d" % pm.SLOT["layered_wave"], "-Wl,--no-warn-rwx-segments", "-T", str(ROOT / "tools/host/link.ld"),
-           str(ROOT / "tools/host/start.S"), str(ROOT / "tools/host/p2_lw_cost_harness.c"), "-I", str(ROOT / "fw2/ui"), "-I", str(ROOT / "fw2/cores"), "-I", str(ROOT / "fw"), "-I", str(ROOT / "tools/host"), "-o", str(elf), "-lgcc"]
+           str(ROOT / "tools/host/start.S"), str(ROOT / "tools/host/p2_lw_cost_harness.c"), "-I", str(ROOT / "fw2/ui"), "-I", str(ROOT / "fw2/cores"), "-I", str(ROOT / "tools/host"), "-o", str(elf), "-lgcc"]
     r = subprocess.run(cmd, capture_output=True, text=True)
     if r.returncode: print(r.stderr); sys.exit(1)
     return elf
@@ -62,7 +62,7 @@ def mutant_blob(tmp, name="mut", old=None, new=None):
     for e in (ROOT / "fw2").iterdir():
         if e.name != "ui": os.symlink(e, T / "fw2" / e.name)
     for e in (ROOT / "fw2/ui").iterdir(): os.symlink(e, T / "fw2/ui" / e.name)
-    for n in ("fw", "meters", "toolchain"): os.symlink(ROOT / n, T / n)
+    for n in ("meters", "toolchain"): os.symlink(ROOT / n, T / n)
     inc = (ROOT / "fw2/ui/layered_wave.inc").read_text()
     if old is None: old, new = "lw_scroll_left((uint32_t)X, (uint32_t)Y, (uint32_t)W, (uint32_t)H, (uint32_t)d);", "(void)d;"
     assert old in inc; (T / "fw2/ui/layered_wave.inc").unlink(); (T / "fw2/ui/layered_wave.inc").write_text(inc.replace(old, new))

@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright 2026 alfatreze
-/* Player 2 side of the FLAC LPC unit (tau_flac_lpc.sv, MMIO 0x120-0x13C): the API fw/flac.c calls with TAU_LPC_FW, same behaviour as the old player's fw/flac_lpc_hw.inc
- * (hardware-confirmed, B-386): any real anomaly disables the unit for the session and the software loop takes over. */
+/* Player 2 side of the FLAC LPC unit (tau_flac_lpc.sv, MMIO 0x120-0x13C): the API of fw2/decode/flac_lpc_hw.h, built with TAU_LPC_FW, the protocol
+ * hardware-confirmed: any real anomaly disables the unit for the session and the software loop takes over. */
 #include "../platform/mmio.h"
-#include "../../fw/flac_lpc_hw.h"
+#include "flac_lpc_hw.h"
 #define R_LPC_CFG       0x80000120u
 #define R_LPC_COEF_IDX  0x80000124u
 #define R_LPC_COEF_DATA 0x80000128u

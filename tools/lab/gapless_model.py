@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: Apache-2.0
 # Copyright 2026 alfatreze
-"""Gapless playback sizing model (B-723, docs/features/GAPLESS_SPEC.md): how deep must the decoded-audio buffer be for the next track to start with no gap?
+"""Gapless playback sizing model (B-723, docs/specs/features/audio/GAPLESS_SPEC.md): how deep must the decoded-audio buffer be for the next track to start with no gap?
 
 A natural track end is gapless when the next track's first sample reaches the DAC before the old track's last buffered sample has played. The audio left in the buffer when the
 old track's decoder hits end of file is `depth`; the work that must fit inside it is the load (`load_ms`: head read, setup, size probe, cover, prefill up to the first pushed pair).

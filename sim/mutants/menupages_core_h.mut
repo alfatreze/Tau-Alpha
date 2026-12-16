@@ -1,0 +1,27 @@
+# Mutants of fw2/cores/menupages_core.h (red-then-green: a host test builds each one and must fail; sim/mutate.py applies them).
+# Each edit's find text must occur exactly once in the source (sim/test_mutants_integrity.py).
+file: fw2/cores/menupages_core.h
+macro: BUG
+=== mutant 1
+<<< find
+    if (back && !(r->kind == RK_VOL && (edge & LEFT)) && !(r->kind == RK_TOGGLE && (edge & LEFT))) {      /* Left changes a value on a toggle or the volume; elsewhere it is back */
+>>> replace
+    if (back) {                                                          /* Left always goes back, even on the volume */
+=== mutant 2
+<<< find
+            e.id = m->choice_val[d];
+>>> replace
+            e.id = 0;                                                    /* the wrong value id */
+=== mutant 3
+<<< find
+        if (back) {
+            m->depth--; mg_fix(m);
+>>> replace
+        if (back) {
+            e.kind = EF_SET; e.id = m->choice_val[d]; e.value = m->sel[d];      /* backing out applies the highlighted option */
+            m->depth--; mg_fix(m);
+=== mutant 4
+<<< find
+    return m->page[d] == PG_CHOICE && m->choice_val[d] == V_METER ? MG_VIS_METER : MG_VIS;
+>>> replace
+    (void)m; (void)d; return MG_VIS;

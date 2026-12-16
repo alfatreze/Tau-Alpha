@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright 2026 alfatreze
-/* Player 2 page crossfade (the old player's Settings transition): a page change is drawn into the idle buffer as usual, but instead of flipping to it the picture is held there and the shown buffer is blended toward it in
+/* Player 2 page crossfade: a page change is drawn into the idle buffer as usual, but instead of flipping to it the picture is held there and the shown buffer is blended toward it in
  * five steps of about 20 ms (source weights 1/5, 1/4, 1/3, 1/2 and then an exact copy, which telescope to the new picture). The steps run from the main loop (xfade_tick), so the audio is never starved by a blocking fade. */
 #ifndef P2_XFADE_H
 #define P2_XFADE_H

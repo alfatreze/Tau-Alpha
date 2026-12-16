@@ -62,7 +62,7 @@ int main(void) {
     with tempfile.TemporaryDirectory() as d:
         c, exe = Path(d) / "e.c", Path(d) / "e"
         c.write_text(code)
-        r = subprocess.run(["cc", "-std=gnu11", "-O1", "-Wall", "-Wno-unused-function", "-Wno-unused-variable", "-Wno-unused-const-variable", "-Werror", "-I", str(ROOT / "fw"), "-I", str(ROOT / "fw2/cores"), "-o", str(exe), str(c)], capture_output=True, text=True)
+        r = subprocess.run(["cc", "-std=gnu11", "-O1", "-Wall", "-Wno-unused-function", "-Wno-unused-variable", "-Wno-unused-const-variable", "-Werror", "-I", str(ROOT / "fw2/cores"), "-I", str(ROOT / "fw2/generated"), "-o", str(exe), str(c)], capture_output=True, text=True)
         if r.returncode:
             print(r.stderr); return 1
         p = subprocess.run([str(exe)], capture_output=True, text=True)

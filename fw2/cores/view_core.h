@@ -1,16 +1,13 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright 2026 alfatreze
-/* fw2/cores/view_core.h -- Player 2 views (docs/features/PLAYER_V2_SPEC.md section 11, HELIOS_SPEC section 11). A view is { enter, exit, input, draw, invalidates }. There is ONE place a view is left,
+/* fw2/cores/view_core.h -- Player 2 views. A view is { enter, exit, input, draw, invalidates }. There is ONE place a view is left,
  * vw_switch(): it calls the old view's exit, the new view's enter, then marks the Helios regions the new view repaints dirty (`invalidates`, a bit per region). Nothing else changes what is on screen
- * when a view changes, so a hand-written repaint flag cannot be forgotten at a call site (the B-349 class of bug). A view's input returns VW_STAY or the view to switch to (VW_BACK = the one before).
+ * when a view changes, so a hand-written repaint flag cannot be forgotten at a call site (a class of bug seen before). A view's input returns VW_STAY or the view to switch to (VW_BACK = the one before).
  * Pure: no drawing, no registers. Host-tested (sim/test_p2_views.py). */
 #ifndef VIEW_CORE_H
 #define VIEW_CORE_H
 #include <stdint.h>
 #include "helios_core.h"
-#ifndef BUG
-#define BUG 0
-#endif
 #define VW_STAY (-1)
 #define VW_BACK (-2)
 typedef struct {
@@ -22,7 +19,9 @@ typedef struct {
     void (*redraw)(void);                /* repaint everything WITHOUT changing the view's state (the colours changed); 0 = enter() */
 } view_t;
 typedef struct {
-    const view_t *tab; uint8_t n, cur, prev, busy, pending, overlay, saved; uint32_t switches;      /* overlay: a view that is only looked at from another (the Report): leaving it restores `prev` to what it was before it was opened, so a Back from the view underneath goes where it always went, not back into the overlay */
+    /* overlay: a view that is only looked at from another (the Report): leaving it restores `prev` to what it was before it was opened, so a Back from the view
+     * underneath goes where it always went, not back into the overlay */
+    const view_t *tab; uint8_t n, cur, prev, busy, pending, overlay, saved; uint32_t switches;
     void (*frame_begin)(void);           /* optional: a view change is drawn inside this frame (a double-buffered redraw) ... */
     void (*frame_end)(void);             /* ... which ends here, after the new view's regions were marked (may be 0) */
 } vw_t;
@@ -45,31 +44,16 @@ static inline void vw_switch(vw_t *v, hl_t *h, int to)
     if (to == (int)v->cur) return;
     v->busy = 1;
     if (v->frame_begin) v->frame_begin();
-#if BUG != 1
     if (v->tab[v->cur].exit) v->tab[v->cur].exit();
-#endif
-#if BUG != 6
     const int leaving_overlay = v->cur == v->overlay;
     if (to == (int)v->overlay && !leaving_overlay) v->saved = v->prev;              /* opening the overlay: remember where Back from the view underneath leads */
-#else
-    const int leaving_overlay = 0;
-#endif
     v->prev = v->cur; v->cur = (uint8_t)to;
     if (leaving_overlay) v->prev = v->saved;                                          /* closing it: the view underneath goes back to what it went back to before */
-#if BUG != 3
     hl_clear(h);                                                                    /* regions the old view still had pending (deferred by the beam) must not draw over the new view */
-#endif
     if (v->tab[to].enter) v->tab[to].enter();
-#if BUG == 5
-    if (v->frame_end) v->frame_end();                                                /* mutant: the frame ends before the new view's regions are marked */
-#endif
-#if BUG != 2
     hl_dirty_mask(h, v->tab[to].invalidates);
-#endif
     v->switches++;
-#if BUG != 5
     if (v->frame_end) v->frame_end();
-#endif
     v->busy = 0;
     if (v->pending != 0xFFu) { uint8_t p = v->pending; v->pending = 0xFFu; vw_switch(v, h, p); }
 }

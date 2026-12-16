@@ -79,7 +79,7 @@ PRESET_DIR = "tau-presets"
 
 
 def add_factory_presets(src: Path, media_platform: str):
-    """Player 2 meters read their presets from files (docs/features/METER_PRESETS_EXTERNAL.md): put the factory set (tools/player2/mpreset.py, meters/<key>/presets.json) in the package under
+    """Player 2 meters read their presets from files (docs/specs/features/meters/METER_PRESETS_EXTERNAL.md): put the factory set (tools/player2/mpreset.py, meters/<key>/presets.json) in the package under
     Assets/<media platform>/common/tau-presets/, next to the library (the media root of /Assets/tau/common/). Unzipping a release over a card therefore restores the factory presets: Tau Omega's sync
     is the way that keeps a user's own."""
     import install_factory_presets as ifp
@@ -192,7 +192,7 @@ def main():
         if channel == "dev":
             sys.exit("--player2 ships in the Stable or Preview channel")
         full = args.release[1:]
-        # TWO cores, as the standing rule says (docs/DECISIONS.md D-U01/D-U02): the normal build (DIAG=0: About, the support Report, no Check) and the Diagnostic Build (DIAG=1: everything).
+        # TWO cores, as the standing rule says (docs/project/DECISIONS.md D-U01/D-U02): the normal build (DIAG=0: About, the support Report, no Check) and the Diagnostic Build (DIAG=1: everything).
         # PACKS=1: the loadable meters; the packager then builds tau-packs.bin (data slot 9) next to tau.rom. Each is built and packaged in turn (both write work/diagnostics/player2/).
         base_args = [sys.executable, "tools/package_dev_build.py", "--variant", "player2", "--semver", full, "--rbf", str(rbf), "--rbf-sha256", args.rbf_sha256,
                      "--save-file", "--save-file-params", "0x22", "--save-file-no-seed"]          # data slot 11, the meter-settings file: no seed (the Pocket creates it, D-M27); the rbf's fit manifest must list TAU_SAVE

@@ -2,7 +2,7 @@
 // Copyright 2026 alfatreze
 /* Audio sources for the lab. Everything produces the device's meter inputs, not audio: 16 band levels (0..255, before the
  * firmware's ballistics) and a 64-sample signed waveform (-100..100). The default is a deterministic synthetic source so the same
- * trace replays identically in the browser, in node tests and against the C code (docs/METER_MODULE_SPEC.md section 7). */
+ * trace replays identically in the browser, in node tests and against the C code (docs/specs/features/meters/METER_MODULE_SPEC.md section 7). */
 (function (root) {
   function rng(seed) { let s = seed >>> 0; return () => { s = (Math.imul(s, 1664525) + 1013904223) >>> 0; return s / 4294967296; }; }
   /* Deterministic demo: a beat every ~0.5 s that lifts the low bands, a slow sweep across the mids, some noise. frame = 26 ms tick. */

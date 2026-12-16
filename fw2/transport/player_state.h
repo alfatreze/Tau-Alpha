@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright 2026 alfatreze
-/* The player's list state, shared by the transport and the views: what is playing from the queue, shuffle/repeat, and the compressed-stream reader. (Formerly the S4 list walker's state, with its test
- * counters; those are archived in archive/player2_bringup/.) */
+/* The player's list state, shared by the transport and the views: what is playing from the queue, shuffle/repeat, and the compressed-stream reader. */
 #ifndef P2_PLAYER_STATE_H
 #define P2_PLAYER_STATE_H
 #include <stdint.h>

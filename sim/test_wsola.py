@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: Apache-2.0
 # Copyright 2026 alfatreze
-"""Host test for the fixed-point WSOLA core (Cymo C7, B-549): fw/wsola_core.h must match the independent integer twin tools/lab/wsola_fixed_ref.py sample for sample.
+"""Host test for the fixed-point WSOLA core (Cymo C7, B-549): fw2/cores/wsola_core.h must match the independent integer twin tools/lab/wsola_fixed_ref.py sample for sample.
 Core v2 (B-556, the streaming form: input decimated once into a ring, full-rate samples through a reader) must give the same output as v1 and as its own integer twin for
 any chunk size. The search is the three-stage one of B-550 (32x / 8x / full rate). Cases: mono 44.1 kHz at 0.8x, 1.25x, 1.5x, 2.0x and 3.0x; stereo; mono 22.05 kHz (the 4x decimation / 512-sample grain); a speed outside the allowed range (clamped).
 Also: the table header equals what the generator emits, the output length follows the speed, identical channels give identical output, and seven deliberately
@@ -82,13 +82,13 @@ def run_c(exe, chans, fs, speed_q8, tmp):
 
 with tempfile.TemporaryDirectory() as td:
     td = Path(td)
-    check("the table header equals what tools/lab/wsola_fixed_ref.py --emit-header writes", (ROOT / "fw/wsola_tables.h").read_text() == ref.emit_header())
+    check("the table header equals what tools/lab/wsola_fixed_ref.py --emit-header writes", (ROOT / "fw2/cores/wsola_tables.h").read_text() == ref.emit_header())
     exe = td / "h"
     build(ROOT, exe)
     # the 32-bit-only 64/32 division against the compiler's 128-bit one: random operands plus the edges
     (td / "d.c").write_text(r'''
 #include <stdio.h>
-#include "%s/fw/wsola_core.h"
+#include "%s/fw2/cores/wsola_core.h"
 int main(void){ unsigned long long x = 88172645463325252ULL; long bad = 0, n = 0;
   static const unsigned edge[] = {1u,2u,3u,255u,65535u,65536u,65537u,0x7FFFFFFFu,0x80000000u,0xFFFFFFFEu,0xFFFFFFFFu};
   for (long i = 0; i < 3000000; i++) {
@@ -161,7 +161,7 @@ int main(void){ unsigned long long x = 88172645463325252ULL; long bad = 0, n = 0
     check("v2: feeding 8,192 samples between steps at 3.0x loses ring data; C and twin both detect it, identically", c_over == 1 and t_over and c_out == t_out and c_grains == t_grains)
 
     # five deliberately broken copies of the C core must each fail the comparison
-    src = (ROOT / "fw/wsola_core.h").read_text()
+    src = (ROOT / "fw2/cores/wsola_core.h").read_text()
     mutants = [("overlap weight off by one", "(WS_Q15 - w)", "(WS_Q15 - w + 1)"),
                ("sliding energy drops only half of the oldest sample", "en += nw * nw - o * o;", "en += nw * nw - ((o * o) >> 1);"),
                ("stage-2 decimation scaled wrongly", "R[i] = (int16_t)(acc >> s->shift);", "R[i] = (int16_t)(acc >> (s->shift - 1u));"),
@@ -175,9 +175,9 @@ int main(void){ unsigned long long x = 88172645463325252ULL; long bad = 0, n = 0
     chans_by = {}
     for name, a, b in mutants:
         assert a in src, a
-        md = td / "mut"; (md / "fw").mkdir(parents=True, exist_ok=True); (md / "sim").mkdir(exist_ok=True)
-        (md / "fw/wsola_core.h").write_text(src.replace(a, b, 1))
-        (md / "fw/wsola_tables.h").write_text((ROOT / "fw/wsola_tables.h").read_text())
+        md = td / "mut"; (md / "fw2/cores").mkdir(parents=True, exist_ok=True); (md / "sim").mkdir(exist_ok=True)
+        (md / "fw2/cores/wsola_core.h").write_text(src.replace(a, b, 1))
+        (md / "fw2/cores/wsola_tables.h").write_text((ROOT / "fw2/cores/wsola_tables.h").read_text())
         (md / "sim/wsola_harness.c").write_text((ROOT / "sim/wsola_harness.c").read_text())
         mexe = td / "mutexe"
         build(md, mexe)
@@ -194,9 +194,9 @@ int main(void){ unsigned long long x = 88172645463325252ULL; long bad = 0, n = 0
               ("v2: ready() ignores the ring", "return (s->fed / s->core.D2) - ws2_first_entry(s) <= WS2_RING;", "return 1;")]
     for name, a, b in v2muts:
         assert a in src, a
-        md = td / "mut2"; (md / "fw").mkdir(parents=True, exist_ok=True); (md / "sim").mkdir(exist_ok=True)
-        (md / "fw/wsola_core.h").write_text(src.replace(a, b, 1))
-        (md / "fw/wsola_tables.h").write_text((ROOT / "fw/wsola_tables.h").read_text())
+        md = td / "mut2"; (md / "fw2/cores").mkdir(parents=True, exist_ok=True); (md / "sim").mkdir(exist_ok=True)
+        (md / "fw2/cores/wsola_core.h").write_text(src.replace(a, b, 1))
+        (md / "fw2/cores/wsola_tables.h").write_text((ROOT / "fw2/cores/wsola_tables.h").read_text())
         (md / "sim/wsola2_harness.c").write_text((ROOT / "sim/wsola2_harness.c").read_text())
         mexe = td / "mutexe2"
         build2(md, mexe)

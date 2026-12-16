@@ -1,4 +1,6 @@
-/* Loader for meter packs (.tmpk) and for the bundle file that carries them (tau-packs.bin), portable like fw/cold_core.h: no MMIO, no libc, tested on the host under
+// SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 alfatreze
+/* Loader for meter packs (.tmpk) and for the bundle file that carries them (tau-packs.bin), portable like fw2/cores/cold_core.h: no MMIO, no libc, tested on the host under
  * tools/rv32sim.py against files made by tools/pack_meter.py. Pack header, 48 bytes little endian:
  *   0 magic 'TMPK'   4 abi u16   6 meter id u16   8 image size u32 (code + read-only data + the initial values of .data; copied into the slot, CRC'd)
  *   12 origin u32 (the slot address the pack was linked at)   16 entry offset u32   20 image crc32   24 .data offset in the image   28 .data size
@@ -17,11 +19,13 @@
 
 #include "library_core.h"
 
-/* The ABI numbers a pack and the firmware agree on (fw2/ui/meter_pack.h adds the host table). Player 2 restarted the ABI at 1 (ABI 2 added text, the stash rectangle and the blend calls for Scope and VU Master; ABI 3 the mailbox, fence and blit calls for Chladni; ABI 4 mtr_in_t.degrade and the bar and scroll methods; ABI 5 the palette load and blit; then versioned: major 1, minor 0 = all of that): the table is a thin layer over gfx_* (not the old player's engine calls).
+/* The ABI numbers a pack and the firmware agree on (fw2/ui/meter_pack.h adds the host table). Player 2 restarted the ABI at 1 (ABI 2 added text, the stash rectangle and
+ * the blend calls for Scope and VU Master; ABI 3 the mailbox, fence and blit calls for Chladni; ABI 4 mtr_in_t.degrade and the bar and scroll methods; ABI 5 the palette
+ * load and blit; then versioned: major 1, minor 0 = all of that): the table is a thin layer over gfx_* (not raw engine calls).
  *   scratch: MTR_PACK_SCRATCH_SIZE bytes of hot RAM at a fixed address just under the tag landing zone (fw2/platform/link.ld reserves it in a PACKS build); the active meter's .data and .bss live there.
  *   slots:   MTR_PACK_SLOTS slots of MTR_PACK_SLOT_SIZE in free PSRAM after the cold image (8 MiB + 1 MiB), executed at the 0x24xx_xxxx alias and written through the 0xA4xx_xxxx data alias.
  *            Slot i belongs to meter slot_ids[i] (the manifest's p2.pack id: the meter's index in the registry table). Host tests override the bases (the simulator has no PSRAM window). */
-/* Versioned ABI (B-803): the u16 in the pack header is major << 8 | minor. A MAJOR change breaks packs (a field removed, reordered or resized, a call's meaning changed): old packs are refused. A MINOR change only APPENDS (a host table
+/* Versioned ABI: the u16 in the pack header is major << 8 | minor. A MAJOR change breaks packs (a field removed, reordered or resized, a call's meaning changed): old packs are refused. A MINOR change only APPENDS (a host table
  * entry, an mtr_in_t field): the firmware runs every pack whose minor is not above its own, because the pack never touches what it was not built against. A pack declares the minor it NEEDS (the highest appended entry it
  * uses: `#define MTR_PACK_NEEDS_MINOR n` in its source, default 0), not the firmware's current one, so it keeps running on firmware that predates later additions. sim/test_p2_meter_pack.py fails until the tracked
  * prefix fingerprints and the minor agree with the two structs. */
@@ -40,7 +44,7 @@
 #define MTR_PACK_SLOT_SIZE    0x10000u
 #define MTR_PACK_SLOTS        8u
 #define MTR_PACK_STATS        4u
-#define MTR_PACK_PROBE_ID_BASE 0x100u   /* header ids from here are window-linked probe copies (docs/features/meters/EXTERNAL_METERS_PLAN.md P0); the normal installer has no slot for them and skips them */
+#define MTR_PACK_PROBE_ID_BASE 0x100u   /* header ids from here are window-linked probe copies; the normal installer has no slot for them and skips them */
 
 #define MPK_MAGIC 0x4B504D54u
 #define MPK_HDR   48u
@@ -60,10 +64,10 @@ static inline int mpk_install(lib_read_fn rd, void *ctx, uint8_t *win, volatile 
                        uint32_t scratch_origin, uint32_t scratch_cap, uint32_t want_meter, mpk_info_t *info)
 {
     if (!rd(ctx, 0u, win, MPK_HDR)) return rd(ctx, 0u, win, 1u) ? MPK_E_HDR : MPK_E_NOFILE;
-    if (lib_ld32(win) != MPK_MAGIC) return MPK_E_HDR;
-    const uint32_t abi = lib_ld16(win + 4), id = lib_ld16(win + 6), size = lib_ld32(win + 8), origin = lib_ld32(win + 12), entry = lib_ld32(win + 16);
-    const uint32_t crc0 = lib_ld32(win + 20), data_off = lib_ld32(win + 24), data_size = lib_ld32(win + 28), s_org = lib_ld32(win + 32), bss = lib_ld32(win + 36);
-    const uint32_t ps_off = lib_ld32(win + 40), ps_size = lib_ld32(win + 44);
+    if (bytes_ld32le_v(win) != MPK_MAGIC) return MPK_E_HDR;
+    const uint32_t abi = bytes_ld16le_v(win + 4), id = bytes_ld16le_v(win + 6), size = bytes_ld32le_v(win + 8), origin = bytes_ld32le_v(win + 12), entry = bytes_ld32le_v(win + 16);
+    const uint32_t crc0 = bytes_ld32le_v(win + 20), data_off = bytes_ld32le_v(win + 24), data_size = bytes_ld32le_v(win + 28), s_org = bytes_ld32le_v(win + 32), bss = bytes_ld32le_v(win + 36);
+    const uint32_t ps_off = bytes_ld32le_v(win + 40), ps_size = bytes_ld32le_v(win + 44);
     if ((abi >> 8) != MTR_PACK_ABI_MAJOR || (abi & 0xFFu) > MTR_PACK_ABI_MINOR) return MPK_E_ABI;      /* another major, or a pack that needs more than this firmware offers */
     if (id != want_meter) return MPK_E_ID;
     if (origin != slot_origin) return MPK_E_ORIGIN;
@@ -71,17 +75,17 @@ static inline int mpk_install(lib_read_fn rd, void *ctx, uint8_t *win, volatile 
     if (data_off > size || data_size > size - data_off) return MPK_E_SIZE;
     const uint32_t total = MPK_HDR + size;
     if (!rd(ctx, total - 1u, win, 1u)) return MPK_E_SIZE;       /* the last byte must exist; one past it is the caller's business (a bundle continues there) */
-    uint32_t crc = LIB_CRC_INIT;
+    uint32_t crc = BYTES_CRC_INIT;
     for (uint32_t off = 0; off < size; ) {
         uint32_t n = size - off;
         if (n > LIB_WIN) n = LIB_WIN;
         if (!rd(ctx, MPK_HDR + off, win, n)) return MPK_E_SIZE;
-        crc = lib_crc_update(crc, win, n);
+        crc = bytes_crc32_update_nib(crc, win, n);
         volatile uint8_t *d = slot + off;
         for (uint32_t i = 0; i < n; i++) d[i] = win[i];
         off += n;
     }
-    if (LIB_CRC_DONE(crc) != crc0) return MPK_E_CRC;
+    if (BYTES_CRC_DONE(crc) != crc0) return MPK_E_CRC;
     if (entry >= size) return MPK_E_ENTRY;
     if (s_org != scratch_origin) return MPK_E_SCRATCH_ORG;
     const uint32_t bss_off = (data_size + 3u) & ~3u;
@@ -123,12 +127,12 @@ typedef struct { uint8_t status; mpk_info_t info; } mpkb_slot_t;
  * one, or it is cut short (a truncated file is refused whole: the release ships it with its packs, so a missing tail is damage, not a partial install). `win` needs MPK_HDR bytes. */
 static inline uint32_t mpkb_length(lib_read_fn rd, void *ctx, uint8_t *win)
 {
-    if (!rd(ctx, 0u, win, MPKB_HDR) || lib_ld32(win) != MPKB_MAGIC || lib_ld16(win + 4) != 1u) return 0u;
-    const uint32_t count = lib_ld16(win + 6);
+    if (!rd(ctx, 0u, win, MPKB_HDR) || bytes_ld32le_v(win) != MPKB_MAGIC || bytes_ld16le_v(win + 4) != 1u) return 0u;
+    const uint32_t count = bytes_ld16le_v(win + 6);
     uint32_t off = MPKB_HDR;
     for (uint32_t k = 0; k < count; k++) {
-        if (!rd(ctx, off, win, MPK_HDR) || lib_ld32(win) != MPK_MAGIC) return 0u;
-        const uint32_t size = lib_ld32(win + 8);
+        if (!rd(ctx, off, win, MPK_HDR) || bytes_ld32le_v(win) != MPK_MAGIC) return 0u;
+        const uint32_t size = bytes_ld32le_v(win + 8);
         if (size == 0u || size > 0x100000u) return 0u;
         off += MPK_HDR + size;
     }
@@ -142,14 +146,14 @@ static inline int mpkb_install_all(lib_read_fn rd, void *ctx, uint8_t *win, uint
     for (uint32_t i = 0; i < MTR_PACK_SLOTS; i++) slots[i].status = 0xFFu;
     *seen = 0u;
     if (file_len == 0u || !rd(ctx, 0u, win, MPKB_HDR)) return MPK_E_NOFILE;
-    if (lib_ld32(win) != MPKB_MAGIC || lib_ld16(win + 4) != 1u) return MPKB_E_HDR;
-    const uint32_t count = lib_ld16(win + 6);
+    if (bytes_ld32le_v(win) != MPKB_MAGIC || bytes_ld16le_v(win + 4) != 1u) return MPKB_E_HDR;
+    const uint32_t count = bytes_ld16le_v(win + 6);
     uint32_t off = MPKB_HDR;
     for (uint32_t k = 0; k < count; k++) {
         if (off + MPK_HDR > file_len || !rd(ctx, off, win, MPK_HDR)) return MPK_OK;       /* a truncated bundle: what came before stays */
-        const uint32_t id = lib_ld16(win + 6), size = lib_ld32(win + 8);
+        const uint32_t id = bytes_ld16le_v(win + 6), size = bytes_ld32le_v(win + 8);
         const uint32_t next = off + MPK_HDR + size;
-        if (lib_ld32(win) != MPK_MAGIC || size == 0u || next > file_len) return MPK_OK;    /* cannot find the next pack: stop here */
+        if (bytes_ld32le_v(win) != MPK_MAGIC || size == 0u || next > file_len) return MPK_OK;    /* cannot find the next pack: stop here */
         (*seen)++;
         int s = -1;
         for (uint32_t k2 = 0; k2 < MTR_PACK_SLOTS; k2++) if (slot_ids[k2] == id) s = (int)k2;

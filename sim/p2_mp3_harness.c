@@ -6,7 +6,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include "mp3_frames_core.h"
-#include "fw/mp3_poly_hw.h"
+#include "fw2/decode/mp3_poly_hw.h"
 extern long mera_unit_gos, mera_unit_ign;        /* sim/mp3v2_unit_regs.c */
 static uint32_t lcg(uint32_t *x) { *x = *x * 1664525u + 1013904223u; return *x >> 8; }
 int main(int argc, char **argv)

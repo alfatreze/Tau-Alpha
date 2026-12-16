@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 alfatreze
 /* WINAMP BARS for the meter lab (Tau Omega's Meter Lab, tools/meters/preview/index.html): the pack's OWN drawing source (fw2/ui/meter_winamp_bars.c, as the pack builds it with P2_PACK) compiled to WebAssembly, so the preview is the
  * firmware's code, not a port that can drift (owner decision D-M15: every Player 2 meter has a module; the same approach as SOUND MAP, LAYERED WAVE and WATERFALL GRID). The engine calls the meter makes become imports of
  * the module and land in the lab's framebuffer (tau_fb.js). Build: python3 tools/meters/preview/wasm/build_wasm.py winamp_bars (needs Homebrew llvm + lld; the result is committed as meters/winamp_bars_wasm.js so nobody else

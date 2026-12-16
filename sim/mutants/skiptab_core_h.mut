@@ -1,0 +1,18 @@
+# Mutants of fw2/cores/skiptab_core.h (red-then-green: a host test builds each one and must fail; sim/mutate.py applies them).
+# Each edit's find text must occur exactly once in the source (sim/test_mutants_integrity.py).
+file: fw2/cores/skiptab_core.h
+macro: BUG
+=== mutant 1
+<<< find
+        h *= 16777619u;
+>>> replace
+        h *= 16777619u; h &= 0x00FFFFFFu;                       /* truncated hash */
+=== mutant 2
+<<< find
+    if (bytes_crc32(buf + SKT_HDR, 12u * n) != bytes_ld32le(buf + 8)) return 0;
+>>> replace
+=== mutant 3
+<<< find
+        if (bytes_ld32le(e) == h) { *lead = bytes_ld32le(e + 4); *tail = bytes_ld32le(e + 8); return 1; }
+>>> replace
+        if (i + 1u < n && bytes_ld32le(e) == h) { *lead = bytes_ld32le(e + 4); *tail = bytes_ld32le(e + 8); return 1; }       /* the last entry is never found */

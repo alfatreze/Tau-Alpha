@@ -1,0 +1,13 @@
+# Mutants of fw2/cores/meter_desc_core.h (red-then-green: a host test builds each one and must fail; sim/mutate.py applies them).
+# Each edit's find text must occur exactly once in the source (sim/test_mutants_integrity.py).
+file: fw2/cores/meter_desc_core.h
+macro: BUG
+=== mutant 1
+<<< find
+        if (p.def < p.min || p.def > p.max) return 4;                                        /* the default must be inside the range */
+>>> replace
+=== mutant 2
+<<< find
+    if (px != 56u * 32u) return 7;                                                        /* the preview must be exactly 56 x 32 */
+>>> replace
+    (void)px;

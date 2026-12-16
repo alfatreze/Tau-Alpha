@@ -5,17 +5,17 @@
 #include "../stream/slot.h"
 #include "../stream/library.h"
 #include "../platform/mmio.h"                               /* P2_COLD_TEXT */
-extern char _tag_start;
-extern uint32_t mp3play_degrade_now(void);         /* the governor's level: 0 NORMAL */
-extern void mp3play_io_quiesce(void);
+#include "../platform/linker_syms.h"
+#include "../platform/psram_alias.h"
+#include "../stream/io_guard.h"
 #define TAG_OFF ((uint32_t)(uintptr_t)&_tag_start)
 #ifndef MPH_TAGB
 #define MPH_TAGB ((const volatile uint8_t *)(uintptr_t)(0xC0000000u + (uint32_t)(uintptr_t)&_tag_start))
 #endif
 #ifndef MPH_PSRAM
-#define MPH_PSRAM ((volatile uint32_t *)(uintptr_t)0xA455F000u)    /* the last 4 KB of the METR region (0xA4550000..0xA4560000; meters_metr_load stops at 0xF000): the index, then the last preset read */
+#define MPH_PSRAM PSRAM_DATA_W(PSRAM_METR + PSRAM_METR_SIZE - 0x1000u)    /* the last 4 KB of the METR region (meters_metr_load stops before it): the index, then the last preset read */
 #endif
-#define MPH_SLOT 7u                                                  /* the cover's slot: the same kind of open and read (measured: DEV 212, about 33 ms for 200 bytes) */
+#define MPH_SLOT 7u                                                  /* the cover's slot: the same kind of open and read (measured: about 33 ms for 200 bytes) */
 #define PRE_AT (((MP_IDX_MAX_BYTES + 3u) & ~3u) / 4u)               /* word index of the cached preset file */
 uint32_t mph_idx_ok, mph_reads, mph_fails, mph_err, mph_read_max, mph_open_max;
 static uint32_t idx_n, idx_key, idx_mid, idx_chk, idx_dec, idx_have, pre_id = 0xFFFFFFFFu, pre_len;     /* the cached index: the meter's id hash, the manifest id (decimal folder), the folder kind (idx_dec), the 16-bit meter id its files carry */
@@ -23,7 +23,9 @@ static uint32_t bad_h[4], bad_n;                                                
 static int is_bad(uint32_t h) { for (uint32_t i = 0; i < 4u && i < bad_n; i++) if (bad_h[i] == h) return 1; return 0; }
 static void add_bad(uint32_t h) { bad_h[bad_n & 3u] = h; bad_n++; }
 
-P2_COLD_TEXT static uint32_t build_path(char *out, uint32_t cap, uint32_t key, uint32_t dec, int id)       /* <root>/tau-presets/<folder>/index.tpi or p<id>.tpr; the folder is the first 8 hex digits of the meter's id (its id_hash), or (the seven shipped meters, cards made before external meters) the decimal manifest index */
+/* <root>/tau-presets/<folder>/index.tpi or p<id>.tpr; the folder is the first 8 hex digits of the meter's id (its id_hash), or (the seven shipped meters, cards made
+ * before external meters) the decimal manifest index */
+P2_COLD_TEXT static uint32_t build_path(char *out, uint32_t cap, uint32_t key, uint32_t dec, int id)
 {
     uint32_t n = library_root(out, cap);
     if (!n || n + 40u > cap) return 0;
@@ -39,10 +41,8 @@ P2_COLD_TEXT static uint32_t build_path(char *out, uint32_t cap, uint32_t key, u
 /* Opens `path` and reads `len` bytes from 0 into the tag buffer; 1 when read. Governor NORMAL only; the stream is let finish first. Times go to the diagnostics. */
 P2_COLD_TEXT static int read_file(const char *path, uint32_t len)
 {
-#if BUG != 12                                                                               /* BUG: host-test mutants (sim/test_p2_mpreset_meters.py) */
-    if (mp3play_degrade_now() != 0u) { mph_err = 10u; return 0; }                      /* the audio comes first: not now */
-#endif
-    mp3play_io_quiesce();
+    if (stream_io_degrade() != 0u) { mph_err = 10u; return 0; }                      /* the audio comes first: not now */
+    stream_io_quiesce();
     uint32_t t0 = cycles();
     if (!slot_open_path(MPH_SLOT, path)) { mph_err = 11u; return 0; }
     uint32_t t1 = cycles(); if (t1 - t0 > mph_open_max) mph_open_max = t1 - t0;
@@ -119,9 +119,6 @@ P2_COLD_TEXT uint32_t mph_id1(uint32_t pos)
 P2_COLD_TEXT int mph_find(uint32_t id1)
 {
     if (!id1) return -1;
-#if BUG == 13
-    return (int)id1 <= (int)idx_n ? (int)id1 : -1;                                          /* mutant: the remembered id taken for a list position */
-#endif
     for (uint32_t i = 1u; i <= idx_n; i++) if (mph_id1(i) == id1) return (int)i;
     return -1;
 }
@@ -143,10 +140,6 @@ P2_COLD_TEXT int mph_values(uint32_t hash, uint32_t pos, const mp_param_t *ps, u
         if (e) { mph_err = 30u + (uint32_t)e; mph_fails++; return 0; }
         to_psram(PRE_AT, len); pre_id = id; pre_len = len; mph_reads++; mph_err = 0u;
     }
-#if BUG == 11
-    mp_defaults(ps, np, vals);                                                              /* mutant: the file is read and checked but not applied */
-#else
     mp_preset_apply(pb, ps, np, vals);
-#endif
     return 1;
 }

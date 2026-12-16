@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright 2026 alfatreze
 /* Player 2 side of the MP3 window unit (tau_mp3_poly.sv, MMIO 0x100-0x110): the small API Mera's unit glue (fw2/decode/mp3v2/unit_glue.c) calls,
- * declared in fw/mp3_poly_hw.h). Same behaviour as the old player's fw/mp3_poly_hw.inc, which ran 404,712 slots on a Pocket with 0 mismatches and 0 timeouts (B-309):
+ * declared in fw2/decode/mp3_poly_hw.h). The protocol is the one proven on a Pocket with 404,712 slots, 0 mismatches and 0 timeouts:
  * any real anomaly (a clear or a compute that never finishes) disables the unit for the session and the software window takes over. */
 #include "../platform/mmio.h"
-#include "../../fw/mp3_poly_hw.h"
+#include "mp3_poly_hw.h"
 
 #define R_POLY_CTL  0x80000100u
 #define R_POLY_PUSH 0x80000104u
@@ -25,7 +25,7 @@ void tau_poly_hw_clear(void)
     for (int i = 0; i < 200000; i++) if (!(REG_RD(R_POLY_ST) & 2u)) return;
     tau_poly_stat_timeout++; tau_poly_hw_enable = 0;
 }
-/* Mera (WP-19): the same protocol with the push and read loops unrolled by 8 and 4 (the back end's instruction gate, D-C13 item 3; a full unroll was
+/* Mera (WP-19): the same protocol with the push and read loops unrolled by 8 and 4 (the back end's instruction gate; a full unroll was
  * cheaper by about 1 k instructions per frame but put the DCT32 phase's hot code over the 4 KiB I$). The read stores each 32-bit OUT word whole when pcm is word-aligned: on this
  * little-endian CPU (and the host) the word w = L | R << 16 IS the pair pcm[2k], pcm[2k+1]. */
 typedef uint32_t __attribute__((may_alias)) poly_u32a_t;
@@ -72,7 +72,7 @@ POLY_HOT("d7") int tau_poly_hw_finish(short *pcm)
     tau_poly_stat_slots++;
     return 1;
 }
-/* mono through the unit (B-1172, D-C06): the channel was pushed as both, so only the left half of each word is read, straight into one value per sample */
+/* mono through the unit: the channel was pushed as both, so only the left half of each word is read, straight into one value per sample */
 POLY_HOT("d1") int tau_poly_hw_finish_left(short *pcm)
 {
     if (!poly_wait()) return 0;

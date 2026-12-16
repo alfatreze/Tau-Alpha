@@ -1,0 +1,43 @@
+# Mutants of fw2/aout/aout.c (red-then-green: a host test builds each one and must fail; sim/mutate.py applies them).
+# Each edit's find text must occur exactly once in the source (sim/test_mutants_integrity.py).
+file: fw2/aout/aout.c
+macro: AOUT_BUG
+=== mutant 2
+<<< find
+        int32_t l = pcm[stereo ? 2u * i : i], r = stereo ? pcm[2u * i + 1u] : l;
+        win[w] = ((uint32_t)(uint16_t)(int16_t)r << 16) | (uint32_t)(uint16_t)(int16_t)l;
+        if (++w == AOUT_RING_PAIRS) w = 0u;
+    }
+    REG_WR(R_RING_WPTR, w);                                     /* once per block, after the data */
+>>> replace
+        int32_t l = pcm[stereo ? 2u * i : i], r = stereo ? pcm[2u * i + 1u] : l;
+        win[w] = ((uint32_t)(uint16_t)(int16_t)r << 16) | (uint32_t)(uint16_t)(int16_t)l;
+        w = (w + 1u) % (AOUT_RING_PAIRS + 1u);                  /* the index wraps one slot late */
+    }
+    REG_WR(R_RING_WPTR, w);                                     /* once per block, after the data */
+=== mutant 3
+<<< find
+    return fill + AOUT_RING_MARGIN + 1u >= AOUT_RING_PAIRS ? 0u : AOUT_RING_PAIRS - 1u - AOUT_RING_MARGIN - fill;
+>>> replace
+    return fill + 1u >= AOUT_RING_PAIRS ? 0u : AOUT_RING_PAIRS - 1u - fill;          /* no margin: the unread tail the meters and the FIFO need can be overwritten */
+=== mutant 4
+<<< find
+    REG_WR(R_RING_WPTR, w);                                     /* once per block, after the data */
+>>> replace
+    /* the index is never published: the reader never sees the pairs */
+=== mutant 5
+<<< find
+    REG_WR(R_RING_WPTR, w);                                     /* one publish for the whole verified frame */
+>>> replace
+=== mutant 6
+<<< find
+    w = w_pub;                                                  /* the working index back to the published one: the next put overwrites the failed frame's pairs */
+>>> replace
+=== mutant 7
+<<< find
+    staged += n;
+    if (n < pairs) aout_stats.put_stalls++;
+>>> replace
+    staged += n;
+    REG_WR(R_RING_WPTR, w); w_pub = w;                          /* published at once: the reader would play pairs of a frame that may still fail */
+    if (n < pairs) aout_stats.put_stalls++;

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright 2026 alfatreze
-/* fw2/cores/helios_core.h -- Helios, the Player 2 UI layer's logic (docs/features/HELIOS_SPEC.md sections 2, 4, 11). Pure: no registers, no drawing. Host-tested (sim/test_p2_helios.py).
+/* fw2/cores/helios_core.h -- Helios, the Player 2 UI layer's logic. Pure: no registers, no drawing. Host-tested (sim/test_p2_helios.py).
  *
  * 1. BEAM-AWARE DRAWING. The scanout reads each row from SDRAM ONE LINE BEFORE it is shown and moves down one row every ~41.7 us. Drawing a region while the beam is inside it shows half old, half new
  *    content for a frame (a tear). A row span is safe to draw when (a) the beam is in vertical blanking, (b) the beam has already passed it (it shows the finished picture on the NEXT frame), or (c) it is
@@ -13,9 +13,6 @@
 #ifndef HELIOS_CORE_H
 #define HELIOS_CORE_H
 #include <stdint.h>
-#ifndef BUG
-#define BUG 0
-#endif
 #define HL_VOFF 4u
 #define HL_VACT 360u
 #define HL_LEAD 3u                      /* lines of margin ahead of the prefetch line */
@@ -28,16 +25,8 @@ static inline int hl_rows_safe(int beam_ok, uint32_t vc, uint32_t y0, uint32_t y
     if (!beam_ok) return 1;
     if (vc < HL_VOFF || vc >= HL_VOFF + HL_VACT) return 1;                      /* (a) vertical blanking */
     uint32_t by = vc - HL_VOFF;                                                 /* the row being scanned now */
-#if BUG == 1
-    if (y1 <= by + 2u) return 1;                                                /* passed: one row too eager (the prefetched row is still being read) */
-#else
     if (y1 <= by + 1u) return 1;                                                /* (b) already passed or prefetched */
-#endif
-#if BUG == 2
-    if (y0 >= by + 2u) return 1;                                                /* ahead: no lead */
-#else
     if (y0 >= by + 2u + HL_LEAD) return 1;                                      /* (c) safely ahead */
-#endif
     return 0;
 }
 
@@ -45,11 +34,7 @@ static inline int hl_rows_safe(int beam_ok, uint32_t vc, uint32_t y0, uint32_t y
 static inline uint32_t hl_wrap(uint32_t idx, uint32_t count, int up)
 {
     if (!count) return 0;
-#if BUG == 3
-    return up ? (idx ? idx - 1u : 0u) : (idx + 1u < count ? idx + 1u : count - 1u);     /* clamps instead of wrapping */
-#else
     return up ? (idx ? idx - 1u : count - 1u) : (idx + 1u < count ? idx + 1u : 0u);
-#endif
 }
 
 typedef void (*hl_redraw_fn)(void);
@@ -82,9 +67,6 @@ static inline uint32_t hl_flush(hl_t *h, int (*safe)(void *ctx, uint32_t y0, uin
     for (uint32_t i = 0; i < h->n; i++) {
         if (!h->r[i].dirty) continue;
         if (h->r[i].y1 != HL_WHOLE
-#if BUG == 4
-            && 0
-#endif
             ) {
             if (!safe(ctx, h->r[i].y0, h->r[i].y1)) { h->deferred++; continue; }
             h->drawn++;

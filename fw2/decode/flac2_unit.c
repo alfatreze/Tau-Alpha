@@ -6,8 +6,8 @@
 #define F2_HOT __attribute__((optimize("O2")))
 #include "../cores/flac2_track_core.h"
 #include "flac2_unit.h"
-#ifdef TAU_LPC_FW
-#include "../../fw/flac_lpc_hw.h"
+#if TAU_LPC_FW
+#include "flac_lpc_hw.h"
 static const f2_hw_t f2_lpc_hw = { tau_lpc_hw_begin, tau_lpc_hw_sample };   /* the unit's own fault handling (timeout -> tau_lpc_hw_enable = 0) backs the core's fallback */
 #define F2_HW (&f2_lpc_hw)
 #else

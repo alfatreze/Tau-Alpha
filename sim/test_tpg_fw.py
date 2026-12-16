@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: Apache-2.0
 # Copyright 2026 alfatreze
-"""fw/tpg.h (C, the firmware's pixel source) must equal tools/tpg.py pixel for pixel, in both modes, at every size that matters."""
+"""fw2/cores/tpg.h (C, the firmware's pixel source) must equal tools/tpg.py pixel for pixel, in both modes, at every size that matters."""
 import os, subprocess, sys, tempfile
 import numpy as np
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -12,7 +12,7 @@ fails = 0
 rng = np.random.default_rng(11)
 with tempfile.TemporaryDirectory() as d:
     exe = os.path.join(d, "h")
-    subprocess.check_call(["cc", "-O2", "-I", os.path.join(ROOT, "fw"), os.path.join(ROOT, "sim/tpg_harness.c"), "-o", exe])
+    subprocess.check_call(["cc", "-O2", "-I", os.path.join(ROOT, "fw2/cores"), os.path.join(ROOT, "sim/tpg_harness.c"), "-o", exe])
     for mode in (0, 1):
         for n in (0, 1, 5, 231, 384, 400, 799, 2001, 5000, 20000, tpg.capacity(mode)):
             if n > tpg.capacity(mode): continue

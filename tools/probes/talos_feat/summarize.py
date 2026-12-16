@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: Apache-2.0
 # Copyright 2026 alfatreze
-"""Table of the map results pulled by run_probe.py (work/talos_feat/*/). MIT licence.
+"""Table of the map results pulled by run_probe.py (work/talos_feat/*/). Apache-2.0.
 M10K is derived from the report's per-RAM table (depth x width -> the cheapest of the M10K aspect ratios), because
 quartus_map prints bits, not blocks: an approximation, marked as such in the deliverable."""
 import math, re, sys

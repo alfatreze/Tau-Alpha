@@ -6,7 +6,7 @@
  *
  * Provenance: the algorithms are the standard's (ISO/IEC 11172-3, 13818-3); the structure of the side-information reader, the scale-factor reader and the reservoir
  * follows lieff/minimp3 (CC0 1.0, pinned in third_party/minimp3/): every function adapted from it is listed, with what changed, in
- * docs/features/MP3_V2_FRONT_A_NOTES.md (for the WP-24 provenance close-out). Helix (RPSL) and GPL code were not read.
+ * the front end A notes. Helix (RPSL) and GPL code were not read.
  *
  * ------------------------------------------------------------------------------------------------------------------------------------------------------------
  * THE HANDOFF TO WP-14 (Huffman + fused requantisation) AND WP-15 (stereo, reorder). Per granule and channel, front end A produces three things:

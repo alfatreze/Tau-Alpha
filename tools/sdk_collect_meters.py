@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: Apache-2.0
 # Copyright 2026 alfatreze
-"""Collect the seven shipped meters as SDK projects: sdk/meters/<key>/ (the collection repository `tau-alpha-meters`, see docs/features/meters/RELEASE_075_PLAN.md W3).
+"""Collect the seven shipped meters as SDK projects: sdk/meters/<key>/ (the collection repository `tau-alpha-meters`, see docs/archive/finished/RELEASE_075_PLAN.md W3).
 
   python3 tools/sdk_collect_meters.py [OUT_DIR]        default sdk/meters; writes meters/<key>/{meter.json, presets.json, thumb.json, LICENSE, README.md, src/fw2/...}
 
@@ -13,7 +13,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "tools/player2"))
 KEYS = ["winamp_bars", "winamp_scope", "vu_master", "chladni", "layered_wave", "waterfall_grid", "sound_map"]
-INCDIRS = [ROOT / "fw2/ui", ROOT / "fw2/cores", ROOT / "fw"]
+INCDIRS = [ROOT / "fw2/ui", ROOT / "fw2/cores"]
 
 
 def closure(start):
@@ -46,12 +46,12 @@ def collect(out):
         need = re.search(r"#define MTR_PACK_NEEDS_MINOR (\d+)", wrapper.read_text())      # the minor the pack needs is declared in its wrapper (tools/player2/pack_meter.py reads it the same way)
         man["abi"] = "1.%d" % (int(need.group(1)) if need else 0)
         man["sources"] = ["src/fw2/ui/%s" % wrapper.name]
-        man["build"] = {"include": ["src/fw2/ui", "src/fw2/cores", "src/fw"], "descriptor": "source", "cflags": ["-w"]}
+        man["build"] = {"include": ["src/fw2/ui", "src/fw2/cores"], "descriptor": "source", "cflags": ["-w"]}
         (dst / "meter.json").write_text(json.dumps(man, indent=2) + "\n")
         for n in ("presets.json", "thumb.json"):
             if (ROOT / "meters" / key / n).exists(): shutil.copyfile(ROOT / "meters" / key / n, dst / n)
         (dst / "LICENSE").write_text(lic)
-        (dst / "README.md").write_text("# %s\n\nOne of the meters that ship with Tau Alpha (id `%s`, version %s, MIT).\n\nThis folder is a meter project for the SDK: `tau-meter build .` makes `dist/%s.tmeter`.\n"
+        (dst / "README.md").write_text("# %s\n\nOne of the meters that ship with Tau Alpha (id `%s`, version %s, Apache-2.0).\n\nThis folder is a meter project for the SDK: `tau-meter build .` makes `dist/%s.tmeter`.\n"
                                        "The source is the player's own: `src/fw2/ui/meter_pack_%s.c` redirects the player's drawing calls to the host table, and `meter_%s.c` is the drawing. The player headers it includes are copied under `src/` "
                                        "in the player's folder layout. **To write a new meter, start from the template (`template/` in `tau-alpha-meter-sdk`) and `tau_meter.h`, not from these.**\n"
                                        % (man["name"], man["id"], man["version"], man["id"], key, key))

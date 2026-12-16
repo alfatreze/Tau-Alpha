@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright 2026 alfatreze
-/* B-641: drives fw/halcyon_prst.h. argv[1] = the PRST section file. Prints "code count" then per entry "type name controls|stages pre coefs...". */
+/* B-641: drives fw2/cores/halcyon_prst.h. argv[1] = the PRST section file. Prints "code count" then per entry "type name controls|stages pre coefs...". */
 #include <stdio.h>
 #include <stdlib.h>
 #include "halcyon_prst.h"

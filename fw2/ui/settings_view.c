@@ -9,6 +9,7 @@
 #include "../gfx/font.h"
 #include "../cores/menupages_core.h"
 #include "../cores/view_core.h"
+#include "../cores/theme_core.h"      /* TC_PALETTE_N */
 #include "nowplaying.h"
 #include "meterlist_view.h"
 #include "../generated/meter_registry.h"
@@ -30,9 +31,10 @@
 #define TOP_Y 34u
 /* The METERS page (fw2/ui/meterlist_view.c; Settings > METERS, below APPEARANCE) is the TOC's visible rows in TOC order, up to 64, scrolling seven at a time: the same list and order Now Playing's X walks (meters_ui_*). */
 /* The menu's value ids 0..6 are the transport's preferences. */
-_Static_assert(V_VOLUME == PREF_VOLUME && V_RG == PREF_RG && V_STRETCH == PREF_STRETCH && V_REPEAT == PREF_REPEAT && V_SHUFFLE == PREF_SHUFFLE && V_SEEKSTEP == PREF_SEEKSTEP && V_SKIPSIL == PREF_SKIPSIL && V_SPEED == PREF_SPEED, "menu value ids must mirror PREF_*");
+_Static_assert(V_VOLUME == PREF_VOLUME && V_RG == PREF_RG && V_STRETCH == PREF_STRETCH && V_REPEAT == PREF_REPEAT && V_SHUFFLE == PREF_SHUFFLE
+               && V_SEEKSTEP == PREF_SEEKSTEP && V_SKIPSIL == PREF_SKIPSIL && V_SPEED == PREF_SPEED, "menu value ids must mirror PREF_*");
 
-uint8_t blank_sel;                       /* Settings > Appearance > Screen blank: an index into bl_minutes (not persisted, as in the old player) */
+uint8_t blank_sel;                       /* Settings > Appearance > Screen blank: an index into bl_minutes (not persisted: a restart starts from the default) */
 static mg_t menu; static uint32_t vals[V_COUNT], dirty; static uint8_t resume;      /* 1: coming back from Info, Report or the Halcyon page: keep the page you were on */
 
 static void pull(void)
@@ -86,7 +88,9 @@ int settings_view_input(uint32_t edge)
     if (menu.page[menu.depth] == PG_CHOICE && menu.choice_val[menu.depth] == V_METER) {          /* the METER list */
         meterlist_msg_clear();                                               /* the refusal line goes with the next key */
         if (edge & (KEY_A | KEY_X)) {
-            const uint32_t g = meterlist_guard(menu.sel[menu.depth], (edge & KEY_X) ? MLG_X : MLG_A);      /* A sets the meter; X opens the Configure page of the highlighted one (its pack is loaded for the page, the set meter comes back when it is left); a refusal is one line */
+            /* A sets the meter; X opens the Configure page of the highlighted one (its pack is loaded for the page, the set meter comes back when it is left); a refusal
+             * is one line */
+            const uint32_t g = meterlist_guard(menu.sel[menu.depth], (edge & KEY_X) ? MLG_X : MLG_A);
             if (g == MLG_REFUSED) { dirty = 1; return VW_STAY; }
             if (g == MLG_CONFIGURE) { resume = 1; return V_CONFIGURE; }
         }
@@ -97,7 +101,7 @@ int settings_view_input(uint32_t edge)
     case EF_SET:
         if (e.id < PREF_COUNT) mp3play_pref_set(e.id, e.value);
         else if (e.id == V_ART) np_art_on = (uint8_t)e.value;
-        else if (e.id == V_ACCEPT_ALL) mp3play_accept_all = (uint8_t)e.value;
+        else if (e.id == V_ACCEPT_ALL) mp3play_accept_all_set((uint8_t)e.value);
         else if (e.id == V_COLOUR) theme_set(th_theme, th_pol, e.value);
         else if (e.id == V_THEME) theme_set(e.value, th_pol, th_pal);
         else if (e.id == V_MODE) theme_set(th_theme, e.value, th_pal);
@@ -138,7 +142,9 @@ void settings_view_draw(void)
         gfx_text(24, y + 9, label, on ? UI_ON_ACCENT : (soon ? OFFC : FG), bg);
         if (v[0]) gfx_text(GFX_W - 24 - gfx_text_width(v), y + 9, v, on ? UI_ON_ACCENT : (soon ? OFFC : DIM), bg);
     }
-    { const uint32_t ye = TOP_Y + MG_VIS * ROW_H; gfx_rect(0, ye, GFX_W, 360u - ye, BG); }                                /* the gap under the last row too: eight rows end at y 306, the hints start at 322, and the 16 px between kept a strip of the old screen (owner's screenshot 2026-11-12) */
+    /* the gap under the last row too: eight rows end at y 306, the hints start at 322, and the 16 px between kept a strip of the old screen (owner's screenshot
+     * 2026-11-12) */
+    { const uint32_t ye = TOP_Y + MG_VIS * ROW_H; gfx_rect(0, ye, GFX_W, 360u - ye, BG); }
     gfx_text(20, 322, pg == PG_CHOICE ? "UP DOWN  A PICK  B BACK" : "UP DOWN  A OPEN  LEFT RIGHT CHANGE", DIM, BG);
     gfx_text(20, 340, d ? "B BACK  START CLOSE" : "B OR START CLOSE", DIM, BG);
 }
@@ -149,7 +155,7 @@ void settings_view_init_choices(void)
     static const char *theme_names[8];
     uint32_t n = theme_count(); if (n > 8u) n = 8u;
     for (uint32_t i = 0; i < n; i++) theme_names[i] = theme_name(i);
-    mg_set_choice(V_COLOUR, th_palette_name, 19u);
+    mg_set_choice(V_COLOUR, th_palette_name, TC_PALETTE_N);
     mg_set_choice(V_THEME, theme_names, n);
     mg_set_choice(V_METER, 0, meters_ui_count());                      /* the list draws each name from the TOC (meterlist_view.c): only the count is kept here, up to 64 */
 }

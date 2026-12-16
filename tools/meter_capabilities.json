@@ -157,7 +157,7 @@
    "cost": "~0",
    "cost_basis": "model",
    "fallback": "software mtr_onset from the spectrum",
-   "note": "docs/HARDWARE_METER_IDEAS.md item 1."
+   "note": "HARDWARE_METER_IDEAS.md item 1 (removed); the metering ideas now live in docs/research/studies/AUDIO_METERING_RESEARCH.md."
   },
   {
    "key": "blit_shift",

@@ -1,6 +1,6 @@
 # Golden vectors for the meter bin v2 (plan P2.1, for Tau Omega: O021/1)
 
-Made by `tools/meter_bin_vectors.py` (which also writes this file), read by the independent Python reference `tools/meter_bin.py` and by the firmware's reader `fw2/cores/meterbin_core.h`; `sim/test_p2_meterbin.py` proves both give the results in `expected.json` (and each other's, on about 800 random bins). Format: `docs/features/meters/EXTERNAL_METERS_SPEC.md` sections 2, 3, 7. **HOST-ONLY: nothing here has run on a Pocket.**
+Made by `tools/meter_bin_vectors.py` (which also writes this file), read by the independent Python reference `tools/meter_bin.py` and by the firmware's reader `fw2/cores/meterbin_core.h`; `sim/test_p2_meterbin.py` proves both give the results in `expected.json` (and each other's, on about 800 random bins). Format: `docs/specs/features/meters/EXTERNAL_METERS_SPEC.md` sections 2, 3, 7. **HOST-ONLY: nothing here has run on a Pocket.**
 
 ## What is real and what is not
 * The seven packs are the CURRENT firmware's packs (ABI 1.2), built once from the current source, linked for the window `0x24970000`, with the low 16 bits of the id hash as their header `meter id`. Their ids and names are the PERMANENT ones of `meters/<key>/meter.json` (B-1047).

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: Apache-2.0
 # Copyright 2026 alfatreze
-"""Cymo C3 host model: the output stage's soft clipper and TPDF dither (docs/features/CYMO_OUTPUT_STAGE_SPEC.md).
+"""Cymo C3 host model: the output stage's soft clipper and TPDF dither (docs/specs/features/audio/CYMO_OUTPUT_STAGE_SPEC.md).
 
 Integer-exact, so the RTL can later be checked against it sample for sample. Two blocks, both stateless apart from the dither LFSR:
 

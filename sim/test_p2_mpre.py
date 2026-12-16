@@ -6,6 +6,7 @@ Mutants: next skips one, no range check."""
 import subprocess, sys, tempfile
 from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT / "sim")); import meters_src     # the meter host as one editable text (fw2/ui/meters*.c)
 fails = 0
 def check(name, ok):
     global fails
@@ -15,14 +16,14 @@ sys.path.insert(0, str(ROOT / "tools"))
 import tau_assets as ta
 def build(td, mutant):
     d = Path(td)
-    for sub in ("ui", "gfx", "platform", "cores", "generated", "sim"): (d / sub).mkdir()
-    src = (ROOT / "fw2/ui/meters.c").read_text()
+    for sub in ("ui", "gfx", "platform", "cores", "generated", "sim", "transport"): (d / sub).mkdir()
+    src = meters_src.load()
     if mutant == "skips": a = "(pre[cur] + 1u) % meters_npre(cur)"; assert a in src; src = src.replace(a, "(pre[cur] + 2u) % meters_npre(cur)")
     if mutant == "evict_newest": a = "if (s == TUNE_SLOTS) s = tune_newer ? 0u : 1u;"; assert a in src; src = src.replace(a, "if (s == TUNE_SLOTS) s = tune_newer ? 1u : 0u;")
     if mutant == "norange": a = "if (p >= meters_npre(m)) p = 0u;"; assert a in src; src = src.replace(a, "")
     if mutant == "offbyone": a = "const uint32_t at = e.off + p * e.psize"; assert a in src; src = src.replace(a, "const uint32_t at = e.off + 1u + p * e.psize")
-    (d / "ui/meters.c").write_text(src)
-    for f in ("ui/meters_settings.c", "ui/meters_settings.h", "cores/mset_file_core.h", "ui/meter_pack.h", "cores/meter_desc_core.h", "cores/mpreset_core.h", "cores/mpreset_host.h", "cores/meter_pack_core.h", "cores/meterbin_core.h", "cores/shipped_meter_ids.h", "cores/library_core.h", "ui/meter.h", "ui/meters_toc.h", "ui/theme.h", "gfx/gfx.h", "platform/mmio.h", "platform/platform.h", "cores/spectrum_core.h", "cores/metr_core.h", "cores/tune_core.h", "cores/meter_budget_core.h", "cores/pack_strike_core.h", "cores/audio_stats_core.h", "cores/helios_core.h", "cores/gfx_touch_core.h", "generated/meter_presets.h", "generated/lw_presets.h", "generated/meter_registry.h"): (d / f).write_text((ROOT / "fw2" / f).read_text())
+    src.write(d / "ui")
+    for f in ("ui/meters_settings.c", "ui/meters_settings.h", "cores/bytes_core.h", "cores/mset_file_core.h", "ui/meter_pack.h", "cores/meter_desc_core.h", "cores/mpreset_core.h", "cores/mpreset_host.h", "cores/meter_pack_core.h", "cores/meterbin_core.h", "cores/shipped_meter_ids.h", "cores/library_core.h", "ui/meter.h", "ui/meters_toc.h", "ui/meters_stats.h", "ui/meters_cost.h", "gfx/gfx_engine.h", "transport/mp3play_status.h", "ui/theme.h", "gfx/gfx.h", "platform/mmio.h", "platform/platform.h", "platform/psram_alias.h", "ui/ui_consts.h", "cores/spectrum_core.h", "cores/metr_core.h", "cores/tune_core.h", "cores/meter_budget_core.h", "cores/pack_strike_core.h", "cores/audio_stats_core.h", "cores/helios_core.h", "cores/gfx_touch_core.h", "generated/meter_presets.h", "generated/lw_presets.h", "generated/meter_registry.h"): (d / f).write_text((ROOT / "fw2" / f).read_text())
     (d / "sim/h.c").write_text((ROOT / "sim/p2_mpre_harness.c").read_text().replace('"../fw2/ui/meters.c"', '"../ui/meters.c"'))
     (d / "sim/p2_dyn_register.h").write_text((ROOT / "sim/p2_dyn_register.h").read_text())
     sys.path.insert(0, str(ROOT / "tools/player2")); import meter_desc as _md

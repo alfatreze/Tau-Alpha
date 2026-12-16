@@ -151,7 +151,7 @@ Cycle with **X**, or choose one in **Settings > METERS** (the list order below i
 | **Peak Dots** | Peak dots on the spectrum |
 | **Spectrum** | 16-band spectrum analyser |
 
-Sources: `meters/*/meter.json` and `fw/meter_gen_order.h`. The Magic Eye, L/R Levels, Mirrored Bars (now a layout of Bars)
+Sources: `meters/*/meter.json` and `archive/fw-old-player/fw/meter_gen_order.h`. The Magic Eye, L/R Levels, Mirrored Bars (now a layout of Bars)
 and cassette meters no longer exist as separate choices.
 
 **Configure.** Every meter that has parameters (all the shipped ones) can be configured: presets, band count, easing, attack and release,

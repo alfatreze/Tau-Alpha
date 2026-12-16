@@ -13,7 +13,7 @@ def check(name, ok):
     if not ok: fails += 1
 def build(td, mutant):
     d = Path(td)
-    for sub in ("sim", "fw2/gfx", "fw2/platform", "fw2/ui", "fw"): (d / sub).mkdir(parents=True, exist_ok=True)
+    for sub in ("sim", "fw2/gfx", "fw2/platform", "fw2/ui"): (d / sub).mkdir(parents=True, exist_ok=True)
     x = (ROOT / "fw2/ui/xfade.c").read_text(); g = (ROOT / "fw2/gfx/gfx.c").read_text()
     def mx(a, b):
         nonlocal x
@@ -26,7 +26,7 @@ def build(td, mutant):
     if mutant == "unprotected": mg("if (!caps_dbuf || held || (REG_RD(R_DBUF_DISP) & 2u)) return 0;", "if (!caps_dbuf || (REG_RD(R_DBUF_DISP) & 2u)) return 0;")
     (d / "fw2/ui/xfade.c").write_text(x); (d / "fw2/gfx/gfx.c").write_text(g)
     (d / "fw2/cores").mkdir(parents=True, exist_ok=True); (d / "fw2/cores/gfx_touch_core.h").write_text((ROOT / "fw2/cores/gfx_touch_core.h").read_text())
-    for f in ("ui/xfade.h", "gfx/gfx.h", "platform/mmio.h", "platform/platform.h"): (d / "fw2" / f).write_text((ROOT / "fw2" / f).read_text())
+    for f in ("ui/xfade.h", "gfx/gfx.h", "gfx/gfx_engine.h", "platform/mmio.h", "platform/platform.h"): (d / "fw2" / f).write_text((ROOT / "fw2" / f).read_text())
     (d / "fw2/generated").mkdir(parents=True, exist_ok=True); (d / "fw2/generated/font_data.h").write_text((ROOT / "fw2/generated/font_data.h").read_text())
     (d / "sim/p2_engine_model.h").write_text((ROOT / "sim/p2_engine_model.h").read_text())
     (d / "sim/h.c").write_text((ROOT / "sim/p2_xfade_harness.c").read_text())

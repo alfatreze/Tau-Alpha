@@ -1,4 +1,6 @@
-/* Player 2 themes (docs/THEME_SPEC.md): every drawn colour that a theme may change is read through th_role[]. Roles 0..11 are the spec's twelve in the spec's order, 12.. the extension roles of the previous
+// SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 alfatreze
+/* Player 2 themes: every drawn colour that a theme may change is read through th_role[]. Roles 0..11 are the spec's twelve in the spec's order, 12.. the extension roles of the previous
  * player; the numbering is append-only and is the numbering of THEM files in tau-assets.bin. A theme is a name and two role sets (dark, light); the mode picks the set; the accent is the user's pick from the 19
  * Analogue Pocket colours (scaled down on a light theme). Built-in themes are generated from themes/*.json (tools/gen_themes.py); up to four more come from tau-assets.bin (THEM). */
 #ifndef P2_THEME_H
@@ -26,8 +28,9 @@ extern uint16_t th_role[TR_COUNT];
 #define TH_FILE_MAX 4u
 extern uint8_t th_theme, th_pol, th_pal;        /* the selected theme, mode (0 dark, 1 light) and accent colour index */
 extern uint8_t th_file_n, th_file_err;          /* themes read from tau-assets.bin, and why not (0 none, else an AS_E_* code) */
-extern uint8_t th_changed;                      /* set whenever the colours changed: the main loop repaints the current view once */
-extern const char *const th_palette_name[19];
+extern uint8_t th_changed;                      /* set whenever the colours changed (theme.c); read and cleared only through theme_take_changed() */
+static inline uint32_t theme_take_changed(void) { const uint32_t c = th_changed; th_changed = 0; return c; }   /* the event and its acknowledge: 1 once per change, for the main loop's repaint */
+extern const char *const th_palette_name[];   /* the accent colours' names, TC_PALETTE_N of them (cores/theme_core.h; theme.c checks the count) */
 void        theme_init(void);                   /* the built-in defaults, text mode probe */
 uint32_t    theme_count(void);                  /* built-in + file themes */
 const char *theme_name(uint32_t i);

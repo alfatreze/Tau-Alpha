@@ -1,0 +1,398 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 alfatreze
+/* fw2/cores/flac2_frame.h -- predictors, CRC-8 and CRC-16, STREAMINFO, the frame header and the resumable frame decoder (part of the FLAC decoder core: fw2/cores/flac2_core.h includes every part). */
+#ifndef FLAC2_FRAME_H
+#define FLAC2_FRAME_H
+#include "flac2_bits.h"
+#include "bytes_core.h"      /* the shared LE/BE loads and CRC-32 */
+/* ---- predictors (RFC 9639 sections 9.2.5 and 9.2.6): in place on x[], residuals already stored at x[order..], warm-up samples at x[0..order-1] ----
+ * All sums use unsigned (wrapping) arithmetic, so a corrupt stream can never trigger signed-overflow undefined behaviour; a VALID stream never wraps. Three tiers for LPC:
+ *   32-bit  exact when the worst case fits: with |x| <= 2^(b-1) (b = bits of the samples being predicted, +1 for a side channel, less the wasted bits) and S = sum |c_j|, the sum is below
+ *           2^31 when S * 2^(b-1) < 2^31, i.e. S < 2^(32-b). Almost every 16-bit predictor passes (measured on real files, review doc 11.5); 24-bit mostly does not.
+ *   64-bit  always exact (|c| < 2^15, |x| < 2^32, order <= 32 keep the sum below 2^52).
+ *   the hardware unit (not in this file) for the cases the 32-bit tier cannot take. */
+typedef struct { uint8_t type, order, shift, tier; int32_t coef[32]; } f2_pred_t;      /* type 1 FIXED, 2 LPC; tier chosen by f2_pred_lpc_set */
+enum { F2_TIER_NONE = 0, F2_TIER_32 = 1, F2_TIER_64 = 2 };
+
+static inline int f2_lpc_fits32(const int32_t *coef, uint32_t order, uint32_t b)
+{
+    uint32_t S = 0;
+    if (b >= 32u) return 0;
+    for (uint32_t j = 0; j < order; j++) { uint32_t a = coef[j] < 0 ? 0u - (uint32_t)coef[j] : (uint32_t)coef[j]; S += a; }
+    return S < (1u << (32u - b));
+}
+static inline void f2_pred_fixed_set(f2_pred_t *p, uint32_t order) { p->type = 1; p->order = (uint8_t)order; p->shift = 0; p->tier = F2_TIER_32; }
+/* force: 0 = choose by the bound, 1 = 64-bit, 2 = 32-bit (tests only: forcing 32 on a predictor that does not fit must be wrong, which is what the bound prevents) */
+static inline void f2_pred_lpc_set(f2_pred_t *p, uint32_t order, uint32_t shift, const int32_t *coef, uint32_t b, int force)
+{
+    p->type = 2; p->order = (uint8_t)order; p->shift = (uint8_t)shift;
+    for (uint32_t j = 0; j < order; j++) p->coef[j] = coef[j];
+    p->tier = force == 1 ? F2_TIER_64 : force == 2 ? F2_TIER_32 : f2_lpc_fits32(coef, order, b) ? F2_TIER_32 : F2_TIER_64;
+}
+
+
+/* ---- CRCs (RFC 9639 sections 9.1.8 and 9.3.2) ---- */
+/* CRC-8, polynomial 0x07, initial value 0: the frame header. */
+static inline uint8_t f2_crc8(const uint8_t *p, uint32_t n)
+{
+    uint8_t c = 0;
+    for (uint32_t i = 0; i < n; i++) {
+        c ^= p[i];
+        for (int k = 0; k < 8; k++) c = (uint8_t)((c & 0x80u) ? ((c << 1) ^ 0x07u) : (c << 1));
+    }
+    return c;
+}
+/* CRC-16, polynomial 0x8005, initial value 0, not reflected: the whole frame (sync code to the last padding bit). A 256-entry table (512 bytes of rodata): about 7 cycles a byte on rv32im, where two
+ * 16-entry nibble steps cost 24 (measured, S8-1c). */
+static const uint16_t f2_crc16_tab[256] = {
+    0x0000, 0x8005, 0x800F, 0x000A, 0x801B, 0x001E, 0x0014, 0x8011,
+    0x8033, 0x0036, 0x003C, 0x8039, 0x0028, 0x802D, 0x8027, 0x0022,
+    0x8063, 0x0066, 0x006C, 0x8069, 0x0078, 0x807D, 0x8077, 0x0072,
+    0x0050, 0x8055, 0x805F, 0x005A, 0x804B, 0x004E, 0x0044, 0x8041,
+    0x80C3, 0x00C6, 0x00CC, 0x80C9, 0x00D8, 0x80DD, 0x80D7, 0x00D2,
+    0x00F0, 0x80F5, 0x80FF, 0x00FA, 0x80EB, 0x00EE, 0x00E4, 0x80E1,
+    0x00A0, 0x80A5, 0x80AF, 0x00AA, 0x80BB, 0x00BE, 0x00B4, 0x80B1,
+    0x8093, 0x0096, 0x009C, 0x8099, 0x0088, 0x808D, 0x8087, 0x0082,
+    0x8183, 0x0186, 0x018C, 0x8189, 0x0198, 0x819D, 0x8197, 0x0192,
+    0x01B0, 0x81B5, 0x81BF, 0x01BA, 0x81AB, 0x01AE, 0x01A4, 0x81A1,
+    0x01E0, 0x81E5, 0x81EF, 0x01EA, 0x81FB, 0x01FE, 0x01F4, 0x81F1,
+    0x81D3, 0x01D6, 0x01DC, 0x81D9, 0x01C8, 0x81CD, 0x81C7, 0x01C2,
+    0x0140, 0x8145, 0x814F, 0x014A, 0x815B, 0x015E, 0x0154, 0x8151,
+    0x8173, 0x0176, 0x017C, 0x8179, 0x0168, 0x816D, 0x8167, 0x0162,
+    0x8123, 0x0126, 0x012C, 0x8129, 0x0138, 0x813D, 0x8137, 0x0132,
+    0x0110, 0x8115, 0x811F, 0x011A, 0x810B, 0x010E, 0x0104, 0x8101,
+    0x8303, 0x0306, 0x030C, 0x8309, 0x0318, 0x831D, 0x8317, 0x0312,
+    0x0330, 0x8335, 0x833F, 0x033A, 0x832B, 0x032E, 0x0324, 0x8321,
+    0x0360, 0x8365, 0x836F, 0x036A, 0x837B, 0x037E, 0x0374, 0x8371,
+    0x8353, 0x0356, 0x035C, 0x8359, 0x0348, 0x834D, 0x8347, 0x0342,
+    0x03C0, 0x83C5, 0x83CF, 0x03CA, 0x83DB, 0x03DE, 0x03D4, 0x83D1,
+    0x83F3, 0x03F6, 0x03FC, 0x83F9, 0x03E8, 0x83ED, 0x83E7, 0x03E2,
+    0x83A3, 0x03A6, 0x03AC, 0x83A9, 0x03B8, 0x83BD, 0x83B7, 0x03B2,
+    0x0390, 0x8395, 0x839F, 0x039A, 0x838B, 0x038E, 0x0384, 0x8381,
+    0x0280, 0x8285, 0x828F, 0x028A, 0x829B, 0x029E, 0x0294, 0x8291,
+    0x82B3, 0x02B6, 0x02BC, 0x82B9, 0x02A8, 0x82AD, 0x82A7, 0x02A2,
+    0x82E3, 0x02E6, 0x02EC, 0x82E9, 0x02F8, 0x82FD, 0x82F7, 0x02F2,
+    0x02D0, 0x82D5, 0x82DF, 0x02DA, 0x82CB, 0x02CE, 0x02C4, 0x82C1,
+    0x8243, 0x0246, 0x024C, 0x8249, 0x0258, 0x825D, 0x8257, 0x0252,
+    0x0270, 0x8275, 0x827F, 0x027A, 0x826B, 0x026E, 0x0264, 0x8261,
+    0x0220, 0x8225, 0x822F, 0x022A, 0x823B, 0x023E, 0x0234, 0x8231,
+    0x8213, 0x0216, 0x021C, 0x8219, 0x0208, 0x820D, 0x8207, 0x0202
+};
+static inline uint16_t f2_crc16(uint16_t c, const uint8_t *p, uint32_t n)
+{
+    for (uint32_t i = 0; i < n; i++) {
+        c = (uint16_t)((c << 8) ^ f2_crc16_tab[((c >> 8) ^ p[i]) & 0xFFu]);
+    }
+    return c;
+}
+
+/* ---- STREAMINFO (RFC 9639 section 8.2): the 34-byte body ---- */
+typedef struct { uint32_t min_bs, max_bs, rate; uint8_t channels, bps; uint32_t total; } f2_info_t;      /* total: samples per channel; 0 = unknown, and anything past 2^32 (this player counts positions in 32 bits) */
+static inline int f2_streaminfo(const uint8_t *p, f2_info_t *si)
+{
+    si->min_bs = ((uint32_t)p[0] << 8) | p[1];
+    si->max_bs = ((uint32_t)p[2] << 8) | p[3];
+    si->rate = ((uint32_t)p[10] << 12) | ((uint32_t)p[11] << 4) | (p[12] >> 4);
+    si->channels = (uint8_t)(((p[12] >> 1) & 7u) + 1u);
+    si->bps = (uint8_t)((((p[12] & 1u) << 4) | (p[13] >> 4)) + 1u);
+    si->total = (p[13] & 15u) ? 0u : (((uint32_t)p[14] << 24) | ((uint32_t)p[15] << 16) | ((uint32_t)p[16] << 8) | p[17]);
+    if (si->min_bs < 16u || si->max_bs < si->min_bs || si->rate == 0u) return F2_ERR;     /* block sizes under 16 and a zero rate are invalid */
+    return F2_OK;
+}
+
+/* ---- frame header (RFC 9639 section 9.1) ---- */
+enum { F2E_NONE = 0, F2E_SYNC, F2E_RESERVED, F2E_CRC8, F2E_MISMATCH, F2E_BLOCKSIZE, F2E_NUMBER, F2E_CRC16, F2E_SUBFRAME, F2E_UNSUPPORTED, F2E_RESIDUAL };
+enum { F2_CH_INDEP = 0, F2_CH_LEFT_SIDE = 8, F2_CH_SIDE_RIGHT = 9, F2_CH_MID_SIDE = 10 };
+typedef struct {
+    uint32_t bs, rate, hdr_len;       /* block size, sample rate, header length in bytes (CRC-8 included) */
+    uint64_t number;                  /* frame number (fixed block size) or the first sample number (variable block size) */
+    uint8_t  variable, assign, chans, bps, err;
+} f2_fh_t;
+
+/* Decodes the UTF-8-style coded number at p (up to 7 bytes, up to 36 bits). Returns the byte count, 0 for need-more, -1 for invalid. */
+static inline int f2_coded_number(const uint8_t *p, uint32_t avail, uint64_t *v)
+{
+    if (avail == 0) return 0;
+    uint8_t b0 = p[0]; uint32_t len; uint64_t x;
+    if (b0 < 0x80u) { *v = b0; return 1; }
+    if ((b0 & 0xE0u) == 0xC0u) { len = 2; x = b0 & 0x1Fu; }
+    else if ((b0 & 0xF0u) == 0xE0u) { len = 3; x = b0 & 0x0Fu; }
+    else if ((b0 & 0xF8u) == 0xF0u) { len = 4; x = b0 & 0x07u; }
+    else if ((b0 & 0xFCu) == 0xF8u) { len = 5; x = b0 & 0x03u; }
+    else if ((b0 & 0xFEu) == 0xFCu) { len = 6; x = b0 & 0x01u; }
+    else if (b0 == 0xFEu) { len = 7; x = 0; }
+    else return -1;                                                 /* 10xxxxxx (a continuation byte) or 0xFF */
+    for (uint32_t i = 1; i < len; i++) {
+        if (i >= avail) return 0;
+        if ((p[i] & 0xC0u) != 0x80u) return -1;
+        x = (x << 6) | (p[i] & 0x3Fu);
+    }
+    *v = x; return (int)len;
+}
+
+/* Parses a frame header at p[0..avail) against STREAMINFO. Returns F2_OK (h filled, h->hdr_len bytes), F2_NEED (a valid prefix: more bytes wanted; nothing is wrong yet) or F2_ERR with h->err.
+ * Anything detectable from the bytes present is reported at once, so a prefix of a VALID header never returns ERR. */
+static inline int f2_frame_header(const uint8_t *p, uint32_t avail, const f2_info_t *si, f2_fh_t *h)
+{
+    static const uint16_t bsfix[16] = { 0, 192, 576, 1152, 2304, 4608, 0, 0, 256, 512, 1024, 2048, 4096, 8192, 16384, 32768 };
+    static const uint32_t ratefix[16] = { 0, 88200, 176400, 192000, 8000, 16000, 22050, 24000, 32000, 44100, 48000, 96000, 0, 0, 0, 0 };
+    static const uint8_t bpsfix[8] = { 0, 8, 12, 0, 16, 20, 24, 32 };
+    h->err = F2E_NONE;
+    if (avail >= 1 && p[0] != 0xFFu) { h->err = F2E_SYNC; return F2_ERR; }
+    if (avail >= 2 && (p[1] & 0xFEu) != 0xF8u) { h->err = F2E_SYNC; return F2_ERR; }
+    if (avail < 4) return F2_NEED;
+    uint32_t bsc = p[2] >> 4, rc = p[2] & 15u, ac = p[3] >> 4, sc = (p[3] >> 1) & 7u;
+    if (p[3] & 1u) { h->err = F2E_RESERVED; return F2_ERR; }
+    if (bsc == 0 || rc == 15u || ac > 10u || sc == 3u) { h->err = F2E_RESERVED; return F2_ERR; }
+    h->variable = p[1] & 1u; h->assign = (uint8_t)ac;
+    h->chans = ac < 8u ? (uint8_t)(ac + 1u) : 2u;
+    uint32_t n = 4; int k = f2_coded_number(p + n, avail - n, &h->number);
+    if (k < 0) { h->err = F2E_NUMBER; return F2_ERR; }
+    if (k == 0) return F2_NEED;
+    if (h->variable ? (h->number >> 36) != 0 : (h->number >> 31) != 0) { h->err = F2E_NUMBER; return F2_ERR; }
+    n += (uint32_t)k;
+    if (bsc == 6u) { if (avail < n + 1u) return F2_NEED; h->bs = (uint32_t)p[n] + 1u; n += 1u; }
+    else if (bsc == 7u) { if (avail < n + 2u) return F2_NEED; h->bs = (((uint32_t)p[n] << 8) | p[n + 1u]) + 1u; n += 2u; }
+    else h->bs = bsfix[bsc];
+    if (rc == 12u) { if (avail < n + 1u) return F2_NEED; h->rate = (uint32_t)p[n] * 1000u; n += 1u; }
+    else if (rc == 13u) { if (avail < n + 2u) return F2_NEED; h->rate = ((uint32_t)p[n] << 8) | p[n + 1u]; n += 2u; }
+    else if (rc == 14u) { if (avail < n + 2u) return F2_NEED; h->rate = (((uint32_t)p[n] << 8) | p[n + 1u]) * 10u; n += 2u; }
+    else h->rate = rc ? ratefix[rc] : si->rate;
+    if (avail < n + 1u) return F2_NEED;
+    h->hdr_len = n + 1u;
+    if (f2_crc8(p, n) != p[n]) { h->err = F2E_CRC8; return F2_ERR; }
+    h->bps = sc ? bpsfix[sc] : si->bps;
+    if (h->chans != si->channels || h->rate != si->rate || h->bps != si->bps || h->rate == 0u) { h->err = F2E_MISMATCH; return F2_ERR; }
+    if (h->bs > si->max_bs || h->bs == 0u) { h->err = F2E_BLOCKSIZE; return F2_ERR; }
+    return F2_OK;
+}
+
+
+/* ---- one prediction at index i (the streaming channel): history read through `ws` wasted bits (the buffer holds shifted values) ---- */
+static inline uint32_t f2_pred_at(const f2_pred_t *p, const int32_t *x, uint32_t i, uint32_t ws)
+{
+    uint32_t order = p->order;
+    if (p->type == 1) {
+        uint32_t a = order > 0 ? (uint32_t)(x[i - 1] >> ws) : 0u, b = order > 1 ? (uint32_t)(x[i - 2] >> ws) : 0u, c = order > 2 ? (uint32_t)(x[i - 3] >> ws) : 0u, d = order > 3 ? (uint32_t)(x[i - 4] >> ws) : 0u;
+        switch (order) { case 0: return 0u; case 1: return a; case 2: return 2u * a - b; case 3: return 3u * a - 3u * b + c; default: return 4u * a - 6u * b + 4u * c - d; }
+    }
+    if (p->tier == F2_TIER_32) {
+        const int32_t *c = p->coef, *xp = x + i - 1; uint32_t acc = 0, j = 0;
+        if (ws == 0u) {
+            for (; j + 4u <= order; j += 4u)
+                acc += (uint32_t)c[j] * (uint32_t)xp[-(int)j] + (uint32_t)c[j + 1u] * (uint32_t)xp[-(int)j - 1] + (uint32_t)c[j + 2u] * (uint32_t)xp[-(int)j - 2] + (uint32_t)c[j + 3u] * (uint32_t)xp[-(int)j - 3];
+            for (; j < order; j++) acc += (uint32_t)c[j] * (uint32_t)xp[-(int)j];
+        } else for (; j < order; j++) acc += (uint32_t)c[j] * (uint32_t)(xp[-(int)j] >> ws);
+        return (uint32_t)((int32_t)acc >> p->shift);
+    }
+    int64_t acc = 0;
+    for (uint32_t j = 0; j < order; j++) acc += (int64_t)p->coef[j] * (int64_t)(x[i - 1u - j] >> ws);
+    return (uint32_t)(int32_t)(acc >> p->shift);
+}
+/* Predicts samples from..to-1 in place (from >= order): residuals in x[], the prediction added. One implementation serves both channels (the 192 KB link cannot afford two copies of the tap loops). */
+static inline void f2_pred_run(const f2_pred_t *p, int32_t *x, uint32_t from, uint32_t to)
+{
+    for (uint32_t i = from; i < to; i++) x[i] = (int32_t)((uint32_t)x[i] + f2_pred_at(p, x, i, 0u));
+}
+
+/* ---- the frame decoder: a resumable state machine (spec 5.1 to 5.6) ---- */
+enum { F2_PH_HDR = 0, F2_PH_SUB, F2_PH_SETUP, F2_PH_BODY, F2_PH_EMIT, F2_PH_TRAILER };
+#define F2_RS 64u                                       /* residuals handled per inner slice */
+#define F2_FLAG_CRC16 1u
+/* The hardware LPC unit (tau_flac_lpc.sv), seen through two calls so the core stays pure. It takes over the prediction when the 32-bit software tier cannot be exact (24-bit audio, long high-precision predictors).
+ * begin: order, shift, coefficients, warm-up samples (oldest first); returns 0 if the unit is not usable. sample: the residual in, the reconstructed sample out; *ok = 0 on a fault, after which the unit is
+ * never used again this session and the sample is finished in software from the same history. */
+typedef struct { int (*begin)(uint32_t order, int32_t shift, const int32_t *coef, const int32_t *warm); int32_t (*sample)(int32_t residual, int *ok); } f2_hw_t;
+typedef struct {
+    f2_info_t si; f2_fh_t fh;
+    const f2_hw_t *hw; uint8_t hw_on; uint32_t hw_samples, hw_fails;          /* hw: the unit (0 = software only); hw_on: it is running the subframe in progress */
+    int32_t *buf; uint32_t cap;                         /* channel-0 buffer: cap >= the largest block size accepted */
+    uint32_t flags;
+    f2_br_t br; f2_res_t rs; f2_pred_t pr;
+    uint16_t crc;
+    uint8_t phase, ch, nch, wasted, sub_type, order, err, frame_done, frame_ok;
+    uint32_t bps_sub, i, emit_i;
+    int32_t warm[32], cval, tmp[F2_RS];
+    uint32_t frames_ok, frames_bad;
+} f2_dec_t;
+
+static inline void f2_dec_init(f2_dec_t *d, const f2_info_t *si, int32_t *buf, uint32_t cap, uint32_t flags)
+{
+    uint8_t *z = (uint8_t *)d; for (uint32_t i = 0; i < sizeof *d; i++) z[i] = 0;
+    d->si = *si; d->buf = buf; d->cap = cap; d->flags = flags; d->phase = F2_PH_HDR;
+}
+/* Predicts samples from..to-1 of the buffered channel: the unit when it is running the subframe, else software. A fault finishes THIS sample in software (buf[i] still holds its residual) and turns the unit off. */
+static inline void f2_pred_block(f2_dec_t *d, uint32_t from, uint32_t to)
+{
+    if (d->hw_on) {
+        for (uint32_t i = from; i < to; i++) {
+            int ok = 0; int32_t sm = d->hw->sample(d->buf[i], &ok);
+            if (!ok) { d->hw_on = 0; d->hw = 0; d->hw_fails++; f2_pred_run(&d->pr, d->buf, i, to); return; }
+            d->buf[i] = sm;
+            d->hw_samples++;
+        }
+    } else f2_pred_run(&d->pr, d->buf, from, to);
+}
+/* The stereo decorrelation of RFC 9639 section 4.2 / 9.2.2. a = channel 0, s = channel 1. */
+static inline void f2_pair(uint32_t assign, int32_t a, int32_t s, int32_t *l, int32_t *r)
+{
+    if (assign == F2_CH_LEFT_SIDE) { *l = a; *r = (int32_t)((uint32_t)a - (uint32_t)s); }
+    else if (assign == F2_CH_SIDE_RIGHT) { *r = s; *l = (int32_t)((uint32_t)s + (uint32_t)a); }
+    else if (assign == F2_CH_MID_SIDE) {
+        int32_t mid = (int32_t)(((uint32_t)a << 1) | ((uint32_t)s & 1u));
+        *l = (int32_t)((uint32_t)mid + (uint32_t)s) >> 1; *r = (int32_t)((uint32_t)mid - (uint32_t)s) >> 1;
+    } else { *l = a; *r = s; }
+}
+/* Unary run of zeros ended by a 1, capped; atomic (reader restored on NEED/ERR). Returns F2_OK with *q, F2_NEED or F2_ERR. */
+static inline int f2_unary(f2_br_t *b, uint32_t cap, uint32_t *q)
+{
+    f2_br_t s = *b; uint32_t n = 0, bit;
+    for (;;) {
+        if (!f2_get(b, 1, &bit)) { *b = s; return F2_NEED; }
+        if (bit) break;
+        if (++n > cap) { *b = s; return F2_ERR; }
+    }
+    *q = n; return F2_OK;
+}
+
+/* Returns the unused whole bytes of the reservoir to the window and leaves fewer than 8 bits in it, so that the bytes consumed so far are exactly [in, br.p). */
+static inline void f2_giveback(f2_br_t *b)
+{
+    uint32_t g = b->nb >> 3; b->p -= g; b->nb &= 7u;
+    b->w = b->nb ? (b->w & (0xFFFFFFFFu << (32u - b->nb))) : 0u;
+}
+
+/* After an error: drop the frame in progress (the reservoir, the CRC) so the next call parses a header at the first byte of its window. */
+static inline void f2_dec_abort(f2_dec_t *d) { d->br.w = 0; d->br.nb = 0; d->crc = 0; d->phase = F2_PH_HDR; }
+
+/* One step. `in`/`avail`: the unconsumed input window. `out`: room for `outcap` int32 L/R pairs. `maxres`: how many residuals this call may decode (the budget; at least 1).
+ * Returns F2_OK (progress; call again), F2_NEED (give a larger window; nothing was lost) or F2_ERR (d->err says why; the frame is dead, resync from the next byte). *used = bytes consumed,
+ * *npairs = pairs written. d->frame_done is set when this call finished a frame (d->frame_ok: its CRC-16 matched, or the check is off). Pairs belong to the frame in progress: the caller
+ * stages them and commits them only when frame_done && frame_ok. */
+static inline int f2_dec_step(f2_dec_t *d, const uint8_t *in, uint32_t avail, int32_t *out, uint32_t outcap, uint32_t maxres, uint32_t *used, uint32_t *npairs)
+{
+    f2_br_t *b = &d->br; int st = F2_OK; uint32_t np = 0, budget = maxres; int folded = 0;
+    b->p = in; b->end = in + avail; d->frame_done = 0; d->err = F2E_NONE;
+    for (;;) {
+        if (d->phase == F2_PH_HDR) {
+            f2_fh_t h; int r = f2_frame_header(b->p, (uint32_t)(b->end - b->p), &d->si, &h);
+            if (r == F2_NEED) { st = F2_NEED; break; }
+            if (r == F2_ERR) { d->err = h.err; st = F2_ERR; break; }
+            if (h.chans > 2u) { d->err = F2E_UNSUPPORTED; st = F2_ERR; break; }
+            if (h.bs > d->cap) { d->err = F2E_BLOCKSIZE; st = F2_ERR; break; }
+            d->fh = h; b->p += h.hdr_len; d->ch = 0; d->nch = h.chans; d->phase = F2_PH_SUB;
+        } else if (d->phase == F2_PH_SUB) {
+            f2_br_t sv = *b; uint32_t zb, ty, wf, q = 0;
+            if (!f2_get(b, 1, &zb) || !f2_get(b, 6, &ty) || !f2_get(b, 1, &wf)) { *b = sv; st = F2_NEED; break; }
+            if (wf) { int r = f2_unary(b, 64u, &q); if (r != F2_OK) { *b = sv; if (r == F2_ERR) { d->err = F2E_SUBFRAME; } st = r; break; } q++; }
+            uint32_t bch = d->fh.bps + ((d->ch == 0 && d->fh.assign == F2_CH_SIDE_RIGHT) || (d->ch == 1 && (d->fh.assign == F2_CH_LEFT_SIDE || d->fh.assign == F2_CH_MID_SIDE)) ? 1u : 0u);
+            if (zb || q >= bch) { d->err = F2E_SUBFRAME; st = F2_ERR; break; }
+            d->wasted = (uint8_t)q; d->bps_sub = bch - q; d->sub_type = (uint8_t)ty;
+            if (ty == 0u || ty == 1u) d->order = 0;
+            else if (ty >= 8u && ty <= 12u) d->order = (uint8_t)(ty - 8u);
+            else if (ty >= 32u) d->order = (uint8_t)(ty - 31u);
+            else { d->err = F2E_SUBFRAME; st = F2_ERR; break; }             /* reserved types 2..7 and 13..31 */
+            d->phase = F2_PH_SETUP;
+        } else if (d->phase == F2_PH_SETUP) {
+            f2_br_t sv = *b; uint32_t v, k, bp = d->bps_sub, order = d->order, ty = d->sub_type; int ok = 1; d->hw_on = 0;
+            if (ty == 0u) { ok = f2_get(b, bp, &v); d->cval = (int32_t)f2_sext(v, bp); }
+            else if (ty >= 8u) {
+                for (k = 0; k < order && ok; k++) { ok = f2_get(b, bp, &v); d->warm[k] = (int32_t)f2_sext(v, bp); }
+                if (ok && ty <= 12u) { f2_pred_fixed_set(&d->pr, order); }
+                else if (ok) {
+                    uint32_t prec, sh; int32_t coef[32];
+                    ok = f2_get(b, 4, &prec) && f2_get(b, 5, &sh);
+                    if (ok) {
+                        prec += 1u;
+                        if (prec == 16u || (sh & 16u)) { d->err = F2E_SUBFRAME; st = F2_ERR; break; }     /* precision 16 is invalid; a negative shift too */
+                        for (k = 0; k < order && ok; k++) { ok = f2_get(b, prec, &v); coef[k] = (int32_t)f2_sext(v, prec); }
+                        if (ok) {
+                            f2_pred_lpc_set(&d->pr, order, sh, coef, bp, 0);
+                            d->hw_on = (d->hw && d->pr.tier == F2_TIER_64) ? (uint8_t)(d->hw->begin(order, (int32_t)sh, coef, d->warm) ? 1 : 0) : 0u;
+                        }
+                    }
+                }
+                if (ok) {
+                    int r = f2_res_begin(b, &d->rs, d->fh.bs, order);
+                    if (r == F2_ERR) { d->err = F2E_RESIDUAL; st = F2_ERR; break; }
+                    ok = (r == F2_OK);
+                }
+            }
+            if (!ok) { *b = sv; st = F2_NEED; break; }
+            if (d->ch == 0) for (k = 0; k < order; k++) d->buf[k] = d->warm[k];       /* the buffered channel keeps its warm-up in place */
+            d->i = (ty >= 8u && d->ch == 0u) ? order : 0u;                       /* the buffered channel keeps its warm-up in place; the streaming channel emits it first */
+            d->phase = F2_PH_BODY;
+        } else if (d->phase == F2_PH_BODY) {
+            uint32_t bs = d->fh.bs, ty = d->sub_type, order = d->order, ws = d->wasted, bp = d->bps_sub;
+            if (d->ch == 0u) {                                                  /* the buffered channel: decode into buf[], predict in place */
+                while (d->i < bs) {
+                    if (budget == 0u) { st = F2_OK; goto leave; }
+                    uint32_t m = bs - d->i; if (m > budget) m = budget; uint32_t done = 0; int r = F2_OK, i0 = (int)d->i;
+                    if (ty == 0u) { for (uint32_t k = 0; k < m; k++) d->buf[d->i + k] = d->cval; done = m; }
+                    else if (ty == 1u) { for (; done < m; done++) { uint32_t v; if (!f2_get(b, bp, &v)) { r = F2_NEED; break; } d->buf[d->i + done] = (int32_t)f2_sext(v, bp); } }
+                    else { r = f2_res_run(b, &d->rs, d->buf + d->i, m, &done); if (done) f2_pred_block(d, d->i, d->i + done); }
+                    (void)i0; d->i += done; budget -= done;
+                    if (r == F2_ERR) { d->err = F2E_RESIDUAL; st = F2_ERR; goto leave; }
+                    if (r == F2_NEED) { st = F2_NEED; goto leave; }
+                }
+                if (ty >= 8u && !f2_res_done(&d->rs)) { d->err = F2E_RESIDUAL; st = F2_ERR; break; }
+                if (ws) for (uint32_t k = 0; k < bs; k++) d->buf[k] = (int32_t)((uint32_t)d->buf[k] << ws);
+                if (d->nch == 1u) { d->phase = F2_PH_EMIT; d->emit_i = 0; } else { d->ch = 1; d->phase = F2_PH_SUB; }
+            } else {                                                            /* the streaming channel: residual slice -> prediction -> decorrelate -> output pair, one after the other */
+                while (d->i < bs) {
+                    if (np == outcap || budget == 0u) { st = F2_OK; goto leave; }
+                    uint32_t m = bs - d->i, done = 0; int r = F2_OK;
+                    if (m > F2_RS) m = F2_RS; if (m > outcap - np) m = outcap - np;
+                    if (ty >= 8u && d->i < order) {                             /* warm-up samples: no bits to read */
+                        if (m > order - d->i) m = order - d->i;
+                        for (; done < m; done++) d->tmp[done] = d->warm[d->i + done];
+                    } else {
+                        if (m > budget) m = budget;
+                        if (ty == 0u) { for (; done < m; done++) d->tmp[done] = d->cval; }
+                        else if (ty == 1u) { for (; done < m; done++) { uint32_t v; if (!f2_get(b, bp, &v)) { r = F2_NEED; break; } d->tmp[done] = (int32_t)f2_sext(v, bp); } }
+                        else r = f2_res_run(b, &d->rs, d->tmp, m, &done);
+                        budget -= done;
+                    }
+                    for (uint32_t k = 0; k < done; k++) {
+                        uint32_t idx = d->i + k; int32_t u = d->tmp[k];
+                        if (ty >= 8u && idx >= order) {
+                            if (d->hw_on) {
+                                int ok = 0; int32_t sm = d->hw->sample(u, &ok);
+                                if (ok) { u = sm; d->hw_samples++; }
+                                else { d->hw_on = 0; d->hw = 0; d->hw_fails++; u = (int32_t)((uint32_t)u + f2_pred_at(&d->pr, d->buf, idx, ws)); }
+                            } else u = (int32_t)((uint32_t)u + f2_pred_at(&d->pr, d->buf, idx, ws));
+                        }
+                        int32_t sv2 = (int32_t)((uint32_t)u << ws), L, R;
+                        f2_pair(d->fh.assign, d->buf[idx], sv2, &L, &R);
+                        out[2u * np] = L; out[2u * np + 1u] = R; np++; d->buf[idx] = sv2;
+                    }
+                    d->i += done;
+                    if (r == F2_ERR) { d->err = F2E_RESIDUAL; st = F2_ERR; goto leave; }
+                    if (r == F2_NEED) { st = F2_NEED; goto leave; }
+                }
+                if (ty >= 8u && !f2_res_done(&d->rs)) { d->err = F2E_RESIDUAL; st = F2_ERR; break; }
+                d->phase = F2_PH_TRAILER;
+            }
+        } else if (d->phase == F2_PH_EMIT) {                                    /* mono: the buffered channel is the output */
+            while (d->emit_i < d->fh.bs && np < outcap) { int32_t v = d->buf[d->emit_i++]; out[2u * np] = v; out[2u * np + 1u] = v; np++; }
+            if (d->emit_i < d->fh.bs) { st = F2_OK; break; }
+            d->phase = F2_PH_TRAILER;
+        } else {                                                                /* F2_PH_TRAILER: pad to a byte, then the CRC-16 */
+            f2_drop(b, b->nb & 7u); f2_giveback(b);
+            if (b->end - b->p < 2) { st = F2_NEED; break; }
+            uint16_t want = (uint16_t)(((uint16_t)b->p[0] << 8) | b->p[1]); (void)want;
+            if (d->flags & F2_FLAG_CRC16) d->crc = f2_crc16(d->crc, in, (uint32_t)(b->p - in));
+            int ok = !(d->flags & F2_FLAG_CRC16) || d->crc == want;
+            b->p += 2; folded = 1; d->crc = 0; d->frame_done = 1; d->frame_ok = (uint8_t)ok; d->phase = F2_PH_HDR;
+            if (ok) { d->frames_ok++; st = F2_OK; } else { d->frames_bad++; d->err = F2E_CRC16; st = F2_ERR; }
+            break;
+        }
+    }
+leave:
+    if (!folded) { f2_giveback(b); if (d->flags & F2_FLAG_CRC16) d->crc = f2_crc16(d->crc, in, (uint32_t)(b->p - in)); }
+    *used = (uint32_t)(b->p - in); *npairs = np;
+    return st;
+}
+
+
+#endif

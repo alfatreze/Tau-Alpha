@@ -5,6 +5,7 @@
 import re, subprocess, sys, tempfile
 from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT / "sim")); import mutate     # mutant builds (sim/mutants/)
 fails = 0
 def check(name, ok, extra=""):
     global fails
@@ -13,7 +14,7 @@ def check(name, ok, extra=""):
 def run(scen, bug=0):
     with tempfile.TemporaryDirectory() as td:
         exe = Path(td) / "h"
-        r = subprocess.run(["cc", "-std=gnu11", "-O1", "-Wall", "-Werror", f"-DBUG={bug}", "-o", str(exe), str(ROOT / "sim/p2_about_harness.c")], capture_output=True, text=True)
+        r = subprocess.run(mutate.argv(["cc", "-std=gnu11", "-O1", "-Wall", "-Werror", "-o", str(exe), str(ROOT / "sim/p2_about_harness.c")], bug), capture_output=True, text=True)
         if r.returncode: print(r.stderr); sys.exit(1)
         out = subprocess.run([str(exe), scen], capture_output=True, text=True).stdout.strip().split("\n")
     rows = {}; heads = []
@@ -34,6 +35,7 @@ long_ = [(sc, x) for sc in "abcdjkl" for x in run(sc)[2].get("_text", []) if len
 check("no line of text is longer than 40 characters (DEV 192: 43 and 44-character lines were cut at the screen edge)", not long_, str(long_))
 widest = max(len(k) + len(v) for sc in "abcdjkl" for k, v in run(sc)[2].items() if k != "_text")
 check(f"no label and value together longer than 44 characters (widest {widest})", widest <= 44)
+check("licence: Tau's own code is Apache-2.0, third-party parts keep theirs (HarpMudd MIT)", a["LICENCE"] == "APACHE-2.0, PARTS KEEP THEIR OWN" and "MP3 DECODER: MERA (OWN CODE, APACHE-2.0)" in a.get("_text", []) and "PLAYER BASE: HARPMUDD (MIT)" in a.get("_text", []) and not any(x.endswith(", MIT)") for x in a.get("_text", [])), str(a.get("_text")))
 check("credits and help lines present", len(a.get("_text", [])) == 7 and any("MERA" in t for t in a["_text"]) and any("SELECT+START" in t for t in a["_text"]))
 nb, hb, b = run("b")
 check("dev build: version without the hash, the build hash, channel DEV", b["VERSION"] == "0.6.1-dev.191" and b["BUILD"] == "f2c7350c" and b["CHANNEL"] == "DEV")

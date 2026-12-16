@@ -7,9 +7,8 @@
 #include "../platform/mmio.h"
 #include "../platform/platform.h"
 #include "../aout/aout.h"
-extern char _tag_start;
-extern void mp3play_io_quiesce(void);
-extern uint32_t mp3play_degrade_now(void);
+#include "../platform/linker_syms.h"
+#include "../transport/mp3play.h"
 #define TAG_OFF ((uint32_t)(uintptr_t)&_tag_start)
 #ifndef TAGB                                         /* the host test points it at a buffer */
 #define TAGB    ((const volatile uint8_t *)(uintptr_t)(0xC0000000u + (uint32_t)(uintptr_t)&_tag_start))
@@ -33,7 +32,8 @@ P2_COLD_TEXT static uint32_t nibble_of(uint32_t fid, const char *path, uint32_t 
     *code = 0;
     if (slot_open_path(NM_SLOT, path)) return check_open(fid);
     *code = slot_err == SLOT_E_OPEN ? (uint32_t)(slot_errcode & 7u) : 8u + slot_err;
-    return slot_err == SLOT_E_TOOLONG ? 6u : slot_err == SLOT_E_TIMEOUT ? 7u : (slot_err == SLOT_E_OPEN && slot_errcode == 4u) ? 4u : 5u;      /* 4 = the target's code 4, MALFORMED PATH (docs/host-target-commands: 3 not found, 4 malformed path, 5 general error); 5 = any other code, nm_cod has it */
+    /* 4 = the target's code 4, MALFORMED PATH (APF host-target command docs: 3 not found, 4 malformed path, 5 general error); 5 = any other code, nm_cod has it */
+    return slot_err == SLOT_E_TOOLONG ? 6u : slot_err == SLOT_E_TIMEOUT ? 7u : (slot_err == SLOT_E_OPEN && slot_errcode == 4u) ? 4u : 5u;
 }
 
 P2_COLD_TEXT uint32_t name_matrix_run(void)
@@ -59,7 +59,8 @@ P2_COLD_TEXT uint32_t name_matrix_run(void)
     if (!count || count > NM_MAX || m[p] != '\n') { nm_err = 5u; return 1u; }
     p++;
     for (uint32_t k = 0; k < count; k++) {
-        if (p + 9u >= NM_MANIFEST || m[p] < '0' || m[p] > '9' || m[p + 1u] < '0' || m[p + 1u] > '9' || m[p + 2u] != '|' || m[p + 4u] != '|' || m[p + 5u] < '0' || m[p + 5u] > '9' || m[p + 6u] < '0' || m[p + 6u] > '9' || m[p + 7u] != '|') { nm_err = 6u; break; }
+        if (p + 9u >= NM_MANIFEST || m[p] < '0' || m[p] > '9' || m[p + 1u] < '0' || m[p + 1u] > '9' || m[p + 2u] != '|' || m[p + 4u] != '|'
+            || m[p + 5u] < '0' || m[p + 5u] > '9' || m[p + 6u] < '0' || m[p + 6u] > '9' || m[p + 7u] != '|') { nm_err = 6u; break; }
         const uint32_t id = (uint32_t)(m[p] - '0') * 10u + (m[p + 1u] - '0'), fid = (uint32_t)(m[p + 5u] - '0') * 10u + (m[p + 6u] - '0'); const uint8_t expect = m[p + 3u];
         uint32_t q = p + 8u, len = 0;
         while (q < NM_MANIFEST && m[q] != '\n' && len < 300u) path[len++] = (char)m[q++];

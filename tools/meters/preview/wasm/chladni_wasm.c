@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 alfatreze
 /* CHLADNI for the meter lab (Tau Omega's Meter Lab, tools/meters/preview/index.html): the pack's OWN drawing source (fw2/ui/meter_chladni.c, as the pack builds it with P2_PACK) compiled to WebAssembly, so the preview is the
  * firmware's code, not a port that can drift (owner decision D-M15: every Player 2 meter has a module; the same approach as SOUND MAP, LAYERED WAVE and WATERFALL GRID). The engine calls the meter makes become imports of
  * the module and land in the lab's framebuffer (tau_fb.js). The SDRAM mailbox, the engine's copy inside its memory and the scaled blit it draws through are modelled by the lab's framebuffer (mbWrite, mbRead, blitAbs, sblit, fence); its known-answer probe therefore passes (the lower address is the low half). The CPU cycle counter reads 0 here (the load-shedding rule never sheds). Build: python3 tools/meters/preview/wasm/build_wasm.py chladni (needs Homebrew llvm + lld; the result is committed as meters/chladni_wasm.js so nobody else

@@ -2,10 +2,10 @@
 // Copyright 2026 alfatreze
 /* fw2/decode/mp3v2/mp3v2_decode.c -- MP3 decoder v2 ("Mera"), work package WP-18: the frame call. Per frame, per granule, per channel: front end A (header,
  * side information, bit reservoir, scale factors), front end B (Huffman + requantisation), front end C (stereo, reorder, metadata), then the back end (IMDCT,
- * DCT32, window-unit glue) to int16 PCM; the statuses, flags, counters, restarts and the concealment of docs/features/MP3_V2_CONTRACT.md (M-1xx..M-4xx, M-6xx).
+ * DCT32, window-unit glue) to int16 PCM; the statuses, flags, counters, restarts and the concealment of the MP3 v2 contract (M-1xx..M-4xx, M-6xx).
  * Integer C for rv32im (no float, no libm, no heap); all state is the caller's mp3v2_state_t (M-101). Own code (Tau Alpha): the flow is written from the
  * contract; no upstream decoder's frame loop was adapted. Linked by fw2/build.sh (WP-19). Design notes and numbers:
- * docs/features/MP3_V2_GRANULE_LOOP_NOTES.md.
+ * the granule loop notes.
  *
  * Rules implemented here (beyond the stages'):
  *   - restart (init, reset, a rate / version / channel-count change): reservoir zeroed, unit self-tested and cleared, DISCONT on the next frame, and MP3V2_GRF_RESET
@@ -16,7 +16,7 @@
  *   - DROPPED (M-308): with MP3V2_IN_UNCONFIRMED every granule is first decoded by the front end alone; a failure returns DROPPED before any PCM or back-end state
  *     is written.
  *   - region counts past the band table are clamped by front end A and never concealed (M-306 corrected); an MPEG-2.5 8 kHz mixed block is decoded safely and
- *     counted in stats.mixed8k (M-314, D-C12). */
+ *     counted in stats.mixed8k (M-314). */
 #include "mp3v2_api.h"
 #include "front_c.h"
 #include "imdct.h"
@@ -24,7 +24,7 @@
 #include "mera_stages.h"
 
 #if MERA_STAGES
-uint32_t mera_st_cyc[MERA_ST_N];                          /* B-1219, Diagnostic Build only: the stage cycles (mera_stages.h) */
+uint32_t mera_st_cyc[MERA_ST_N];                          /* Diagnostic Build only: the stage cycles (mera_stages.h) */
 #endif
 
 /* ---- the typed views of the state's regions (one type per region; only this file touches them) */
@@ -203,7 +203,7 @@ static void fill_info(mp3v2_frame_info_t *fi, const mp3v2_hdr_t *h)
 }
 
 #if MERA_STAGES
-/* B-1219 (Diagnostic Build): the frame call is timed here (MERA_ST_FRAME) by a wrapper of the same name, so the frame driver in cores/ needs no decoder header
+/* Diagnostic Build: the frame call is timed here (MERA_ST_FRAME) by a wrapper of the same name, so the frame driver in cores/ needs no decoder header
  * beyond the API (tools/check_deps.py); the body below is the unchanged frame call */
 #define DECODE_FRAME_FN decode_frame_body
 static mp3v2_status_t decode_frame_body(mp3v2_state_t *st, const uint8_t *in, uint32_t avail, uint32_t in_flags, int16_t *pcm, mp3v2_frame_info_t *fi);

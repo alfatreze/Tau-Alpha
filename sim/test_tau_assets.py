@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: Apache-2.0
 # Copyright 2026 alfatreze
-"""Host test for tau-assets.bin (theme step 0d): fw/assets_core.h (the real C, compiled here) against tools/tau_assets.py.
+"""Host test for tau-assets.bin (theme step 0d): fw2/cores/assets_core.h (the real C, compiled here) against tools/tau_assets.py.
 Valid files parse identically; EVERY single-byte corruption and every truncation of a valid file is refused; short role
 lists keep the pre-filled defaults; more than four themes keep four; luma is clamped."""
 import json, struct, subprocess, sys, tempfile
@@ -72,7 +72,7 @@ int main(int argc, char **argv) {
 def build_metr(d):
     c, exe = Path(d) / "m.c", Path(d) / "m"
     c.write_text(METR_HARNESS)
-    r = subprocess.run(["cc", "-O1", "-Wall", "-Wno-unused-function", "-Wno-unused-variable", "-Werror", "-I", str(ROOT / "fw"), "-o", str(exe), str(c)], capture_output=True, text=True)
+    r = subprocess.run(["cc", "-O1", "-Wall", "-Wno-unused-function", "-Wno-unused-variable", "-Werror", "-I", str(ROOT / "fw2/cores"), "-I", str(ROOT / "fw2/generated"), "-o", str(exe), str(c)], capture_output=True, text=True)
     if r.returncode:
         print(r.stderr); sys.exit(1)
     return exe
@@ -81,7 +81,7 @@ def build_metr(d):
 def build(d):
     c, exe = Path(d) / "h.c", Path(d) / "h"
     c.write_text(HARNESS)
-    r = subprocess.run(["cc", "-O1", "-Wall", "-Wno-unused-function", "-Werror", "-I", str(ROOT / "fw"), "-o", str(exe), str(c)], capture_output=True, text=True)
+    r = subprocess.run(["cc", "-O1", "-Wall", "-Wno-unused-function", "-Werror", "-I", str(ROOT / "fw2/cores"), "-I", str(ROOT / "fw2/generated"), "-o", str(exe), str(c)], capture_output=True, text=True)
     if r.returncode:
         print(r.stderr)
         sys.exit(1)

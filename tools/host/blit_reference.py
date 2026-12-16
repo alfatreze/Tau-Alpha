@@ -8,7 +8,7 @@ pixel-diff fixtures").
 This is a from-scratch reimplementation of mp3_fb.sv's pixel semantics in
 Python, not a wrapper around the RTL -- the point is an independent model to
 diff the RTL's simulated output against, the same way the library loader was
-checked against a Python reference (fw/library_core.h vs tools/tau_library.py)
+checked against a Python reference (fw2/cores/library_core.h vs tools/tau_library.py)
 before it was trusted. Every formula here is transcribed directly from
 mp3_fb.sv with a comment pointing at the RTL construct it mirrors, so a
 future reader can verify by inspection rather than by trusting this file.

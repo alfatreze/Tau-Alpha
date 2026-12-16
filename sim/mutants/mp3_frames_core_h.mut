@@ -1,0 +1,56 @@
+# Mutants of fw2/cores/mp3_frames_core.h (red-then-green: a host test builds each one and must fail; sim/mutate.py applies them).
+# Each edit's find text must occur exactly once in the source (sim/test_mutants_integrity.py).
+file: fw2/cores/mp3_frames_core.h
+macro: BUG
+=== mutant 1
+<<< find
+        if (d->win[0] == 'I' && d->win[1] == 'D' && d->win[2] == '3') {
+>>> replace
+        if (0) {
+=== mutant 2
+<<< find
+            d->trimmed = (uint8_t)mp3_trim_cfg(&d->trim, d->xing_frames, d->spf, d->delay, d->pad);
+            d->pairs_total = d->trimmed ? d->trim.P : (d->xing_frames ? d->xing_frames * d->spf : 0u);
+>>> replace
+            d->trimmed = (uint8_t)mp3_trim_cfg(&d->trim, d->xing_frames, d->spf, d->delay, d->pad);
+            d->trimmed = 0;
+            d->pairs_total = d->trimmed ? d->trim.P : (d->xing_frames ? d->xing_frames * d->spf : 0u);
+=== mutant 3
+<<< find
+#define MP3D_WIN 1536u               /* a frame is at most 1441 bytes: the rest is look-ahead for the sync search */
+>>> replace
+#define MP3D_WIN 1200u
+=== mutant 4
+<<< find
+            { mp3v2_hdr_t h0; if (mp3v2_hdr_parse(d->win + d->wp - fi.consumed, &h0) == MP3V2_ST_OK) d->warm = mp3v2_preroll_frames(&h0, d->vbr || !d->xing_frames); }   /* untagged: VBR assumed (the safe pre-roll) */
+            d->trimmed = (uint8_t)mp3_trim_cfg(&d->trim, d->xing_frames, d->spf, d->delay, d->pad);
+>>> replace
+            { mp3v2_hdr_t h0; if (mp3v2_hdr_parse(d->win + d->wp - fi.consumed, &h0) == MP3V2_ST_OK) d->warm = mp3v2_preroll_frames(&h0, d->vbr || !d->xing_frames); }   /* untagged: VBR assumed (the safe pre-roll) */
+            d->warm = 0;
+            d->trimmed = (uint8_t)mp3_trim_cfg(&d->trim, d->xing_frames, d->spf, d->delay, d->pad);
+<<< find
+#define MP3D_WARM 5u                    /* frames decoded and dropped before the target: the bit reservoir (up to 511 bytes back) and the overlap need two, and the landing can be a frame or two late (a false sync skipped), so five */
+>>> replace
+#define MP3D_WARM 0u                    /* no warm-up: the bit reservoir and overlap are empty at the target */
+<<< find
+    const uint32_t warm = d->warm ? d->warm : MP3D_WARM;              /* M-604: the file's own pre-roll (MPEG-1 128 kb/s CBR: 3; low-rate VBR up to the cap of 24) */
+>>> replace
+    const uint32_t warm = (d->warm || 4 == 4) ? d->warm : MP3D_WARM;              /* M-604: the file's own pre-roll (MPEG-1 128 kb/s CBR: 3; low-rate VBR up to the cap of 24) */
+=== mutant 5
+<<< find
+        if (count && d->skip_before) {                                  /* a seek's exact landing: drop the warm-up pairs */
+>>> replace
+        if (count && d->skip_before && 5 != 5) {                                  /* a seek's exact landing: drop the warm-up pairs */
+=== mutant 6
+<<< find
+    d->end_at = (d->trimmed ? d->trim.S : 0u) + d->pairs_total - tail;
+>>> replace
+    d->end_at = (d->trimmed ? d->trim.S : 0u) + d->pairs_total;                    /* forgets the tail */
+=== mutant 7
+<<< find
+    if (left < len + 4u) return at_end ? 2 : -1;
+    if (mp3v2_hdr_same_stream(f, f + len)) return 1;
+>>> replace
+    if (left < len + 4u) return at_end ? 2 : -1;
+    return 1;                                                            /* no confirmation: a false sync is trusted */
+    if (mp3v2_hdr_same_stream(f, f + len)) return 1;

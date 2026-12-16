@@ -1,40 +1,26 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright 2026 alfatreze
-/* fw2/cores/rtc_core.h -- the Pocket's wall clock as the player shows it (APF host command 0x0090 latched into MMIO 0x1C4-0x1D0, docs/MMIO_ALLOCATION.md). Pure logic, host-tested
+/* fw2/cores/rtc_core.h -- the Pocket's wall clock as the player shows it (APF host command 0x0090 latched into MMIO 0x1C4-0x1D0). Pure logic, host-tested
  * (sim/test_p2_rtc.py): validate and decode the BCD date / time words the host sent once at boot, and add the player's uptime to get "the clock now" for a Report, so the Report's
  * time = boot time + UPTIME (the host sends the time once; there is no running clock in the core). No time zone is involved: the BCD words are what the Pocket's own clock shows.
  * BCD date word 0xYYYYMMDD; BCD time word 0x0DHHMMSS (bits 27:24 the day of the week, which this code ignores and does not recompute). */
 #ifndef RTC_CORE_H
 #define RTC_CORE_H
 #include <stdint.h>
-#ifndef BUG
-#define BUG 0
-#endif
 typedef struct { uint16_t y; uint8_t mo, d, h, mi, s; } rtc_dt_t;
 
 static inline int rtc_bcd_byte_ok(uint32_t b) { return ((b >> 4) & 15u) <= 9u && (b & 15u) <= 9u; }
 static inline uint32_t rtc_bcd_byte(uint32_t b)
 {
-#if BUG == 2
-    return (b >> 4) * 16u + (b & 15u);                                   /* the tens digit counted as sixteens */
-#else
     return ((b >> 4) & 15u) * 10u + (b & 15u);
-#endif
 }
 static inline int rtc_leap(uint32_t y)
 {
-#if BUG == 1
-    return (y % 4u) == 0u && (y % 100u) != 0u;                           /* the 400-year exception is missing: 2000 is not a leap year */
-#else
     return ((y % 4u) == 0u && (y % 100u) != 0u) || (y % 400u) == 0u;
-#endif
 }
 static inline uint32_t rtc_mdays(uint32_t y, uint32_t mo)
 {
     static const uint8_t md[12] = { 31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31 };
-#if BUG == 3
-    if (mo == 2u) return 28u;                                            /* February never has a 29th */
-#endif
     return mo == 2u && rtc_leap(y) ? 29u : md[mo - 1u];
 }
 /* 1 and *o filled when both words are a real date and time (BCD digits only, a month 1..12, a day inside the month, 00:00:00 to 23:59:59, a year 2000..2099); 0 otherwise (never sent: both words 0). */

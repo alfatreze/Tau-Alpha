@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright 2026 alfatreze
 /* Cost panel: commands per frame against the meter's declared cost class (0: 40, 1: 100, 2: 400 commands, VIZ_BARS' 36 is the baseline).
- * Everything here is a MODEL estimate until a hardware Check has measured the meter (docs/METER_MODULE_SPEC.md section 7). */
+ * Everything here is a MODEL estimate until a hardware Check has measured the meter (docs/specs/features/meters/METER_MODULE_SPEC.md section 7). */
 (function (root) {
   const BUDGET = [40, 100, 400];
   function summarize(perFrame, costClass) {
