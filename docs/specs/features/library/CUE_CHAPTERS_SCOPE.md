@@ -1,6 +1,6 @@
 # Cue sheets and chapters: scope (not built)
 
-Status: **scoping only, 2026-12-17.** Nothing is implemented. Read from `tools/tau_library.py`, `fw2/cores/library_core.h`, `fw2/transport/track_start.c`, `fw2/transport/mp3play.c`, `fw2/cores/flac2_open.h` and `docs/specs/features/audio/AUDIOBOOK_IDEAS_PARKED.md`; the parts marked *measure* need a Pocket or a real file set. Depends on the scrub seek work (`SCRUB_SEEK_SPEC.md`, branch `scrub-seek`) for one seam, section 6.
+Status: **scoped, owner decisions taken 2026-12-17 (section 9, D-C21); nothing is implemented.** Read from `tools/tau_library.py`, `fw2/cores/library_core.h`, `fw2/transport/track_start.c`, `fw2/transport/mp3play.c`, `fw2/cores/flac2_open.h` and `docs/specs/features/audio/AUDIOBOOK_IDEAS_PARKED.md`; the parts marked *measure* need a Pocket or a real file set. Depends on the scrub seek work (`SCRUB_SEEK_SPEC.md`, branch `scrub-seek`) for one seam, section 6.
 
 ## 1. What the owner asked for
 
@@ -70,11 +70,15 @@ A track record with the `CUE` flag gives `seg_start` and `seg_end` (samples = so
 
 Library and Now Playing already show title / artist / album / `n of N`; they need no new screens. Additions: an optional chapter label for audiobooks (5.5), the details page fields, and a Controls-page row if a chapter key is added.
 
-### 5.5 ID3 chapters (audiobooks): the one genuine design choice
+### 5.5 ID3 chapters (audiobooks): marks inside one track, visible in the library (decided, D-C21)
 
-* **Model A, virtual tracks:** each chapter is a cue-like track. Simple and consistent (the same code as the cue), but a 200-chapter book uses 200 of the 16,384 records and fills the library list.
-* **Model B, marks inside one track:** the book stays one track; the chapters are a small table the player can jump through (a key, and the scrub can snap to them), with the chapter title shown on Now Playing. Needs a second table in the index (a chapter list per track) and a little UI.
-* Recommendation: **A for cue sheets, B for ID3 chapters**, because a cue track is a "song" and a chapter is a position inside a long item. Decide before 5.1 is frozen.
+A book with chapters stays **one library track**. Its chapters are a table the player and the library can read:
+
+* **Index:** a `chapters` section of 8-byte records `{start_samples u32, title string offset u32}` (cap 16,384 chapters in all, `u16` index, 128 KiB), and for a track with the `CHAP` flag its `marks` record is `{first chapter, count}` instead of a start and an end. A track with chapters and no cue has no start/end (it plays the whole file).
+* **Library subpage:** a track with chapters shows a marker in the track list. The key that opens an item (Right, as for folders) opens a **CHAPTERS** page for that track: one row per chapter (title, start time), Up/Down move, **A plays the track from that chapter**, B goes back. Cue tracks need no subpage: they already appear as tracks of their album.
+* **Now Playing:** the current chapter title is shown under the track title, and the same chapter list is reachable from the playing track (the key is chosen with the Controls page in the UI stage; not Select+Y, which is the fullscreen meter).
+* **Seek and scrub:** a scrub may later snap to chapter starts (a cheap addition once the table exists; not part of the first version).
+* **Play from a mark** is "start the track, then the `skip_lead` seek to the chapter start": one new transport entry point, `MPA_PLAY_MARK`.
 
 ## 6. Seam with the scrub seek
 
@@ -82,9 +86,9 @@ The scrub core works on a position and a length in milliseconds and sends one ab
 
 ## 7. Things the request did not name but need an answer
 
-1. **Capacity:** cue tracks count against 16,384 records (5.1).
+1. **Capacity:** the 16,384 limit is on the whole index (every track record of every album), not per cue. A cue album costs the same as the same album as separate files, so a library that fits today fits as cue images; the limit is hard (`u16` ids) and is left as it is (decided).
 2. **WAV/APE/WV images** with a cue are common in rips; unsupported unless a decoder or a PC-side conversion is added (Tau Omega has a conversion feature; the PC tools could split or convert on import instead of the firmware playing a cue: **the cheaper alternative** is to split the FLAC at the cue points on the PC, lossless and sample-exact, which needs no firmware change and keeps gapless when no padding is added; it loses the single-file album and cannot be done losslessly for MP3).
-3. **Hidden track one audio** (pregap of track 1): play it as a track "0", or fold it into track 1?
+3. **Hidden track one audio** (audio before track 1's `INDEX 01`): decided, section 9.
 4. **Per-track ReplayGain** is not measurable on the PC without decoding the file; use the album gain, or add a decode pass to the builder.
 5. **Which source wins** when an external cue and an embedded one disagree.
 6. **Multiple `FILE` lines** (a cue over several files): treat each file's track block independently, tracks numbered continuously.
@@ -101,10 +105,14 @@ The scrub core works on a position and a length in milliseconds and sends one ab
 5. Library and Now Playing details; Controls text; user guide.
 6. Pocket test: a FLAC image with an external cue, a FLAC with an embedded CUESHEET, an MP3 with a cue, an MP3 with chapters; Next/Previous inside the file with no gap (loopback recording, as in the gapless work), seek and scrub at a track boundary, shuffle and repeat, an album of 1,000 cue tracks for list speed.
 
-## 9. Owner decisions needed
+## 9. Decisions (owner, 2026-12-17; recorded as D-C21 in `docs/project/DECISIONS.md`)
 
-1. Native cue playback in the firmware (this scope) **or** split-on-import in the PC tools (section 7, item 2), or both (the tools first)?
-2. Chapters as virtual tracks (A) or as marks inside one track (B) (5.5)?
-3. Formats: FLAC image only first (exact, seek table), MP3 images and chapters second after the landing-accuracy measurement?
-4. Hidden track one audio: its own track, or merged into track 1?
-5. Is the 16,384 track-record cap acceptable, or should the index grow (u32 ids)?
+1. **Native** cue playback in the firmware (not split-on-import).
+2. **Cue sheets: virtual tracks. ID3 chapters: marks inside one track**, and the marks are visible in the library on a subpage (5.5).
+3. **FLAC first** (image plus external cue, embedded CUESHEET, `CUESHEET=` comment); **MP3 second**, after the seek-landing measurement.
+4. **Hidden track one audio (owner: "you decide"):** a track's boundary is its `INDEX 01`. Audio before track 1's `INDEX 01` is **folded into track 1** (track 1 starts at 0:00 of the file), so nothing is lost and nothing needs a new row. Pregaps of the other tracks (`INDEX 00`) stay at the end of the previous track: no sample is skipped and every boundary stays gapless. Revisitable later as a setting if a user wants a separate track 0.
+5. **The 16,384 record limit stays** (it is per index, not per cue: see section 7, item 1).
+
+## 10. Next
+
+Stage 1 (the index v2 section list: `marks`, `chapters`, `CUE`/`CHAP` flags; loader accepts v1 and v2) and stage 2 (the parser `tools/tau_cue.py` and its fixtures) can start now; both are host-only.
