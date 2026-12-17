@@ -81,6 +81,14 @@ def expected(data):
             db += (ix.str(d["enc_off"]).encode() + b"\n") if d["enc_off"] else b"-"
         exp["DETAILS"] = "DETAILS 0x%08X" % fnv(db)
     exp["ALBUMS"] = "ALBUMS 0x%08X" % fnv(ab)
+    if ix.marks is not None:                                              # version 2: marks and chapters (the harness prints MARKS only when the index has the section)
+        mb = b""
+        for t, (a, b) in zip(ix.tracks, ix.marks):
+            kind = b"C" if t[6] & L.TF_CUE else b"H" if t[6] & L.TF_CHAP else b"-"
+            mb += kind + (struct.pack("<II", a, b) if kind != b"-" else b"\x00" * 8)
+        for st, to in ix.chapters:
+            mb += struct.pack("<I", st) + ix.str(to).encode() + b"\n"
+        exp["MARKS"] = f"MARKS {len(ix.chapters)} hash 0x%08X" % fnv(mb)
     rb = b""
     for a in ix.artists:
         rb += ix.str(a[0]).encode() + b"\n" + le16(a[1]) + le16(a[2])
@@ -138,7 +146,7 @@ def compare(name, data, elf, tmp):
     exp = expected(data)
     got = {}
     for ln in out:
-        for k in ("LOAD", "HEADER", "PATHS", "TRACKS", "DETAILS", "ALBUMS", "ARTISTS", "ORDER", "LETTERS", "JUMPS", "LISTS", "QLIST", "SHUF 1 ", "SHUF 12345", "QALB"):
+        for k in ("LOAD", "HEADER", "PATHS", "TRACKS", "DETAILS", "ALBUMS", "ARTISTS", "ORDER", "LETTERS", "JUMPS", "LISTS", "QLIST", "SHUF 1 ", "SHUF 12345", "QALB", "MARKS"):
             if ln.startswith(k):
                 got[k.strip() if not k.startswith("SHUF") else k.strip()] = ln
     okall = True
@@ -254,6 +262,93 @@ def main():
                 new_out = [ln for ln in run(big, dsyn, td) if not ln.startswith("DETAILS")]
                 old_out = run(oelf, dsyn, td)
                 check("the version 1 loader (before B-727) loads the index WITH details and reads back identical tracks, albums, artists, order and queues", old_out == new_out and old_out and old_out[0].startswith("LOAD OK"), old_out[:2])
+        # ---- spec section 17: index version 2, cue tracks and chapters
+        v1 = L.build_index(L.synth(400, 40, 20))
+        check("an index with no cue and no chapter is version 1 with an empty extension field (byte for byte as before)",
+              struct.unpack_from("<HH", v1, 4) == (1, 1) and v1[120:124] == b"\x00\x00\x00\x00" and L.parse(v1).marks is None)
+        v2 = L.build_index(L.synth_cue(300, 10, 8, 12))
+        check("synthetic version 2 index (300 cue tracks, 8 books of 12 chapters) verifies", L.verify(v2) == [] and struct.unpack_from("<HH", v2, 4) == (2, 2), L.verify(v2)[:2])
+        compare("version 2: marks, chapters and chapter titles read back equal the reference (MARKS hash), every other section too", v2, big, td)
+        out = run(big, v2, td)
+        check("the firmware prints a MARKS line only for a version 2 index", any(ln.startswith("MARKS 96 ") for ln in out) and not any(ln.startswith("MARKS") for ln in run(big, v1, td)),
+            out[:2])
+        x2 = L.parse(v2)
+        eo = struct.unpack_from("<I", v2, 120)[0]
+        mk_off = eo + 16
+        ch_off = mk_off + 8 * x2.n["tracks"]
+        flagged = [i for i, t in enumerate(x2.tracks) if t[6] & L.TF_CUE]
+        booked = [i for i, t in enumerate(x2.tracks) if t[6] & L.TF_CHAP]
+        tr = x2.sec["tracks"][0]
+
+        def tflag(i, v, data=v2):
+            b = bytearray(data); b[tr + 16 * i + 15] = v
+            return seal_all(bytes(b))
+        v2cases = [
+            ("marks offset misaligned", seal_hdr(T._set32(v2, 120, eo + 4))),
+            ("marks offset outside the file", seal_hdr(T._set32(v2, 120, len(v2) + 16))),
+            ("marks magic", seal_all(T._set32(v2, eo, 0x12345678))),
+            ("marks section version", seal_all(T._set16(v2, eo + 4, 2))),
+            ("marks record size", seal_all(T._set16(v2, eo + 6, 12))),
+            ("marks count differs from the track count", seal_all(T._set32(v2, eo + 8, 299))),
+            ("chapters above the cap", seal_all(T._set32(v2, eo + 12, 16385))),
+            ("chapter table longer than the file", seal_all(T._set32(v2, eo + 12, 16384))),
+            ("cue end not above start", seal_all(T._set32(T._set32(v2, mk_off + 8 * flagged[1], 500), mk_off + 8 * flagged[1] + 4, 500))),
+            ("CUE and CHAP on one track", tflag(booked[0], 3)),
+            ("CUE flag on a plain track set in a version 2 index with a zero extension", seal_hdr(T._set32(v2, 120, 0))),
+            ("chapter run past the table", seal_all(T._set32(v2, mk_off + 8 * booked[0] + 4, 999))),
+            ("chapter run empty", seal_all(T._set32(v2, mk_off + 8 * booked[0] + 4, 0))),
+            ("chapter run not consecutive", seal_all(T._set32(v2, mk_off + 8 * booked[1], 3))),
+            ("chapter starts do not increase", seal_all(T._set32(v2, ch_off + 8 * 1, 0))),
+            ("chapter title offset out of the pool", seal_all(T._set32(v2, ch_off + 4, 0x7FFFFF))),
+            ("chapters nobody uses", seal_all(T._set32(v2, mk_off + 8 * booked[-1] + 4, 11))),
+            ("a flag bit set on a plain version 1 style track (no marks section)", tflag(0, 1, v1)),
+            ("version 2 header on an index whose extension field is zero", seal_hdr(T._set16(T._set16(v1, 4, 2), 6, 2))),
+            ("min reader 3", seal_hdr(T._set16(v2, 6, 3))),
+            ("flip in the marks", seal_hdr(T._set32(v2, 120, eo)[:eo + 17] + bytes([v2[eo + 17] ^ 1]) + v2[eo + 18:])),
+        ]
+        for name, blob in v2cases:
+            want = code_of(blob)
+            out = run(big, blob, td)
+            check(f"v2 corruption '{name}': firmware E-code equals reference (E{want})", out and out[0] == f"LOAD E{want}" if want else out and out[0].startswith("LOAD OK"), (want, out[:1]))
+        expect = {"marks offset misaligned": 15, "marks offset outside the file": 15, "marks magic": 15, "marks section version": 15, "marks record size": 15,
+                  "marks count differs from the track count": 15, "chapters above the cap": 14, "chapter table longer than the file": 15, "cue end not above start": 17,
+                  "CUE and CHAP on one track": 17, "chapter run past the table": 17, "chapter run empty": 17, "chapter run not consecutive": 17,
+                  "chapter starts do not increase": 17, "chapter title offset out of the pool": 17, "chapters nobody uses": 17,
+                  "a flag bit set on a plain version 1 style track (no marks section)": 17, "min reader 3": 11}
+        for name, blob in v2cases:
+            if name in expect:
+                check(f"v2 corruption '{name}' gives the spec's E{expect[name]}", code_of(blob) == expect[name], code_of(blob))
+        # the loader that shipped before this section (parent commit) refuses a version 2 index and still loads version 1
+        old = subprocess.run(["git", "show", "1717a339:fw2/cores/library_core.h"], cwd=ROOT, capture_output=True, text=True)
+        oldh = subprocess.run(["git", "show", "1717a339:tools/host/library_harness.c"], cwd=ROOT, capture_output=True, text=True)
+        if old.returncode == 0 and oldh.returncode == 0:
+            oroot = Path(td) / "old2"; (oroot / "fw2/cores").mkdir(parents=True); (oroot / "tools/host").mkdir(parents=True)
+            (oroot / "fw2/cores/library_core.h").write_text(old.stdout)
+            (oroot / "tools/host/library_harness.c").write_text(oldh.stdout)
+            for f in ("hostio.h", "link.ld", "start.S"):
+                (oroot / "tools/host" / f).write_text((ROOT / "tools/host" / f).read_text())
+            (oroot / "fw2/cores/bytes_core.h").write_text((ROOT / "fw2/cores/bytes_core.h").read_text())
+            oelf = Path(td) / "old2.elf"
+            r = subprocess.run([str(GCC), "-march=rv32im", "-mabi=ilp32", "-mno-relax", "-O2", "-ffreestanding", "-nostdlib", "-nostartfiles", "-Wall", "-Wextra", "-Wno-unused-function",
+                                f"-DHMEM={3 << 19}", "-Wl,--no-warn-rwx-segments", "-T", str(oroot / "tools/host/link.ld"), str(oroot / "tools/host/start.S"),
+                                str(oroot / "tools/host/library_harness.c"), "-o", str(oelf)], capture_output=True, text=True)
+            check("the pre-section loader builds", r.returncode == 0, r.stderr[:200])
+            if r.returncode == 0:
+                check("the pre-section (version 1) loader refuses a version 2 index with E11", run(oelf, v2, td)[:1] == ["LOAD E11"], run(oelf, v2, td)[:1])
+                check("the pre-section loader loads the version 1 index the same builder still writes", run(oelf, v1, td) == run(big, v1, td))
+        # the cap: 16,384 tracks (cue tracks and book tracks), 16,384 chapters, (the image is about 0.9 MiB: the harness memory holds it)
+        cap_img = L.build_index(L.synth_cue(16128, 16, 256, 64))
+        capx = L.parse(cap_img)
+        check("version 2 index at the caps (16,384 tracks, 16,384 chapters) verifies and fits the file limit",
+            L.verify(cap_img) == [] and capx.n["tracks"] == 16384 and len(capx.chapters) == 16384 and len(cap_img) < 4 << 20, len(cap_img))
+        compare("16,384 tracks with 16,384 chapters: the firmware reads every mark, chapter and title back", cap_img, big, td)
+        over = L.synth_cue(16128, 16, 256, 64)
+        over[-1]["chapters"].append((10 ** 9, "one too many"))
+        try:
+            L.build_index(over)
+            check("builder refuses chapter 16,385", False)
+        except L.LibError as e:
+            check("builder refuses chapter 16,385 (E14)", e.code == 14)
         toobig = L.build_index(L.synth(16384, 2048, 1024))
         out = run(small, toobig, td)
         check("index larger than the memory given -> E14 (cannot be held)", out and out[0] == "LOAD E14", out[:1])

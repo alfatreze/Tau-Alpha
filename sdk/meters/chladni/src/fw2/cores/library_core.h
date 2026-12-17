@@ -25,6 +25,10 @@
 #define LIB_MAX_FILE     (4u << 20)
 #define LIB_MAX_STRINGS  (3u << 20)
 #define LIB_MAX_PATH     200u
+#define LIB_MAX_CHAPTERS 16384u
+#define LIB_VERSION_MAX  2u             /* index format versions this loader accepts: 1, and 2 (cue tracks and chapters, spec section 17) */
+#define LIB_TF_CUE       0x01u          /* lib_track_t.flags: the track is a segment {start, end} of its file */
+#define LIB_TF_CHAP      0x02u          /* the track has chapters {first, count} in the chapter table */
 
 /* Error codes: identical to the spec (section 6) and to tau_library.LibError. */
 enum {
@@ -47,7 +51,8 @@ typedef struct {
     uint32_t off[LIB_S_COUNT], len[LIB_S_COUNT];
     uint32_t root;                      /* string offset of the path root */
     uint32_t det_off;                   /* offset of the first 32-byte track details record (0 = the index has none, or it is malformed: details are optional) */
-    uint16_t n_artists, n_albums, n_tracks, n_lists;
+    uint32_t mrk_off, chap_off;         /* version 2: offset of the first 8-byte mark (one per track) and of the first 8-byte chapter record (0 = none) */
+    uint16_t n_artists, n_albums, n_tracks, n_lists, n_chapters;
 } lib_t;
 
 typedef struct { uint32_t title, file; uint16_t secs, tno, album; uint8_t fmt, flags; } lib_track_t;
@@ -71,7 +76,7 @@ static int lib_load(lib_t *l, lib_read_fn rd, void *ctx, uint8_t *win, volatile 
         return rd(ctx, 0u, win, 1u) ? LIB_E_HDR : LIB_E_NOFILE;
 
     uint32_t magic = bytes_ld32le_v(win), hs = bytes_ld32le_v(win + 8);
-    if (magic != 0x42494C54u || bytes_ld16le_v(win + 6) > 1u || hs != LIB_HDR) return LIB_E_HDR;
+    if (magic != 0x42494C54u || bytes_ld16le_v(win + 6) > LIB_VERSION_MAX || hs != LIB_HDR) return LIB_E_HDR;
     if (BYTES_CRC_DONE(bytes_crc32_update_nib(BYTES_CRC_INIT, win, 124u)) != bytes_ld32le_v(win + 124)) return LIB_E_HDR;
 
     uint32_t fsz = bytes_ld32le_v(win + 20), bcrc = bytes_ld32le_v(win + 24);
@@ -134,12 +139,49 @@ static int lib_load(lib_t *l, lib_read_fn rd, void *ctx, uint8_t *win, volatile 
             l->det_off = dof + 16u;
     }
 
+    /* Version 2: the marks section ('TMRK', header bytes 120..123 hold its offset): a mark per track, then the chapters. Unlike the details it is not optional once present: a cue
+     * track played without its segment would be wrong, so anything unexpected refuses the index (E15 structure, E14 chapter count). */
+    l->mrk_off = l->chap_off = 0;
+    l->n_chapters = 0;
     uint32_t sl = l->len[LIB_S_STRINGS];
+    if (bytes_ld16le_v(h + 4) >= 2u && bytes_ld32le_v(h + 120)) {
+        const uint32_t eo = bytes_ld32le_v(h + 120);
+        if ((eo & 15u) || eo < LIB_HDR || eo > fsz || fsz - eo < 16u) return LIB_E_RANGE;
+        if (bytes_ld32le_v(h + eo) != 0x4B524D54u || bytes_ld16le_v(h + eo + 4u) != 1u || bytes_ld16le_v(h + eo + 6u) != 8u ||
+            bytes_ld32le_v(h + eo + 8u) != (uint32_t)l->n_tracks) return LIB_E_RANGE;
+        uint32_t nc = bytes_ld32le_v(h + eo + 12u);
+        if (nc > LIB_MAX_CHAPTERS) return LIB_E_COUNT;
+        if (8u * ((uint32_t)l->n_tracks + nc) > fsz - eo - 16u) return LIB_E_RANGE;
+        l->mrk_off = eo + 16u;
+        l->chap_off = eo + 16u + 8u * (uint32_t)l->n_tracks;
+        l->n_chapters = (uint16_t)nc;
+    }
+
     if (l->root >= sl) return LIB_E_WALK;
     const volatile uint8_t *t = h + l->off[LIB_S_TRACKS], *a = h + l->off[LIB_S_ALBUMS];
     for (uint32_t i = 0; i < l->n_tracks; i += (i < 256u ? 1u : 64u)) {
         const volatile uint8_t *r = t + 16u * i;
         if (bytes_ld32le_v(r) >= sl || bytes_ld32le_v(r + 4) >= sl || bytes_ld16le_v(r + 12) >= l->n_albums) return LIB_E_WALK;
+    }
+    {   /* marks: every track and every chapter (both small); the chapter runs follow each other in track order, so the walk is linear */
+        uint32_t run = 0;
+        for (uint32_t i = 0; i < l->n_tracks; i++) {
+            uint32_t fl = t[16u * i + 15u] & (LIB_TF_CUE | LIB_TF_CHAP);
+            if (!fl) continue;
+            if (fl == (LIB_TF_CUE | LIB_TF_CHAP) || !l->mrk_off) return LIB_E_WALK;
+            uint32_t ma = bytes_ld32le_v(h + l->mrk_off + 8u * i), mb = bytes_ld32le_v(h + l->mrk_off + 8u * i + 4u);
+            if (fl == LIB_TF_CUE) {
+                if (mb && mb <= ma) return LIB_E_WALK;
+            } else {
+                if (!mb || ma != run || ma > l->n_chapters || mb > (uint32_t)l->n_chapters - ma) return LIB_E_WALK;
+                for (uint32_t k = ma; k + 1u < ma + mb; k++)
+                    if (bytes_ld32le_v(h + l->chap_off + 8u * k) >= bytes_ld32le_v(h + l->chap_off + 8u * (k + 1u))) return LIB_E_WALK;
+                run += mb;
+            }
+        }
+        if (run != l->n_chapters) return LIB_E_WALK;
+        for (uint32_t k = 0; k < l->n_chapters; k++)
+            if (bytes_ld32le_v(h + l->chap_off + 8u * k + 4u) >= sl) return LIB_E_WALK;
     }
     for (uint32_t i = 0; i < l->n_albums; i++) {
         const volatile uint8_t *r = a + 20u * i;
@@ -186,6 +228,33 @@ static int lib_details(const lib_t *l, uint32_t id, lib_det_t *o)
     o->delay = (uint16_t)bytes_ld16le_v(r + 24); o->pad = (uint16_t)bytes_ld16le_v(r + 26);
     o->enc = bytes_ld32le_v(r + 28);
     return 1;
+}
+
+/* Cue tracks and chapters (index version 2). A track with the LIB_TF_CUE flag plays from `start` to `end` samples of its file at the file's own rate (end 0 = the file end);
+ * returns 0 for any other track. */
+typedef struct { uint32_t start, end; } lib_cue_t;
+static int lib_cue(const lib_t *l, uint32_t id, lib_cue_t *o)
+{
+    if (!l->mrk_off || id >= l->n_tracks || !(l->img[l->off[LIB_S_TRACKS] + 16u * id + 15u] & LIB_TF_CUE)) return 0;
+    o->start = bytes_ld32le_v(l->img + l->mrk_off + 8u * id);
+    o->end = bytes_ld32le_v(l->img + l->mrk_off + 8u * id + 4u);
+    return 1;
+}
+
+/* A track with LIB_TF_CHAP: its chapters are `n` records from chapter index `first` (lib_chapter). Returns 0 for any other track. */
+static int lib_chapters(const lib_t *l, uint32_t id, uint32_t *first, uint32_t *n)
+{
+    if (!l->mrk_off || id >= l->n_tracks || !(l->img[l->off[LIB_S_TRACKS] + 16u * id + 15u] & LIB_TF_CHAP)) return 0;
+    *first = bytes_ld32le_v(l->img + l->mrk_off + 8u * id);
+    *n = bytes_ld32le_v(l->img + l->mrk_off + 8u * id + 4u);
+    return 1;
+}
+
+typedef struct { uint32_t start, title; } lib_chap_t;          /* start in samples at the file's rate; title is a string pool offset */
+static void lib_chapter(const lib_t *l, uint32_t k, lib_chap_t *o)
+{
+    o->start = bytes_ld32le_v(l->img + l->chap_off + 8u * k);
+    o->title = bytes_ld32le_v(l->img + l->chap_off + 8u * k + 4u);
 }
 
 static void lib_album(const lib_t *l, uint32_t id, lib_album_t *o)

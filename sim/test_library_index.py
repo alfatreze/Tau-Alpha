@@ -130,7 +130,7 @@ def main():
         cases = [
             ("bad magic -> E11", flip(0), 11),
             ("header field changed (CRC) -> E11", flip(33), 11),
-            ("version above reader -> E11", fix_hdr(flip(6, 0x03)), 11),
+            ("version above reader -> E11", fix_hdr(flip(6, 0x02)), 11),
             ("truncated file -> E12", d1[:-16], 12),
             ("appended bytes -> E12", d1 + b"\x00" * 16, 12),
             ("flipped body byte -> E13", flip(tr_off + 3), 13),
@@ -178,6 +178,28 @@ def main():
     check("synthetic 7,180 tracks verifies", L.verify(syn) == [])
     check("7,180-track index within 0.4-0.9 MiB", 400 * 1024 < len(syn) < 900 * 1024, len(syn))
     check("synthetic build is deterministic", syn == L.build_index(L.synth(7180, 800, 300)))
+    # an index with no cue and no chapter is written exactly as the builder before section 17 wrote it (version 1; Tau Omega and every older card are unaffected)
+    import subprocess
+    import types
+    old = subprocess.run(["git", "show", "1717a339:tools/tau_library.py"], cwd=Path(__file__).resolve().parent.parent, capture_output=True, text=True)
+    if old.returncode == 0:
+        O = types.ModuleType("tau_library_before_cue")
+        O.__file__ = str(Path(__file__).resolve().parent.parent / "tools" / "tau_library.py")
+        exec(compile(old.stdout, "tau_library_before_cue", "exec"), O.__dict__)
+        mixes = [dict(name="Mix A", rel_ids=list(range(0, 400, 7)))]
+        same = all(O.build_index(O.synth(400, 40, 20, **kw), mixes) == L.build_index(L.synth(400, 40, 20, **kw), mixes) for kw in ({}, {"details": True}))
+        check("an index without cue or chapters is byte for byte what the builder wrote before version 2 existed (with and without details)", same)
+    cue = L.build_index(L.synth_cue(48, 12, 3, 5))
+    ixc = L.parse(cue)
+    check("synthetic version 2 index: parse reads marks and chapters, verify is clean, report names them", L.verify(cue) == [] and len(ixc.chapters) == 15 and sum(1 for t in ixc.tracks if t[6] & L.TF_CUE) == 48)
+    unflagged = bytearray(cue)
+    tr0 = ixc.sec["tracks"][0]
+    unflagged[tr0 + 15] = 0
+    sealed = bytearray(unflagged)
+    c = zlib.crc32(bytes(sealed[128:])) & 0xFFFFFFFF
+    struct.pack_into("<I", sealed, 16, c); struct.pack_into("<I", sealed, 24, c)
+    struct.pack_into("<I", sealed, 124, zlib.crc32(bytes(sealed[:124])) & 0xFFFFFFFF)
+    check("verify catches a mark with no flag (and a reserved flag bit)", any("mark without" in p for p in L.verify(bytes(sealed))), L.verify(bytes(sealed)))
     big = L.build_index(L.synth(16384, 2048, 1024))
     check("cap-size library (16,384 tracks) verifies and is under 4 MiB", L.verify(big) == [] and len(big) < 4 << 20, len(big))
     print(f"size: 7,180 tracks = {len(syn):,} B; 16,384 tracks = {len(big):,} B")

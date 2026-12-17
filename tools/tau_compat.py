@@ -15,7 +15,7 @@ SHA256SUMS.txt; the zips themselves are unchanged. Every field is derived, never
   bitstream_core_version    the RBF's fit manifest (<rbf>.json, B-653) evaluated through the CORE_VERSION ifdefs in
                             src/fpga/core/tau_soc.v (not the first literal), or --bitstream-version for an RBF without one;
                             the RBF must be the one in the zips and every ROM must accept the value
-  library_index_version     fw2/cores/library_core.h (the newest index version the firmware reads), cross-checked with tools/tau_library.py
+  library_index_version     tools/tau_library.py VERSION (the index version Tau Omega and every library without cue tracks or chapters writes), checked against fw2/cores/library_core.h LIB_VERSION_MAX (the newest the firmware reads; version 2 adds cue tracks and chapters, MEDIA_LIBRARY_0.4_SPEC.md section 17)
   assets_sections           every as_find(..., "XXXX") / assets_section("XXXX", ...) Player 2 does (fw2/)
   assets_read_limit_bytes   AS_MAX_FILE in fw2/cores/assets_core.h
   report_tags_max           the last SR_T_* tag in fw2/cores/suite_core.h
@@ -223,11 +223,11 @@ def source_state(root=ROOT):
 
 def tree_facts(root=ROOT):
     fw = root / "fw2" / "cores"
-    lib = re.search(r"bytes_ld16le_v\(win \+ 6\) > (\d+)u", (fw / "library_core.h").read_text())
+    lib = re.search(r"#define\s+LIB_VERSION_MAX\s+(\d+)u", (fw / "library_core.h").read_text())
     tl = re.search(r"^VERSION = (\d+)", (root / "tools/tau_library.py").read_text(), re.M)
     if not lib or not tl:
         raise CompatError("cannot find the library index version in fw2/cores/library_core.h or tools/tau_library.py")
-    if int(lib.group(1)) != int(tl.group(1)):
+    if int(lib.group(1)) < int(tl.group(1)):
         raise CompatError(f"firmware reads index version <= {lib.group(1)} but tools/tau_library.py writes {tl.group(1)}")
     sections = set()
     # Player 2 looks the sections up with as_find() (theme_file.c) or assets_section() (main_player.c); the old player's as_find calls (fw/*.inc, retired by D-T20) gave the same three
@@ -247,7 +247,7 @@ def tree_facts(root=ROOT):
     pm = re.search(r"#define\s+MTR_PACK_ABI_MINOR\s+(\d+)u", (root / "fw2/cores/meter_pack_core.h").read_text())
     if not sv or not pa or not pm:
         raise CompatError("cannot read SF_LAYOUT_VERSION (fw2/cores/settings_core.h) or MTR_PACK_ABI_MAJOR / MTR_PACK_ABI_MINOR (fw2/cores/meter_pack_core.h)")
-    return {"library_index_version": int(lib.group(1)), "assets_sections": sorted(sections),
+    return {"library_index_version": int(tl.group(1)), "assets_sections": sorted(sections),
             "assets_read_limit_bytes": int(mx.group(1), 0), "report_tags_max": last,
             "persist_layout": int(sv.group(1)), "packs_abi": int(pa.group(1)), "packs_abi_minor": int(pm.group(1))}
 

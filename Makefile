@@ -96,6 +96,7 @@ test-host:
 	$(PYTHON) tools/talos_v2_g1/b/model/test_model.py
 	$(PYTHON) sim/test_psram_decode.py
 	$(PYTHON) sim/test_library_index.py
+	$(PYTHON) sim/test_cue.py
 	$(PYTHON) sim/test_library_fw.py
 	$(PYTHON) sim/test_track_details.py
 	$(PYTHON) sim/test_replaygain.py
