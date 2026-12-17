@@ -20,6 +20,7 @@
 #include "../cores/controls_core.h"
 #include "../cores/help_core.h"
 #include "../cores/scrub_core.h"
+#include "../transport/browser.h"
 
 /* The layout is ui_consts.h's NP_* (Figma "now-playing"); one font for all text (the font chosen in Appearance). */
 #define BG   UI_BG_SCREEN
@@ -203,7 +204,7 @@ void nowplaying_draw_head(void)
     put_scroll(1, NP_META_X, NP_TITLE_Y, p->title, FG, NP_META_W, BG);
     put_scroll(2, NP_META_X, NP_ARTIST_Y, p->artist, ACC, NP_META_W, BG);
     put_scroll(3, NP_META_X, NP_ALBUM_Y, p->album, DIM, NP_META_W, BG);
-    if (p->fault) put(9, NP_META_X, NP_FAULT_Y, "MP3 UNIT FAILED", ACC, NP_META_W, 0, BG); else put(9, NP_META_X, NP_FAULT_Y, "", ACC, NP_META_W, 0, BG);
+    if (p->fault) put(9, NP_META_X, NP_FAULT_Y, "MP3 UNIT FAILED", ACC, NP_META_W, 0, BG); else put(9, NP_META_X, NP_FAULT_Y, chapters_now(), ACC, NP_META_W, 0, BG);    /* a book: the chapter heard */
 }
 
 void nowplaying_draw_foot(void)

@@ -4,7 +4,7 @@ How to install and use the Tau music player on the Analogue Pocket. This page de
 firmware of v0.7.5 and later; every key, menu row and value below was checked against `fw2/` (B-1316). For problems and
 test results see [Diagnostics](DIAGNOSTICS.md); for preparing music see [Media and tools](MEDIA_AND_TOOLS.md).
 
-Contents: [Installing](#installing) · [Now Playing](#now-playing) · [Library](#library) · [Settings](#settings) ·
+Contents: [Installing](#installing) · [Now Playing](#now-playing) · [Library](#library) · [Chapters and cue sheets](#chapters-and-cue-sheets) · [Settings](#settings) ·
 [Meters](#meters) · [Halcyon EQ](#halcyon-eq) · [Speed](#speed) · [What is remembered](#what-is-remembered) ·
 [Formats](#formats) · [Known limitations](#known-limitations)
 
@@ -21,7 +21,8 @@ Put both there with **Tau Omega** (the companion app) or with `tools/sync_media.
 ## Now Playing
 
 The screen shows the title, artist and album (long names scroll), the cover, a meter, the elapsed and total time with a
-progress bar, and small labels for the format and the Halcyon EQ preset.
+progress bar, and small labels for the format and the Halcyon EQ preset. A track with chapters (an audiobook) also shows
+the title of the chapter being heard under the album.
 
 | Key | Action |
 |---|---|
@@ -35,6 +36,7 @@ progress bar, and small labels for the format and the Halcyon EQ preset.
 | **Select** tap | Library |
 | **Start** tap | Settings (in any page, Start closes back to Now Playing) |
 | **Start + X** | Configure the meter on screen |
+| **Start + Y** | The chapters of the playing track, when it has any (see [Chapters](#chapters-and-cue-sheets)) |
 | **X** | Next meter |
 | **Y** | Next Halcyon EQ preset; after the last one, OFF |
 | **L / R** | Accent colour, previous / next |
@@ -57,11 +59,23 @@ CONTROLS lists all of this on the Pocket.
 | **Up / Down** | Move (wraps; hold repeats) |
 | **Left / Right** | Page up / down |
 | **A** | Open, or play the track (the queue is the list it is in) |
+| **Y** | On a track marked **CH**: its chapters (see [Chapters](#chapters-and-cue-sheets)) |
 | **B** or **Select** | Back one level; at the top, close |
 | **Start** | Close |
 
 Tracks advance by themselves. Repeat OFF stops at the end of the queue, ALL loops it, ONE repeats the track.
 SHUFFLE ALL plays the whole library in a random order. Limits: 16,384 tracks, 2,048 albums, 1,024 artists, 64 playlists.
+
+## Chapters and cue sheets
+
+- **Cue sheets** (FLAC only for now): an album ripped as one file with a `.cue` sheet, or a FLAC with an embedded cue sheet,
+  appears in the library as separate tracks, one per cue track. They play without a gap when they follow each other in
+  the file, the clock and the bar count from the start of each track, and a seek or a scrub stays inside the track.
+  Cue sheets on **MP3** files are not supported yet: such a file stays one plain track.
+- **Chapters** (MP3 with ID3 chapters, as audiobooks have): the book stays one track, marked **CH** in the library list.
+  Press **Y** on it, or **Start + Y** while it plays, to open its **CHAPTERS** page: one row per chapter with its title and
+  start time. **Up / Down** move, **Left / Right** page, **A** plays the book from the selected chapter and **B** goes back.
+  The list is as quick with thousands of chapters as with a few. The chapter that is playing opens selected.
 
 ## Settings
 
@@ -159,6 +173,7 @@ Not remembered: screen blank, album art on/off, shuffle, time stretch and speed,
   USED, and only two meters keep their tuning.
 - **No hi-res FLAC** (above 48 kHz) and **no speed change for FLAC**.
 - **No letter jump** in the library yet.
+- **Cue sheets on MP3 files** are not played yet; FLAC cue sheets and MP3 chapters are.
 
 ## Next
 

@@ -54,6 +54,7 @@ uint32_t mp3play_library(uint32_t *err, uint32_t *n_tracks);   /* the library's 
 /* Track-start latency (cores/stream_core.h P2_STREAM_LAT=1 only; written by transport/track_start.c): starts, the ones that waited for a read in flight, the longest such wait, the longest start (cycles). */
 extern uint32_t bt_n, bt_wait_n, bt_wait_max, bt_max;
 /* Play a queue the library just built (u16 ids in library_queue_buf()): n tracks, starting at `start`. `src_kind`/`src_parent` remember how to rebuild its natural order (X shuffle off). */
+void mp3play_mark_arm(uint32_t pairs);                 /* the next track started begins at this many source pairs into its file (a chapter mark); call before mp3play_play_queue */
 void mp3play_play_queue(uint32_t n, uint32_t start, uint32_t src_kind, uint32_t src_parent, int shuffled, uint32_t seed);
 /* The persisted values (cores/settings_core.h order: volume, repeat, ReplayGain mode). */
 extern uint32_t last_state, last_boot[2];             /* Info: the restore's outcome and the three words read at boot */

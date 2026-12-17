@@ -100,6 +100,16 @@ int library_cue(uint32_t id, uint32_t *start, uint32_t *end)
     *start = c.start; *end = c.end;
     return 1;
 }
+/* Chapters (ID3v2 CHAP, index version 2): how many a track has and where its first is; the start of chapter k (samples at the file's rate) and its title. */
+uint32_t library_chapters(uint32_t id, uint32_t *first)
+{
+    uint32_t f = 0, n = 0;
+    if (lib_state != 1 || id >= lib.n_tracks || !lib_chapters(&lib, id, &f, &n)) return 0;
+    *first = f;
+    return n;
+}
+uint32_t library_chapter_start(uint32_t k) { lib_chap_t c; if (lib_state != 1) return 0; lib_chapter(&lib, k, &c); return c.start; }
+void library_chapter_title(uint32_t k, char *out, uint32_t cap) { lib_chap_t c; out[0] = 0; if (lib_state != 1) return; lib_chapter(&lib, k, &c); lib_str(&lib, c.title, out, cap); }
 int library_same_file(uint32_t a, uint32_t b)
 {
     lib_track_t x, y;

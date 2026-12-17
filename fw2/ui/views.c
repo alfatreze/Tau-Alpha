@@ -14,6 +14,7 @@
 #include "fullscreen_view.h"
 #include "configure_view.h"
 #include "controls_view.h"
+#include "chapters_view.h"
 #include "help_view.h"
 #include "meter.h"
 
@@ -26,7 +27,7 @@ static void view_frame_end(void) { if (frame_active) { helios_flush_now(); gfx_f
 
 /* Library */
 static void lib_enter(void) { browser_enter(); browser_view_enter(); }
-static int  lib_input(uint32_t edge) { return browser_key(edge) ? V_NOWPLAYING : VW_STAY; }
+static int  lib_input(uint32_t edge) { const int r = browser_key(edge); return r == 2 ? V_CHAPTERS : r ? V_NOWPLAYING : VW_STAY; }
 static void lib_mark(void) { helios_dirty(R_LIST); }
 /* Info: the page redraws every quarter second */
 static const views_diag_t *dg;                               /* the diagnostics pages, registered by the app (ui does not include diagnostics) */
@@ -75,6 +76,7 @@ static const view_t tab[VIEW_COUNT] = {
     [V_CONTROLS]   = { controls_view_enter, 0, controls_view_input, controls_view_mark, RM(R_CONTROLS), controls_view_redraw },
     [V_HELP]       = { help_view_enter, 0, help_view_input, help_view_mark, RM(R_HELP), help_view_redraw },
     [V_ABOUT]      = { about_enter, 0, about_input, about_mark, RM(R_ABOUT), about_enter },
+    [V_CHAPTERS]   = { chapters_view_enter, 0, chapters_view_input, 0, RM(R_CHAPTERS), chapters_view_enter },
     [V_CHECK]      = { check_enter, check_exit, check_input, check_mark, RM(R_CHECK), check_repaint },
     [V_FULLSCREEN] = { fullscreen_view_enter, 0, nowplaying_input, fullscreen_view_mark, RM(R_FS_FIG) | RM(R_FS_FOOT), fullscreen_view_enter },
 };
@@ -97,6 +99,7 @@ void views_init(void)
     helios_region(controls_view_draw, 0, HL_WHOLE);                     /* R_CONTROLS */
     helios_region(help_view_draw, 0, HL_WHOLE);                         /* R_HELP */
     helios_region(about_redraw, 0, HL_WHOLE);                           /* R_ABOUT */
+    helios_region(chapters_view_draw, 0, HL_WHOLE);                     /* R_CHAPTERS */
     vw_init(&vw, tab, VIEW_COUNT, V_NOWPLAYING);
     vw.overlay = V_REPORT;                                              /* the Report is looked at from Info or Configure: Back from them must not lead into it again */
     vw.frame_begin = view_frame_begin; vw.frame_end = view_frame_end;

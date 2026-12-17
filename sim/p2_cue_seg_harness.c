@@ -67,6 +67,8 @@ static void pure_tests(void)
 /* ---- the pump model: one file, a list of tracks in a queue, frames of random size, the transport's accounting ---- */
 typedef struct { uint32_t put[NT]; uint32_t first[NT], last[NT]; int opened[NT]; uint32_t hand, reopen, acct_err, order_bad; } res_t;
 static uint16_t qids[NT];
+/* frames of one size; after this track opened, its successor is made non-contiguous (the queue changed after the segment's `cont` was decided) */
+static uint32_t fixed_frame; static int sabotage = -1;
 
 /* Plays the queue from entry 0 as the transport does: open, lead seek, decode frames, cap, account, hand over or end; returns when the queue ends. */
 static void pump(uint32_t total, uint32_t n, int repeat, res_t *r, uint32_t maxframe)
@@ -79,10 +81,11 @@ static void pump(uint32_t total, uint32_t n, int repeat, res_t *r, uint32_t maxf
         if (guard) r->reopen++;
         uint32_t pos = c.start;                                       /* the lead seek: the decoder is at the segment start */
         c.pos = pos; c.cont = (uint8_t)cseg_peek(&c, &q, lk, same, 0);
+        if (sabotage == (int)id) lib[id + 1].s += 1000u;
         tl_seg_t *g = tl_open(&tl, gen, pos, c.lim - pos, 0, 1, 1, 0); int open = g != 0; uint16_t cur = id; r->opened[cur] = 1; r->first[cur] = pos;
         int ended = 0;
         for (int fr = 0; !ended && pos < total && fr < 4000000; fr++) {
-            uint32_t np = 1u + rnd(maxframe); if (np > total - pos) np = total - pos;
+            uint32_t np = fixed_frame ? fixed_frame : 1u + rnd(maxframe); if (np > total - pos) np = total - pos;
             const uint32_t npa = cseg_cap(&c, c.pos, np); out += npa;
             uint32_t n2 = npa;
             for (int spin = 0; ; spin++) {                                  /* cue_account_cue */
@@ -91,10 +94,11 @@ static void pump(uint32_t total, uint32_t n, int repeat, res_t *r, uint32_t maxf
                 if (k) { tl_put(&tl, k); r->put[cur] += k; r->last[cur] = c.pos; n2 -= k; }
                 if (!cseg_done(&c)) break;
                 const uint16_t nx = cseg_advance(&c, &q, lk, same, 0);
-                if (nx == Q_NONE) { ended = 1; break; }
+                if (nx == Q_NONE) { if (n2) { tl_put(&tl, n2); r->put[cur] += n2; } ended = 1; break; }
                 if (open && tl_close(&tl)) r->acct_err++;
                 gen++; r->hand++; cur = nx; r->opened[cur] = 1; r->first[cur] = c.pos;
                 if (r->first[cur] != lib[cur].s || c.start != lib[cur].s) r->order_bad++;
+                if (sabotage == (int)cur) lib[cur + 1].s += 1000u;
                 g = tl_open(&tl, gen, c.pos, c.lim - c.pos, 0, 1, 1, 0); open = g != 0;
             }
             pos += np;
@@ -130,6 +134,15 @@ static void model_tests(void)
     chk(r.hand == 4u && r.reopen == 1u, "a gap in the list is a re-open, the contiguous ones around it are hand-overs");
     chk(r.first[3] == 1350000u && r.put[3] == b[4] - 1350000u, "the track after the gap starts at its own mark");
     lib[3].s = b[3];
+    /* a shuffle (or repeat) changes the next entry after the segment's continuation was decided, mid-frame: the frame that crosses the end was not cut, the excess pairs go onto the closing segment
+     * (nothing is lost, nothing is attributed to the wrong track) and the timeline's accounting reports the difference (acct_bad in the firmware) */
+    fixed_frame = 3777u; sabotage = 2; pump(total, 6, RPT_OFF, &r, 0);
+    { const uint32_t k = (b[3] + 3776u) / 3777u, excess = k * 3777u - b[3];
+      chk(excess > 0u && r.put[2] == b[3] - b[2] + excess, "a frame that crossed a segment's end after the queue changed: the excess pairs are put on the closing segment");
+      chk(r.acct_err == 1u, "and the segment's accounting reports it (once)");
+      uint32_t sum = 0; for (int i = 0; i < 3; i++) sum += r.put[i];
+      chk(sum == k * 3777u, "no pair is lost or counted twice up to there"); }
+    fixed_frame = 0; sabotage = -1; lib[3].s = b[3];
     /* the next entry is another file */
     lib[3].file = 2; pump(total, 6, RPT_OFF, &r, 1500u);
     chk(r.put[2] == b[3] - b[2] && r.reopen >= 1u, "a next entry in another file is not a continuation");

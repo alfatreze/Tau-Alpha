@@ -1,0 +1,49 @@
+# Mutants of fw2/cores/chapters_core.h (red-then-green: sim/test_p2_chapters.py builds each one and it must fail; sim/mutate.py applies them).
+# Each edit's find text must occur exactly once in the source (sim/test_mutants_integrity.py).
+file: fw2/cores/chapters_core.h
+macro: BUG
+=== mutant 1: the window does not follow the selection down
+<<< find
+    if (c->sel >= c->top + c->rows) c->top = c->sel + 1u - c->rows;
+>>> replace
+    if (c->sel >= c->top + c->rows) (void)0;
+=== mutant 2: Down on the last chapter does not wrap to the first
+<<< find
+    if (delta > 0) c->sel = c->sel + 1u >= c->n ? 0u : c->sel + 1u; else c->sel = c->sel == 0u ? c->n - 1u : c->sel - 1u;
+>>> replace
+    if (delta > 0) c->sel = c->sel + 1u >= c->n ? c->n - 1u : c->sel + 1u; else c->sel = c->sel == 0u ? c->n - 1u : c->sel - 1u;
+=== mutant 3: a page forward wraps to the first chapter
+<<< find
+    if (dir > 0) c->sel = c->sel + c->rows >= c->n ? c->n - 1u : c->sel + c->rows; else c->sel = c->sel < c->rows ? 0u : c->sel - c->rows;
+>>> replace
+    if (dir > 0) c->sel = c->sel + c->rows >= c->n ? 0u : c->sel + c->rows; else c->sel = c->sel < c->rows ? 0u : c->sel - c->rows;
+=== mutant 4: the search finds the chapter before the one that starts exactly here
+<<< find
+    while (hi - lo > 1u) { const uint32_t mid = lo + (hi - lo) / 2u; if (st(ctx, first + mid) <= pos) lo = mid; else hi = mid; }
+>>> replace
+    while (hi - lo > 1u) { const uint32_t mid = lo + (hi - lo) / 2u; if (st(ctx, first + mid) < pos) lo = mid; else hi = mid; }
+=== mutant 5: a position exactly at the first chapter's start is before it
+<<< find
+    if (!n || st(ctx, first) > pos) return CH_NONE;
+>>> replace
+    if (!n || st(ctx, first) >= pos) return CH_NONE;
+=== mutant 6: the remembered chapter outlives its end
+<<< find
+    if (c->ok && c->id == id && c->first == first && c->n == n && pos >= c->lo && pos < c->hi) return c->cur;
+>>> replace
+    if (c->ok && c->id == id && c->first == first && c->n == n && pos >= c->lo) return c->cur;
+=== mutant 7: the remembered chapter is kept for another track
+<<< find
+    if (c->ok && c->id == id && c->first == first && c->n == n && pos >= c->lo && pos < c->hi) return c->cur;
+>>> replace
+    if (c->ok && c->first == first && c->n == n && pos >= c->lo && pos < c->hi) return c->cur;
+=== mutant 8: A plays from the selected row's number, not the chapter's index
+<<< find
+static inline uint32_t chl_sel_start(const chl_t *c, ch_start_fn st, void *ctx) { return c->n ? st(ctx, c->first + c->sel) : 0u; }
+>>> replace
+static inline uint32_t chl_sel_start(const chl_t *c, ch_start_fn st, void *ctx) { return c->n ? st(ctx, c->sel) : 0u; }
+=== mutant 9: opening does not bring the selection into the window
+<<< find
+    c->first = first; c->n = n; c->rows = (uint8_t)rows; c->sel = sel; c->top = 0; chl_fix(c);
+>>> replace
+    c->first = first; c->n = n; c->rows = (uint8_t)rows; c->sel = sel; c->top = 0;

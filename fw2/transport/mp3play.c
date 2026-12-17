@@ -111,7 +111,8 @@ SMALL static void seek_req_poll(void)
 }
 SMALL void mp3play_scrub_set(uint32_t on, uint32_t pos_pairs) { if (on && !mp.scrub_on) mp.scrubs++; mp.scrub_on = on ? 1u : 0u; mp.scrub_pos = pos_pairs; }
 
-SMALL static void shuffle_set(uint32_t on)
+/* Cold: a toggle in a menu, not a playback path (it rebuilds the queue from the library). */
+P2_COLD_TEXT static void shuffle_set(uint32_t on)
 {
     if ((on ? 1u : 0u) == (lp.shuffle ? 1u : 0u) || lib_state != 1) return;
     if (!on) { uint32_t st = 0, n = library_build_queue((uint8_t)qsrc_kind, qsrc_parent, 0, library_orig_buf(), 16384u, &st, 0); if (n) queue_restore(&q, library_orig_buf(), n); }
@@ -305,6 +306,9 @@ SMALL const np_info_t *mp3play_np(void)
     np.gov = mp.gov_mode; np.degrade = mp.degrade;
     return &np;
 }
+
+/* The next track to start begins at `pairs` of its file (an ID3 chapter): armed before mp3play_play_queue, used once by begin_track (cue_open). */
+void mp3play_mark_arm(uint32_t pairs) { mark_lead_p = pairs; }
 
 SMALL void mp3play_play_queue(uint32_t n, uint32_t start, uint32_t src_kind, uint32_t src_parent, int shuffled, uint32_t seed)
 {

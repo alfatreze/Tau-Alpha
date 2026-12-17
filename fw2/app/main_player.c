@@ -19,6 +19,7 @@
 #include "../settings/settings.h"
 #include "../transport/mp3play.h"
 #include "../ui/views.h"
+#include "../ui/chapters_view.h"
 #include "../ui/nowplaying.h"
 #include "../ui/theme.h"
 #include "../ui/meter.h"
@@ -112,7 +113,8 @@ int main(void)
           if (bs == BL_WAKE || blank.blanked) { edge = 0; rel = 0; keys = 0; } }
         const uint32_t cur = views_cur(), np_like = (cur == V_NOWPLAYING || cur == V_FULLSCREEN);
         { uint32_t rep = 0;
-          if (cur == V_LIBRARY || cur == V_SETTINGS || cur == V_INFO || cur == V_CONFIGURE || cur == V_CONTROLS || cur == V_HELP || cur == V_ABOUT)      /* hold a direction to repeat */
+          if (cur == V_LIBRARY || cur == V_CHAPTERS || cur == V_SETTINGS || cur == V_INFO ||
+                  cur == V_CONFIGURE || cur == V_CONTROLS || cur == V_HELP || cur == V_ABOUT)      /* hold a direction to repeat */
               edge = kr_step(&kr_pad, edge, keys, KEY_UP | KEY_DOWN | KEY_LEFT | KEY_RIGHT, now, CLK_HZ * 2u / 5u, CLK_HZ / 14u, &rep);
           else if (np_like && !(keys & KEY_SELECT)) edge = kr_step(&kr_vol, edge, keys, KEY_UP | KEY_DOWN, now, CLK_HZ * 2u / 5u, CLK_HZ / 14u, &rep);                                  /* hold Up/Down for volume */
         }
@@ -130,13 +132,15 @@ int main(void)
             if (cur == V_REPORT) views_report_refresh(); else views_switch(V_REPORT); }      /* Select+Start: one screenshot decodes every counter; again refreshes */
         else if (cur == V_REPORT) { if (edge) views_input(edge); }
         else if ((rel & KEY_START) && !st_used)                                               /* Start: Settings (closes Settings or the library) */
-            views_switch(cur == V_SETTINGS || cur == V_LIBRARY || cur == V_HALCYON || cur == V_CONFIGURE || cur == V_CONTROLS || cur == V_HELP || cur == V_ABOUT ? V_NOWPLAYING : V_SETTINGS);
+            views_switch(cur == V_SETTINGS || cur == V_LIBRARY || cur == V_CHAPTERS || cur == V_HALCYON ||
+                           cur == V_CONFIGURE || cur == V_CONTROLS || cur == V_HELP || cur == V_ABOUT ? V_NOWPLAYING : V_SETTINGS);
         else if ((rel & KEY_SELECT) && !sel_used) {                                           /* Select: the library (back a level inside it) */
             if (cur == V_LIBRARY) views_input(KEY_B); else views_switch(np_like ? (nowplaying_fallback() ? V_HELP : V_LIBRARY) : V_NOWPLAYING);
         }
         else if ((keys & KEY_SELECT) && (edge & KEY_B)) views_switch(np_like ? (P2_DIAG ? V_INFO : V_ABOUT) : V_NOWPLAYING);
         else if (np_like) {
             if ((keys & KEY_START) && (edge & KEY_X)) views_switch(V_CONFIGURE);                  /* Start+X: the Configure page of the current meter */
+            else if ((keys & KEY_START) && (edge & KEY_Y)) (void)chapters_view_open_playing();            /* Start+Y: the chapters of the playing track (nothing when it has none) */
             else if (keys & KEY_SELECT) {                                                     /* Select + ... */
                 if (edge & KEY_UP) mp3play_act(MPA_ALBUM, -1);
                 if (edge & KEY_DOWN) mp3play_act(MPA_ALBUM, 1);
