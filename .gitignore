@@ -54,6 +54,7 @@ toolchain/
 # Simulation captures
 sim/*.bin
 sim/*.txt
+!sim/p2_waterfall_ref.c.txt
 
 # Regenerable design-review captures. `make visual-review` writes the exact
 # decoded packaged splash here, alongside the authored source for comparison.
