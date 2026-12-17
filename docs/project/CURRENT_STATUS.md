@@ -216,6 +216,6 @@ its `docs/STATUS_HANDOFF.md`. The shared surface is `docs/project/CROSS_PROJECT_
 | Decisions | `docs/project/DECISIONS.md` |
 | Design references | `PHASE_F_SPEC`, `HELIOS_SPEC`, `HELIOS_ARCHITECTURE_REVIEW_2026-09-28`, `TALOS_REVIEW_2026-09-28`, `TALOS2_REIMPLEMENTATION_PLAN`, `METER_MODULE_SPEC`, `THEME_SPEC`, `MEDIA_LIBRARY_0.4_SPEC`, `PHASE_G_SPEC`, `TEST_SUITE_SPEC`, `MMIO_ALLOCATION`, `IMAGE_FORMATS`, `FLAC_LPC_KERNEL_DESIGN`, `CYMO_AUDIO_ENGINE`, `CYMO_AUDIO_ENGINE_REVIEW` |
 | Card install | `docs/project/CARD_INSTALL_PROCEDURE.md`, `tools/install_dev_core.py` |
-| Packaging with a specific firmware-flag combo | `tools/package_dev_build.py --build-flags` (B-448 — always use this, not a manual pre-build, for `RAM_192K`/`CLK66`/`SDRAM_BUSY`/`LPC_FW`) |
+| Packaging with a specific firmware-flag combo | `tools/package_dev_build.py --build-flags` (B-448: builds `fw2/build.sh` with the flags, e.g. `PLAYER2=1,FLAC2=1,LPC=1,PACKS=1,DIAG=1`, right before packaging) |
 | VM fit launches | `tools/vm_fit.py launch/status/collect` — **always state an estimated duration and local finish clock time when launching (new rule, CLAUDE.md section 3)** |
 | Skill knowledge | `analogue-pocket-dev` skill, KB-069 (memory-inference), KB-077 (build-clobber), KB-078 (JTAG polling limits), KB-079 (interact.json 16-entry cap), KB-080 (data.json reload-bit clutter), KB-083 (borrowed imprecise tick → resampler beat bug), KB-084 (reset-on-enable for toggled stateful units) |

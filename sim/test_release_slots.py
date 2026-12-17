@@ -159,7 +159,7 @@ check("check_meter_slots refuses a required slot 10 (a missing user file must no
 check("check_meter_slots refuses a package that holds a tau-meters.bin", bad({}, ["Assets/tau/common/tau-meters.bin"]))
 check("check_meter_slots refuses slot 10 under another file name", bad({"filename": "meters.bin"}))
 check("check_meter_slots accepts a core without slot 10 (v0.7.1)", ctp.check_meter_slots([], []) is None)
-check("wants_packs: a PACKS=1 Player 2 build, and only that", pdb.wants_packs("player2", "PLAYER2=1,PACKS=1,DIAG=0") and not pdb.wants_packs("player2", "PLAYER2=1") and not pdb.wants_packs("diagnostic", "PACKS=1") and not pdb.wants_packs("player2", None))
+check("wants_packs: a PACKS=1 build, and only that", pdb.wants_packs("PLAYER2=1,PACKS=1,DIAG=0") and not pdb.wants_packs("PLAYER2=1") and not pdb.wants_packs(None))
 mk = (ROOT / "tools/make_release.py").read_text()
 check("make_release.py --player2 builds both release cores with PACKS=1 (slots 9 and 10 come with it)", mk.count('PACKS=1,DIAG=0') == 1 and mk.count('PACKS=1,DIAG=1') == 1)
 check("make_release.py --player2 gives both cores slot 11: --save-file with parameters 0x22 and no seed, in the arguments both packager calls share", mk.count('"--save-file", "--save-file-params", "0x22", "--save-file-no-seed"') == 1 and mk.index('"--save-file", "--save-file-params"') < mk.index('sh(base_args + ["--build-flags", "PLAYER2=1,FLAC2=1,LPC=1,PACKS=1,DIAG=0"])'))

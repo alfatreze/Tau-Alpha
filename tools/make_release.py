@@ -13,10 +13,10 @@ Pocket base folders (Cores, Platforms, Assets). Version and date come from dist/
 Channel from the tag (tools/tau_layout.py): vX.Y.Z = Stable (alfatreze.TAU + 'TAU Diagnostics' on platform tau); any pre-release label =
 Preview ('TAU Preview' + 'TAU Preview Diagnostics' on platform tau_preview, reading TAU's media in place). Zips: <core id, spaces as _>_<version>_<date>.zip
 
-Steps: build both ROMs, package the normal core (package.py), package the diagnostic core
-(tools/package_dev_build.py --release-diagnostic), check both, write release/<name>.zip x2, release/tau-compat.json (Tau Omega's compatibility manifest, tools/tau_compat.py,
+Steps (--player2, the only release path): build and package the normal core (DIAG=0) and the Diagnostic Build (DIAG=1) with
+tools/package_dev_build.py --semver (--diagnostic-core for the second), check both, write release/<name>.zip x2, release/tau-compat.json (Tau Omega's compatibility manifest, tools/tau_compat.py,
 RELEASE_SYSTEM_SPEC section 10) and release/SHA256SUMS.txt listing all three, then print the gh command that publishes them.
-Bump the version first (fw/player.c APP_VER, core.json, README 'Current version', CHANGELOG); build.sh refuses a mismatch.
+Bump the version first (core.json, README 'Current version', CHANGELOG); the packager stamps the full version into each ROM (tools/tau_version.py).
 """
 import argparse
 import hashlib
