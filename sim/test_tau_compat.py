@@ -201,7 +201,7 @@ with tempfile.TemporaryDirectory() as t:
         if p["core_id"] == "alfatreze.TAU":
             check(all(lay[c + "tau-presets/1/" + n]["role"] == "shared" and not lay[c + "tau-presets/1/" + n]["required"] and lay[c + "tau-presets/1/" + n]["slot"] is None for n in ("index.tpi", "p0.tpr")),
                   "the factory meter presets (tau-presets/) are shared: seeded when missing, an edited copy is only a warning (B-982)")
-        check(lay[c + "tau-library.tdb"]["role"] == "generated" and lay[c + "tau-library.tdb"]["format"] == {"name": "tau-library", "version": 1, "root": "/" + c}, "library index: generated, format v1")
+        check(lay[c + "tau-library.tdb"]["role"] == "generated" and lay[c + "tau-library.tdb"]["format"] == {"name": "tau-library", "version": 2, "root": "/" + c}, "library index: generated, format up to v2 (what the firmware reads: cue and chapters indexes are v2)")
         check(all(lay[c + n]["role"] == "generated" and not lay[c + n]["required"] and lay[c + n]["slot"] is None for n in ("tau-names.bin", "tau-names.json"))
               and lay[c + "tau-names.bin"]["format"] == {"name": "tau-names", "version": 1} and lay[c + "tau-names.json"]["format"]["name"] == "tau-names-manifest", "the name sidecar is listed: generated, optional, no data slot, format tau-names v1 / manifest")
         check(lay[c + "tau-assets.bin"]["role"] == "user" and lay[c + "tau-assets.bin"]["format"]["name"] == "TAUA", "tau-assets.bin: user data, TAUA")
@@ -249,8 +249,10 @@ with tempfile.TemporaryDirectory() as t:
     check(any(l == "warn" and "stale" in m for l, m in tc.check_card(doc, card)), "card: a stray file in the core folder is a stale-file warning")
     (card / "Cores/alfatreze.TAU/old.bin").unlink()
     tdb = card / "Assets/tau/common/tau-library.tdb"
+    tdb.write_bytes((0x42494C54).to_bytes(4, "little") + (3).to_bytes(2, "little") + (3).to_bytes(2, "little") + bytes(120))
+    check(any("reader version 3" in m for l, m in tc.check_card(doc, card)), "card: an index needing reader version 3 is refused")
     tdb.write_bytes((0x42494C54).to_bytes(4, "little") + (2).to_bytes(2, "little") + (2).to_bytes(2, "little") + bytes(120))
-    check(any("reader version 2" in m for l, m in tc.check_card(doc, card)), "card: an index needing reader version 2 is refused")
+    check(not any("reader version" in m for l, m in tc.check_card(doc, card)), "card: an index needing reader version 2 (cue, chapters) is accepted: the firmware reads it")
     tdb.write_bytes((0x42494C54).to_bytes(4, "little") + (1).to_bytes(2, "little") + (1).to_bytes(2, "little") + bytes(120))
     check(any("does not parse" in m for l, m in tc.check_card(doc, card)), "card: a damaged v1 index is reported (root cannot be read)")
     ent = tau_library.synth(5, 2, 1)

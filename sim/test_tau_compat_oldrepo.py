@@ -5,7 +5,7 @@
 repository (D-L05) names a commit that only the old repository has, so git_show() falls back to the archive repositories (TAU_ARCHIVE_REPOS, default: the sibling
 folder tau-alpha-old) when, and only when, this tree has no such commit. Checks, on two throwaway repositories: a commit only the archive has is read; a commit this tree
 has is read from this tree and a missing path in it is NOT searched in the archive (the mp3_soc.v rename fallback relies on that error); an unknown commit names every
-repository searched; the default sibling folder works with the variable unset; and a whole fit (an RBF, its manifest, an archive-only commit) gives its CORE_VERSION."""
+repository searched; the default sibling folder works with the variable unset (also from a git worktree nested in the main checkout); and a whole fit (an RBF, its manifest, an archive-only commit) gives its CORE_VERSION."""
 import hashlib, json, os, subprocess, sys, tempfile
 from pathlib import Path
 
@@ -59,6 +59,10 @@ with tempfile.TemporaryDirectory() as td:
     check("an archive path that does not exist is skipped, the error is clear", "no such commit" in err)
     del os.environ["TAU_ARCHIVE_REPOS"]
     check("with the variable unset the sibling folder tau-alpha-old is searched", tc.git_show(c_old, "src/fpga/core/tau_soc.v", new) == SOC)
+    wt = new / ".claude" / "worktrees" / "wt"                # a git worktree nested in the main checkout: the archive is next to the MAIN checkout, not next to the worktree
+    git(new, "worktree", "add", "-q", "-b", "wtb", str(wt))
+    check("from a nested worktree the default finds tau-alpha-old next to the main checkout", tc.git_show(c_old, "src/fpga/core/tau_soc.v", wt) == SOC)
+    check("a commit this worktree has is still read from the worktree", tc.git_show(c_new, "src/fpga/core/tau_soc.v", wt) == "// new\n")
     # a whole fit: RBF + manifest naming the archive-only commit; the rename fallback (tau_soc.v missing, mp3_soc.v present) is the older commit's case
     c_ren = make_repo(base / "tau-alpha-old2", {"src/fpga/core/mp3_soc.v": SOC})
     rbf = Path(td) / "ap_core.rbf"; rbf.write_bytes(b"rbf bytes")

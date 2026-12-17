@@ -134,10 +134,20 @@ def _has_commit(repo, commit):
 def archive_repos(root=ROOT):
     """The repositories that may hold a commit this tree does not: a fit manifest records the commit the fit was built from, and every fit made
     before the fresh-root repository (D-L05) names a commit that exists only in the old one. TAU_ARCHIVE_REPOS (paths separated by the OS path
-    separator) replaces the default, a sibling folder `tau-alpha-old` of the tree."""
+    separator) replaces the default: a sibling folder `tau-alpha-old` of the tree, or of the main checkout when the tree is a git worktree."""
     env = os.environ.get("TAU_ARCHIVE_REPOS")
-    cand = [Path(x) for x in env.split(os.pathsep) if x] if env else [Path(root).resolve().parent / "tau-alpha-old"]
-    return [c for c in cand if c.is_dir()]
+    if env:
+        cand = [Path(x) for x in env.split(os.pathsep) if x]
+    else:                                                    # next to this tree, and next to the main checkout when this tree is a git worktree (.claude/worktrees/NAME)
+        cand = [Path(root).resolve().parent / "tau-alpha-old"]
+        g = subprocess.run(["git", "rev-parse", "--path-format=absolute", "--git-common-dir"], cwd=root, capture_output=True, text=True)
+        if g.returncode == 0 and g.stdout.strip():
+            cand.append(Path(g.stdout.strip()).parent.parent / "tau-alpha-old")
+    out = []
+    for c in cand:
+        if c.is_dir() and c.resolve() not in [o.resolve() for o in out]:
+            out.append(c)
+    return out
 
 
 def git_show(commit, path, root=ROOT):
@@ -247,7 +257,7 @@ def tree_facts(root=ROOT):
     pm = re.search(r"#define\s+MTR_PACK_ABI_MINOR\s+(\d+)u", (root / "fw2/cores/meter_pack_core.h").read_text())
     if not sv or not pa or not pm:
         raise CompatError("cannot read SF_LAYOUT_VERSION (fw2/cores/settings_core.h) or MTR_PACK_ABI_MAJOR / MTR_PACK_ABI_MINOR (fw2/cores/meter_pack_core.h)")
-    return {"library_index_version": int(tl.group(1)), "assets_sections": sorted(sections),
+    return {"library_index_version": int(tl.group(1)), "library_index_reads": int(lib.group(1)), "assets_sections": sorted(sections),
             "assets_read_limit_bytes": int(mx.group(1), 0), "report_tags_max": last,
             "persist_layout": int(sv.group(1)), "packs_abi": int(pa.group(1)), "packs_abi_minor": int(pm.group(1))}
 
@@ -350,7 +360,7 @@ def firmware_formats(root=ROOT):
     if not nm:
         raise CompatError("cannot read the name sidecar version check (fw2/cores/names_core.h)")
     return {"tau-names.bin": {"name": "tau-names", "version": int(nm.group(1))}, "tau-names.json": {"name": "tau-names-manifest", "version": 1},
-            "tau-library.tdb": {"name": "tau-library", "version": t["library_index_version"]},
+            "tau-library.tdb": {"name": "tau-library", "version": t["library_index_reads"]},     # the newest index the firmware READS (a cue or chapters index is v2); library_index_version is what Omega writes
             "tau-assets.bin": {"name": "TAUA", "version": int(taua.group(1)), "sections": t["assets_sections"],
                                "max_bytes": t["assets_read_limit_bytes"], "preserve_unknown_sections": True},
             "tau-meters.bin": {"name": "TPKB", "version": 2, "max_bytes": 4456448, "preserve_unknown_sections": False},      # the user's meter bin (data slot 10): a v2 bin, never shipped, written by Tau Omega (the firmware reads v2 only)
