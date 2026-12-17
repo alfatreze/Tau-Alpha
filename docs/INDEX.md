@@ -222,8 +222,6 @@ Every Markdown document of the repository outside `third_party/`, `docs/interop/
 | File | Title | Status |
 |---|---|---|
 | [AUDIT_TRAIL.md](project/AUDIT_TRAIL.md) | Tau audit trail |  |
-| [AUDIT_TRAIL.md](project/AUDIT_TRAIL.md) | Tau audit trail |  |
-| [AUDIT_TRAIL.md](project/AUDIT_TRAIL.md) | Tau audit trail |  |
 | [CARD_INSTALL_PROCEDURE.md](project/CARD_INSTALL_PROCEDURE.md) | SD card install procedure |  |
 | [CROSS_PROJECT_INTERFACE.md](project/CROSS_PROJECT_INTERFACE.md) | Tau-Alpha ↔ Tau Omega: how the two projects share documentation |  |
 | [CURRENT_STATUS.md](project/CURRENT_STATUS.md) | Current status (one page) |  |
