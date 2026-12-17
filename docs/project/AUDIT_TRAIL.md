@@ -17531,3 +17531,9 @@ Evidence: HOST (builder, tests, docs; no firmware change) and a Pocket observati
 
 Card: the index written during the B-1341 sync lists the 4 unplayable CBR cue tracks until the library is rebuilt with this fix (a card write, owner's OK needed). NOT run: a Pocket with the fix; the full `make test-host` (tools, sim, docs only).
 
+## B-1343 (2026-12-17): Omega 0.6.6 sync of a cue album on the Pocket card, read only (owner's run)
+
+Evidence: POCKET CARD CONTENTS (read from `/Volumes/Pock` after the owner synced the album `maazel_rimsky_korsakov_scheherazade` with Tau Omega 0.6.6; nothing played on a Pocket, nothing written by me). The album folder holds the FLAC (286 MB) and its `.cue` (1,157 B), so Omega copies the sheet. The card's `Assets/tau/common/tau-library.tdb` is **format version 1**, 244 tracks, 0 chapters, build id `5B106DFD`, written 23:37 with the names sidecar: the Maazel image is ONE plain track (flags 0) and the 16 `CUE ...` test albums are listed as plain files (22 tracks), so Omega's rebuild replaced the version 2 index of the earlier sync (1,271 tracks, build id `F25F1B0E`). The owner's report: synced with Omega 0.6.6 "with cue"; Omega's own note: not installed on a real Pocket card, real ripper cue sheets, audiobooks and a cue-capable Tau Alpha build untested, and the Tau Alpha release must bump `requires_omega.library_index_version` to 2 and `min_omega` to 0.6.6 and be above 0.7.5 (recorded in ROADMAP section 2 item 4).
+
+NOT known: whether Omega 0.6.6 writes version 2 under some condition (this album produced version 1); what the owner saw on the Pocket. NOT run: the Pocket. Consequence for the card: it now holds Omega's version 1 index; my version 2 index of the 16 test albums is gone until `sync_media.py --library` is run again.
+
