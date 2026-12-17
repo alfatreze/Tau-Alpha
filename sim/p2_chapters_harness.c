@@ -40,6 +40,12 @@ int main(void)
     chl_open(&c, 0, 0, 9, 0); chl_move(&c, 1); chl_page(&c, 1); chk(c.sel == 0, "an empty list does nothing");
     chl_open(&c, 0, 100, 9, 57); chk(c.sel == 57 && c.sel >= c.top && c.sel < c.top + 9, "opening on a given chapter (the one playing) shows it");
     chl_open(&c, 10, 50, 9, 3); chk(chl_sel_start(&c, st, 0) == tab[13], "A plays from the selected chapter's start (first + selected)");
+    { const uint8_t hc[9] = { 0, 1, 0, 0, 1, 0, 0, 0, 1 };                 /* the footer hint follows the highlighted row */
+      chk(ch_hint(hc, 9, 40, 41) == 1 && ch_hint(hc, 9, 40, 44) == 1 && ch_hint(hc, 9, 40, 48) == 1, "the hint shows on a highlighted row that has chapters");
+      chk(ch_hint(hc, 9, 40, 40) == 0 && ch_hint(hc, 9, 40, 42) == 0 && ch_hint(hc, 9, 40, 47) == 0, "the hint is hidden on a highlighted row without chapters, whatever the other rows hold");
+      chk(ch_hint(hc, 5, 40, 44) == 1 && ch_hint(hc, 4, 40, 44) == 0, "a highlighted row beyond the rows drawn never shows it");
+      chk(ch_hint(hc, 9, 40, 39) == 0 && ch_hint(hc, 0, 0, 0) == 0, "a selection above the window, or an empty list, never shows it");
+      chk(ch_hint(hc, 9, 0, 1) == 1 && ch_hint(hc, 9, 1000, 1004) == 1, "it works at any scroll offset"); }
     calls = 0; chl_open(&c, 0, 16384u, 9, 0); for (int i = 0; i < 1000; i++) chl_move(&c, 1); chk(calls == 0, "moving the selection never reads the chapter table (the view asks for the nine visible rows only)");
 
     /* ---- which chapter is this ---- */

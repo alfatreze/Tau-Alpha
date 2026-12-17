@@ -4,6 +4,7 @@
 #include "browser_view.h"
 #include "../gfx/gfx.h"
 #include "../transport/browser.h"
+#include "../cores/chapters_core.h"
 #include "theme.h"
 #define BG   UI_BG_SCREEN
 #define FG   UI_WHITE
@@ -13,12 +14,20 @@
 #define ROW_H 30u
 #define TOP_Y 34u
 static uint32_t drawn_gen = 0xFFFFFFFFu;
+static int8_t foot_ch = -1;                                   /* the footer's second line as drawn: 1 with "Y CHAPTERS", 0 without, -1 not drawn */
+static void foot_draw(int ch)
+{
+    if (foot_ch == ch) return;
+    foot_ch = (int8_t)ch;
+    gfx_rect(0, 340, GFX_W, 18, BG);
+    gfx_text(20, 340, ch ? "A OPEN OR PLAY  B BACK  Y CHAPTERS" : "A OPEN OR PLAY  B BACK", DIM, BG);
+}
 
 void browser_view_enter(void)
 {
     gfx_rect(0, 0, GFX_W, GFX_H, BG);
     gfx_text(20, 322, "UP DOWN MOVE  LEFT RIGHT PAGE", DIM, BG);
-    gfx_text(20, 340, "A OPEN OR PLAY  B BACK  Y CHAPTERS", DIM, BG);
+    foot_ch = -1;                                             /* the footer's second line is drawn with the first list */
     drawn_gen = 0xFFFFFFFFu;
 }
 void browser_view_draw(void)
@@ -26,6 +35,7 @@ void browser_view_draw(void)
     const browser_view_t *v = browser_view();
     if (v->gen == drawn_gen) return;
     drawn_gen = v->gen;
+    foot_draw(ch_hint(v->has_ch, v->n, v->top, v->sel));
     gfx_rect(0, 4, GFX_W, 24, BG);
     gfx_text(20, 6, v->head, ACC, BG);
     char pos[20]; uint32_t n = 0, a = v->count ? v->sel + 1u : 0u, c = v->count; char t[12]; uint32_t k;

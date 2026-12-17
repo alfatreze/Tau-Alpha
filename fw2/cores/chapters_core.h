@@ -42,6 +42,12 @@ static inline void chl_page(chl_t *c, int dir)                   /* a page at a 
 }
 /* The start of the selected chapter (what A plays from). */
 static inline uint32_t chl_sel_start(const chl_t *c, ch_start_fn st, void *ctx) { return c->n ? st(ctx, c->first + c->sel) : 0u; }
+/* The library footer's "Y CHAPTERS" hint: shown only while the highlighted row is a track that has chapters.
+ * has_ch[i] describes visible row i; sel is the list index of the highlighted row, top that of the first visible row. */
+static inline int ch_hint(const uint8_t *has_ch, uint32_t n, uint32_t top, uint32_t sel)
+{
+    return sel >= top && sel - top < n && has_ch[sel - top] != 0;
+}
 
 /* ---- the chapter being heard ---- */
 typedef struct { uint32_t id, first, n, cur, lo, hi; uint8_t ok; } chn_t;     /* cur = index within the track, [lo, hi) its span in source pairs; ok = the cache answers */

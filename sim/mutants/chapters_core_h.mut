@@ -47,3 +47,14 @@ static inline uint32_t chl_sel_start(const chl_t *c, ch_start_fn st, void *ctx) 
     c->first = first; c->n = n; c->rows = (uint8_t)rows; c->sel = sel; c->top = 0; chl_fix(c);
 >>> replace
     c->first = first; c->n = n; c->rows = (uint8_t)rows; c->sel = sel; c->top = 0;
+=== mutant 10: the hint shows when any visible row has chapters, not only the highlighted one
+<<< find
+    return sel >= top && sel - top < n && has_ch[sel - top] != 0;
+>>> replace
+    for (uint32_t i = 0; i < n; i++) if (has_ch[i]) return 1;
+    return 0;
+=== mutant 11: the hint reads the row by the list index, not the row in the window
+<<< find
+    return sel >= top && sel - top < n && has_ch[sel - top] != 0;
+>>> replace
+    return sel < n && has_ch[sel] != 0;
