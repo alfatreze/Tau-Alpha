@@ -28,7 +28,7 @@ progress bar, and small labels for the format and the Halcyon EQ preset.
 | **A** | Play / pause (starts the track when stopped) |
 | **B** | Restart the current track |
 | **Left / Right** tap | Previous / next track |
-| **Left / Right** hold | Seek: 5 s steps, then 10 s after 2 s held, then 30 s after 4 s |
+| **Left / Right** hold | Seek. Hold about half a second and let go: one jump of the SEEK STEP. Hold longer: the bar keeps moving, faster the longer you hold (any track can be crossed in about 10 s), and the music jumps to where it stopped when you let go. The old sound keeps playing while you hold |
 | **Select + Left / Right** | Seek 1 s |
 | **Up / Down** | Volume, 3 steps a press; hold repeats |
 | **Select + Up / Down** | Previous / next album |
@@ -86,7 +86,7 @@ TAU Diagnostics adds **DIAGNOSTICS** and **INFO** ([Diagnostics](DIAGNOSTICS.md)
 - **Screen blank** blacks the picture after that long without a key press; music keeps playing and the first key
   only wakes the screen. It cannot switch the backlight off, so it does not save battery.
 - **Skip silence** takes effect from the next track.
-- **Seek step** (10, 30, 60, 120 s) is stored but not used yet: holding Left/Right always uses the 5/10/30 s steps
+- **Seek step** (10, 30, 60, 120 s) is the size of the jump of a short Left/Right hold; a longer hold scrubs
   above.
 
 ## Meters

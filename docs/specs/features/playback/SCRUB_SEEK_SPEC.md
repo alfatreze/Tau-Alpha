@@ -1,6 +1,6 @@
 # Scrub seek (Now Playing, hold Left/Right)
 
-Status: **core written and host-tested (B-1318); not wired into the player, not run on a Pocket.** Owner defaults chosen 2026-12-17: the old audio keeps playing during a scrub, a scrub clamps at the end, SEEK STEP stays as the single-step size.
+Status: **core and wiring written and host-tested (B-1318, B-1320); not run on a Pocket.** Owner defaults chosen 2026-12-17: the old audio keeps playing during a scrub, a scrub clamps at the end, SEEK STEP stays as the single-step size.
 
 ## 1. Why
 
@@ -21,7 +21,7 @@ Today a held Left/Right (after 0.4 s) makes a **real seek every 250 ms** (`fw2/a
 | Hold longer than 1 s | the bar keeps moving, slowly at first, faster the longer the key is held; **one** seek to where it stopped, at release |
 | Select + Left/Right | unchanged: 1 s (`MPA_SEEK`, relative) |
 
-While the key is down **nothing touches the decoder or the SD stream**: the old audio keeps playing, the bar and the clock show the virtual position (`scrub_pos`). At release one absolute seek goes to the transport. Holding Left or Right is one gesture: the other direction is ignored until release.
+While the key is down **nothing touches the decoder or the SD stream**: the old audio keeps playing, the bar and the clock show the virtual position (`scrub_pos`). At release one absolute seek goes to the transport. Holding Left or Right is one hold: the other direction is ignored until release.
 
 ### 2.1 Timeline (ms from the key press)
 
@@ -60,13 +60,12 @@ Forward stops at the end minus 1 s (`SCRUB_END_MS`); backward stops at 0; a trac
 
 `scrub_begin(&s, pos_ms, total_ms, dir, step_ms)`, `scrub_tick(&s, dt_ms)` (each UI frame, returns the position), `scrub_pos(&s)`, `scrub_ms_to_pairs`, `seek_req_post/take`. No clock, no registers, no float. SEEK STEP is read from `mp.seek_idx` (10 / 30 / 60 / 120 s; default index 1 = 30 s).
 
-## 5. Wiring still to do (next stages)
+## 5. Wiring (B-1320)
 
-1. `main_player.c`: replace the 5/10/30 s repeat with begin at 400 ms, tick per frame, commit at release (tap logic unchanged).
-2. `mp3play.c`: `MPA_SEEK_ABS`, `seek_req_t`, `do_seek` shared by MP3 and FLAC (both have a `target`); `mp.seek_ign` semantics; keep `MPA_SEEK` for Select + arrows.
-3. Now Playing: draw the bar and the clock from `scrub_pos` while a scrub is active; a small marker (colour change) so the user sees it is not the heard position; the Controls page text ("HOLD LEFT/RIGHT: SEEK 5-30 S") and `docs/USER_GUIDE.md` follow.
-4. Diagnostics (a registered feature, never a bare `#if`): scrub count, commit latency from release to first audio, requests waiting, requests dropped.
-5. Heap gap check, image baseline, `make test-host`; a test core (next number, `TAU DEV NN`) for the Pocket.
+1. `fw2/cores/scrub_core.h` also holds the Left/Right key state machine `scrub_keys()` (tap, short hold, long hold, cancel, commit), so it is host-tested; `fw2/ui/nowplaying.c` `nowplaying_lr()` calls it once per loop pass (that file is in the cold image, so the hot heap gap pays about 320 B) and `fw2/app/main_player.c` only receives the tap.
+2. `fw2/transport/mp3play.c`: `MPA_SEEK_ABS` posts the one-slot request; `seek_req_poll()` sends it in the pump when `seek_ready()`; `seek_apply()` is the old seek body shared by MP3 and FLAC; the request and a scrub in progress are dropped at a track start (`track_start.c`). `mp3play_scrub_set()` publishes the scrub position; `np_info_t` carries `scrub` and `pos_shown`.
+3. Now Playing and the fullscreen meter draw the clock and the bar from `pos_shown`; while scrubbing the bar and the clock use the text colour instead of the accent. Settings > Controls says "SCRUB SEEK"; `docs/guide/USER_GUIDE.md` follows.
+4. Diagnostic Build counters: `MP SCRUBS`, `MP SEEK WAIT` (next to `MP SEEKS`, `MP SEEK IGN`).
 
 ## 6. Hardware test plan (Pocket, judged by feel and by the counters)
 

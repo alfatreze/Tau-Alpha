@@ -52,3 +52,43 @@ static inline void seek_req_post(seek_req_t *r, uint32_t target) { if (r->pendin
     return d > pos ? 0u : (pos - d > hi ? hi : pos - d);
 >>> replace
     return d > pos ? hi : (pos - d > hi ? hi : pos - d);
+=== mutant 11: a hold never becomes a scrub
+<<< find
+            if (!g->on && !g->seeked && (now - g->t0) / cyc_ms >= SCRUB_HOLD_MS) {
+>>> replace
+            if (!g->on && !g->seeked && (now - g->t0) / cyc_ms >= SCRUB_HOLD_MS + 600000u) {
+=== mutant 12: a hold that scrubbed also changes track at the release
+<<< find
+        else if (!g->seeked && free_keys) o.tap = g->key;
+>>> replace
+        else if (free_keys) o.tap = g->key;
+=== mutant 13: the seek goes out even when another key is down at the release
+<<< find
+        if (g->on && free_keys && np->gen == g->gen) { o.commit = 1u; o.pairs = scrub_ms_to_pairs(scrub_pos(&g->sc), g->rate); }
+>>> replace
+        if (g->on && np->gen == g->gen) { o.commit = 1u; o.pairs = scrub_ms_to_pairs(scrub_pos(&g->sc), g->rate); }
+=== mutant 14: a track change under the scrub is not noticed at the release
+<<< find
+        if (g->on && free_keys && np->gen == g->gen) { o.commit = 1u; o.pairs = scrub_ms_to_pairs(scrub_pos(&g->sc), g->rate); }
+>>> replace
+        if (g->on && free_keys) { o.commit = 1u; o.pairs = scrub_ms_to_pairs(scrub_pos(&g->sc), g->rate); }
+=== mutant 15: a track of unknown length scrubs
+<<< find
+                if (np->valid && np->total && np->rate) {
+>>> replace
+                if (np->valid && np->rate) {
+=== mutant 16: the key is not cleared at the release (the next press is ignored)
+<<< find
+        g->on = 0u; g->key = 0u;
+>>> replace
+        g->on = 0u;
+=== mutant 17: Right steps backward
+<<< find
+(g->key & right) ? 1u : 0u, step_ms);
+>>> replace
+(g->key & right) ? 0u : 1u, step_ms);
+=== mutant 18: a hold counts from 300 ms, not 400 ms (a slow tap becomes a scrub)
+<<< find
+            if (!g->on && !g->seeked && (now - g->t0) / cyc_ms >= SCRUB_HOLD_MS) {
+>>> replace
+            if (!g->on && !g->seeked && (now - g->t0) / cyc_ms >= SCRUB_HOLD_MS - 100u) {

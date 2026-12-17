@@ -24,6 +24,9 @@
 #define SCRUB_DT_MAX      250u        /* a tick longer than this (a stalled frame) is counted as this long, so one slow frame cannot throw the position */
 #define SCRUB_END_MS      1000u       /* a scrub never goes past the end minus this: it parks 1 s before the end (the commit is then a normal seek) */
 
+/* Settings > PLAYBACK > SEEK STEP: the jump of a short hold, in seconds (the menu text is cores/menupages_core.h mg_sk_opt: 10 S, 30 S, 60 S, 120 S). */
+static const uint16_t scrub_step_s[4] = { 10u, 30u, 60u, 120u };
+
 typedef struct {
     uint32_t total;                   /* track length, ms */
     uint32_t pos;                     /* the virtual position, ms */
@@ -98,6 +101,50 @@ static inline uint32_t scrub_pos(const scrub_t *s) { return s->pos; }
 
 /* Milliseconds to sample pairs at `rate` pairs per second, exact, without a 64-bit multiply (3 h at 48 kHz stays inside 32 bits). */
 static inline uint32_t scrub_ms_to_pairs(uint32_t ms, uint32_t rate) { return (ms / 1000u) * rate + ((ms % 1000u) * rate) / 1000u; }
+
+/* Sample pairs to milliseconds at `rate` pairs per second (the floor), without a 64-bit multiply; 0 for an unknown rate. */
+static inline uint32_t scrub_pairs_to_ms(uint32_t pairs, uint32_t rate) { return rate ? (pairs / rate) * 1000u + ((pairs % rate) * 1000u) / rate : 0u; }
+
+/* ---- the Left/Right keys of Now Playing: tap, short hold, long hold, as a pure state machine (once per pass) ------------------------------ */
+typedef struct {
+    scrub_t  sc;
+    uint32_t key, t0, last, rate, gen;      /* the held key bit, the press time and the last tick time (CPU cycles), the heard track's rate and generation */
+    uint8_t  on, seeked;                    /* a scrub is running; this hold is no longer a tap */
+} scrub_keys_t;
+typedef struct { uint32_t tap, show, commit, pairs; } scrub_out_t;   /* tap: the key bit of a completed tap (change track); show: a scrub is running, `pairs` is where; commit: seek to `pairs` now */
+typedef struct { uint32_t valid, pos, total, rate, gen; } scrub_np_t;  /* the heard track: position and length in source pairs */
+
+/* keys/edge/rel: the pad now, its new presses and its releases; `lr` the Left|Right mask, `right` the Right bit; free_keys: Now Playing is up and neither Select nor Start is down;
+ * now: CPU cycles, cyc_ms: cycles per millisecond; np: the heard track; step_ms: the SEEK STEP. A key held for SCRUB_HOLD_MS is never a tap, whether or not the track can scrub. */
+static inline scrub_out_t scrub_keys(scrub_keys_t *g, uint32_t keys, uint32_t edge, uint32_t rel, uint32_t now, uint32_t cyc_ms, uint32_t free_keys,
+                                        uint32_t lr, uint32_t right, const scrub_np_t *np, uint32_t step_ms)
+{
+    scrub_out_t o = { 0u, 0u, 0u, 0u };
+    if (free_keys) {
+        if (!g->key && (edge & lr)) { g->key = edge & lr; g->t0 = now; g->seeked = 0u; g->on = 0u; }
+        if (g->key && (keys & g->key)) {
+            if (!g->on && !g->seeked && (now - g->t0) / cyc_ms >= SCRUB_HOLD_MS) {
+                g->seeked = 1u;
+                if (np->valid && np->total && np->rate) {
+                    scrub_begin(&g->sc, scrub_pairs_to_ms(np->pos, np->rate), scrub_pairs_to_ms(np->total, np->rate), (g->key & right) ? 1u : 0u, step_ms);
+                    g->on = 1u; g->last = now; g->gen = np->gen; g->rate = np->rate;
+                }
+            } else if (g->on) {
+                const uint32_t dt = (now - g->last) / cyc_ms;
+                g->last += dt * cyc_ms;
+                if (np->gen != g->gen) g->on = 0u;                                   /* the track changed under the scrub: forget it */
+                else (void)scrub_tick(&g->sc, dt);
+            }
+        }
+    }
+    if (g->key && (rel & g->key)) {
+        if (g->on && free_keys && np->gen == g->gen) { o.commit = 1u; o.pairs = scrub_ms_to_pairs(scrub_pos(&g->sc), g->rate); }
+        else if (!g->seeked && free_keys) o.tap = g->key;
+        g->on = 0u; g->key = 0u;
+    } else if (g->key && (!(keys & g->key) || !free_keys)) { g->on = 0u; g->key = 0u; }          /* cancelled (another key, another view, the screen woke): nothing is sought */
+    if (g->on) { o.show = 1u; o.pairs = scrub_ms_to_pairs(scrub_pos(&g->sc), g->rate); }
+    return o;
+}
 
 /* ---- the one-slot seek request -------------------------------------------------------------------------------------------------------------------------------------- */
 #define SEEK_REQ_TRIES 200u           /* polls to wait for a transport that is not ready before the request is given up (the caller counts it) */

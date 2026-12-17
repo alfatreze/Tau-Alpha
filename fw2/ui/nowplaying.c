@@ -19,6 +19,7 @@
 #include "views.h"
 #include "../cores/controls_core.h"
 #include "../cores/help_core.h"
+#include "../cores/scrub_core.h"
 
 /* The layout is ui_consts.h's NP_* (Figma "now-playing"); one font for all text (the font chosen in Appearance). */
 #define BG   UI_BG_SCREEN
@@ -33,7 +34,8 @@ typedef struct { char s[40]; } field_t;
 static mq_t mq[4];
 static void put_scroll(uint32_t slot, uint32_t x, uint32_t y, const char *s, uint16_t fg, uint32_t max_w, uint16_t bg);
 uint8_t np_art_on = 1;                       /* Settings > Appearance > Album art (not persisted) */
-static field_t cache[12]; static uint32_t bar_px = UI_NONE32, last_gen = UI_NONE32, art_gen = UI_NONE32, art_state = UI_NONE8, pill_sig = UI_NONE32, bar_sig = UI_NONE32, st_sig = UI_NONE32;
+static field_t cache[12];
+static uint32_t bar_px = UI_NONE32, last_gen = UI_NONE32, art_gen = UI_NONE32, art_state = UI_NONE8, pill_sig = UI_NONE32, bar_sig = UI_NONE32, st_sig = UI_NONE32, bar_scrub = UI_NONE32;
 
 /* Draw `s` on the row at y if it differs from what the row holds (the row is cleared first; cells draw their own background). `max_w` trims a long string to the pixel width. mode: 0 left at x, 1 right-aligned
  * to x, 2 centred on x. */
@@ -153,7 +155,7 @@ void nowplaying_enter(void)
 {
     gfx_rect(0, 0, GFX_W, GFX_H, BG); cf_step = 0; cov_key = 0;
     for (uint32_t i = 0; i < 12u; i++) cache[i].s[0] = 0;
-    bar_px = UI_NONE32; last_gen = UI_NONE32; art_gen = UI_NONE32; art_state = UI_NONE8; pill_sig = UI_NONE32; bar_sig = UI_NONE32; st_sig = UI_NONE32;
+    bar_px = UI_NONE32; last_gen = UI_NONE32; art_gen = UI_NONE32; art_state = UI_NONE8; pill_sig = UI_NONE32; bar_sig = UI_NONE32; st_sig = UI_NONE32; bar_scrub = UI_NONE32;
     fb_shown = fb_cur();
     if (fb_shown) { fb_static(fb_shown); return; }
     meters_enter(NP_METER_X, NP_METER_Y0, NP_METER_W, NP_METER_Y1 - NP_METER_Y0);
@@ -210,16 +212,17 @@ void nowplaying_draw_foot(void)
     const np_info_t *p = mp3play_np();
     if (st_sig != (p->playing && !p->held ? 1u : 0u)) { st_sig = p->playing && !p->held ? 1u : 0u; state_glyph(st_sig); }
     char t[16]; uint32_t n;
-    np_time(t, p->valid ? p->pos : 0u, p->rate ? p->rate : 44100u); put(5, NP_PB_X + 18u, NP_TIME_Y, t, ACC, NP_TIME_W, 0, BG);
+    np_time(t, p->valid ? p->pos_shown : 0u, p->rate ? p->rate : 44100u);                  /* while scrubbing the clock and the bar show the scrub position, the clock in the text colour */
+    put(5, NP_PB_X + 18u, NP_TIME_Y, t, p->scrub ? FG : ACC, NP_TIME_W, 0, BG);
     if (p->valid && p->total) np_time(t, p->total, p->rate); else { t[0] = '-'; t[1] = '-'; t[2] = 0; }
     put(6, NP_PB_X + NP_PB_W, NP_TIME_Y, t, FG, NP_TIME_W, 1, BG);
     n = 0; t[0] = 0; if (p->valid && lp.qn) { num(t, &n, lp.cur_pos + 1u); t[n++] = '/'; t[n] = 0; num(t, &n, lp.qn); }
     put(10, NP_CENTRE_X, NP_TIME_Y, t, FG, NP_TIME_W, 2, BG);
-    const uint32_t px = p->valid ? np_bar(p->pos, p->total, NP_PB_W) : 0u;
-    if (px != bar_px || p->gen != last_gen) {
-        if (p->gen != last_gen || px < bar_px) gfx_rect(NP_PB_X, NP_PB_Y, NP_PB_W, NP_PB_H, PAN);
-        gfx_rect(NP_PB_X, NP_PB_Y, px, NP_PB_H, ACC);
-        bar_px = px; last_gen = p->gen;
+    const uint32_t px = p->valid ? np_bar(p->pos_shown, p->total, NP_PB_W) : 0u;
+    if (px != bar_px || p->gen != last_gen || p->scrub != bar_scrub) {
+        if (p->gen != last_gen || px < bar_px || p->scrub != bar_scrub) gfx_rect(NP_PB_X, NP_PB_Y, NP_PB_W, NP_PB_H, PAN);
+        gfx_rect(NP_PB_X, NP_PB_Y, px, NP_PB_H, p->scrub ? FG : ACC);
+        bar_px = px; last_gen = p->gen; bar_scrub = p->scrub;
     }
     const uint32_t sig = p->repeat * 4u + (p->shuffle ? 1u : 0u) + p->volume * 16u;      /* the bottom bar's right side: repeat, shuffle, volume */
     if (sig != bar_sig) {
@@ -243,7 +246,7 @@ void nowplaying_draw_meter(void)
     meters_tick(p->gov < 1u);                                   /* the governor sheds the UI first: no bars while the ring is below half */
 }
 
-/* The keys of Now Playing that are plain edges (the timed ones -- Left/Right tap and hold, the Select combinations -- are gestures, app/gestures in main_player.c). */
+/* The keys of Now Playing that are plain edges (the timed ones -- Left/Right tap and hold, the Select combinations -- are in main_player.c and nowplaying_lr). */
 int nowplaying_input(uint32_t edge)
 {
     if ((edge & KEY_A) && fb_shown) return V_HELP;                 /* no usable library: A opens Help */
@@ -256,6 +259,20 @@ int nowplaying_input(uint32_t edge)
     if (edge & KEY_L1) theme_pick_step(-1);                     /* the accent colour, as before (the tempo is in Settings > Playback) */
     if (edge & KEY_R1) theme_pick_step(1);
     return -1;                                                   /* VW_STAY */
+}
+/* Left/Right on Now Playing (spec docs/specs/features/playback/SCRUB_SEEK_SPEC.md). A tap changes track. A hold of SCRUB_HOLD_MS begins a scrub: the position steps by SEEK STEP at once and, after
+ * SCRUB_DELAY_MS, moves faster the longer the key is held; the clock and the bar show it (mp3play_scrub_set) and nothing is sought until the release, when ONE absolute seek goes out. A scrub is
+ * cancelled, with no seek and no track change, by another key, another view, the screen waking or a track change under it. */
+uint32_t nowplaying_lr(uint32_t keys, uint32_t edge, uint32_t rel, uint32_t now, uint32_t active)
+{
+    static scrub_keys_t g;
+    const np_info_t *p = mp3play_np();
+    const scrub_np_t n = { p->valid, p->pos, p->total, p->rate, p->gen };
+    const scrub_out_t o = scrub_keys(&g, keys, edge, rel, now, CLK_HZ / 1000u, active && !(keys & (KEY_SELECT | KEY_START)), KEY_LEFT | KEY_RIGHT, KEY_RIGHT, &n,
+                                        scrub_step_s[mp3play_pref_get(PREF_SEEKSTEP) & 3u] * 1000u);
+    mp3play_scrub_set(o.show, o.show ? o.pairs : 0u);
+    if (o.commit) mp3play_act(MPA_SEEK_ABS, (int32_t)o.pairs);                                 /* the one seek */
+    return o.tap;
 }
 /* Marks the three regions for this pass: each redraw is a cheap compare against what the screen holds, and the flush waits for the beam to leave the rows. */
 void nowplaying_mark(void) { if (fb_cur() != fb_shown) nowplaying_enter(); helios_dirty_mask(NP_REGIONS); }

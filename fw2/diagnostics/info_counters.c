@@ -77,6 +77,8 @@ const cnt_t counters_table[] = {
     { "MP SEEK FAIL", CK_U32, CU_NONE,   &mp.seek_fail },
     { "MP SEEK IGN",  CK_U32, CU_NONE,   &mp.seek_ign },
     { "MP SEEK TO",   CK_U32, CU_PAIRS,  &mp.seek_to },
+    { "MP SCRUBS",    CK_U32, CU_NONE,   &mp.scrubs },            /* scrubs begun (a hold of 0.4 s or more on Now Playing) */
+    { "MP SEEK WAIT", CK_U32, CU_NONE,   &mp.seek_waits },        /* pump passes a queued absolute seek waited for the transport */
 #endif
     { "MP VOLUME",    CK_U32, CU_NONE,   &mp.volume },
     { "MP RG MODE",   CK_U32, CU_NONE,   &mp.rg_mode },          /* 0 off, 1 track, 2 album (Select cycles) */

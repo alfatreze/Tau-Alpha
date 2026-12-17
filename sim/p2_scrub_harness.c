@@ -17,8 +17,63 @@ static uint32_t cross_ms(uint32_t total, uint32_t dir)
     for (uint32_t t = 16u; t < 60000u; t += 16u) if (scrub_tick(&s, 16u) == goal) return t;
     return 0u;
 }
+
+/* ---- the Left/Right keys: a simulated pad, 16 ms passes, 100 cycles per ms ---- */
+enum { KL = 1, KR = 2, KS = 4 };
+typedef struct { scrub_keys_t g; uint32_t now, keys, taps, commits, last_commit, shows, last_show, tap_key, free_keys; scrub_np_t np; uint32_t step_ms; } sim_t;
+static void sim_init(sim_t *m, uint32_t now0, uint32_t pos_s)
+{
+    *m = (sim_t){ 0 }; m->now = now0; m->free_keys = 1u; m->step_ms = 30000u;
+    m->np = (scrub_np_t){ 1u, pos_s * 44100u, 180u * 44100u, 44100u, 7u };
+}
+static void sim_pass(sim_t *m, uint32_t keys)
+{
+    const uint32_t edge = keys & ~m->keys, rel = m->keys & ~keys; m->keys = keys; m->now += 1600u;
+    const scrub_out_t o = scrub_keys(&m->g, keys, edge, rel, m->now, 100u, m->free_keys && !(keys & KS), KL | KR, KR, &m->np, m->step_ms);
+    if (o.tap) { m->taps++; m->tap_key = o.tap; }
+    if (o.commit) { m->commits++; m->last_commit = o.pairs; }
+    if (o.show) { m->shows++; m->last_show = o.pairs; }
+}
+static void sim_hold(sim_t *m, uint32_t keys, uint32_t ms) { for (uint32_t t = 0; t < ms; t += 16u) sim_pass(m, keys); }
+static void key_tests(void)
+{
+    sim_t m; const uint32_t at130 = scrub_ms_to_pairs(130000u, 44100u), at70 = scrub_ms_to_pairs(70000u, 44100u);
+    sim_init(&m, 1000u, 100u); sim_hold(&m, KR, 200u); sim_pass(&m, 0u);
+    chk(m.taps == 1u && m.tap_key == KR && !m.commits && !m.shows, "a tap (200 ms) changes track: no scrub, no seek");
+    sim_init(&m, 1000u, 100u); sim_hold(&m, KL, 380u); sim_pass(&m, 0u);
+    chk(m.taps == 1u && !m.commits, "released before 400 ms is still a tap");
+    sim_init(&m, 1000u, 100u); sim_hold(&m, KR, 700u); const uint32_t shows_before = m.shows; sim_pass(&m, 0u);
+    chk(m.commits == 1u && !m.taps && m.last_commit == at130, "a hold of 0.7 s seeks ONE step forward (30 s) at the release, no track change");
+    chk(shows_before > 0u && m.last_show == at130, "the step jump is shown while the key is down");
+    sim_init(&m, 1000u, 100u); sim_hold(&m, KL, 700u); sim_pass(&m, 0u);
+    chk(m.commits == 1u && m.last_commit == at70, "a short hold on Left steps back");
+    sim_init(&m, 1000u, 100u); sim_hold(&m, KR, 3000u); sim_pass(&m, 0u);
+    chk(m.commits == 1u && !m.taps && m.last_commit > scrub_ms_to_pairs(150000u, 44100u) && m.last_commit <= scrub_ms_to_pairs(179000u, 44100u), "a 3 s hold on Right seeks once, further than the step, and not past the end minus 1 s");
+    sim_init(&m, 1000u, 100u); sim_hold(&m, KL, 3000u); sim_pass(&m, 0u);
+    chk(m.commits == 1u && m.last_commit < at70 && m.last_commit < scrub_ms_to_pairs(66000u, 44100u), "a 3 s hold on Left seeks once, further back than the step");
+    { sim_init(&m, 1000u, 100u); uint32_t prev = 0u; int ok2 = 1; sim_hold(&m, KR, 600u); for (int i = 0; i < 120; i++) { sim_pass(&m, KR); if (m.last_show < prev) ok2 = 0; prev = m.last_show; } chk(ok2 && prev > at130, "the shown position never falls while Right is held and rises after the delay"); }
+    sim_init(&m, 1000u, 100u); sim_hold(&m, KR, 300u); sim_hold(&m, KR | KS, 300u); sim_hold(&m, KS, 100u); sim_pass(&m, 0u);
+    chk(!m.taps && !m.commits && !m.shows, "Select pressed during a hold cancels it: no tap, no seek");
+    sim_init(&m, 1000u, 100u); sim_hold(&m, KR, 1500u); sim_hold(&m, KR | KS, 100u); sim_pass(&m, KS); sim_pass(&m, 0u);
+    chk(!m.commits && !m.taps, "Select pressed in the middle of a scrub cancels it: nothing is sought");
+    { sim_init(&m, 1000u, 100u); sim_hold(&m, KR, 1500u); sim_pass(&m, KS); sim_pass(&m, 0u); chk(!m.commits && !m.taps, "Right released in the same pass Select goes down: no seek, no track change"); }
+    { sim_init(&m, 1000u, 100u); sim_hold(&m, KR, 1500u); m.np.gen = 8u; sim_pass(&m, 0u); chk(!m.commits && !m.taps, "the track changes in the very pass Right is released: no seek into the new track"); }
+    { sim_init(&m, 1000u, 100u); sim_hold(&m, KR, 1500u); m.np.gen = 8u; sim_hold(&m, KR, 100u); sim_pass(&m, 0u); chk(!m.commits && !m.taps, "a track change under the scrub drops it: no seek into the new track, no track change"); }
+    { sim_init(&m, 1000u, 100u); m.np.total = 0u; sim_hold(&m, KR, 1500u); sim_pass(&m, 0u); chk(!m.commits && !m.taps && !m.shows, "a track of unknown length cannot scrub, and a hold is not a tap"); }
+    { sim_init(&m, 1000u, 100u); m.np.valid = 0u; sim_hold(&m, KR, 1500u); sim_pass(&m, 0u); chk(!m.commits && !m.taps && !m.shows, "with no valid track nothing scrubs or taps"); }
+    { sim_init(&m, 1000u, 100u); sim_hold(&m, KR, 1000u); m.free_keys = 0u; sim_hold(&m, KR, 100u); m.free_keys = 1u; sim_pass(&m, 0u); chk(!m.commits && !m.taps, "leaving Now Playing mid-scrub cancels it"); }
+    sim_init(&m, 1000u, 100u); sim_hold(&m, KR, 1000u); sim_hold(&m, KR | KL, 500u); sim_hold(&m, KR, 100u); sim_pass(&m, 0u);
+    chk(m.commits == 1u && !m.taps, "the other direction pressed during a scrub is ignored: still one seek, at the Right release");
+    sim_init(&m, 1000u, 100u); sim_hold(&m, KR, 700u); sim_pass(&m, 0u); sim_hold(&m, KL, 200u); sim_pass(&m, 0u);
+    chk(m.commits == 1u && m.taps == 1u && m.tap_key == KL, "after a scrub the next tap works (the key state is clean)");
+    sim_init(&m, 0xFFFFFF00u, 100u); sim_hold(&m, KR, 700u); sim_pass(&m, 0u);
+    chk(m.commits == 1u && m.last_commit == at130, "a cycle counter that wraps mid-hold changes nothing");
+    sim_init(&m, 1000u, 100u); sim_pass(&m, 0u); sim_hold(&m, 0u, 500u);
+    chk(!m.taps && !m.commits && !m.shows, "no key, no events");
+}
 int main(void)
 {
+    key_tests();
     const uint32_t lens[] = { 500u, 5000u, 20000u, 120000u, 180000u, 600000u, 3600000u, 10800000u, 36000000u, 360000000u };
     int ok;
     /* the top speed: length / 8, floor 10 s/s, cap 8000 s/s */

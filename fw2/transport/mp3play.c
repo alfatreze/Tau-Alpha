@@ -62,12 +62,26 @@ static uint32_t seek_target(int32_t secs, uint32_t total)
     else { uint32_t d = (uint32_t)(-secs) * mp.rate; t = d > mp.cur_pos ? 0u : mp.cur_pos - d; }
     return t;
 }
-SMALL static void do_seek(int32_t secs)
+/* May a seek be sent now? Only while the heard track is the one being decoded; across a gapless boundary, before the first block or while a seek is still settling it waits. */
+static uint32_t seek_ready(void)
+{
+#if P2_FLAC
+    if (is_flac && ft_active) return mp.state == MPS_DEC && mp.cur_valid && mp.cur_gen == mp.gen && mp.rate && ft.phase == F2T_PH_PLAY && ft_total;
+#endif
+    return mp.state == MPS_DEC && mp.cur_valid && mp.cur_gen == mp.gen && dec_live && DEC.dec && mp.rate;
+}
+static uint32_t seek_total(void)
+{
+#if P2_FLAC
+    if (is_flac && ft_active) return ft_total;
+#endif
+    return DEC.pairs_total;
+}
+/* Seek to `target` source pairs (the caller has checked seek_ready()). */
+SMALL static void seek_apply(uint32_t target)
 {
 #if P2_FLAC
     if (is_flac && ft_active) {
-        if (mp.state != MPS_DEC || !mp.cur_valid || mp.cur_gen != mp.gen || !mp.rate || ft.phase != F2T_PH_PLAY || !ft_total) { mp.seek_ign++; return; }
-        uint32_t target = seek_target(secs, ft_total);
         if (!mp.held) aout_mute_wait();
         aout_rollback(); aout_flush(); aout_snap_t s = aout_snap(); tl_flush(&mp_tl, s.cnt); seg_open_ = 0; ft_cyc = 0;
         if (!flac2_seek(&ft, &lp_stream, target)) { mp.seek_fail++; mp.state = MPS_IDLE; return; }
@@ -75,8 +89,6 @@ SMALL static void do_seek(int32_t secs)
         return;
     }
 #endif
-    if (mp.state != MPS_DEC || !mp.cur_valid || mp.cur_gen != mp.gen || !dec_live || !DEC.dec || !mp.rate) { mp.seek_ign++; return; }
-    uint32_t target = seek_target(secs, DEC.pairs_total);
     mp3_seek_t pl;
     if (!mp3d_plan_seek(&DEC, target, &pl)) { mp.seek_fail++; return; }
     if (!mp.held) aout_mute_wait();
@@ -84,6 +96,23 @@ SMALL static void do_seek(int32_t secs)
     if (!mp3d_seek(&DEC, &lp_stream, &pl)) { mp.seek_fail++; mp.state = MPS_IDLE; return; }
     mp.held = 0; aout_hold(0); fade_pending = 1; mp.seeks++; mp.seek_to = target;
 }
+SMALL static void do_seek(int32_t secs)
+{
+    if (!seek_ready()) { mp.seek_ign++; return; }
+    seek_apply(seek_target(secs, seek_total()));
+}
+/* The queued absolute seek, once per pump pass: sent when the transport is ready, dropped (and counted) when it never gets ready. The target is held 1 s before the end. */
+SMALL static void seek_req_poll(void)
+{
+    uint32_t t;
+    const int r = seek_req_take(&sreq, seek_ready(), &t);
+    if (r < 0) { mp.seek_ign++; return; }
+    if (r == 0) { if (sreq.pending) mp.seek_waits++; return; }
+    const uint32_t tot = seek_total();
+    if (tot && t + mp.rate >= tot) t = tot > mp.rate ? tot - mp.rate : 0u;
+    seek_apply(t);
+}
+SMALL void mp3play_scrub_set(uint32_t on, uint32_t pos_pairs) { if (on && !mp.scrub_on) mp.scrubs++; mp.scrub_on = on ? 1u : 0u; mp.scrub_pos = pos_pairs; }
 
 SMALL static void shuffle_set(uint32_t on)
 {
@@ -107,6 +136,7 @@ SMALL void mp3play_act(uint32_t act, int32_t arg)
     case MPA_NEXT: flush_and_start(queue_next(&q, 0)); break;
     case MPA_PREV: flush_and_start(queue_prev(&q)); break;
     case MPA_SEEK: do_seek(arg); break;
+    case MPA_SEEK_ABS: seek_req_post(&sreq, (uint32_t)arg); break;
     case MPA_VOL: { int v = (int)mp.volume + arg; mp.volume = (uint32_t)(v < 0 ? 0 : v > 100 ? 100 : v); gain_apply_heard(); break; }
     case MPA_ALBUM: {                                                      /* previous / next album */
         uint32_t first = library_album_jump(queue_cur(&q), arg > 0 ? 1 : -1);
@@ -125,6 +155,7 @@ void mp3play_pump(void)
     dip_poll();
     io_service();
     lp.qn = q.n; lp.cur_pos = q.pos;
+    seek_req_poll();
     if (mp.state != MPS_DEC) gov_publish(&mp_gov, 0, 0u, &mp.gov_mode, &mp.degrade);          /* idle, stopped, between tracks: the audio is not at risk, the meters and the UI get their full speed back at once */
     if (mp.state == MPS_WAITRATE || mp.state == MPS_ENDDRAIN) {           /* everything put must be heard before the rate may change or the list may end */
         aout_snap_t sn = aout_snap();
@@ -269,6 +300,7 @@ SMALL const np_info_t *mp3play_np(void)
 {
     np.fault = (uint32_t)(mp.poly_fail ? 1u : 0u);
     np.playing = mp.playing; np.held = mp.held; np.volume = mp.volume; np.rg_mode = mp.rg_mode; np.repeat = q.repeat; np.shuffle = lp.shuffle;
+    np.scrub = mp.scrub_on; np.pos_shown = mp.scrub_on ? mp.scrub_pos : np.pos;
     np.varispeed = mp.speed_idx != SPEED_IDX_ONE;
     np.tempo_q8 = np.varispeed ? (uint32_t)speed_num[mp.speed_idx] * Q8_ONE / speed_den[mp.speed_idx] : tempo_q8[mp.tempo_idx];
     np.gov = mp.gov_mode; np.degrade = mp.degrade;
