@@ -127,7 +127,7 @@ uint32_t gfx_text(uint32_t x, uint32_t y, const char *s, uint16_t fg, uint16_t b
 #define OP_BLIT 4u
 #define OP_SBLIT 6u
 #define OP_CBLIT 7u
-#define DBUF_BASE1_W 1048576u                /* buffer 1 sits 2 MiB above buffer 0 (mp3_fb.sv DBUF_BASE1); only the visible 360 rows are doubled, the stash rows below are shared */
+#define DBUF_BASE1_W 1048576u                /* buffer 1 sits 2 MiB above buffer 0 (tau_talos.sv DBUF_BASE1); only the visible 360 rows are doubled, the stash rows below are shared */
 static int mb_wait(uint32_t t)
 {
     while ((uint32_t)(cycles() - t) < 128u) { }

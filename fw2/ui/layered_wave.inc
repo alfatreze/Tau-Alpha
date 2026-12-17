@@ -328,7 +328,7 @@ COLD_FN3 static void lw_reinit(const lw_p_t *p, uint32_t W, const int32_t *key, 
 static const uint8_t lw_aa_levels[4] = { 0, 2, 4, 8 };
 static const int32_t lw_budgets[3] = { LW_BUDGET, 600, 1000000000 };               /* cost guard ON / RELAXED / OFF */
 static inline int32_t lw_gm(const lw_p_t *p, int32_t k) { return lw_gain_q8[lw_clamp(p->g[k], -18, 18) + 18]; }
-COLD_FN3 LW_HOT static int32_t lw_bch(int32_t b, int32_t f, int32_t mode, int32_t alpha, int32_t mx)   /* the blend unit's per-channel arithmetic (mp3_fb.sv blend_ch) */
+COLD_FN3 LW_HOT static int32_t lw_bch(int32_t b, int32_t f, int32_t mode, int32_t alpha, int32_t mx)   /* the blend unit's per-channel arithmetic (tau_talos.sv blend_ch) */
 {
     switch (mode) {
     case 0:  return (f * alpha + b * (256 - alpha)) >> 8;

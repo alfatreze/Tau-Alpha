@@ -118,7 +118,7 @@ enum { SR_T_BUILD = 1, SR_T_MEM, SR_T_TEST, SR_T_SDRAM, SR_T_PSRAM, SR_T_COLD, S
  * overloading it by length, because a sweep record and a single Check sample
  * are different concerns with no reason to share a format. */
 /* SR_T_BLITTEST (Blit Test): ONE entry per (opcode, level) combination, repeated -- op_id u8
- * (0=RUN 1=RECT 2=CHAR 3=COPY 4=BLIT 5=BAR 6=SBLIT 7=CBLIT, matching mp3_fb.sv's own OP_* encoding),
+ * (0=RUN 1=RECT 2=CHAR 3=COPY 4=BLIT 5=BAR 6=SBLIT 7=CBLIT, matching tau_talos.sv's own OP_* encoding),
  * level u8 (0-2, concurrency depth -- how many commands are queued ahead before waiting), result u8
  * (SR_PASS/SR_FAIL, see below -- FAIL means the fixed window did not complete, which in practice
  * means it hung, since there is no timeout on fb_wait() to recover from a real one), stall_pct u8

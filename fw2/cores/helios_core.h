@@ -9,7 +9,7 @@
  *    safe and leaves the others dirty for the next pass. A region with no stated extent (y1 == 0xFFFF, a full repaint) is drawn at once: it takes tens of ms against a 1.7 ms blanking interval, so waiting
  *    would only delay it (tearing there needs double buffering, section 5).
  * 3. WRAPPING INDEX: the one rule every list uses (Up on the first row goes to the last).
- * VOFF/V_ACT mirror src/fpga/core/mp3_fb.sv (VOFF 4, V_ACT 360) and must be kept in step with it. */
+ * HL_VOFF/HL_VACT mirror the scanout window of src/fpga/core/tau_gfx.sv (rows vc - VOFF) and V_ACT (360) in src/fpga/core/tau_talos.sv, and must be kept in step with them. */
 #ifndef HELIOS_CORE_H
 #define HELIOS_CORE_H
 #include <stdint.h>

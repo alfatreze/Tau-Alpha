@@ -10,7 +10,7 @@
 #include "../platform/platform.h"
 #include "blit_check.h"
 
-#define BC_DBUF1 1048576u                       /* the second display buffer (mp3_fb.sv DBUF_BASE1, gfx.c DBUF_BASE1_W: sim/test_sdram_map_fw2.py keeps the three equal) */
+#define BC_DBUF1 1048576u                       /* the second display buffer (tau_talos.sv DBUF_BASE1, gfx.c DBUF_BASE1_W: sim/test_sdram_map_fw2.py keeps the three equal) */
 static uint32_t bad_px;
 static uint16_t rd(uint32_t base, uint32_t x, uint32_t y)
 {
