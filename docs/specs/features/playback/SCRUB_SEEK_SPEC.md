@@ -1,0 +1,79 @@
+# Scrub seek (Now Playing, hold Left/Right)
+
+Status: **core written and host-tested (B-1318); not wired into the player, not run on a Pocket.** Owner defaults chosen 2026-12-17: the old audio keeps playing during a scrub, a scrub clamps at the end, SEEK STEP stays as the single-step size.
+
+## 1. Why
+
+Today a held Left/Right (after 0.4 s) makes a **real seek every 250 ms** (`fw2/app/main_player.c`, 5 s, then 10 s, then 30 s a step). Each one is a full `do_seek` in `fw2/transport/mp3play.c`: wait for the output to mute, flush the audio and the timeline, reopen the SD stream, let the decoder pre-roll 3 to 24 frames (D-C08, D-C10), fade in. Four of those a second starve the stream, so playback stalls until it recovers. Four more faults:
+
+1. A request that arrives before the previous seek has settled is dropped (`mp.seek_ign`), so the jumps are uneven.
+2. The target is `cur_pos` plus the step, and `cur_pos` is the *heard* position, which lags right after a seek: repeated seeks start from a stale point.
+3. The step does not depend on the track: 30 s is slow in a 3 hour book and large in a 2 minute track.
+4. Seeking forward past the end wraps to 0 (`seek_target`), which is surprising in the middle of a hold.
+5. Settings > PLAYBACK > SEEK STEP (10 / 30 / 60 / 120 s) is stored (`mp.seek_idx`) but nothing reads it.
+
+## 2. Behaviour
+
+| Key action on Now Playing | Result |
+|---|---|
+| Tap Left/Right (release before 400 ms) | previous / next track, unchanged |
+| Hold 400 ms to 1 s, release | **one** seek of SEEK STEP in that direction (the bar jumps at 400 ms, the seek happens at release) |
+| Hold longer than 1 s | the bar keeps moving, slowly at first, faster the longer the key is held; **one** seek to where it stopped, at release |
+| Select + Left/Right | unchanged: 1 s (`MPA_SEEK`, relative) |
+
+While the key is down **nothing touches the decoder or the SD stream**: the old audio keeps playing, the bar and the clock show the virtual position (`scrub_pos`). At release one absolute seek goes to the transport. Holding Left or Right is one gesture: the other direction is ignored until release.
+
+### 2.1 Timeline (ms from the key press)
+
+| 0 | 400 | 1000 | 4000 |
+|---|---|---|---|
+| press | `scrub_begin`: step jump (position = heard position ± SEEK STEP, clamped) | position starts to move (`SCRUB_DELAY_MS` 600 after the begin) | speed reaches this track's top speed (`SCRUB_RAMP_MS` 3000 after first movement) |
+
+### 2.2 Speed
+
+Speed is milliseconds of track per second of real time. It climbs **geometrically** (so it feels even, not a sudden jump) from `SCRUB_VMIN` = 5 s per second to the track's own top speed:
+
+* top speed = track length / 8, at least 10 s per second (`SCRUB_VFLOOR`), at most 8000 s per second (`SCRUB_VCAP`, keeps the integer maths inside 32 bits);
+* `speed(t) = 5 s * 2^(t * octs / 3 s)`, clamped to the top speed, where `octs` = ceil(log2(top / 5 s)), at least 1. An integer table of 2^(k/32) replaces `pow`.
+
+| Track | Top speed | Octaves | End to end (forward from 0, ticks of 16 ms) |
+|---|---|---|---|
+| 1 min | 10 s/s | 1 | 7.3 s |
+| 2 min | 15 s/s | 2 | 9.5 s |
+| 3 min | 22 s/s | 3 | 9.6 s |
+| 10 min | 75 s/s | 4 | 10.5 s |
+| 1 h | 450 s/s | 7 | 10.8 s |
+| 3 h | 1350 s/s | 9 | 10.8 s |
+| 10 h | 4500 s/s | 10 | 11.1 s |
+
+So any track can be crossed in about 7 to 11 s of holding, a short track is not crossed in a flash, and a book is not a crawl. Over about 100 hours the cap applies (about 45 s end to end). A frame longer than 250 ms counts as 250 ms (`SCRUB_DT_MAX`), so one stalled UI frame cannot throw the position.
+
+### 2.3 Edges
+
+Forward stops at the end minus 1 s (`SCRUB_END_MS`); backward stops at 0; a track shorter than 1 s stays at 0. A scrub never wraps and never changes track; the seek at release is an ordinary seek, so the track ends by itself afterwards as usual. Select + Right (1 s) keeps its present wrap behaviour until the owner decides otherwise.
+
+## 3. The seek request (transport side)
+
+`seek_req_t` (same header): one slot, **latest wins**. `do_seek` now takes an absolute target and the request is kept while the transport is not ready (not `MPS_DEC`, no current valid track, a gapless boundary), polled once per pump pass, and dropped after `SEEK_REQ_TRIES` (200) polls, counted as `seek_ign`. This removes faults 1 and 2. Absolute target in pairs: `scrub_ms_to_pairs(ms, mp.rate)`; the transport clamps again against its own `pairs_total`.
+
+## 4. Interface (`fw2/cores/scrub_core.h`, pure, host-tested)
+
+`scrub_begin(&s, pos_ms, total_ms, dir, step_ms)`, `scrub_tick(&s, dt_ms)` (each UI frame, returns the position), `scrub_pos(&s)`, `scrub_ms_to_pairs`, `seek_req_post/take`. No clock, no registers, no float. SEEK STEP is read from `mp.seek_idx` (10 / 30 / 60 / 120 s; default index 1 = 30 s).
+
+## 5. Wiring still to do (next stages)
+
+1. `main_player.c`: replace the 5/10/30 s repeat with begin at 400 ms, tick per frame, commit at release (tap logic unchanged).
+2. `mp3play.c`: `MPA_SEEK_ABS`, `seek_req_t`, `do_seek` shared by MP3 and FLAC (both have a `target`); `mp.seek_ign` semantics; keep `MPA_SEEK` for Select + arrows.
+3. Now Playing: draw the bar and the clock from `scrub_pos` while a scrub is active; a small marker (colour change) so the user sees it is not the heard position; the Controls page text ("HOLD LEFT/RIGHT: SEEK 5-30 S") and `docs/USER_GUIDE.md` follow.
+4. Diagnostics (a registered feature, never a bare `#if`): scrub count, commit latency from release to first audio, requests waiting, requests dropped.
+5. Heap gap check, image baseline, `make test-host`; a test core (next number, `TAU DEV NN`) for the Pocket.
+
+## 6. Hardware test plan (Pocket, judged by feel and by the counters)
+
+Tap; a hold of 0.5 s (a pure step, each SEEK STEP value); a hold of 3 s and of 10 s on a 3 minute CBR MP3, a VBR MP3 without a Xing table (does the sound land where the bar stopped?), a FLAC, a 3 hour audiobook; reverse mid-track; hold to the start and to the end; 20 scrubs in a row (no stall, no `ACCT ERR/BAD` growth); tempo 1.5x; pause and scrub; a seek in the last seconds then the natural track end. Measure the time from release to sound, and compare `seek_to` with the heard position.
+
+## 7. Risks and open points
+
+* MP3 without a seek table: the time-to-byte mapping is approximate, so the landing point may differ from the bar by a second or two on VBR files. Measured in the Pocket test.
+* The audible-preview variant (a short seek every 0.5 to 1 s while scrubbing) was left out because it brings back the stream load that caused the stalls; it can be added later behind the same core.
+* Whether Select + Right keeps its wrap, and whether L1/R1 should get a fixed 30 s / 1 min jump for audiobooks: owner's call, not part of this change.

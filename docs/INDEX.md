@@ -449,6 +449,12 @@ Every Markdown document of the repository outside `third_party/`, `docs/interop/
 |---|---|---|
 | [FIRMWARE_MODULARIZATION_PLAN.md](specs/features/other/FIRMWARE_MODULARIZATION_PLAN.md) | Firmware modularization plan |  |
 
+## docs/specs/features/playback
+
+| File | Title | Status |
+|---|---|---|
+| [SCRUB_SEEK_SPEC.md](specs/features/playback/SCRUB_SEEK_SPEC.md) | Scrub seek (Now Playing, hold Left/Right) |  |
+
 ## docs/specs/features/settings-ui
 
 | File | Title | Status |
