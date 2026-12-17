@@ -93,6 +93,20 @@ uint16_t *library_queue_buf(void) { return LIB_Q; }
 uint16_t *library_orig_buf(void) { return (uint16_t *)(uintptr_t)(PS_BASE + 0x518000u); }
 uint32_t library_rate(uint32_t id) { lib_det_t d; return lib_state == 1 && lib_details(&lib, id, &d) ? d.rate : 0; }
 uint32_t library_codec(uint32_t id) { lib_det_t d; if (lib_state != 1) return 0; if (lib_details(&lib, id, &d)) return d.codec; lib_track_t t; if (id >= lib.n_tracks) return 0; lib_track(&lib, id, &t); return t.fmt; }
+int library_cue(uint32_t id, uint32_t *start, uint32_t *end)
+{
+    lib_cue_t c;
+    if (lib_state != 1 || id >= lib.n_tracks || !lib_cue(&lib, id, &c)) return 0;
+    *start = c.start; *end = c.end;
+    return 1;
+}
+int library_same_file(uint32_t a, uint32_t b)
+{
+    lib_track_t x, y;
+    if (lib_state != 1 || a >= lib.n_tracks || b >= lib.n_tracks) return 0;
+    lib_track(&lib, a, &x); lib_track(&lib, b, &y);
+    return x.album == y.album && x.file == y.file;
+}
 uint32_t library_album_jump(uint32_t id, int dir)
 {
     lib_track_t t; lib_album_t a;

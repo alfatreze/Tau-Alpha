@@ -22,6 +22,7 @@ SMALL static int begin_track(void)
 {
 #endif
     lp.cur_id = queue_cur(&q); lp.expect = library_size(lp.cur_id); rg_for_track(lp.cur_id); last_note(lp.cur_id);
+    if (!cue_open(lp.cur_id)) { lp.skipped++; return 0; }               /* the segment of a cue track, the lead seek; a cue track this build cannot play is skipped */
     char path[LIBP_MAX_PATH]; uint32_t n = library_path(lp.cur_id, path, sizeof path);
     stream_close(&lp_stream);
     uint32_t t0 = cycles();
@@ -37,6 +38,7 @@ SMALL static int begin_track(void)
 #endif
     skip_pending = 0; skip_lead_p = skip_tail_p = 0;
     if (mp.skip_on && n) { uint32_t a = 0, b2 = 0; if (skiplist_lookup(path, &a, &b2)) { skip_lead_p = a; skip_tail_p = b2; skip_pending = 1; } }      /* the card channel is free here */
+    if (cue_lead && !(P2_FLAC && library_codec(lp.cur_id) == 2u)) { skip_lead_p = cue_lead; skip_pending = 1; }      /* an MP3 chapter mark: the lead seek of skip silence */
     if (!n || !slot_open_path(SLOT_MEDIA, path)) { lp.open_err++; lp.skipped++; return 0; }
     if (dec_live && DEC.dec) { mp3d_dec_free(DEC.dec); DEC.dec = 0; }  /* the arena holds exactly one decoder (Mera's state or FLAC's buffer): a skip must free the old one first */
     dec_live = 0;

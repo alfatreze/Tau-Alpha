@@ -6,6 +6,7 @@
 #include "gain_glue.c"
 #include "tempo_glue.c"
 #include "track_start.c"
+#include "cue_glue.c"
 #include "flac_glue.c"
 
 mp_t mp; tl_t mp_tl; gov_t mp_gov;
@@ -57,10 +58,7 @@ static void io_service(void)
 /* Where a relative seek lands: forward past the end wraps to the start, backward past the start stops at 0. */
 static uint32_t seek_target(int32_t secs, uint32_t total)
 {
-    uint32_t t;
-    if (secs >= 0) { t = mp.cur_pos + (uint32_t)secs * mp.rate; if (total && t + mp.rate >= total) t = 0; }
-    else { uint32_t d = (uint32_t)(-secs) * mp.rate; t = d > mp.cur_pos ? 0u : mp.cur_pos - d; }
-    return t;
+    return cue_seek_rel(total, secs);                                    /* a cue segment is held inside itself at both ends (cores/cue_seg_core.h); a plain track as before */
 }
 /* May a seek be sent now? Only while the heard track is the one being decoded; across a gapless boundary, before the first block or while a seek is still settling it waits. */
 static uint32_t seek_ready(void)
@@ -109,8 +107,7 @@ SMALL static void seek_req_poll(void)
     if (r < 0) { mp.seek_ign++; return; }
     if (r == 0) { if (sreq.pending) mp.seek_waits++; return; }
     const uint32_t tot = seek_total();
-    if (tot && t + mp.rate >= tot) t = tot > mp.rate ? tot - mp.rate : 0u;
-    seek_apply(t);
+    seek_apply(cue_seek_abs(tot, t));                          /* `t` is relative to the track's start */
 }
 SMALL void mp3play_scrub_set(uint32_t on, uint32_t pos_pairs) { if (on && !mp.scrub_on) mp.scrubs++; mp.scrub_on = on ? 1u : 0u; mp.scrub_pos = pos_pairs; }
 
@@ -119,7 +116,7 @@ SMALL static void shuffle_set(uint32_t on)
     if ((on ? 1u : 0u) == (lp.shuffle ? 1u : 0u) || lib_state != 1) return;
     if (!on) { uint32_t st = 0, n = library_build_queue((uint8_t)qsrc_kind, qsrc_parent, 0, library_orig_buf(), 16384u, &st, 0); if (n) queue_restore(&q, library_orig_buf(), n); }
     else queue_shuffle(&q, cycles() | 1u, 1);
-    lp.shuffle = on ? 1u : 0u;
+    lp.shuffle = on ? 1u : 0u; cue_repeek();
 }
 
 /* The player's commands, called by the input layer (fw2/app/main_player.c) once it has turned presses, taps and holds into intents. */
@@ -137,12 +134,13 @@ SMALL void mp3play_act(uint32_t act, int32_t arg)
     case MPA_PREV: flush_and_start(queue_prev(&q)); break;
     case MPA_SEEK: do_seek(arg); break;
     case MPA_SEEK_ABS: seek_req_post(&sreq, (uint32_t)arg); break;
+    case MPA_PLAY_MARK: mark_lead_p = (uint32_t)arg; flush_and_start(queue_cur(&q)); break;
     case MPA_VOL: { int v = (int)mp.volume + arg; mp.volume = (uint32_t)(v < 0 ? 0 : v > 100 ? 100 : v); gain_apply_heard(); break; }
     case MPA_ALBUM: {                                                      /* previous / next album */
         uint32_t first = library_album_jump(queue_cur(&q), arg > 0 ? 1 : -1);
         if (first != 0xFFFFFFFFu && queue_goto(&q, (uint16_t)first)) flush_and_start((uint16_t)first);
         break; }
-    case MPA_REPEAT: q.repeat = (uint8_t)((q.repeat + 1u) % 3u); lp.repeat = q.repeat; break;
+    case MPA_REPEAT: q.repeat = (uint8_t)((q.repeat + 1u) % 3u); lp.repeat = q.repeat; cue_repeek(); break;
     case MPA_SHUFFLE: shuffle_set(!lp.shuffle); break;
     case MPA_TEMPO: tempo_step(arg); break;
     }
@@ -207,7 +205,7 @@ void mp3play_pump(void)
                 uint32_t rest = DEC.pairs_total > b.src_pos ? DEC.pairs_total - b.src_pos : 0u;
                 tl_seg_t *g = tl_open(&mp_tl, mp.gen, b.src_pos, neutral ? rest : (uint32_t)(((uint64_t)rest * Q8_ONE) / q8), neutral ? 0u : TEMPO_SEG_TOL, neutral ? 1u : Q8_ONE, neutral ? 1u : (uint16_t)q8, neutral ? 0u : TLF_TEMPO);
                 if (!g) break;
-                seg_open_ = 1; seg_gain[g->gen & 3u].gen = g->gen; seg_gain[g->gen & 3u].g = dec_g; seg_gain[g->gen & 3u].id = lp.cur_id;
+                seg_open_ = 1; seg_gain[g->gen & 3u].gen = g->gen; seg_gain[g->gen & 3u].g = dec_g; seg_gain[g->gen & 3u].id = lp.cur_id; seg_gain[g->gen & 3u].rel0 = 0u;
             }
             if (fade_pending) { fade_pending = 0; heard_g = dec_g; heard_gain_gen = mp.gen; gain_apply_heard(); aout_fade_in(mp.gain_tgt); }
             uint32_t acc;
@@ -242,8 +240,9 @@ SMALL void mp3play_heard(void)
         mp.cur_gen = g->gen; mp.cur_pos = tl_pos(g, h);
         { uint32_t hid = seg_gain[g->gen & 3u].gen == g->gen ? seg_gain[g->gen & 3u].id : lp.cur_id;
           if (!np.valid || np.id != hid || np.gen == 0u) { np_refresh(g, hid); np.valid = 1; }
-          np.pos = mp.cur_pos; np.rate = mp.rate;
-          np.total = g->expect ? (g->num == g->den ? g->src_start + g->expect : g->src_start + (uint32_t)(((uint64_t)g->expect * g->den) / g->num)) : 0u; }
+          const uint32_t r0 = seg_gain[g->gen & 3u].gen == g->gen ? seg_gain[g->gen & 3u].rel0 : 0u;       /* a cue track counts from its own start */
+          np.pos = mp.cur_pos > r0 ? mp.cur_pos - r0 : 0u; np.rate = mp.rate;
+          np.total = g->expect ? (g->num == g->den ? g->src_start + g->expect : g->src_start + (uint32_t)(((uint64_t)g->expect * g->den) / g->num)) - r0 : 0u; }
         if (g->gen != heard_gain_gen && seg_gain[g->gen & 3u].gen == g->gen) {      /* SEG_ENTER: the track now heard brings its own ReplayGain; the stage ramps over 5 ms */
             heard_gain_gen = g->gen; heard_g = seg_gain[g->gen & 3u].g; gain_apply_heard();
         }

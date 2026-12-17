@@ -287,6 +287,7 @@ test-host:
 	$(PYTHON) tools/player2/baseline.py --check docs/research/player2/BASELINE.json
 	$(PYTHON) sim/test_key_repeat.py
 	$(PYTHON) sim/test_p2_scrub.py
+	$(PYTHON) sim/test_p2_cue_seg.py
 	$(PYTHON) sim/test_wsola.py
 	$(PYTHON) sim/test_tempo_funnel.py
 	$(PYTHON) sim/test_tempo_funnel.py -DTEMPO_SLICE=1

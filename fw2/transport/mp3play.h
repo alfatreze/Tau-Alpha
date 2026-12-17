@@ -17,7 +17,9 @@ typedef struct {
              dec_avg_us, poly_on, poly_slots, poly_mismatch, poly_timeout, tempo_idx, speed_idx, rate_mode, sel_pitch, sel_stretch, seek_idx, skip_on, skip_lead, skip_tail,
              skip_applied, skip_ign, tempo_out, flac_waits, flac_refused, flac_err, lpc_slots, lpc_timeout, seg_put_track,
              /* the new FLAC decoder (P2_FLAC): damaged frames, resyncs, silent pairs, bridge uses, seek probes, bytes skipped by repositioning */
-             poly_fail, poly_silent, f2_ferr, f2_resync, f2_silent, f2_wraps, f2_probes, f2_repos, f2_staged_max, f2_rollbacks;
+             poly_fail, poly_silent, f2_ferr, f2_resync, f2_silent, f2_wraps, f2_probes, f2_repos, f2_staged_max, f2_rollbacks,
+             /* cue tracks: hand-overs into the next segment without a seam, segments refused as invalid (start past the file end), cue tracks refused (MP3 cue is held back) */
+             cue_hand, cue_bad, cue_refused;
 #if P2_DIAG
     /* Diagnostic Build of Mera only (fw2/diag_features.json "mera_stage_counters"): cumulative sums over every mp3d_step, in units of 64 CPU cycles (0.96 us at
      * 66.67 MHz; exact: the remainder is carried) and, for st_instr, of 64 retired instructions; a 32-bit sum wraps after ~68 minutes of decoding, so the delta of a
@@ -30,7 +32,8 @@ extern mp_t mp;
 extern tl_t mp_tl;
 extern gov_t mp_gov;
 void mp3play_init(int cymo_present);
-enum { MPA_PLAYPAUSE = 1, MPA_RESTART, MPA_NEXT, MPA_PREV, MPA_SEEK, MPA_VOL, MPA_ALBUM, MPA_REPEAT, MPA_SHUFFLE, MPA_TEMPO, MPA_SEEK_ABS };
+enum { MPA_PLAYPAUSE = 1, MPA_RESTART, MPA_NEXT, MPA_PREV, MPA_SEEK, MPA_VOL, MPA_ALBUM, MPA_REPEAT, MPA_SHUFFLE, MPA_TEMPO, MPA_SEEK_ABS,
+       MPA_PLAY_MARK };                 /* MPA_PLAY_MARK: start the current track at the mark in `arg` (absolute source pairs of its file; an ID3 chapter start) */
 extern uint8_t mp3play_accept_all;               /* Settings > Diagnostics > Accept all rates (FLAC above 48 kHz is decoded); read by Settings and Info, changed only through the setter */
 static inline void mp3play_accept_all_set(uint8_t on) { mp3play_accept_all = on; }
 void mp3play_dip_begin(void);                     /* a gain dip around a change that would be heard as a step (Halcyon recall) */

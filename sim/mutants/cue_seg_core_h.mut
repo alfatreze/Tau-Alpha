@@ -1,0 +1,74 @@
+# Mutants of fw2/cores/cue_seg_core.h (red-then-green: sim/test_p2_cue_seg.py builds each one and it must fail; sim/mutate.py applies them).
+# Each edit's find text must occur exactly once in the source (sim/test_mutants_integrity.py).
+file: fw2/cores/cue_seg_core.h
+macro: BUG
+=== mutant 1: a cue position does not add the segment's start
+<<< find
+static inline uint32_t cseg_abs(const cseg_t *c, uint32_t rel) { const uint32_t a = c->start + rel; return a < c->start ? 0xFFFFFFFFu : a; }
+>>> replace
+static inline uint32_t cseg_abs(const cseg_t *c, uint32_t rel) { const uint32_t a = rel; return a < c->start ? 0xFFFFFFFFu : a; }
+=== mutant 2: a forward seek past a cue segment's end wraps to the file start
+<<< find
+        if (c->lim && (t >= c->lim || c->lim - t <= rate)) t = c->cue ? cseg_last(c, rate) : 0u;
+>>> replace
+        if (c->lim && (t >= c->lim || c->lim - t <= rate)) t = 0u;
+=== mutant 3: a plain track no longer wraps to its start
+<<< find
+        if (c->lim && (t >= c->lim || c->lim - t <= rate)) t = c->cue ? cseg_last(c, rate) : 0u;
+>>> replace
+        if (c->lim && (t >= c->lim || c->lim - t <= rate)) t = cseg_last(c, rate);
+=== mutant 4: a backward seek before a cue start goes to 0
+<<< find
+        t = (cur < c->start || d > cur - c->start) ? c->start : cur - d;
+>>> replace
+        t = (cur < c->start || d > cur - c->start) ? 0u : cur - d;
+=== mutant 5: an absolute seek is not held before the end
+<<< find
+    if (c->lim && (t >= c->lim || c->lim - t <= rate)) t = cseg_last(c, rate);
+>>> replace
+    if (c->lim && (t >= c->lim || c->lim - t <= rate)) (void)0;
+=== mutant 6: a segment a next entry continues is cut anyway
+<<< find
+    if (!c->cue || c->cont || !c->lim) return np;
+>>> replace
+    if (!c->cue || !c->lim) return np;
+=== mutant 7: the cut is one pair late
+<<< find
+    return at >= c->lim ? 0u : (np > c->lim - at ? c->lim - at : np);
+>>> replace
+    return at >= c->lim ? 0u : (np > c->lim - at + 1u ? c->lim - at + 1u : np);
+=== mutant 8: committed pairs are not split at the segment's end
+<<< find
+    if (c->cue && c->lim) k = c->pos >= c->lim ? 0u : (n > c->lim - c->pos ? c->lim - c->pos : n);
+>>> replace
+    if (0) k = c->pos >= c->lim ? 0u : (n > c->lim - c->pos ? c->lim - c->pos : n);
+=== mutant 9: a next entry in another file counts as a continuation
+<<< find
+    return lk(ctx, nx, &s, &e) && s == c->end && same(ctx, cur, nx);
+>>> replace
+    return lk(ctx, nx, &s, &e) && s == c->end;
+=== mutant 10: a next entry starting after the end counts as a continuation
+<<< find
+    return lk(ctx, nx, &s, &e) && s == c->end && same(ctx, cur, nx);
+>>> replace
+    return lk(ctx, nx, &s, &e) && s >= c->end && same(ctx, cur, nx);
+=== mutant 11: repeat-one counts as a continuation
+<<< find
+    if (!c->cue || !c->end || c->lim != c->end || !q->n || q->repeat == RPT_ONE || q->pos + 1u >= q->n) return 0;
+>>> replace
+    if (!c->cue || !c->end || c->lim != c->end || !q->n || q->pos + 1u >= q->n) return 0;
+=== mutant 12: a cue end past the file's end is not held
+<<< find
+    c->lim = (c->end && (!total || c->end <= total)) ? c->end : total;
+>>> replace
+    c->lim = c->end ? c->end : total;
+=== mutant 13: a hand-over keeps the old start
+<<< find
+    c->start = s; c->end = e; cseg_total(c, c->total);
+>>> replace
+    c->end = e; cseg_total(c, c->total);
+=== mutant 14: a hand-over does not move the queue
+<<< find
+    const uint16_t nx = queue_next(q, 1);
+>>> replace
+    const uint16_t nx = queue_cur(q);

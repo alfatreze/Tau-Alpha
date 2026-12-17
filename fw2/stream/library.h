@@ -20,6 +20,8 @@ uint32_t library_artists(void);
 uint32_t library_size(uint32_t id);                                 /* bytes from the details record, 0 when the index has none */
 uint32_t library_rate(uint32_t id);                                 /* source Hz from the details record, 0 when unknown */
 uint32_t library_codec(uint32_t id);                                /* 1 MP3, 2 FLAC, 0 unknown */
+int library_cue(uint32_t id, uint32_t *start, uint32_t *end);          /* 1 and the segment {start, end} samples when the track is a cue segment of its file */
+int library_same_file(uint32_t a, uint32_t b);                         /* 1 when both tracks are in the same album folder and name the same file */
 uint32_t library_album_jump(uint32_t id, int dir);                  /* first track of the previous (-1) / next (+1) album, 0xFFFFFFFF at the ends */
 /* ReplayGain fields of the details record: flags (bits 4..7 = which exist), gains in centi-dB, peaks Q15. Returns 0 when the index has no details. */
 int      library_rg(uint32_t id, uint32_t *flags, int32_t *tg, int32_t *ag, uint32_t *tp, uint32_t *ap);

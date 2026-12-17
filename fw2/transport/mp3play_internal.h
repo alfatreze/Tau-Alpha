@@ -24,6 +24,7 @@
 #include "../cores/gain_core.h"
 #include "../cores/nowplaying_core.h"
 #include "../cores/scrub_core.h"
+#include "../cores/cue_seg_core.h"
 #include "../cores/lastplayed_core.h"
 #include "../stream/skiplist.h"
 #include "../decode/mp3v2/mera_stages.h"                  /* the stage counters (Diagnostic Build only; empty otherwise) */
@@ -94,10 +95,13 @@ static int seg_open_; static uint8_t fade_pending;
 static uint32_t skip_lead_p, skip_tail_p; static uint8_t skip_pending;       /* skip silence: the numbers for the track being opened, applied at its first decoded block */
 static uint32_t qsrc_kind = LQ_ALL_NATURAL, qsrc_parent;      /* how the current queue was made (to rebuild its natural order)*/
 static np_info_t np;
+/* cue tracks (cores/cue_seg_core.h, transport/cue_glue.c): the segment being DECODED, the lead seek the track opens with (a cue start or a chapter mark), a one-shot mark from MPA_PLAY_MARK */
+static cseg_t cs; static uint32_t cue_lead, mark_lead_p; static uint8_t cue_end;
+static int cue_open(uint32_t id);
 uint32_t last_state, last_boot[LASTP_WORDS];                                  /* Info: how the restore went (0 not tried, 1 restored, 2 no record, 3 check failed, 4 the track is not in that queue, 5 no library) and the three words read at boot */
 static uint32_t lastw[LASTP_WORDS];                                         /* the last played track as persisted words (cores/lastplayed_core.h) */
 /* The gain of each segment (volume x ReplayGain) is applied when the segment is HEARD; the table is keyed by the segment's generation. */
-static struct { uint32_t gen; gain_trk_t g; uint32_t id; } seg_gain[4]; static gain_trk_t dec_g, heard_g = { 32768u, 32768u }; static uint32_t heard_gain_gen;
+static struct { uint32_t gen; gain_trk_t g; uint32_t id, rel0; } seg_gain[4]; static gain_trk_t dec_g, heard_g = { 32768u, 32768u }; static uint32_t heard_gain_gen;
 static uint8_t bad_run;                                   /* consecutive tracks that produced no verified frame (refused or failed): the list stops after 8 instead of cycling forever */
 
 /* across the parts */
