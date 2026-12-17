@@ -17,7 +17,7 @@ Every Markdown document of the repository outside `third_party/`, `docs/interop/
 
 | File | Title | Status |
 |---|---|---|
-| [DOC_MAP.md](DOC_MAP.md) | Document map (the one index), 2026-12-12 |  |
+| [DOC_MAP.md](DOC_MAP.md) | Document map (the one index), 2026-12-17 |  |
 | [README.md](README.md) | Documentation |  |
 
 ## docs/archive/finished
@@ -102,12 +102,12 @@ Every Markdown document of the repository outside `third_party/`, `docs/interop/
 | File | Title | Status |
 |---|---|---|
 | [DEVELOPERS.md](guide/DEVELOPERS.md) | For core developers |  |
-| [DIAGNOSTICS.md](guide/DIAGNOSTICS.md) | Diagnostics | STALE-REFRESH-NEEDED |
+| [DIAGNOSTICS.md](guide/DIAGNOSTICS.md) | Diagnostics |  |
 | [HOST_TOOLCHAIN.md](guide/HOST_TOOLCHAIN.md) | Host build tools: where they are and how to check (B-985) |  |
 | [MEDIA_AND_TOOLS.md](guide/MEDIA_AND_TOOLS.md) | Media and tools |  |
 | [NEW_METER.md](guide/NEW_METER.md) | A new Player 2 meter in one command (B-814) |  |
 | [QA_PLAN.md](guide/QA_PLAN.md) | QA plan |  |
-| [USER_GUIDE.md](guide/USER_GUIDE.md) | Tau user guide | STALE-REFRESH-NEEDED |
+| [USER_GUIDE.md](guide/USER_GUIDE.md) | Tau user guide |  |
 
 ## docs/images
 
@@ -485,7 +485,7 @@ Every Markdown document of the repository outside `third_party/`, `docs/interop/
 |---|---|---|
 | [CARD_NAME_RULES.md](specs/reference/CARD_NAME_RULES.md) | Card name rules (shared by `tools/sync_media.py` and Tau Omega) |  |
 | [HALCYON_DATA_FORMAT.md](specs/reference/HALCYON_DATA_FORMAT.md) | Halcyon preset data: the PRST section and the APO/AutoEQ import (B-626, parallel plan A5) |  |
-| [HELIOS.md](specs/reference/HELIOS.md) | Helios — the UI controller / graphics library | STALE-REFRESH-NEEDED |
+| [HELIOS.md](specs/reference/HELIOS.md) | Helios: when and where the UI draws |  |
 | [HOW_IT_WORKS.md](specs/reference/HOW_IT_WORKS.md) | How Tau works |  |
 | [IMAGE_FORMATS.md](specs/reference/IMAGE_FORMATS.md) | Tau image formats: study, tools and how to extend them |  |
 | [LAB_EMBED_CONTRACT.md](specs/reference/LAB_EMBED_CONTRACT.md) | Meter Lab embed contract, version 1 |  |
@@ -498,7 +498,7 @@ Every Markdown document of the repository outside `third_party/`, `docs/interop/
 | [TALOS.md](specs/reference/TALOS.md) | Talos — the 2D draw engine |  |
 | [TALOS_SCANOUT_CONTRACT.md](specs/reference/TALOS_SCANOUT_CONTRACT.md) | Contract for the new `tau_scanout` (Talos 2 T5, step 1; D-T01, D-T07) |  |
 | [TAU_PACKS_FORMAT.md](specs/reference/TAU_PACKS_FORMAT.md) | `tau-packs.bin`: the meter bin a Player 2 core ships (v2 since P2.2; the v1 bundle below is history that the t |  |
-| [TECHNICAL_SPEC.md](specs/reference/TECHNICAL_SPEC.md) | Tau technical specification | STALE-REFRESH-NEEDED |
+| [TECHNICAL_SPEC.md](specs/reference/TECHNICAL_SPEC.md) | Tau technical specification |  |
 | [THEME_FILE_FORMAT.md](specs/reference/THEME_FILE_FORMAT.md) | tau-assets.bin: the theme file (step 0d) and the meter preset file (M4), as built |  |
 
 ## Stubs (one-line pointers kept so old links keep working)
