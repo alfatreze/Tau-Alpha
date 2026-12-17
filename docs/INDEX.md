@@ -222,6 +222,8 @@ Every Markdown document of the repository outside `third_party/`, `docs/interop/
 | File | Title | Status |
 |---|---|---|
 | [AUDIT_TRAIL.md](project/AUDIT_TRAIL.md) | Tau audit trail |  |
+| [AUDIT_TRAIL.md](project/AUDIT_TRAIL.md) | Tau audit trail |  |
+| [AUDIT_TRAIL.md](project/AUDIT_TRAIL.md) | Tau audit trail |  |
 | [CARD_INSTALL_PROCEDURE.md](project/CARD_INSTALL_PROCEDURE.md) | SD card install procedure |  |
 | [CROSS_PROJECT_INTERFACE.md](project/CROSS_PROJECT_INTERFACE.md) | Tau-Alpha ↔ Tau Omega: how the two projects share documentation |  |
 | [CURRENT_STATUS.md](project/CURRENT_STATUS.md) | Current status (one page) |  |
@@ -448,6 +450,12 @@ Every Markdown document of the repository outside `third_party/`, `docs/interop/
 | File | Title | Status |
 |---|---|---|
 | [FIRMWARE_MODULARIZATION_PLAN.md](specs/features/other/FIRMWARE_MODULARIZATION_PLAN.md) | Firmware modularization plan |  |
+
+## docs/specs/features/playback
+
+| File | Title | Status |
+|---|---|---|
+| [SCRUB_SEEK_SPEC.md](specs/features/playback/SCRUB_SEEK_SPEC.md) | Scrub seek (Now Playing, hold Left/Right) |  |
 
 ## docs/specs/features/settings-ui
 

@@ -1,0 +1,94 @@
+# Mutants of fw2/cores/scrub_core.h (red-then-green: sim/test_p2_scrub.py builds each one and it must fail; sim/mutate.py applies them).
+# Each edit's find text must occur exactly once in the source (sim/test_mutants_integrity.py).
+file: fw2/cores/scrub_core.h
+macro: BUG
+=== mutant 1: the speed climb has no octaves (it stays at the minimum)
+<<< find
+    for (s->octs = 1u, r = SCRUB_VMIN * 2u; r < s->vmax; r <<= 1) s->octs++;     /* ceil(log2(vmax / vmin)), at least 1 */
+>>> replace
+    for (s->octs = 0u, r = SCRUB_VMIN * 2u; r < s->vmax; r <<= 1) s->octs++;
+=== mutant 2: a scrub may reach the very end
+<<< find
+static inline uint32_t scrub_last(uint32_t total) { return total > SCRUB_END_MS ? total - SCRUB_END_MS : 0u; }
+>>> replace
+static inline uint32_t scrub_last(uint32_t total) { return total; }
+=== mutant 3: the position moves during the delay after the begin
+<<< find
+    if (s->held <= SCRUB_DELAY_MS) return s->pos;
+>>> replace
+    if (s->held <= 0u) return s->pos;
+=== mutant 4: a stalled frame is not limited
+<<< find
+    if (dt > SCRUB_DT_MAX) dt = SCRUB_DT_MAX;
+>>> replace
+    if (dt > 0xFFFFFFu) dt = 0xFFFFFFu;
+=== mutant 5: the sub-millisecond carry is thrown away
+<<< find
+    s->acc -= mv * 1000u;
+>>> replace
+    s->acc = 0u;
+=== mutant 6: ms to pairs drops the fraction of a second
+<<< find
+static inline uint32_t scrub_ms_to_pairs(uint32_t ms, uint32_t rate) { return (ms / 1000u) * rate + ((ms % 1000u) * rate) / 1000u; }
+>>> replace
+static inline uint32_t scrub_ms_to_pairs(uint32_t ms, uint32_t rate) { return (ms / 1000u) * rate; }
+=== mutant 7: an older request is kept when a newer one is posted
+<<< find
+static inline void seek_req_post(seek_req_t *r, uint32_t target) { r->target = target; r->tries = 0u; r->pending = 1u; }   /* a newer request replaces an older one */
+>>> replace
+static inline void seek_req_post(seek_req_t *r, uint32_t target) { if (r->pending) return; r->target = target; r->tries = 0u; r->pending = 1u; }
+=== mutant 8: a request waits one poll too long
+<<< find
+    if (++r->tries > SEEK_REQ_TRIES) { r->pending = 0u; return -1; }
+>>> replace
+    if (++r->tries > SEEK_REQ_TRIES + 1u) { r->pending = 0u; return -1; }
+=== mutant 9: the top speed has no floor
+<<< find
+    return v < SCRUB_VFLOOR ? SCRUB_VFLOOR : (v > SCRUB_VCAP ? SCRUB_VCAP : v);
+>>> replace
+    return v > SCRUB_VCAP ? SCRUB_VCAP : v;
+=== mutant 10: a backward move past the start wraps instead of stopping at 0
+<<< find
+    return d > pos ? 0u : (pos - d > hi ? hi : pos - d);
+>>> replace
+    return d > pos ? hi : (pos - d > hi ? hi : pos - d);
+=== mutant 11: a hold never becomes a scrub
+<<< find
+            if (!g->on && !g->seeked && (now - g->t0) / cyc_ms >= SCRUB_HOLD_MS) {
+>>> replace
+            if (!g->on && !g->seeked && (now - g->t0) / cyc_ms >= SCRUB_HOLD_MS + 600000u) {
+=== mutant 12: a hold that scrubbed also changes track at the release
+<<< find
+        else if (!g->seeked && free_keys) o.tap = g->key;
+>>> replace
+        else if (free_keys) o.tap = g->key;
+=== mutant 13: the seek goes out even when another key is down at the release
+<<< find
+        if (g->on && free_keys && np->gen == g->gen) { o.commit = 1u; o.pairs = scrub_ms_to_pairs(scrub_pos(&g->sc), g->rate); }
+>>> replace
+        if (g->on && np->gen == g->gen) { o.commit = 1u; o.pairs = scrub_ms_to_pairs(scrub_pos(&g->sc), g->rate); }
+=== mutant 14: a track change under the scrub is not noticed at the release
+<<< find
+        if (g->on && free_keys && np->gen == g->gen) { o.commit = 1u; o.pairs = scrub_ms_to_pairs(scrub_pos(&g->sc), g->rate); }
+>>> replace
+        if (g->on && free_keys) { o.commit = 1u; o.pairs = scrub_ms_to_pairs(scrub_pos(&g->sc), g->rate); }
+=== mutant 15: a track of unknown length scrubs
+<<< find
+                if (np->valid && np->total && np->rate) {
+>>> replace
+                if (np->valid && np->rate) {
+=== mutant 16: the key is not cleared at the release (the next press is ignored)
+<<< find
+        g->on = 0u; g->key = 0u;
+>>> replace
+        g->on = 0u;
+=== mutant 17: Right steps backward
+<<< find
+(g->key & right) ? 1u : 0u, step_ms);
+>>> replace
+(g->key & right) ? 0u : 1u, step_ms);
+=== mutant 18: a hold counts from 300 ms, not 400 ms (a slow tap becomes a scrub)
+<<< find
+            if (!g->on && !g->seeked && (now - g->t0) / cyc_ms >= SCRUB_HOLD_MS) {
+>>> replace
+            if (!g->on && !g->seeked && (now - g->t0) / cyc_ms >= SCRUB_HOLD_MS - 100u) {

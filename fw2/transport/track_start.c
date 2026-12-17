@@ -53,7 +53,7 @@ SMALL static int begin_track(void)
         dec_live = 1;
         DEC.file_size = lp.expect;                                          /* for the seek plan (the library knows the size) */
     }
-    seg_open_ = 0; tempo_active = 0; mp.gen++; mp.state = MPS_DEC; mp.playing = 1; lp.state = 1;
+    seg_open_ = 0; tempo_active = 0; mp.gen++; sreq.pending = 0u; mp.scrub_on = 0u; mp.state = MPS_DEC; mp.playing = 1; lp.state = 1;
     return 1;
 }
 

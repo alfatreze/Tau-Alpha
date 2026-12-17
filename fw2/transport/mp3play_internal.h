@@ -23,6 +23,7 @@
 #include "../cores/mp3_frames_core.h"
 #include "../cores/gain_core.h"
 #include "../cores/nowplaying_core.h"
+#include "../cores/scrub_core.h"
 #include "../cores/lastplayed_core.h"
 #include "../stream/skiplist.h"
 #include "../decode/mp3v2/mera_stages.h"                  /* the stage counters (Diagnostic Build only; empty otherwise) */
@@ -51,6 +52,7 @@ static union {
 } dv;
 #define DEC (dv.m)
 static uint8_t dec_live;
+static seek_req_t sreq;                                   /* the absolute seek waiting for the transport (latest wins, cores/scrub_core.h) */
 #if P2_FLAC
 static int32_t *flac_ch0; static uint8_t is_flac, ft_active, dec_live; static uint32_t ft_total, ft_rate;
 static uint32_t ft_cyc;                                   /* decode cycles since the last verified frame (for the per-frame average) */

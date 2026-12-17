@@ -12,7 +12,7 @@
 #include "../cores/governor_core.h"
 typedef struct {
     uint32_t gen, rate, playing, held, cur_valid, cur_gen, cur_pos, acct_bad, stalls, gov_mode, degrade;
-    uint32_t state, frames, errors, resyncs, pairs_out, pairs_total, seg_put, gapless_next, drain_next, rate_changes, ended;
+    uint32_t state, frames, errors, resyncs, pairs_out, pairs_total, seg_put, gapless_next, drain_next, rate_changes, ended, scrubs, seek_waits, scrub_on, scrub_pos;
     uint32_t dec_max_cyc, dec_steps, need_data, ch, init_fail, non_mp3, seeks, seek_fail, seek_ign, seek_to, volume, rg_mode, gain_tgt, rg_factor, rg_cap, dec_us, dec_blocks,
              dec_avg_us, poly_on, poly_slots, poly_mismatch, poly_timeout, tempo_idx, speed_idx, rate_mode, sel_pitch, sel_stretch, seek_idx, skip_on, skip_lead, skip_tail,
              skip_applied, skip_ign, tempo_out, flac_waits, flac_refused, flac_err, lpc_slots, lpc_timeout, seg_put_track,
@@ -30,18 +30,20 @@ extern mp_t mp;
 extern tl_t mp_tl;
 extern gov_t mp_gov;
 void mp3play_init(int cymo_present);
-enum { MPA_PLAYPAUSE = 1, MPA_RESTART, MPA_NEXT, MPA_PREV, MPA_SEEK, MPA_VOL, MPA_ALBUM, MPA_REPEAT, MPA_SHUFFLE, MPA_TEMPO };
+enum { MPA_PLAYPAUSE = 1, MPA_RESTART, MPA_NEXT, MPA_PREV, MPA_SEEK, MPA_VOL, MPA_ALBUM, MPA_REPEAT, MPA_SHUFFLE, MPA_TEMPO, MPA_SEEK_ABS };
 extern uint8_t mp3play_accept_all;               /* Settings > Diagnostics > Accept all rates (FLAC above 48 kHz is decoded); read by Settings and Info, changed only through the setter */
 static inline void mp3play_accept_all_set(uint8_t on) { mp3play_accept_all = on; }
 void mp3play_dip_begin(void);                     /* a gain dip around a change that would be heard as a step (Halcyon recall) */
 void mp3play_dip_end(void);
-void mp3play_act(uint32_t act, int32_t arg);      /* arg: seconds (seek), steps (volume, tempo), +1/-1 (album) */
+void mp3play_act(uint32_t act, int32_t arg);      /* arg: seconds (seek), source pairs (seek_abs: queued, latest wins), steps (volume, tempo), +1/-1 (album) */
+void mp3play_scrub_set(uint32_t on, uint32_t pos_pairs);   /* a scrub in progress: the clock and bar show pos_pairs; nothing is sought until the release */
 void mp3play_pump(void);
 void mp3play_heard(void);
 /* What the Now Playing view shows, refreshed by mp3play_heard() (text only when the heard track changes). */
 typedef struct {
     char title[64], artist[64], album[64], quality[32], cover[120];   /* 64: the index keeps up to 63 characters; the Now Playing text scrolls when it is wider than its box (issue 020) */
     uint32_t gen, id, pos, total, rate;          /* pos/total in source pairs of the HEARD track; total 0 = unknown; gen changes with the track */
+    uint32_t scrub, pos_shown;                   /* a scrub is in progress; the position the clock and the bar show (the scrub's, else pos) */
     uint32_t playing, held, volume, rg_mode, repeat, shuffle, tempo_q8, varispeed, valid, gov, degrade, fault;       /* fault: the required MP3 window unit is missing or failed (stereo MP3 would be silent) */
 } np_info_t;
 const np_info_t *mp3play_np(void);

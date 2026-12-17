@@ -15,7 +15,7 @@ static const ctl_row_t ctl_rows[] = {
     { "A",                "PLAY / PAUSE",      { ICON_PLAY, ICON_PAUSE, CI_NONE } },
     { "B",                "RESTART TRACK",     { ICON_BACK, CI_NONE, CI_NONE } },
     { "LEFT / RIGHT",     "PREV / NEXT",       { CI_NONE, CI_NONE, CI_NONE } },
-    { "HOLD LEFT/RIGHT",  "SEEK 5-30 S",       { CI_NONE, CI_NONE, CI_NONE } },
+    { "HOLD LEFT/RIGHT",  "SCRUB SEEK",       { CI_NONE, CI_NONE, CI_NONE } },
     { "UP / DOWN",        "VOLUME",            { CI_VOLUME, CI_NONE, CI_NONE } },
     { "X",                "NEXT METER",        { CI_NONE, CI_NONE, CI_NONE } },
     { "Y",                "EQ PRESET",         { CI_NONE, CI_NONE, CI_NONE } },

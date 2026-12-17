@@ -57,7 +57,7 @@ void fullscreen_draw_foot(void)
 {
     const np_info_t *p = mp3play_np();
     if (p->valid && p->gen != shown_gen) { shown_gen = p->gen; text_line(p); }
-    const uint32_t px = p->valid ? np_bar(p->pos, p->total, FS_PROG_W) : 0u, col = (p->playing && !p->held) ? UI_ACCENT : UI_FS_RED;
+    const uint32_t px = p->valid ? np_bar(p->pos_shown, p->total, FS_PROG_W) : 0u, col = (p->playing && !p->held) ? UI_ACCENT : UI_FS_RED;
     if (px == shown_px && col == shown_col) return;
     shown_px = px; shown_col = col;
     gfx_rect(FS_PROG_X - 2u, FS_PROG_Y - 4u, FS_PROG_W + 4u, 10u, th_role[TR_BG_BOTTOM]);        /* clear the line and the old tick */

@@ -98,7 +98,7 @@ int main(void)
     views_set_diag(&diag_pages);
     views_init();
     kr_t kr_pad = { 0 }, kr_vol = { 0 };
-    uint32_t sel_used = 0, st_used = 0, lr_key = 0, lr_t0 = 0, lr_next = 0, lr_seeked = 0;
+    uint32_t sel_used = 0, st_used = 0;
     bl_t blank = { 0 };
     uint32_t prev = 0, t_prev = cycles(), loops = 0, loop_max = 0;
     for (;;) {
@@ -121,16 +121,7 @@ int main(void)
         if (edge & KEY_START) st_used = 0;
         if ((keys & KEY_SELECT) && (edge & ~KEY_SELECT)) sel_used = 1;
         if ((keys & KEY_START) && (edge & ~KEY_START)) st_used = 1;
-        uint32_t lr_dir = 0;                                                                 /* Left/Right on Now Playing: a tap changes track, a hold seeks (5 s, then 10 s, then 30 s a step) */
-        if (np_like && !(keys & (KEY_SELECT | KEY_START))) {
-            if (!lr_key && (edge & (KEY_LEFT | KEY_RIGHT))) { lr_key = edge & (KEY_LEFT | KEY_RIGHT); lr_t0 = now; lr_next = now + CLK_HZ * 2u / 5u; lr_seeked = 0; }
-            if (lr_key && (keys & lr_key) && (int32_t)(now - lr_next) >= 0) {
-                uint32_t held = now - lr_t0; int32_t st = held < CLK_HZ * 2u ? 5 : held < CLK_HZ * 4u ? 10 : 30;
-                mp3play_act(MPA_SEEK, (lr_key & KEY_LEFT) ? -st : st); lr_seeked = 1; lr_next += CLK_HZ / 4u;
-            }
-        }
-        if (lr_key && (rel & lr_key)) { if (!lr_seeked && np_like) lr_dir = lr_key; lr_key = 0; }
-        else if (lr_key && !(keys & lr_key)) lr_key = 0;
+        const uint32_t lr_dir = nowplaying_lr(keys, edge, rel, now, np_like);      /* a tap changes track; a hold steps or scrubs (ui/nowplaying.c) */
         if (((edge & KEY_START) && (keys & KEY_SELECT)) || ((edge & KEY_SELECT) && (keys & KEY_START))) {
 #if P2_DIAG
             name_matrix_auto(); if (!pp_runs) preset_probe_run();                      /* the name matrix and the preset probe run once per boot, here, so the Report below carries their results (no Check run needed; not at
