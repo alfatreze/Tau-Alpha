@@ -273,11 +273,15 @@ def main():
         # a broken cue next to a FLAC: the FLAC stays plain
         put("Bad/Album/a.flac", flac_bytes())
         put("Bad/Album/a.cue", ALBUM.replace("Big Album.flac", "a.flac").replace("INDEX 01 07:00:00", "INDEX 01 03:00:00").encode())
-        # an MP3 with a cue (held back) and an MP3 book with chapters
+        # an MP3 with a cue (a constant-bitrate file passes the landing gate), a variable-bitrate MP3 with a cue and with chapters (held back), an MP3 book with chapters
         T.make_mp3(root / "Mp3Cue/Alb/m.mp3", dict(TIT2="Whole", TPE1="X", TALB="Y", TRCK="1/1"))
         put("Mp3Cue/Alb/m.cue", ALBUM.replace("Big Album.flac", "m.mp3").replace("07:00:00", "00:02:00").replace("03:12:37", "00:01:00").encode())
         book = id3(ch, [("toc", 3, ["c1", "c2", "c3"])]) + (b"\xff\xfb\x90\x64" + b"\x00" * 413) * 6000
         put("Books/Writer/Book/book.mp3", book)
+        vbr = (b"\xff\xfb\x90\x64" + b"\x00" * 413 + b"\xff\xfb\xa0\x64" + b"\x00" * 516) * 3000        # 128 and 160 kb/s alternating: a variable bitrate
+        put("VbrCue/Alb/v.mp3", vbr)
+        put("VbrCue/Alb/v.cue", ALBUM.replace("Big Album.flac", "v.mp3").replace("07:00:00", "00:02:00").replace("03:12:37", "00:01:00").encode())
+        put("VbrBook/Writer/Book/vbook.mp3", id3(ch, [("toc", 3, ["c1", "c2", "c3"])]) + vbr)
         # a plain album that must be untouched
         T.make_mp3(root / "Plain/Alb/01 a.mp3", dict(TIT2="A", TPE1="P", TALB="Alb", TRCK="1/2"))
         T.make_mp3(root / "Plain/Alb/02 b.mp3", dict(TIT2="B", TPE1="P", TALB="Alb", TRCK="2/2"))
@@ -311,7 +315,13 @@ def main():
         check("a broken cue: the file stays plain and the warning says why",
             len(bad_dir) == 1 and not bad_dir[0].get("marks") and any("a.cue" in w and "cue not used" in w and "times do not increase" in w for w in warns), warns)
         m3 = by("Mp3Cue/Alb")
-        check("a cue on an MP3 is held back (D-C21.3): plain file, reported", len(m3) == 1 and not m3[0].get("marks") and any("m.cue" in w and "not enabled" in w for w in warns), warns)
+        check("a cue on a constant-bitrate MP3 is used (landing gate passed): 3 cue tracks", len(m3) == 3 and all(e.get("marks") for e in m3), [e.get("marks") for e in m3])
+        v3 = by("VbrCue/Alb")
+        check("a cue on a variable-bitrate MP3 is held back (D-C21.3): plain file, the warning says why",
+              len(v3) == 1 and not v3[0].get("marks") and any("v.cue" in w and "landing check" in w and "variable bitrate" in w for w in warns), warns)
+        vb = by("VbrBook/Writer/Book")
+        check("chapters on a variable-bitrate MP3 are not used: plain file, the warning says why",
+              len(vb) == 1 and not vb[0].get("chapters") and any("vbook.mp3" in w and "landing check" in w and "chapters not used" in w for w in warns), warns)
         bk = by("Books/Writer/Book")
         check("ID3 chapters: one track with three chapters in samples, titles", len(bk) == 1 and bk[0].get("chapters") == [(0, "Intro"), (60 * RATE, "Caf\u00e9 one"), (125 * RATE, "Three")],
             (bk and bk[0].get("chapters"), bk and bk[0].get("det"), [w for w in warns if "book" in w]))
@@ -320,11 +330,11 @@ def main():
         check("the index with cue tracks and chapters is version 2 and verifies", struct.unpack_from("<HH", data, 4) == (2, 2) and L.verify(data) == [], L.verify(data)[:3])
         ix = L.parse(data)
         flags = [t[6] for t in ix.tracks]
-        check("flags: CUE on 9 tracks, CHAP on the book, 0 elsewhere", flags.count(L.TF_CUE) == 9 and flags.count(L.TF_CHAP) == 1 and len(ix.chapters) == 3, (flags.count(1), flags.count(2)))
+        check("flags: CUE on 12 tracks, CHAP on the book, 0 elsewhere", flags.count(L.TF_CUE) == 12 and flags.count(L.TF_CHAP) == 1 and len(ix.chapters) == 3, (flags.count(1), flags.count(2)))
         i_book = flags.index(L.TF_CHAP)
         check("the book's mark is {first chapter, count} and its chapter titles are in the pool", tuple(ix.marks[i_book]) == (0, 3) and [ix.str(c[1]) for c in ix.chapters] == ["Intro",
             "Caf\u00e9 one", "Three"], ix.marks[i_book])
-        check("cue tracks share their file's path", len({L.track_path(ix, i) for i, t in enumerate(ix.tracks) if t[6] & 1 and ix.str(ix.albums[t[4]][0]) == "Big Album"}) == 1)
+        check("cue tracks share their file's path", len({L.track_path(ix, i) for i, t in enumerate(ix.tracks) if t[6] & 1 and L.track_path(ix, i).endswith("Big Album.flac")}) == 1)
         check("a build over the same tree is deterministic", data == L.build_index(L.scan(root)[0], L.scan(root)[1], []))
         # the whole pipeline once (index file, verify against the tree, the name sidecar step)
         out = Path(td) / "tau-library.tdb"

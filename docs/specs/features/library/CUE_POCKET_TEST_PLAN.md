@@ -45,30 +45,31 @@ Common checks per cue album (C1-C8), then per-album ones. Timings are from the s
 | CUE F2 Latin1 No Bom | same sheet in Windows-1252, no BOM | the same 4 titles. |
 | CUE G Split Control | the six tracks of A as six FLAC files | 6 plain tracks, no CH, same sound as A. Compare the boundaries (gapless/boundary) with A: record any audible difference. |
 | CUE H1 Book Info Header | MP3, CBR 128, Info header, ID3 chapters | ONE track marked CH, 12 chapters (Prologue ... Epilogue); chapter 8 has a long title (cut at 63 characters), chapter 7 has É and Ø. Y opens the CHAPTERS page; A on a chapter plays it (MP3 lead seek: record how far the audio lands from the chapter start; the beeps tell). Start+Y on Now Playing opens the same page; the chapter line follows the position. |
-| CUE H2 Book VBR No Xing | MP3 V4 VBR, no Xing/Info table | 1 plain track, NO CH, build warning `chapter 5 starts past the end of the file: chapters not used`: without a table the builder's length guess is far too short for a VBR file. This is the open seek-landing question: it stays plain on purpose; it is the case a later stage must decide. |
-| CUE H3 Book ABR No Xing | MP3 ABR 64 kbit/s, no table | ONE track CH with 12 chapters (the length guess is close enough). Record the landing accuracy on A from a chapter in the middle (this is the closest test of the VBR landing question that the builder accepts). |
-| CUE I Mp3 Cue Refused | MP3 + external `.cue` | 1 plain track `CUE I Mp3 Cue`, no CH; build warning `a cue on an MP3 file is not enabled yet ...`. It plays whole. |
+| CUE H2 Book VBR No Xing | MP3 V4 VBR, no Xing/Info table | 1 plain track, NO CH, build warning `landing check: ... variable bitrate ...; N chapters not used`: a seek into a variable-bitrate file lands off (MP3_SEEK_LANDING_MEASUREMENT.md), so the builder keeps it plain on purpose. |
+| CUE H3 Book ABR No Xing | MP3 ABR 64 kbit/s, no table | 1 plain track, NO CH, build warning `landing check: ... variable bitrate ...; 12 chapters not used` (before the gate its chapters were accepted and landed up to 83 s off). |
+| CUE I Mp3 Cue Cbr | MP3 CBR 128 + external `.cue` | 4 cue tracks (One ... Four), CUE flag, no CH. Play each, seek inside one, let one run into the next: record where the audio lands against the beeps (a CBR file should land within a frame). |
+| CUE I2 Mp3 Cue Vbr Refused | MP3 ABR no table + external `.cue` | 1 plain track `CUE I2 Mp3 Cue Vbr`, no CH; build warning `landing check: ... variable bitrate ...; marks not used`. It plays whole. |
 | CUE J1 Broken Order | cue whose times do not increase | 1 plain track; warning `track 3 starts at or before track 2 (times do not increase)`. |
 | CUE J2 Broken Beyond End | cue with a track beyond the end of the file | 1 plain track; warning `... past the end of the file`. |
 | CUE K Thousand Tracks | one 1 h FLAC, 1,000 tracks "Track 0001".."Track 1000" (3.6 s each; each 3.6 s track has (N-1) mod 9 + 1 beeps) | 1,000 tracks in one album. Measure: time to open the album page; scroll from the top to the bottom with Down held / paging; jump to the middle; play track 500 and 1000; Next 20 times quickly (the segment hand-over must keep up). |
 
-Chapter checks (H1, H3):
+Chapter checks (H1; H2 and H3 are refused by the landing gate and stay plain):
 
 - Library: the row shows CH; Y opens CHAPTERS; Up/Down move, Left/Right page, B goes back, A plays from the selected chapter (the first row is the chapter at 0:00).
 - Now Playing: a chapter line under the album shows the current chapter and changes at each chapter start (each chapter opens with N beeps and has its own tone: chapter 1 = Prologue 1 beep, up to 9); Start+Y opens CHAPTERS on the playing track with the current chapter selected.
 - Seek across a chapter boundary updates the line; resume after power-off returns to the same position.
 - Chapter starts (full size, seconds): 0, 45, 125, 195, 290, 350, 435, 510, 600, 665, 745, 815 (`chapter_ms` in `expected.json`); the audiobook is 870 s.
 
-The MP3 cue refusal and the broken-cue fallback also have the build warning text; see section 4.
+The VBR/ABR refusals (H2, H3, I2) and the broken-cue fallback also have the build warning text; see section 4.
 
 ## 4. Expected build report (full size)
 
 ```
-cue sheets used: 8 (A, B, C, D, E, F, F2, K)
-files with chapters: 2 (H1, H3)
-cue sheets NOT used (files stay plain): 3 (I, J1, J2)
-unsupported cue targets: 1 (I's .mp3)
-warnings include: H2 "chapter 5 starts past the end of the file: chapters not used"
+cue sheets used: 9 (A, B, C, D, E, F, F2, I, K)
+files with chapters: 1 (H1)
+cue sheets NOT used (files stay plain): 3 (I2, J1, J2)
+unsupported cue targets: 1 (I2's .mp3)
+warnings include: H2 and H3 "landing check: ... variable bitrate ...; N chapters not used", I2 "landing check: ... marks not used"
 ```
 
 (The numbers come from `sim/test_cue_test_media.py`, which builds the small set with the real builder and checks them.)
@@ -77,19 +78,19 @@ warnings include: H2 "chapter 5 starts past the end of the file: chapters not us
 
 DEV core: ______   Date: ______   Library build id: ______
 
-| Check | A | B | C | D | E | F | F2 | G | H1 | H3 | I | J1 | J2 | K |
-|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| C1 count / order | | | | | | | | | | | | | | |
-| C2 titles, lengths | | | | | | | | | | | | | | |
-| C3 CH marker | | | | | | | | | | | | | | |
-| C4 A plays from a track / chapter start | | | | | | | | | | | | | | |
-| C5 Next / Previous, no gap | | | | | | | | | | | | | | |
-| C6 seek / scrub at a boundary | | | | | | | | | | | | | | |
-| C7 repeat / shuffle | | | | | | | | | | | | | | |
-| C8 restart / resume | | | | | | | | | | | | | | |
-| Y opens CHAPTERS | | | | | | | | | | | | | | |
-| Now Playing chapter line | | | | | | | | | | | | | | |
-| Start+Y | | | | | | | | | | | | | | |
+| Check | A | B | C | D | E | F | F2 | G | H1 | I | J1 | J2 | K |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| C1 count / order | | | | | | | | | | | | | |
+| C2 titles, lengths | | | | | | | | | | | | | |
+| C3 CH marker | | | | | | | | | | | | | |
+| C4 A plays from a track / chapter start | | | | | | | | | | | | | |
+| C5 Next / Previous, no gap | | | | | | | | | | | | | |
+| C6 seek / scrub at a boundary | | | | | | | | | | | | | |
+| C7 repeat / shuffle | | | | | | | | | | | | | |
+| C8 restart / resume | | | | | | | | | | | | | |
+| Y opens CHAPTERS | | | | | | | | | | | | | |
+| Now Playing chapter line | | | | | | | | | | | | | |
+| Start+Y | | | | | | | | | | | | | |
 
 Single results:
 
@@ -99,19 +100,19 @@ Single results:
 | K: scroll top to bottom | | s |
 | K: Next x20 keeps up, no dropout | | |
 | A vs G boundary: audible difference | | |
-| H3: chapter landing error | | ms |
-| I refusal: plain track plays whole | | |
+| H1: chapter landing error | | ms |
+| I2 refusal: plain track plays whole | | |
 | J1 / J2 fall back to a plain file | | |
 | Existing albums unchanged after the rebuild | | |
 
 ## 6. MP3 landing measurement (D-C21.3, B-1337)
 
-Why: `MPA_PLAY_MARK` on an MP3 restarts at a byte the firmware ESTIMATES; the host numbers (`docs/specs/features/library/MP3_SEEK_LANDING_MEASUREMENT.md`) say CBR is exact and VBR/ABR is not. This section measures the same on the device. Predicted by the host: **H1 (CBR with Info): every chapter lands within 1 frame (26 ms). H3 (ABR, no table): chapter starts late by 0, 7.9, 18.8, 27.4, 40.9, 47.3, 56.1, 63.2, 68.7, 76.4, 82.8 s (chapters 2 to 11); chapter 12 is planned past the end of the file. H2 (VBR, no table): a plain track (no chapters), a seek lands anywhere from 0 to minutes off.** Each of these is a prediction to confirm or refute.
+Why: `MPA_PLAY_MARK` on an MP3 restarts at a byte the firmware ESTIMATES; the host numbers (`docs/specs/features/library/MP3_SEEK_LANDING_MEASUREMENT.md`) say CBR is exact and VBR/ABR is not. This section measures the same on the device. Predicted by the host: **H1 (CBR with Info): every chapter lands within 1 frame (26 ms). H3 (ABR, no table) and H2 (VBR, no table): plain tracks now (the landing gate refuses their chapters); a seek lands off by up to 83 s (H3, from the chapter table the host computed: 7.9 s at chapter 2 to 82.8 s at chapter 11) or anywhere from 0 to minutes (H2).** Each of these is a prediction to confirm or refute.
 
 What to play (the three books are 14.5 minutes; chapter k opens with k beeps (at most 9) and has its own pitch; a tick sounds each second from the start of the chapter; the chapter lengths are 45, 80, 70, 95, 60, 85, 75, 90, 65, 80, 70, 55 s, see `work/cue_test_media/expected.json` `chapter_ms`):
 
 1. H1: Y on the book, A on chapter 2, 5, 8, 12 (one recording each, 10 s). Expect: the recording starts with the beeps of that chapter (k beeps, the 0.05 s after the start), no earlier sound.
-2. H3: the same chapters. Expect (host): later than the start by the delays above. Read it from the recording as in the next paragraph.
+2. H3 has no chapters any more (the builder refuses its variable bitrate); use scrub/seek on it exactly as for H2 below, and also on H2.
 3. H2: no chapters, so use scrub/seek: from 0:00 seek forward by the key's step to about 5:00 and 10:00 and record 10 s each; note the position the Pocket shows at the start of the recording.
 
 Reading the landing error from a recording (loopback of the Pocket's audio, opened in any audio editor):
@@ -128,10 +129,8 @@ Counters that exist (Diagnostic Build, Info page): `MP SEEKS`, `MP SEEK FAIL`, `
 | H1 chapter 5 start | 0 | | |
 | H1 chapter 8 start | 0 | | |
 | H1 chapter 12 start | 0 | | |
-| H3 chapter 2 start | +7.9 s | | |
-| H3 chapter 5 start | +40.9 s | | |
-| H3 chapter 8 start | +63.2 s | | |
-| H3 chapter 12 start | past the end of the file | | |
+| H3 seek to about 5:00 | tens of seconds off | | |
+| H3 seek to about 10:00 | tens of seconds off | | |
 | H2 seek to about 5:00 | minutes off | | |
 | H2 seek to about 10:00 | minutes off | | |
 | H1 first chapter play after a cold start: beeps heard in full | yes | | |

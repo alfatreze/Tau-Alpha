@@ -25,6 +25,7 @@ import zlib
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import mp3_landing
 import tau_cue
 import tau_details
 
@@ -35,7 +36,7 @@ VERSION_MAX = 2             # the newest format this reader and the firmware loa
 MARKS_MAGIC = 0x4B524D54    # 'TMRK'
 TF_CUE, TF_CHAP = 1, 2      # lib_track_t.flags: the track is a segment of its file / the track has chapters
 MAX_CHAPTERS = tau_cue.MAX_CHAPTERS
-CUE_MP3 = False             # cue sheets on MP3 files wait for the seek-landing measurement (D-C21.3); chapters are not held back
+CUE_MP3 = True              # cue sheets and chapters on MP3 files: only on a constant-bitrate file (mp3_landing.landing_ok, D-C21.3); False holds every MP3 mark back
 HDR = 128
 CAPS = dict(chapters=MAX_CHAPTERS, tracks=16384, albums=2048, artists=1024, playlists=64, file=4 << 20, strings=3 << 20)
 MAX_PATH = 200
@@ -442,6 +443,13 @@ def apply_cues(common, entries, warns, report):
                     e["_total"] = infos[n].total
             return infos[n]
         claimed = set()
+        seen_landing = {}
+
+        def landing(n):
+            """(ok, why) for an MP3: does a seek into it land on the mark? (cached; one read of the file)"""
+            if n not in seen_landing:
+                seen_landing[n] = mp3_landing.landing_ok(folder / n)
+            return seen_landing[n]
 
         def take(label, plan):
             """True when the plan was used"""
@@ -454,11 +462,14 @@ def apply_cues(common, entries, warns, report):
                 warns.append(f"{label}: names a file another cue sheet already cuts up; ignored")
                 report["fallback"].append(label)
                 return False
-            if not CUE_MP3 and not plan.metadata_only and any(entries[files[f]]["fmt"] == 1 for f in plan.files):
-                warns.append(f"{label}: a cue on an MP3 file is not enabled yet (seek-landing measurement pending); the files stay plain")
-                report["unsupported"].extend(f"{d}/{f}" if d else f for f in plan.files if entries[files[f]]["fmt"] == 1)
-                report["fallback"].append(label)
-                return False
+            if not plan.metadata_only:
+                bad = [f for f in plan.files if entries[files[f]]["fmt"] == 1 and not (CUE_MP3 and landing(f)[0])]
+                if bad:
+                    why = "MP3 cue is off" if not CUE_MP3 else landing(bad[0])[1]
+                    warns.append(f"{label}: landing check: {bad[0]}: {why}; marks not used, the files stay plain")
+                    report["unsupported"].extend(f"{d}/{f}" if d else f for f in bad)
+                    report["fallback"].append(label)
+                    return False
             for w in plan.warnings:
                 warns.append(f"{label}: {w}")
             for f in plan.files:
@@ -497,6 +508,9 @@ def apply_cues(common, entries, warns, report):
                 except OSError:
                     continue
                 inf = info_for(n)
+                if chaps and not (CUE_MP3 and landing(n)[0]):
+                    warns.append(f"{label}: landing check: {'MP3 marks are off' if not CUE_MP3 else landing(n)[1]}; {len(chaps)} chapters not used")
+                    continue
                 marks, w2 = tau_cue.plan_chapters(chaps, inf.rate if inf else 0, inf.total if inf else 0, inf.tol if inf else 0)
                 for w in cw + w2:
                     warns.append(f"{label}: {w}")

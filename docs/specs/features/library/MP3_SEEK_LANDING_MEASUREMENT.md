@@ -1,6 +1,6 @@
 # MP3 seek landing: measurement and recommendation
 
-Status: measured on the host 2026-12-17 (B-1337); decision pending (owner). Decision D-C21.3: MP3 cue sheets stay off (`CUE_MP3 = False` in `tools/tau_library.py`) until this is measured. This document is the measurement; **nothing in the firmware or the builder was changed**, and nothing was run on a Pocket.
+Status: measured on the host 2026-12-17 (B-1337). **Option A is implemented (B-1341, owner request 2026-12-17): `tools/mp3_landing.py` gates MP3 cue tracks and chapters, `CUE_MP3 = True`.** Decision D-C21.3 had kept MP3 cue off until this was measured. The measurement itself changed nothing in the firmware or the builder, and nothing was run on a Pocket; the gate is builder-only (no firmware or index change). Gate check against the real `mp3d_plan_seek`: 12 synthetic classes and the owner's 59 test MP3 files: it passed 11 of 11 files that land exactly and refused 48 of 48 that land off (no false pass, no false refusal).
 
 ## 1. The question
 

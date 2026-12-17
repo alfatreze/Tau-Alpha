@@ -43,7 +43,7 @@ def main():
         exp = M.generate(out, small=True)
         common = out / "Assets" / "tau" / "common"
         rate = exp.pop("_rate")
-        check("the generator makes every album and the expectation file", len(exp) == 15 and (out / "expected.json").is_file() and len(list(common.iterdir())) == 15)
+        check("the generator makes every album and the expectation file", len(exp) == 16 and (out / "expected.json").is_file() and len(list(common.iterdir())) == 16)
         check("every audio file is a real FLAC or MP3 (ffmpeg and lame ran)", all(p.read_bytes()[:4] == b"fLaC" for p in common.rglob("*.flac")) and
               all(p.read_bytes()[:3] == b"ID3" or p.read_bytes()[0] == 0xFF for p in common.rglob("*.mp3")))
         entries, pls, warns = L.scan(common, None, True, rep := {})
@@ -79,10 +79,9 @@ def main():
                       all(abs(g[1] - ms * rate // 1000) <= 1 for g, ms in zip(got, e["chapter_ms"])), got[:2])
             if e.get("warn"):
                 check(f"{name}: a warning says why ({e['warn']!r})", any(name in w and e["warn"] in w for w in warns), [w for w in warns if name in w][:2])
-        check("the MP3 cue is refused and its file is reported unsupported", any("CUE I Mp3 Cue.mp3" in x for x in rep["unsupported"]), rep["unsupported"])
-        check("the broken cues fall back (two), the MP3 cue falls back (one)", len(rep["fallback"]) == 3, rep["fallback"])
-        check("the builder uses 8 cue sheets, one book with chapters", len(rep["cue"]) == 8 and len(rep["chapters"]) == 2, (len(rep["cue"]), len(rep["chapters"])))
-        # the two books the builder accepted have the same twelve chapters
+        check("the variable-bitrate MP3 cue is refused and its file is reported unsupported; the constant-bitrate one is used", any("CUE I2 Mp3 Cue Vbr.mp3" in x for x in rep["unsupported"]) and not any("CUE I Mp3 Cue.mp3" in x for x in rep["unsupported"]), rep["unsupported"])
+        check("the broken cues fall back (two), the variable-bitrate MP3 cue falls back (one)", len(rep["fallback"]) == 3, rep["fallback"])
+        check("the builder uses 9 cue sheets (the CBR MP3 one included), one book with chapters (the VBR and ABR books are refused by the landing gate)", len(rep["cue"]) == 9 and len(rep["chapters"]) == 1, (len(rep["cue"]), len(rep["chapters"])))
         # ---- a wrong expectation is caught (red)
         check("self-check: a wrong start would be caught", [tuple(ix.marks[i])[0] for i, _ in find("CUE A External Image")] != [1] * 6)
 
@@ -91,7 +90,7 @@ def main():
         (card / "Cores" / "alfatreze.TAU_T").mkdir(parents=True)
         (card / "Cores" / "alfatreze.TAU_T" / "core.json").write_text(json.dumps({"core": {"metadata": {"platform_ids": ["tau"]}}}))
         srcdir = td / "src"
-        for name in ("CUE A External Image", "CUE F Lenient Utf8 Bom", "CUE I Mp3 Cue Refused"):
+        for name in ("CUE A External Image", "CUE F Lenient Utf8 Bom", "CUE I Mp3 Cue Cbr"):
             (srcdir / name).mkdir(parents=True)
             for p in (common / name).iterdir():
                 (srcdir / name / p.name).write_bytes(p.read_bytes())
@@ -107,7 +106,7 @@ def main():
         wav.mkdir()
         (wav / "x.wav").write_bytes(b"RIFF" + bytes(40))
         (wav / "x.cue").write_text(M.cue_text("W", [(1, "a", 0), (2, "b", 100)], "x.wav"))
-        cmd = [sys.executable, str(ROOT / "tools" / "sync_media.py"), str(srcdir / "CUE A External Image"), str(srcdir / "CUE F Lenient Utf8 Bom"), str(srcdir / "CUE I Mp3 Cue Refused"), str(ru), str(wav),
+        cmd = [sys.executable, str(ROOT / "tools" / "sync_media.py"), str(srcdir / "CUE A External Image"), str(srcdir / "CUE F Lenient Utf8 Bom"), str(srcdir / "CUE I Mp3 Cue Cbr"), str(ru), str(wav),
                "--card", str(card), "--core", "alfatreze.TAU_T", "--no-art-variants"]
         r = subprocess.run(cmd + ["--dry-run"], capture_output=True, text=True)
         planned = [ln for ln in r.stdout.splitlines() if ".cue" in ln]

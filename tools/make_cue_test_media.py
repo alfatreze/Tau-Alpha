@@ -216,7 +216,7 @@ def generate(out, small=False):
     for i in range(6):
         seg = pcm[bounds[i] * FR:bounds[i + 1] * FR]
         make_flac(d / f"{i + 1:02d} {titles6[i]}.flac", seg, {"TITLE": titles6[i], "ARTIST": "CUE Test", "ALBUM": "CUE G Split Control", "TRACKNUMBER": str(i + 1)}, tmp)
-    # ---- H: MP3 audiobooks with ID3 CHAP/CTOC (H1: CBR with an Info header; H2: VBR with no Xing/Info table, whose length the builder guesses far too short, so its chapters are refused; H3: ABR with no table, guessed close enough to be accepted)
+    # ---- H: MP3 audiobooks with ID3 CHAP/CTOC (H1: CBR with an Info header: chapters used; H2: VBR with no Xing/Info table and H3: ABR with no table: the landing gate (tools/mp3_landing.py) refuses their chapters, the file stays plain)
     ch_titles = ["Prologue", "Chapter 1: The Departure", "Chapter 2: A Long Road", "Chapter 3: Café at the Border", "Chapter 4: The Storm", "Chapter 5: Night Watch",
                  "Chapter 6: Élan and Ørjan Meet", "Chapter 7: The Archive of Forgotten Things and the Very Long Title That Does Not Fit", "Chapter 8: Letters Home",
                  "Chapter 9: The Crossing", "Chapter 10: Dawn", "Epilogue"]
@@ -229,16 +229,21 @@ def generate(out, small=False):
     chaps = [(f"ch{i + 1}", ms[i], ms[i + 1], ch_titles[i]) for i in range(12)]
     tag = F.id3v2_chapters(chaps, [("toc", 3, [c[0] for c in chaps])], ver=4, apic=0, tail=b"")
     for name, mode in (("CUE H1 Book Info Header", "cbr"), ("CUE H2 Book VBR No Xing", "vbr_noxing"), ("CUE H3 Book ABR No Xing", "abr_noxing")):
-        if mode == "vbr_noxing":            # the builder guesses a CBR length from the first frame: far too short for V4 without a table, so chapters past the guess are refused (a finding, kept as a test)
-            d = album(name, tracks=1, flags="", titles=None, warn="chapters not used")
+        if mode != "cbr":                   # a variable bitrate: a seek lands off by tens of seconds (MP3_SEEK_LANDING_MEASUREMENT.md), so the builder keeps the file plain
+            d = album(name, tracks=1, flags="", titles=None, warn="landing check")
         else:
             d = album(name, tracks=1, flags="chap", chapters=[t[:63] for t in ch_titles], chapter_ms=ms[:-1], titles=None)
         make_mp3(d / (name + ".mp3"), pcm, mode, tmp, tag)
-    # ---- I: an MP3 with an external cue: the cue is held back, the file stays plain (the refusal path)
-    d = album("CUE I Mp3 Cue Refused", tracks=1, flags="", titles=None, warn="MP3")
+    # ---- I: an MP3 with an external cue. I: constant bitrate, the landing gate passes: 4 cue tracks. I2: average-bitrate (ABR), no table, whose length the builder guesses well enough to reach the gate: the gate refuses it and the file stays plain
+    titles_i = ["One", "Two", "Three", "Four"]
+    d = album("CUE I Mp3 Cue Cbr", tracks=4, flags="cue", titles=titles_i)
     pcm, st, total = build_image(secs(30, 34, 28, 32))
     make_mp3(d / "CUE I Mp3 Cue.mp3", pcm, "cbr", tmp)
-    (d / "CUE I Mp3 Cue.cue").write_bytes(cue_text("CUE I Mp3 Cue", list(zip(range(1, 5), ["One", "Two", "Three", "Four"], st)), "CUE I Mp3 Cue.mp3", file_type="MP3").encode("utf-8"))
+    (d / "CUE I Mp3 Cue.cue").write_bytes(cue_text("CUE I Mp3 Cue", list(zip(range(1, 5), titles_i, st)), "CUE I Mp3 Cue.mp3", file_type="MP3").encode("utf-8"))
+    exp["CUE I Mp3 Cue Cbr"]["starts"] = [s * FR for s in st]
+    d = album("CUE I2 Mp3 Cue Vbr Refused", tracks=1, flags="", titles=None, warn="landing check")
+    make_mp3(d / "CUE I2 Mp3 Cue Vbr.mp3", pcm, "abr_noxing", tmp)
+    (d / "CUE I2 Mp3 Cue Vbr.cue").write_bytes(cue_text("CUE I2 Mp3 Cue Vbr", list(zip(range(1, 5), titles_i, st)), "CUE I2 Mp3 Cue Vbr.mp3", file_type="MP3").encode("utf-8"))
     # ---- J: broken cues: times that do not increase (J1), a track past the end of the file (J2): both fall back to the plain file with a warning
     for name, mode_ in (("CUE J1 Broken Order", "order"), ("CUE J2 Broken Beyond End", "beyond")):
         d = album(name, tracks=1, flags="", titles=None, warn="times do not increase" if mode_ == "order" else "past the end")
