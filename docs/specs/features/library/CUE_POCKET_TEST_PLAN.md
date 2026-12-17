@@ -103,3 +103,35 @@ Single results:
 | I refusal: plain track plays whole | | |
 | J1 / J2 fall back to a plain file | | |
 | Existing albums unchanged after the rebuild | | |
+
+## 6. MP3 landing measurement (D-C21.3, B-1337)
+
+Why: `MPA_PLAY_MARK` on an MP3 restarts at a byte the firmware ESTIMATES; the host numbers (`docs/specs/features/library/MP3_SEEK_LANDING_MEASUREMENT.md`) say CBR is exact and VBR/ABR is not. This section measures the same on the device. Predicted by the host: **H1 (CBR with Info): every chapter lands within 1 frame (26 ms). H3 (ABR, no table): chapter starts late by 0, 7.9, 18.8, 27.4, 40.9, 47.3, 56.1, 63.2, 68.7, 76.4, 82.8 s (chapters 2 to 11); chapter 12 is planned past the end of the file. H2 (VBR, no table): a plain track (no chapters), a seek lands anywhere from 0 to minutes off.** Each of these is a prediction to confirm or refute.
+
+What to play (the three books are 14.5 minutes; chapter k opens with k beeps (at most 9) and has its own pitch; a tick sounds each second from the start of the chapter; the chapter lengths are 45, 80, 70, 95, 60, 85, 75, 90, 65, 80, 70, 55 s, see `work/cue_test_media/expected.json` `chapter_ms`):
+
+1. H1: Y on the book, A on chapter 2, 5, 8, 12 (one recording each, 10 s). Expect: the recording starts with the beeps of that chapter (k beeps, the 0.05 s after the start), no earlier sound.
+2. H3: the same chapters. Expect (host): later than the start by the delays above. Read it from the recording as in the next paragraph.
+3. H2: no chapters, so use scrub/seek: from 0:00 seek forward by the key's step to about 5:00 and 10:00 and record 10 s each; note the position the Pocket shows at the start of the recording.
+
+Reading the landing error from a recording (loopback of the Pocket's audio, opened in any audio editor):
+* **Which chapter you are in:** the pitch (262 Hz chapter 1 ... see the pitch list, `PITCHES` in `tools/make_cue_test_media.py`: 262, 330, 392, 440, 523, 587, 659, 698, 784, 880, 988, 1047) and the beep count at the chapter's start.
+* **Early landing** (negative error): the recording starts with the TAIL of the previous chapter (another pitch), then the beeps of the wanted chapter. Error = minus the time from the start of the recording to the first beep.
+* **Late landing** (positive): the recording starts inside the wanted chapter (no beeps), or in a later chapter. Count the seconds (ticks) from the start of the recording to the next chapter's beeps: error = (length of the chapter it starts in - that time) + the lengths of the chapters skipped. For an error below one second the first tick time gives it (a tick sounds at every full second of the chapter's own time).
+* Record the error to about 0.1 s.
+
+Counters that exist (Diagnostic Build, Info page): `MP SEEKS`, `MP SEEK FAIL`, `MP SEEK IGN`, `MP SEEK TO` (the last target in pairs). They show that the seek happened and its target, not the landing. A new DIAG-only counter `MP SEEK END DELTA` that does show the landing (decoded frame count at the end of the file against the Info/Xing count) is designed in the measurement document, section 7; it does not exist yet.
+
+| MP3 landing (Pocket) | Predicted | Measured | Note |
+|---|---|---|---|
+| H1 chapter 2 start | 0 | | |
+| H1 chapter 5 start | 0 | | |
+| H1 chapter 8 start | 0 | | |
+| H1 chapter 12 start | 0 | | |
+| H3 chapter 2 start | +7.9 s | | |
+| H3 chapter 5 start | +40.9 s | | |
+| H3 chapter 8 start | +63.2 s | | |
+| H3 chapter 12 start | past the end of the file | | |
+| H2 seek to about 5:00 | minutes off | | |
+| H2 seek to about 10:00 | minutes off | | |
+| H1 first chapter play after a cold start: beeps heard in full | yes | | |

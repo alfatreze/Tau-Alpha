@@ -386,6 +386,7 @@ Every Markdown document of the repository outside `third_party/`, `docs/interop/
 | [CUE_CHAPTERS_SCOPE.md](specs/features/library/CUE_CHAPTERS_SCOPE.md) | Cue sheets and chapters: scope (not built) |  |
 | [CUE_POCKET_TEST_PLAN.md](specs/features/library/CUE_POCKET_TEST_PLAN.md) | Cue sheets and chapters: Pocket test plan |  |
 | [MEDIA_LIBRARY_0.4_SPEC.md](specs/features/library/MEDIA_LIBRARY_0.4_SPEC.md) | Media library (Tau 0.4): specification |  |
+| [MP3_SEEK_LANDING_MEASUREMENT.md](specs/features/library/MP3_SEEK_LANDING_MEASUREMENT.md) | MP3 seek landing: measurement and recommendation |  |
 | [NAME_SIDECAR_SPEC.md](specs/features/library/NAME_SIDECAR_SPEC.md) | Name sidecar spec (original names and tags beside the card-safe ones) |  |
 | [TRACK_DETAILS_SPEC.md](specs/features/library/TRACK_DETAILS_SPEC.md) | Track details page (owner request 2026-10-14): BUILT on the host (B-727), not yet run on a Pocket |  |
 
