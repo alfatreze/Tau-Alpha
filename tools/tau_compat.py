@@ -38,6 +38,7 @@ the tree the release was built from (make_release.py does both in one run).
 """
 import argparse
 import hashlib
+import os
 import subprocess
 import json
 import re
@@ -126,8 +127,28 @@ def core_version_for_macros(macros, soc_text=None):
     return found[0]
 
 
+def _has_commit(repo, commit):
+    return subprocess.run(["git", "cat-file", "-e", f"{commit}^{{commit}}"], cwd=repo, capture_output=True).returncode == 0
+
+
+def archive_repos(root=ROOT):
+    """The repositories that may hold a commit this tree does not: a fit manifest records the commit the fit was built from, and every fit made
+    before the fresh-root repository (D-L05) names a commit that exists only in the old one. TAU_ARCHIVE_REPOS (paths separated by the OS path
+    separator) replaces the default, a sibling folder `tau-alpha-old` of the tree."""
+    env = os.environ.get("TAU_ARCHIVE_REPOS")
+    cand = [Path(x) for x in env.split(os.pathsep) if x] if env else [Path(root).resolve().parent / "tau-alpha-old"]
+    return [c for c in cand if c.is_dir()]
+
+
 def git_show(commit, path, root=ROOT):
-    r = subprocess.run(["git", "show", f"{commit}:{path}"], cwd=root, capture_output=True, text=True)
+    """The text of `path` at `commit`. The commit is looked up in this tree first; only when this tree has no such commit are the archive
+    repositories searched (never for a missing path in a commit that exists, so the caller's rename fallbacks still work)."""
+    repos = [root] if _has_commit(root, commit) else [r for r in archive_repos(root) if _has_commit(r, commit)]
+    if not repos:
+        searched = ", ".join(str(r) for r in [root] + archive_repos(root))
+        raise CompatError(f"cannot read {path} at commit {commit}: no such commit in {searched} (an old fit names a commit of the previous repository: "
+                          "set TAU_ARCHIVE_REPOS to a clone that has it, or pass --bitstream-version)")
+    r = subprocess.run(["git", "show", f"{commit}:{path}"], cwd=repos[0], capture_output=True, text=True)
     if r.returncode != 0:
         raise CompatError(f"cannot read {path} at commit {commit} (git show failed: {r.stderr.strip()[:120]})")
     return r.stdout
