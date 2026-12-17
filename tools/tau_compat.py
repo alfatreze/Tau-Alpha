@@ -889,6 +889,20 @@ def dev_release_tag(core_version, label):
     return f"v{core_version}-dev.{safe}"
 
 
+CORE_MARKER = "tau-compat.json"
+
+
+def core_marker(root=ROOT):
+    """The small file a packaged DEV core carries in its own folder (`Cores/<id>/tau-compat.json`) so Tau Omega can tell which library index version the core's firmware reads
+    (Omega 0.6.7: it writes the cue index, version 2, only when every Tau core on the card reads it; a pre-release build with no marker is counted as reading version 2).
+    Schema-2 layout shape, nothing else in it: the `tau-library` format version is the newest index the firmware loader accepts (LIB_VERSION_MAX of the tree it was built from)."""
+    lib = re.search(r"#define\s+LIB_VERSION_MAX\s+(\d+)u", (root / "fw2" / "cores" / "library_core.h").read_text())
+    if not lib:
+        raise CompatError("cannot find LIB_VERSION_MAX in fw2/cores/library_core.h")
+    reads = int(lib.group(1))
+    return {"schema": 2, "packages": [{"layout": [{"path": "Assets/tau/common/tau-library.tdb", "role": "generated", "format": {"name": "tau-library", "version": reads}}]}]}
+
+
 def build_dev(pkg_dir, label, rbf=None, bitstream_version=None, out_dir=None):
     """A dev package's own manifest (review M5): writes <out_dir>/<core>_<version>_dev.zip and <out_dir>/tau-compat.json (out_dir
     defaults to the package's parent, where install_dev_core.py looks). No changelog, no previous release: dev builds are not

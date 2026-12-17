@@ -201,6 +201,9 @@ def main():
         desc = desc[:60] + "..."
     m["description"] = desc
     save(c / "core.json", j)
+    sys.path.insert(0, str(root / "tools"))
+    import tau_compat
+    (c / tau_compat.CORE_MARKER).write_text(json.dumps(tau_compat.core_marker(root), separators=(",", ":")) + "\n")     # which library index version this core reads (Tau Omega's shared-library rule)
     slots_lib.add_library_slot(c, persist_words=False)                       # data slot 5 only: Player 2's interact.json has no room for the persist words
     if len(platform) > 15 or not re.fullmatch(r"[a-z0-9][a-z0-9_]*", platform):
         raise ValueError(f"invalid Analogue Pocket platform shortname: {platform!r}")
