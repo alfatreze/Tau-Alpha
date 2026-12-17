@@ -42,6 +42,10 @@ Rules:
     from the cover: --cover, else a named cover image in the folder (cover.jpg, folder.jpg, front.jpg, cover-*), else art embedded in the first track that has
     any (MP3 APIC or FLAC PICTURE), else any image in the folder or one level below (a front/cover name first, then the largest). They are
     sidecars, copied unchanged on later --from-core clones. Needs Pillow and numpy.
+  * Cue sheets (.cue) are copied next to their audio, because the library builder reads them there (docs/specs/features/library/CUE_CHAPTERS_SCOPE.md). A cue's FILE lines are
+    rewritten when, and only when, the audio file they name was renamed by the name conversion above (the builder matches a FILE line to a file name, case and folder part ignored). A rewritten
+    cue is written as UTF-8 (with a BOM when the original had one or was UTF-16), which the builder reads exactly; a cue that needs no change is copied byte for byte. A cue whose FILE names
+    no .flac/.mp3 in its folder (WAV, APE, missing) is still copied, and a warning says the builder will leave those files plain.
   * Files that are not media are skipped (listed); ._* and .DS_Store are never copied.
 Exit status 1 if any verification fails or a requested core is not found.
 """
@@ -49,6 +53,7 @@ import argparse
 import hashlib
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -64,6 +69,7 @@ except Exception:            # the checker is an aid; the sync works without it
 
 AUDIO = {".mp3", ".flac"}
 LISTS = {".m3u", ".m3u8"}
+CUES = {".cue"}              # cue sheets: copied next to their audio, FILE lines follow renamed files (rewrite_cue)
 SIDECAR = {".timg"}          # art variants written by --art-variants; carried across unchanged
 IMAGES = {".jpg", ".jpeg", ".png", ".bmp", ".gif", ".tif", ".tiff", ".heic", ".webp"}
 SKIP_NAMES = {".DS_Store", "Thumbs.db"}
@@ -354,6 +360,38 @@ def _cp437(c):
 
 
 
+_FILE_LINE = re.compile(r"^(\s*FILE\s+)(.*?)(\r?\n)?$", re.I | re.S)
+
+
+def rewrite_cue(data, audio_orig, to_card):
+    """The cue bytes with each FILE line renamed to the card name of the audio file it means. `audio_orig`: the original names of the audio files in the cue's folder; `to_card(name)`: the
+    card name of one of them. -> (bytes, changed, warnings). Unchanged when no FILE line names a file whose card name differs (the bytes are returned as they are)."""
+    import tau_cue
+    text, enc = tau_cue.decode_cue_bytes(data)
+    out, changed, warns = [], False, []
+    for ln in text.splitlines(keepends=True):
+        m = _FILE_LINE.match(ln)
+        if not m:
+            out.append(ln)
+            continue
+        name, typ = tau_cue._file_arg(m.group(2))
+        status, entry = tau_cue.resolve_file(name, audio_orig, single_file=False)
+        if status != "ok":
+            warns.append(f"FILE {name!r}: " + ("is not a .flac or .mp3" if status == "unsupported" else "is not in the folder") + "; the library builder leaves a cue on it unused")
+            out.append(ln)
+            continue
+        new = to_card(entry)
+        if new == entry:
+            out.append(ln)
+            continue
+        changed = True
+        out.append(f'{m.group(1)}"{new}"' + (f" {typ}" if typ else "") + (m.group(3) or ""))
+    if not changed:
+        return data, False, warns
+    body = "".join(out).encode("utf-8")
+    return (b"\xef\xbb\xbf" + body if enc in ("utf-8-sig", "utf-16", "utf-16-le", "utf-16-be") else body), True, warns
+
+
 def natural_key(name):
     import re
     return [int(t) if t.isdigit() else t for t in re.split(r"(\d+)", name.lower())]
@@ -638,6 +676,8 @@ def main():
                 elif ext == ".flac" and use is src:
                     note = (note + "; " if note else "") + "art: not checked"
                 plan.append((use, rel, note, use is not src))
+            elif ext in CUES:
+                plan.append((src, rel, "cue sheet", False))
             elif ext in SIDECAR:
                 plan.append((src, rel, "art variant, copied as is", False))
             elif ext in IMAGES:
@@ -663,6 +703,7 @@ def main():
                     pl.write_text("\n".join(sorted(info["audio"], key=natural_key)) + "\n", encoding="utf-8")
                     plan.append((pl, rp / "playlist.m3u", f"generated, {len(info['audio'])} tracks", True))
 
+        cue_warn = []
         origin_map = {}                                  # converted card path -> original path, for the name sidecar (tau-names.json / .bin)
         if not args.keep_names:
             renamed, newplan = [], []
@@ -673,6 +714,15 @@ def main():
                     origin_map[r2.as_posix()] = rel.as_posix()
                 if r2 != rel:
                     renamed.append((rel, r2))
+                if rel.suffix.lower() in CUES:                  # a cue's FILE lines follow the renamed audio
+                    aud = [r.name for _, r in items if r.parent == rel.parent]             # every file beside the cue (a WAV that is not played still tells 'unsupported')
+                    data, ch, cw = rewrite_cue(f.read_bytes(), aud, lambda n, _p=rel.parent: nm.rel(_p / n).name)
+                    cue_warn += [f"{rel}: {w}" for w in cw]
+                    if ch:
+                        cf = tmp / f"cue_{len(newplan)}.cue"
+                        cf.write_bytes(data)
+                        f, conv = cf, True
+                        note = "cue sheet; FILE lines converted"
                 if rel.suffix.lower() in LISTS:            # playlist lines follow the file names
                     lines, changed = [], False
                     for ln in f.read_text(encoding="utf-8", errors="replace").splitlines():
@@ -692,6 +742,13 @@ def main():
                         note = (note + "; " if note else "") + "playlist lines converted"
                 newplan.append((f, r2, note, conv))
             plan = newplan
+            for w in cue_warn:
+                print(f"warning: {w}", file=sys.stderr)
+        else:
+            for f, rel, note, conv in plan:                  # names kept as they are: the cues are copied as they are, their targets are still checked
+                if rel.suffix.lower() in CUES:
+                    for w in rewrite_cue(f.read_bytes(), [r.name for _, r in items if r.parent == rel.parent], lambda n: n)[2]:
+                        print(f"warning: {rel}: {w}", file=sys.stderr)
             if renamed:
                 folders_r = sorted({(a.parent, b.parent) for a, b in renamed if a.parent != b.parent})
                 print(f"names converted: {len(renamed)} file(s)" +

@@ -15,6 +15,7 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "tools"))
 sys.path.insert(0, str(ROOT / "sim"))
 import tau_cue as C
+import cue_fixtures as F
 import tau_library as L
 import test_library_index as T
 
@@ -188,13 +189,7 @@ def main():
     check("a cue with one track over the whole file is a metadata source", plan('FILE "Big Album.flac" WAVE\nTRACK 01 AUDIO\nINDEX 01 00:00:00\n').metadata_only)
 
     # ---- FLAC CUESHEET block
-    def block(tracks, lead_out, cd=True):
-        b = bytearray(128) + struct.pack(">Q", 88200) + bytes([0x80 if cd else 0]) + bytes(258) + bytes([len(tracks) + 1])
-        for off, num, audio, idx in tracks + [(lead_out, 170 if cd else 255, True, [])]:
-            b += struct.pack(">QB", off, num) + b"GBAAA9900001" + bytes([0 if audio else 0x80]) + bytes(13) + bytes([len(idx)])
-            for io, inum in idx:
-                b += struct.pack(">QB", io, inum) + bytes(3)
-        return bytes(b)
+    block = F.flac_cuesheet_block
     blk = block([(0, 1, True, [(0, 1)]), (30 * 44100, 2, True, [(0, 1)]), (60 * 44100 - 2 * 588, 3, True, [(0, 0), (2 * 588, 1)])], TOTAL)
     sh = C.sheet_from_flac_block(blk)
     p = C.plan_cue(sh, ["x.flac"], info(), only="x.flac")
@@ -217,18 +212,7 @@ def main():
 
     # ---- fabricated files: FLAC with an embedded cue, MP3 with chapters
     def flac_bytes(total=TOTAL, comments=(), cuesheet=None):
-        sr = RATE
-        si = struct.pack(">HH", 4096, 4096) + b"\x00" * 6 + bytes([(sr >> 12) & 255, (sr >> 4) & 255, ((sr & 15) << 4) | (1 << 1), ((15 & 15) << 4) | ((total >> 32) & 15)]) + \
-            struct.pack(">I", total & 0xFFFFFFFF) + b"\x00" * 16
-        vc = struct.pack("<I", 3) + b"tau" + struct.pack("<I", len(comments))
-        for kv in comments:
-            kb = kv.encode()
-            vc += struct.pack("<I", len(kb)) + kb
-        blocks = [(0, si), (4, vc)] + ([(5, cuesheet)] if cuesheet else [])
-        out = b"fLaC"
-        for i, (typ, body) in enumerate(blocks):
-            out += bytes([(0x80 if i == len(blocks) - 1 else 0) | typ]) + len(body).to_bytes(3, "big") + body
-        return out + b"\x00" * 64
+        return F.flac_stub(total, comments, cuesheet)
     m = C.read_flac_meta(flac_bytes(comments=["TITLE=x", "CUESHEET=" + ALBUM.replace('FILE "Big Album.flac" WAVE\n', "")], cuesheet=blk))
     check("read_flac_meta: STREAMINFO, the CUESHEET= comment and the block", (m["rate"], m["total"]) == (RATE,
         TOTAL) and m["cuesheet_text"].startswith("REM GENRE") and m["cuesheet_block"] == blk)
@@ -239,20 +223,7 @@ def main():
         check("read_flac_meta refuses a non-FLAC", True)
 
     def id3(chaps, tocs=(), ver=3, sub="TIT2"):
-        def fr(fid, body):
-            if ver == 4:
-                n = len(body)
-                return fid.encode() + bytes([(n >> 21) & 127, (n >> 14) & 127, (n >> 7) & 127, n & 127]) + b"\x00\x00" + body
-            return fid.encode() + struct.pack(">I", len(body)) + b"\x00\x00" + body
-        body = b""
-        for eid, s, e, title in chaps:
-            sub_b = fr(sub, b"\x03" + title.encode("utf-8")) if title is not None else b""
-            body += fr("CHAP", eid.encode() + b"\x00" + struct.pack(">IIII", s, e, 0xFFFFFFFF, 0xFFFFFFFF) + sub_b)
-        for eid, flags, kids in tocs:
-            body += fr("CTOC", eid.encode() + b"\x00" + bytes([flags, len(kids)]) + b"".join(k.encode() + b"\x00" for k in kids))
-        body += fr("APIC", b"\x00image/jpeg\x00\x03\x00" + b"\xAA" * 3000)
-        n = len(body)
-        return b"ID3" + bytes([ver, 0, 0]) + bytes([(n >> 21) & 127, (n >> 14) & 127, (n >> 7) & 127, n & 127]) + body + b"\xff\xfb\x90\x64" + b"\x00" * 413
+        return F.id3v2_chapters(chaps, tocs, ver, sub)
     ch = [("c1", 0, 60000, "Intro"), ("c2", 60000, 125000, "Caf\u00e9 one"), ("c3", 125000, 400000, "Three")]
     for ver in (3, 4):
         got, w = C.read_id3_chapters(id3(ch, [("toc", 3, ["c1", "c2", "c3"])], ver))
