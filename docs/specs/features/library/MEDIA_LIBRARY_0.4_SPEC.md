@@ -210,3 +210,47 @@ Not investigated yet — logged so it isn't lost, prompted directly by B-136 (`d
 ## 16. Optional track details section (B-727, 2026-10-14)
 The index gains an optional ninth section: its `(offset, length)` pair is stored in header bytes 112..119 (inside the header CRC, never read by a version 1 loader), after the playlists section, aligned to 16. Layout: a 16-byte header (`'TDET'`, u16 version 1, u16 record size 32, u32 count = the number of tracks, u32 0) and one 32-byte record per track in the order of the track records; the record is documented in `tools/tau_details.py` (codec, channels, bit depth, sample rate, file size, bitrate, embedded cover KiB, ReplayGain gains and peaks (u16 Q15; a peak of 2.0 or more is stored as 65535, issue 025), LAME delay and padding, a string-pool offset for the encoder). Loaders ignore the section unless its length is exactly 16 + 32 x tracks and its header matches; the file size and body CRC cover it like every other byte. The version number stays 1: a loader that predates this section loads the index and ignores it (tested against the committed pre-change loader). `tau_library.py verify` checks the section; `report` prints it.
 
+
+## 17. Index version 2: cue tracks and chapters (B-1321, 2026-12-17; owner decisions D-C21)
+Scope and reasons: `CUE_CHAPTERS_SCOPE.md`. This section is the format. Evidence: **[SRC]** (host tests only; no firmware transport, no Pocket run).
+
+### 17.1 What changes
+* `format_version` and `min_reader_version` are **2** when the index holds at least one cue track or one chapter, otherwise the builder writes **1** exactly as before (byte for byte: an index with no cue and no chapter does not change, so existing indexes and Tau Omega are unaffected). The loader accepts **1 and 2**; `min_reader_version` above 2 is E11 as before. A version 1 loader refuses a version 2 index (E11), which is intended: it would play a cue image as one long track.
+* Header bytes **120..123** (reserved until now, inside the header CRC) hold `ext_off`: the offset of the **marks section**, 16-aligned, 0 = none. A loader reads them only when `format_version >= 2`.
+* `lib_track_t.flags` (the byte at record offset 15, always 0 until now) gets two bits: **`CUE` = 0x01** (the track is a segment of its file) and **`CHAP` = 0x02** (the track has chapters). They are exclusive. Other bits are ignored. A track with neither bit plays exactly as before.
+
+### 17.2 The marks section (`TMRK`)
+| Offset | Size | Field |
+|---|---|---|
+| 0 | 4 | magic `TMRK` (0x4B524D54) |
+| 4 | 2 | section version = 1 |
+| 6 | 2 | record size = 8 |
+| 8 | 4 | `n_marks` = the number of tracks |
+| 12 | 4 | `n_chapters` (at most **16,384**, `u16` chapter index) |
+| 16 | 8 x n_tracks | **marks**: one record per track id, in track-record order |
+| then | 8 x n_chapters | **chapters** |
+
+Its length is exactly `16 + 8 * (n_tracks + n_chapters)`; the body CRC and the file size cover it like every other byte. Everything is little-endian.
+* **marks** record, `CUE` track: `{start_samples u32, end_samples u32}`; `end = 0` means the end of the file; otherwise `end > start`. For a `CHAP` track: `{first_chapter u32, count u32}`. For any other track: zeros.
+* **chapters** record: `{start_samples u32, title string offset u32}` (display text, Latin-1, in the string pool like every title).
+* Samples are **at the file's own sample rate** (the details record's `rate`); `u32` covers 27 hours at 44.1 kHz. A cue frame (1/75 s) and an ID3 chapter (milliseconds) are converted once, on the PC, rounded to the nearest sample.
+* A cue track is an ordinary track record: `file` is the shared audio file's name (stored once in the pool), `secs` its own length, `tno` the cue number, `title` and `album` from the cue (else the file's tags). Its details record is the file's. The `n_tracks` cap of 16,384 counts cue tracks, not files (decision D-C21.5).
+* A track with chapters stays **one** track; its chapters are consecutive in the chapter table, in track-record order, starts strictly increasing.
+
+### 17.3 Loader checks (the reference reader `tau_library.parse` and `lib_load` agree)
+| Code | Added meaning |
+|---|---|
+| E14 | `n_chapters` above 16,384 |
+| E15 | `ext_off` misaligned or outside the file; the section's magic, version, record size or `n_marks != n_tracks` wrong; its length does not fit the file |
+| E17 | walk of the whole marks section and every chapter (they are small): a `CUE` and a `CHAP` bit on one track; a flag bit with no marks section; `end` not above `start`; a chapter run empty, outside the table or not starting where the previous run ended (runs are consecutive in track order and together fill the table exactly); chapter starts not increasing inside a run; a chapter title offset outside the pool |
+
+`tau_library.py verify` adds what the loader does not need: a track with no flag has an all-zero mark, and no reserved flag bit is set. `report` prints the counts.
+
+### 17.4 Builder (`tools/tau_library.py` with `tools/tau_cue.py`)
+* Sources, one per audio file, **precedence**: an external `.cue` in the file's folder (every cue file of the folder is tried, in name order; the first to name a file owns it), then the FLAC `CUESHEET=` Vorbis comment, then the FLAC CUESHEET metadata block, then ID3v2 `CHAP`/`CTOC` (MP3 only). An embedded sheet describes only its own file. The cue's text is UTF-8 (BOM or not), UTF-16 or Windows-1252.
+* `FILE` is resolved leniently (folder part and case ignored; a `.wav`/`.ape`/`.wv` name with a `.flac` or `.mp3` of the same stem beside it means that file; a single-`FILE` cue named like one audio file means it). A target that exists but is not `.flac` or `.mp3` is **unsupported**: reported and left alone.
+* Boundaries are `INDEX 01`; audio before track 1's `INDEX 01` is folded into track 1 (it starts at 0); the pregap of any other track stays at the end of the previous track; `PREGAP`/`POSTGAP` add nothing; data tracks are not played. Several `FILE` lines: each file's tracks are planned alone, numbers continuous.
+* **Fallback, never a half-broken album:** a time that does not increase, a start past the end of the file, a track with no `INDEX 01`, a missing or unsupported `FILE`, an unreadable sheet: the whole cue (and so every file it names) stays as plain files, and the reason is a build warning. A cue in which every file holds one track from 0:00 to its end is only a metadata source: plain tracks, tags from the file first, the cue filling what is missing, no marks, version 1.
+* An MP3's length is only an estimate (a CBR guess without a Xing header), so a cue time or chapter is refused as out of range only when it is far past it (10 s and a quarter of the estimate); a FLAC's length is exact.
+* MP3 targets of a cue are held back until the seek-landing measurement (D-C21.3): reported as unsupported for now (`CUE_MP3` in the builder). Chapters are MP3 only and are not held back.
+* ReplayGain: `REM REPLAYGAIN_*` of the cue is applied to the cue track; otherwise the file's values stay (the image's gain is the album gain; the PC cannot measure a track without decoding).

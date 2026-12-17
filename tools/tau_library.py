@@ -25,13 +25,19 @@ import zlib
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import tau_cue
 import tau_details
 
 ROOT_PREFIX = "/Assets/tau/common/"
 MAGIC = 0x42494C54          # 'TLIB'
-VERSION = 1
+VERSION = 1                 # what the builder writes when the index has no cue track and no chapter (byte for byte the original format)
+VERSION_MAX = 2             # the newest format this reader and the firmware loader accept (spec section 17: marks and chapters)
+MARKS_MAGIC = 0x4B524D54    # 'TMRK'
+TF_CUE, TF_CHAP = 1, 2      # lib_track_t.flags: the track is a segment of its file / the track has chapters
+MAX_CHAPTERS = tau_cue.MAX_CHAPTERS
+CUE_MP3 = False             # cue sheets on MP3 files wait for the seek-landing measurement (D-C21.3); chapters are not held back
 HDR = 128
-CAPS = dict(tracks=16384, albums=2048, artists=1024, playlists=64, file=4 << 20, strings=3 << 20)
+CAPS = dict(chapters=MAX_CHAPTERS, tracks=16384, albums=2048, artists=1024, playlists=64, file=4 << 20, strings=3 << 20)
 MAX_PATH = 200
 AUDIO = {".mp3": 1, ".flac": 2}
 SEC = ("artists", "albums", "tracks", "strings", "album_by_title", "track_by_title", "letters", "playlists")
@@ -125,21 +131,7 @@ def nat(s):
 
 
 # ------------------------------------------------------------------ tags
-def _dec(enc, b):
-    try:
-        if enc == 0:
-            if all(x < 0x80 for x in b): return b.decode("latin-1")
-            try: return b.decode("utf-8")                        # many taggers write UTF-8 under encoding 0: a strict decode that succeeds is the right reading (v1.5.0 of the upstream player does the same)
-            except UnicodeDecodeError: pass
-            try: return b.decode("cp1252")                       # else Windows-1252, the usual Latin-1 superset
-            except UnicodeDecodeError: return b.decode("latin-1")
-        if enc == 1:
-            return b.decode("utf-16")
-        if enc == 2:
-            return b.decode("utf-16-be")
-        return b.decode("utf-8")
-    except UnicodeDecodeError:
-        return b.decode("latin-1", "replace")
+_dec = tau_cue.decode_id3_text
 
 
 def _synchsafe(b):
@@ -288,8 +280,9 @@ def _year(t):
 
 
 # ------------------------------------------------------------------ scan
-def scan(common, cache=None, playlists=False):
-    """-> (entries, playlists, warnings). One entry per audio file, paths relative to `common` (POSIX)."""
+def scan(common, cache=None, playlists=False, report=None):
+    """-> (entries, playlists, warnings). One entry per audio file, paths relative to `common` (POSIX); a cue sheet or ID3 chapters turn a file into several
+    entries (cue tracks, spec section 17) or give it `chapters`. `report`, when a dict, is filled with what the cue pass did (see apply_cues)."""
     common = Path(common)
     warns, entries = [], []
     for p in sorted(common.rglob("*")):
@@ -321,10 +314,13 @@ def scan(common, cache=None, playlists=False):
         det["flags"] = (det.get("flags", 0) & ~tau_details.F_SIDECAR) | (tau_details.F_SIDECAR if (p.parent / tau_details.SIDECAR).is_file() else 0)
         entries.append(dict(rel=rel, dir=rel.rpartition("/")[0], file=rel.rpartition("/")[2], tags=tags,
                             secs=secs, fmt=fmt, det=det))
+    entries = apply_cues(common, entries, warns, report if report is not None else {})
     pls = []
     if playlists:
         nfc = lambda x: unicodedata.normalize("NFC", x)         # macOS lists decomposed names; a playlist line holds the precomposed form
-        by_rel = {nfc(e["rel"]): i for i, e in enumerate(entries)}
+        by_rel = {}
+        for i, e in enumerate(entries):
+            by_rel.setdefault(nfc(e["rel"]), []).append(i)      # a cue image is several entries: a playlist line naming the file means all of them
         used = set()
         for m in sorted(common.rglob("*.m3u")):
             if m.name.startswith("._"):
@@ -337,16 +333,16 @@ def scan(common, cache=None, playlists=False):
                     continue
                 rel = ln.lstrip("/") if ln.startswith("/") else (f"{base}/{ln}" if base != "." else ln)
                 if nfc(rel) in by_rel:
-                    ids.append(by_rel[nfc(rel)])
+                    ids.extend(by_rel[nfc(rel)])
                 else:
                     dropped += 1
             if dropped:
                 warns.append(f"{m.name}: {dropped} line(s) not in the library, dropped")
             # A list that is just the audio files of its own folder, in order, is an album list (sync_media generates
             # one per album folder): the library already has the album, so it is not imported as a playlist.
-            own = [e["rel"] for e in entries if e["dir"] == (base if base != "." else "")]
+            own = list(dict.fromkeys(e["rel"] for e in entries if e["dir"] == (base if base != "." else "")))
             own.sort(key=lambda r: nat(r.rpartition("/")[2]))
-            if base != "." and [entries[i]["rel"] for i in ids] == own:
+            if base != "." and list(dict.fromkeys(entries[i]["rel"] for i in ids)) == own:
                 continue
             if not ids:
                 continue
@@ -363,6 +359,162 @@ def scan(common, cache=None, playlists=False):
             used.add(name.lower())
             pls.append(dict(name=name, rel_ids=ids))
     return entries, pls, warns
+
+
+# ------------------------------------------------------------------ cue sheets and chapters (spec section 17, tools/tau_cue.py)
+def _cue_file_info(e, folder):
+    """what the cue planner needs to know about one scanned file: the rate, the length in samples (FLAC: exact from STREAMINFO; MP3: the estimate with a tolerance)"""
+    rate = e["det"].get("rate", 0) if e.get("det") else 0
+    if e["fmt"] == 2:
+        try:
+            m = tau_cue.read_flac_meta(folder / e["file"])
+        except (OSError, tau_cue.CueError):
+            return None
+        return tau_cue.FileInfo(m["rate"], m["total"])
+    total = e["secs"] * rate
+    return tau_cue.FileInfo(rate, total, 10 * rate + total // 4) if rate else None          # an MP3's length is an estimate (CBR guess without a Xing header): only a start far past it is refused
+
+
+def _cue_tags(base, sh, seg, own=False):
+    """the tags of one cue track: the cue's text first, the file's tags for what the cue leaves out (`own`: the file's tags win, a sheet that only describes one track)"""
+    ft = base["tags"]
+    t = {"TIT2": seg["title"] or f"Track {seg['number']}", "TPE1": seg["performer"] or sh.performer or ft.get("TPE1", ""),
+         "TPE2": sh.performer or ft.get("TPE2", ""), "TALB": sh.title or ft.get("TALB", ""), "TRCK": str(seg["number"]),
+         "TPOS": sh.rem.get("DISCNUMBER") or ft.get("TPOS", ""), "TYER": sh.rem.get("DATE") or ft.get("TYER", "")}
+    t = {k: v for k, v in t.items() if v}
+    if own:
+        return {**t, **{k: v for k, v in ft.items() if v}}
+    return t
+
+
+def _cue_det(base, sh, seg):
+    d = dict(base["det"]) if base.get("det") else None
+    if d is not None:
+        tau_details._rg_into(d, seg["rem"].get("REPLAYGAIN_TRACK_GAIN"), sh.rem.get("REPLAYGAIN_ALBUM_GAIN"), seg["rem"].get("REPLAYGAIN_TRACK_PEAK"), sh.rem.get("REPLAYGAIN_ALBUM_PEAK"))
+    return d
+
+
+def _cue_entries(base, plan):
+    """the entries that replace one file: a metadata-only sheet keeps the file's single entry (tags filled in); otherwise one entry per segment of that file"""
+    segs = [s for s in plan.segments if s["file"] == base["file"]]
+    sh = plan.sheet
+    if plan.metadata_only:
+        e = dict(base)
+        e["tags"] = _cue_tags(base, sh, segs[0], own=True)
+        return [e]
+    rate = (base.get("det") or {}).get("rate", 0)
+    out = []
+    for s in segs:
+        e = dict(base)
+        e["tags"], e["det"], e["marks"] = _cue_tags(base, sh, s), _cue_det(base, sh, s), (s["start"], s["end"])
+        total = base.get("_total", 0)
+        e["secs"] = (s["end"] - s["start"]) // rate if s["end"] and rate else ((total - s["start"]) // rate if total and rate else 0)
+        out.append(e)
+    return out
+
+
+def apply_cues(common, entries, warns, report):
+    """Looks for cue sheets and chapters next to / inside the scanned files and returns the entry list with cue tracks in place of the files they cut up. Sources per file,
+    in order: an external .cue of its folder, a FLAC CUESHEET= comment, a FLAC CUESHEET block, ID3v2 chapters. Anything unusable leaves the file plain and says why in `warns`.
+    `report` gets: cue (what was used), fallback (cue sheets that were not), unsupported (target files that cannot be played), chapters (files with chapters)."""
+    report.update(cue=[], fallback=[], unsupported=[], chapters=[])
+    by_dir = {}
+    for i, e in enumerate(entries):
+        by_dir.setdefault(e["dir"], {})[e["file"]] = i
+    new = {}                                                      # entry index -> replacement entries
+    ch_total = 0
+    for d in sorted(by_dir):
+        folder = Path(common) / d if d else Path(common)
+        try:
+            names = sorted(q.name for q in folder.iterdir() if q.is_file() and not q.name.startswith("._"))
+        except OSError:
+            continue
+        files = by_dir[d]
+        infos = {}
+
+        def info_for(n):
+            if n not in files:
+                return None
+            if n not in infos:
+                e = entries[files[n]]
+                infos[n] = _cue_file_info(e, folder)
+                if infos[n] and e["fmt"] == 2:
+                    e["_total"] = infos[n].total
+            return infos[n]
+        claimed = set()
+
+        def take(label, plan):
+            """True when the plan was used"""
+            if not plan.ok:
+                warns.append(f"{label}: cue not used ({plan.warnings[-1]}); the files stay plain")
+                report["fallback"].append(label)
+                report["unsupported"].extend(f"{d}/{u}" if d else u for u in plan.unsupported)
+                return False
+            if any(f in claimed for f in plan.files):
+                warns.append(f"{label}: names a file another cue sheet already cuts up; ignored")
+                report["fallback"].append(label)
+                return False
+            if not CUE_MP3 and not plan.metadata_only and any(entries[files[f]]["fmt"] == 1 for f in plan.files):
+                warns.append(f"{label}: a cue on an MP3 file is not enabled yet (seek-landing measurement pending); the files stay plain")
+                report["unsupported"].extend(f"{d}/{f}" if d else f for f in plan.files if entries[files[f]]["fmt"] == 1)
+                report["fallback"].append(label)
+                return False
+            for w in plan.warnings:
+                warns.append(f"{label}: {w}")
+            for f in plan.files:
+                claimed.add(f)
+                new[files[f]] = _cue_entries(entries[files[f]], plan)
+            report["cue"].append(f"{label}: {'metadata only' if plan.metadata_only else str(len(plan.segments)) + ' tracks'}")
+            return True
+        for n in (x for x in names if x.lower().endswith(".cue")):
+            label = f"{d}/{n}" if d else n
+            try:
+                sheet = tau_cue.parse_cue((folder / n).read_bytes())
+            except OSError as ex:
+                warns.append(f"{label}: unreadable ({ex})")
+                continue
+            take(label, tau_cue.plan_cue(sheet, names, info_for, cue_stem=n.rpartition(".")[0]))
+        for n in sorted(files):
+            if n in claimed:
+                continue
+            e = entries[files[n]]
+            label = f"{d}/{n}" if d else n
+            if e["fmt"] == 2:
+                try:
+                    m = tau_cue.read_flac_meta(folder / n)
+                except (OSError, tau_cue.CueError):
+                    continue
+                if m["cuesheet_text"]:
+                    sheet, what = tau_cue.parse_cue(m["cuesheet_text"]), "CUESHEET comment"
+                elif m["cuesheet_block"]:
+                    sheet, what = tau_cue.sheet_from_flac_block(m["cuesheet_block"]), "CUESHEET block"
+                else:
+                    continue
+                take(f"{label} ({what})", tau_cue.plan_cue(sheet, [n], info_for, only=n))
+            elif e["fmt"] == 1:
+                try:
+                    chaps, cw = tau_cue.read_id3_chapters(folder / n)
+                except OSError:
+                    continue
+                inf = info_for(n)
+                marks, w2 = tau_cue.plan_chapters(chaps, inf.rate if inf else 0, inf.total if inf else 0, inf.tol if inf else 0)
+                for w in cw + w2:
+                    warns.append(f"{label}: {w}")
+                if marks and ch_total + len(marks) > MAX_CHAPTERS:
+                    warns.append(f"{label}: {len(marks)} chapters would pass the limit of {MAX_CHAPTERS} for the whole index; not used")
+                elif marks:
+                    ch_total += len(marks)
+                    e2 = dict(e)
+                    e2["chapters"] = [(s, latin1_text(t) or f"Chapter {k + 1}") for k, (s, t) in enumerate(marks)]
+                    new[files[n]] = [e2]
+                    report["chapters"].append(f"{label}: {len(marks)} chapters")
+    out = []
+    for i, e in enumerate(entries):
+        e.pop("_total", None)
+        out.extend(new.get(i, [e]))
+    for e in out:
+        e.pop("_total", None)
+    return out
 
 
 # ------------------------------------------------------------------ writer
@@ -436,6 +588,7 @@ def build_index(entries, pls=(), warns=None, root_prefix=ROOT_PREFIX, side=None)
     pool = Pool()
     root = pool.add(root_prefix)
     tracks, track_new, det_b = bytearray(), {}, bytearray()
+    marks_b, chap_b, any_flag = bytearray(), bytearray(), False
     albums_b = bytearray()
     first_alb = {}
     for ai, a in enumerate(alb):
@@ -445,8 +598,17 @@ def build_index(entries, pls=(), warns=None, root_prefix=ROOT_PREFIX, side=None)
         for i in a["ids"]:
             e = entries[i]
             track_new[i] = len(tracks) // 16
+            tflags, mark = 0, (0, 0)
+            if e.get("marks"):                                   # a cue track: a segment {start, end} of its file (end 0 = the file end)
+                tflags, mark = TF_CUE, e["marks"]
+            elif e.get("chapters"):                              # a track with chapters: {first chapter, count}
+                tflags, mark = TF_CHAP, (len(chap_b) // 8, len(e["chapters"]))
+                for cs, ct in e["chapters"]:
+                    chap_b += struct.pack("<II", cs, pool.add(ct))
+            marks_b += struct.pack("<II", *mark)
+            any_flag = any_flag or bool(tflags)
             tracks += struct.pack("<IIHHHBB", pool.add(e["_title"]), pool.add(e["file"], "cp437"), min(e["secs"], 65535),
-                                  e["_tno"], ai, e["fmt"], 0)
+                                  e["_tno"], ai, e["fmt"], tflags)
             if e.get("det"):
                 d = dict(e["det"]); d["enc"] = ascii_text(d.get("enc", ""), 40)
                 det_b += tau_details.pack(d, pool)
@@ -487,15 +649,23 @@ def build_index(entries, pls=(), warns=None, root_prefix=ROOT_PREFIX, side=None)
         det_entry = (len(out), 16 + len(det_b))
         out += tau_details.section(det_b)
         _align(out)
+    ext_off, ver = 0, VERSION
+    if len(chap_b) // 8 > MAX_CHAPTERS:
+        raise LibError(14, f"{len(chap_b) // 8} chapters, over the limit of {MAX_CHAPTERS}")
+    if any_flag:                                           # spec section 17: the marks section, and only then version 2
+        ext_off, ver = len(out), VERSION_MAX
+        out += struct.pack("<IHHII", MARKS_MAGIC, 1, 8, n_tr, len(chap_b) // 8) + marks_b + chap_b
+        _align(out)
     if len(out) > CAPS["file"] or len(pool.buf) > CAPS["strings"]:
         raise LibError(14, "index over the size caps")
     crc = zlib.crc32(bytes(out[HDR:])) & 0xFFFFFFFF
     flags = 2 if pls else 0
-    struct.pack_into("<IHHIIIIII", out, 0, MAGIC, VERSION, VERSION, HDR, flags, crc, len(out), crc, 0)
+    struct.pack_into("<IHHIIIIII", out, 0, MAGIC, ver, ver, HDR, flags, crc, len(out), crc, 0)
     struct.pack_into("<HHHHII", out, 32, n_ar, n_al, n_tr, len(pls), root, 0)
     for k, (o, ln) in enumerate(table):
         struct.pack_into("<II", out, 48 + 8 * k, o, ln)
     struct.pack_into("<II", out, 112, *det_entry)
+    struct.pack_into("<I", out, 120, ext_off)
     struct.pack_into("<I", out, 124, zlib.crc32(bytes(out[:124])) & 0xFFFFFFFF)
     return bytes(out)
 
@@ -510,7 +680,7 @@ def parse(data, sample_walk=True):
     if len(data) < HDR:
         raise LibError(11, "shorter than the header")
     m, ver, minv, hs, flags, bid, fsz, bcrc, _r = struct.unpack_from("<IHHIIIIII", data, 0)
-    if m != MAGIC or minv > VERSION or hs != HDR:
+    if m != MAGIC or minv > VERSION_MAX or hs != HDR:
         raise LibError(11, "bad magic / version / header size")
     if zlib.crc32(data[:124]) & 0xFFFFFFFF != struct.unpack_from("<I", data, 124)[0]:
         raise LibError(11, "header CRC")
@@ -545,6 +715,20 @@ def parse(data, sample_walk=True):
         if dm != b"TDET" or dr != tau_details.REC or dn != n_tr:
             raise LibError(15, "details section header")
         ix.details = [tau_details.unpack(data[do + 16 + i * tau_details.REC:do + 16 + (i + 1) * tau_details.REC]) for i in range(n_tr)]
+    ix.marks, ix.chapters = None, []                           # spec section 17: the marks section of a version 2 index
+    eo = struct.unpack_from("<I", data, 120)[0] if ver >= 2 else 0
+    if eo:
+        if eo % 16 or eo < HDR or eo + 16 > len(data):
+            raise LibError(15, "marks section out of range")
+        mg, sv, rs, nm, nc = struct.unpack_from("<IHHII", data, eo)
+        if mg != MARKS_MAGIC or sv != 1 or rs != 8 or nm != n_tr:
+            raise LibError(15, "marks section header")
+        if nc > MAX_CHAPTERS:
+            raise LibError(14, f"{nc} chapters, over the limit of {MAX_CHAPTERS}")
+        if eo + 16 + 8 * (nm + nc) > len(data):
+            raise LibError(15, "marks section length")
+        ix.marks = [struct.unpack_from("<II", data, eo + 16 + 8 * i) for i in range(nm)]
+        ix.chapters = [struct.unpack_from("<II", data, eo + 16 + 8 * (nm + i)) for i in range(nc)]
     so, sl = ix.sec["strings"]
     ix.strings = data[so:so + sl]
     if root >= sl:
@@ -570,6 +754,27 @@ def parse(data, sample_walk=True):
     for i, (nm, first, cnt) in enumerate(ix.lists):
         if nm >= sl or first + cnt > n_items or cnt > CAPS["tracks"]:
             raise LibError(17, f"playlist {i} out of range")
+    run = 0                                                    # marks: every track and every chapter (both small), the chapter runs consecutive in track order
+    for i, t in enumerate(ix.tracks):
+        cue, chap = t[6] & TF_CUE, t[6] & TF_CHAP
+        if not (cue or chap):
+            continue
+        if (cue and chap) or ix.marks is None:
+            raise LibError(17, f"track {i}: flags {t[6]:#x} without a valid marks record")
+        a, b = ix.marks[i]
+        if cue and b and b <= a:
+            raise LibError(17, f"track {i}: cue end {b} not above start {a}")
+        if chap:
+            if b == 0 or a != run or a + b > len(ix.chapters):
+                raise LibError(17, f"track {i}: chapter run {a}+{b} outside the table or not consecutive")
+            if any(ix.chapters[k][0] >= ix.chapters[k + 1][0] for k in range(a, a + b - 1)):
+                raise LibError(17, f"track {i}: chapter starts do not increase")
+            run += b
+    if run != len(ix.chapters):
+        raise LibError(17, f"chapter table has {len(ix.chapters)} records, tracks use {run}")
+    for k, (_, to) in enumerate(ix.chapters):
+        if to >= sl:
+            raise LibError(17, f"chapter {k}: title string out of range")
     if sample_walk:
         for i in list(range(min(256, n_tr))) + list(range(256, n_tr, 64)):
             t = ix.tracks[i]
@@ -683,6 +888,11 @@ def verify(data, root=None):
             bad.append(f"playlist {i}: empty")
         if any(t >= n["tracks"] for t in ix.items[first:first + cnt]):
             bad.append(f"playlist {i}: track id out of range")
+    for i, t in enumerate(ix.tracks):                           # spec section 17.3: what the loader does not check
+        if t[6] & ~(TF_CUE | TF_CHAP):
+            bad.append(f"track {i}: reserved flag bits {t[6]:#x}")
+        if ix.marks is not None and not (t[6] & (TF_CUE | TF_CHAP)) and tuple(ix.marks[i]) != (0, 0):
+            bad.append(f"track {i}: a mark without a CUE or CHAP flag")
     for name in ("strings",):
         for s in ix.strings.split(b"\x00"):
             if any(c < 0x20 or c == 0x7F for c in s):            # code page 437 path bytes (0x80+) are legal (BUG-001)
@@ -703,6 +913,8 @@ def report(data):
     unk = sum(1 for t in ix.tracks if t[2] == 0)
     nt = sum(1 for t in ix.tracks if (t[3] & 1023) == 0)
     print(f"unknown duration {unk}  unknown track number (tile shows 00) {nt}")
+    if ix.marks is not None:
+        print(f"format version 2: {sum(1 for t in ix.tracks if t[6] & TF_CUE)} cue tracks, {sum(1 for t in ix.tracks if t[6] & TF_CHAP)} tracks with chapters, {len(ix.chapters)} chapters")
     if ix.details:
         print(f"track details: {len(ix.details)} records of {tau_details.REC} B ({len(ix.details) * tau_details.REC + 16:,} B)")
 
@@ -737,6 +949,27 @@ def synth(tracks, albums, artists, seed=1, real=None, details=False):
                                           kbps=rnd.choice((96, 128, 192, 256, 320)), cover_kib=rnd.choice((0, 36, 156, 1800)), tg=rnd.randint(-900, 600), ag=rnd.randint(-900, 600),
                                           tp=rnd.randint(1000, 40000), ap=rnd.randint(1000, 40000), delay=576, pad=rnd.randint(0, 2000), enc=rnd.choice(("", "LAME3.100", "LAME4.0", "Lavf58.76.100")))
             left -= 1
+    return entries
+
+
+def synth_cue(cue_tracks, per_image=16, books=0, chapters_per_book=0):
+    """entries for the index tests: FLAC images cut into `per_image` cue tracks (the last image may hold fewer) and MP3 books with chapters; no tags beyond titles"""
+    entries, k, a = [], 0, 0
+    while k < cue_tracks:
+        n = min(per_image, cue_tracks - k)
+        d, f = f"Cue/Artist {a % 97}/Image {a}", f"Image {a}.flac"
+        starts = [i * 44100 * 200 + 1000 * i for i in range(n)]
+        for t in range(n):
+            entries.append(dict(rel=f"{d}/{f}", dir=d, file=f, tags=dict(TIT2=f"Cue {a} track {t + 1}", TPE1=f"Artist {a % 97}", TALB=f"Image {a}", TRCK=str(t + 1)),
+                                secs=200, fmt=2, marks=(starts[t], starts[t + 1] if t + 1 < n else 0)))
+        k += n
+        a += 1
+    for b in range(books):
+        d, f = f"Books/Author {b % 53}/Book {b}", f"Book {b}.mp3"
+        e = dict(rel=f"{d}/{f}", dir=d, file=f, tags=dict(TIT2=f"Book {b}", TPE1=f"Author {b % 53}", TALB=f"Book {b}", TRCK="1"), secs=3600, fmt=1)
+        if chapters_per_book:
+            e["chapters"] = [(c * 44100 * 60 + c, f"Chapter {c + 1}") for c in range(chapters_per_book)]
+        entries.append(e)
     return entries
 
 
@@ -797,7 +1030,8 @@ def build_dir(common, out=None, cache_path=None, playlists=False, quiet=False, o
     cache = {}
     if cache_path and Path(cache_path).exists():
         cache = {k: v for k, v in json.loads(Path(cache_path).read_text()).items()}
-    entries, pls, warns = scan(common, cache if cache_path else None, playlists)
+    cue_report = {}
+    entries, pls, warns = scan(common, cache if cache_path else None, playlists, cue_report)
     if not entries:
         raise SystemExit(f"no .mp3/.flac files under {common}")
     # The index holds ABSOLUTE card paths, so the root is the platform folder the music lives in:
@@ -819,6 +1053,11 @@ def build_dir(common, out=None, cache_path=None, playlists=False, quiet=False, o
         if len(warns) > 15:
             print(f"  ... {len(warns) - 15} more warnings")
         print(f"wrote {out} ({len(data):,} B)")
+        for k, title in (("cue", "cue sheets used"), ("chapters", "files with chapters"), ("fallback", "cue sheets NOT used (files stay plain)"), ("unsupported", "unsupported cue targets")):
+            if cue_report.get(k):
+                print(f"  {title}: {len(cue_report[k])}")
+                for x in cue_report[k][:10]:
+                    print(f"    {x}")
         report(data)
     return data
 

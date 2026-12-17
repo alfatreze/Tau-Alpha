@@ -77,6 +77,25 @@ int main(void)
         out("DETAILS");
     }
 
+    if (l.mrk_off) {                                 /* version 2: every mark and chapter, field by field, and the chapter titles */
+        h_reset();
+        for (uint32_t i = 0; i < l.n_tracks; i++) {
+            lib_cue_t c; uint32_t first, n;
+            uint32_t v[3] = {0, 0, 0};
+            if (lib_cue(&l, i, &c)) { h_byte('C'); v[0] = c.start; v[1] = c.end; }
+            else if (lib_chapters(&l, i, &first, &n)) { h_byte('H'); v[0] = first; v[1] = n; }
+            else h_byte('-');
+            for (uint32_t k = 0; k < 2; k++) for (uint32_t b = 0; b < 4; b++) h_byte((uint8_t)(v[k] >> (8 * b)));
+        }
+        for (uint32_t k = 0; k < l.n_chapters; k++) {
+            lib_chap_t c; lib_chapter(&l, k, &c);
+            for (uint32_t b = 0; b < 4; b++) h_byte((uint8_t)(c.start >> (8 * b)));
+            lib_str(&l, c.title, buf, sizeof(buf)); h_str(buf);
+        }
+        hputs("MARKS "); hputu(l.n_chapters); hputc(' ');
+        out("hash");
+    }
+
     h_reset();
     for (uint32_t i = 0; i < l.n_albums; i++) {
         lib_album_t a; lib_album(&l, i, &a);

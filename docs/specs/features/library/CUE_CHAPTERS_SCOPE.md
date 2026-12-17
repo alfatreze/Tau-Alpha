@@ -1,6 +1,6 @@
 # Cue sheets and chapters: scope (not built)
 
-Status: **scoped, owner decisions taken 2026-12-17 (section 9, D-C21); nothing is implemented.** Read from `tools/tau_library.py`, `fw2/cores/library_core.h`, `fw2/transport/track_start.c`, `fw2/transport/mp3play.c`, `fw2/cores/flac2_open.h` and `docs/specs/features/audio/AUDIOBOOK_IDEAS_PARKED.md`; the parts marked *measure* need a Pocket or a real file set. Depends on the scrub seek work (`SCRUB_SEEK_SPEC.md`, branch `scrub-seek`) for one seam, section 6.
+Status: **scoped, owner decisions taken 2026-12-17 (section 9, D-C21). Stages 1 and 2 are built host-only (B-1321, B-1322): the index format is `MEDIA_LIBRARY_0.4_SPEC.md` section 17, the parser is `tools/tau_cue.py`; the transport and UI stages (4 to 6) are not started.** Read from `tools/tau_library.py`, `fw2/cores/library_core.h`, `fw2/transport/track_start.c`, `fw2/transport/mp3play.c`, `fw2/cores/flac2_open.h` and `docs/specs/features/audio/AUDIOBOOK_IDEAS_PARKED.md`; the parts marked *measure* need a Pocket or a real file set. Depends on the scrub seek work (`SCRUB_SEEK_SPEC.md`, branch `scrub-seek`) for one seam, section 6.
 
 ## 1. What the owner asked for
 
