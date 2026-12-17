@@ -36,7 +36,8 @@ VERSION_MAX = 2             # the newest format this reader and the firmware loa
 MARKS_MAGIC = 0x4B524D54    # 'TMRK'
 TF_CUE, TF_CHAP = 1, 2      # lib_track_t.flags: the track is a segment of its file / the track has chapters
 MAX_CHAPTERS = tau_cue.MAX_CHAPTERS
-CUE_MP3 = True              # cue sheets and chapters on MP3 files: only on a constant-bitrate file (mp3_landing.landing_ok, D-C21.3); False holds every MP3 mark back
+CUE_MP3 = False             # cue tracks on MP3 files: the firmware cannot play them yet (fw2/transport/cue_glue.c cue_open refuses an MP3 cue track), so they stay plain; True (once it can) offers them on constant-bitrate files only (mp3_landing)
+CHAPTERS_MP3 = True         # ID3 chapters on MP3 files: only on a constant-bitrate file (mp3_landing.landing_ok, D-C21.3); False holds every MP3 chapter back
 HDR = 128
 CAPS = dict(chapters=MAX_CHAPTERS, tracks=16384, albums=2048, artists=1024, playlists=64, file=4 << 20, strings=3 << 20)
 MAX_PATH = 200
@@ -465,8 +466,8 @@ def apply_cues(common, entries, warns, report):
             if not plan.metadata_only:
                 bad = [f for f in plan.files if entries[files[f]]["fmt"] == 1 and not (CUE_MP3 and landing(f)[0])]
                 if bad:
-                    why = "MP3 cue is off" if not CUE_MP3 else landing(bad[0])[1]
-                    warns.append(f"{label}: landing check: {bad[0]}: {why}; marks not used, the files stay plain")
+                    why = "the firmware cannot play MP3 cue tracks yet" if not CUE_MP3 else "landing check: " + landing(bad[0])[1]
+                    warns.append(f"{label}: {bad[0]}: {why}; the cue is not used, the files stay plain")
                     report["unsupported"].extend(f"{d}/{f}" if d else f for f in bad)
                     report["fallback"].append(label)
                     return False
@@ -508,8 +509,8 @@ def apply_cues(common, entries, warns, report):
                 except OSError:
                     continue
                 inf = info_for(n)
-                if chaps and not (CUE_MP3 and landing(n)[0]):
-                    warns.append(f"{label}: landing check: {'MP3 marks are off' if not CUE_MP3 else landing(n)[1]}; {len(chaps)} chapters not used")
+                if chaps and not (CHAPTERS_MP3 and landing(n)[0]):
+                    warns.append(f"{label}: {'MP3 chapters are off' if not CHAPTERS_MP3 else 'landing check: ' + landing(n)[1]}; {len(chaps)} chapters not used")
                     continue
                 marks, w2 = tau_cue.plan_chapters(chaps, inf.rate if inf else 0, inf.total if inf else 0, inf.tol if inf else 0)
                 for w in cw + w2:

@@ -47,8 +47,8 @@ Common checks per cue album (C1-C8), then per-album ones. Timings are from the s
 | CUE H1 Book Info Header | MP3, CBR 128, Info header, ID3 chapters | ONE track marked CH, 12 chapters (Prologue ... Epilogue); chapter 8 has a long title (cut at 63 characters), chapter 7 has É and Ø. Y opens the CHAPTERS page; A on a chapter plays it (MP3 lead seek: record how far the audio lands from the chapter start; the beeps tell). Start+Y on Now Playing opens the same page; the chapter line follows the position. |
 | CUE H2 Book VBR No Xing | MP3 V4 VBR, no Xing/Info table | 1 plain track, NO CH, build warning `landing check: ... variable bitrate ...; N chapters not used`: a seek into a variable-bitrate file lands off (MP3_SEEK_LANDING_MEASUREMENT.md), so the builder keeps it plain on purpose. |
 | CUE H3 Book ABR No Xing | MP3 ABR 64 kbit/s, no table | 1 plain track, NO CH, build warning `landing check: ... variable bitrate ...; 12 chapters not used` (before the gate its chapters were accepted and landed up to 83 s off). |
-| CUE I Mp3 Cue Cbr | MP3 CBR 128 + external `.cue` | 4 cue tracks (One ... Four), CUE flag, no CH. Play each, seek inside one, let one run into the next: record where the audio lands against the beeps (a CBR file should land within a frame). |
-| CUE I2 Mp3 Cue Vbr Refused | MP3 ABR no table + external `.cue` | 1 plain track `CUE I2 Mp3 Cue Vbr`, no CH; build warning `landing check: ... variable bitrate ...; marks not used`. It plays whole. |
+| CUE I Mp3 Cue Cbr | MP3 CBR 128 + external `.cue` | 1 plain track `CUE I Mp3 Cue`, no CH; build warning `cannot play MP3 cue tracks`. It plays whole. (The firmware cannot play MP3 cue tracks yet, so the builder keeps the cue off; the landing gate would pass this file.) |
+| CUE I2 Mp3 Cue Vbr Refused | MP3 ABR no table + external `.cue` | 1 plain track `CUE I2 Mp3 Cue Vbr`, no CH; the same warning. It plays whole. |
 | CUE J1 Broken Order | cue whose times do not increase | 1 plain track; warning `track 3 starts at or before track 2 (times do not increase)`. |
 | CUE J2 Broken Beyond End | cue with a track beyond the end of the file | 1 plain track; warning `... past the end of the file`. |
 | CUE K Thousand Tracks | one 1 h FLAC, 1,000 tracks "Track 0001".."Track 1000" (3.6 s each; each 3.6 s track has (N-1) mod 9 + 1 beeps) | 1,000 tracks in one album. Measure: time to open the album page; scroll from the top to the bottom with Down held / paging; jump to the middle; play track 500 and 1000; Next 20 times quickly (the segment hand-over must keep up). |
@@ -60,16 +60,16 @@ Chapter checks (H1; H2 and H3 are refused by the landing gate and stay plain):
 - Seek across a chapter boundary updates the line; resume after power-off returns to the same position.
 - Chapter starts (full size, seconds): 0, 45, 125, 195, 290, 350, 435, 510, 600, 665, 745, 815 (`chapter_ms` in `expected.json`); the audiobook is 870 s.
 
-The VBR/ABR refusals (H2, H3, I2) and the broken-cue fallback also have the build warning text; see section 4.
+The VBR/ABR chapter refusals (H2, H3), the MP3 cue refusals (I, I2) and the broken-cue fallback also have the build warning text; see section 4.
 
 ## 4. Expected build report (full size)
 
 ```
-cue sheets used: 9 (A, B, C, D, E, F, F2, I, K)
+cue sheets used: 8 (A, B, C, D, E, F, F2, K)
 files with chapters: 1 (H1)
-cue sheets NOT used (files stay plain): 3 (I2, J1, J2)
-unsupported cue targets: 1 (I2's .mp3)
-warnings include: H2 and H3 "landing check: ... variable bitrate ...; N chapters not used", I2 "landing check: ... marks not used"
+cue sheets NOT used (files stay plain): 4 (I, I2, J1, J2)
+unsupported cue targets: 2 (the .mp3 of I and of I2)
+warnings include: H2 and H3 "landing check: ... variable bitrate ...; N chapters not used", I and I2 "the firmware cannot play MP3 cue tracks yet"
 ```
 
 (The numbers come from `sim/test_cue_test_media.py`, which builds the small set with the real builder and checks them.)
@@ -101,7 +101,7 @@ Single results:
 | K: Next x20 keeps up, no dropout | | |
 | A vs G boundary: audible difference | | |
 | H1: chapter landing error | | ms |
-| I2 refusal: plain track plays whole | | |
+| I and I2 refusal: plain track plays whole | | |
 | J1 / J2 fall back to a plain file | | |
 | Existing albums unchanged after the rebuild | | |
 

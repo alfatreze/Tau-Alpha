@@ -60,6 +60,12 @@ def main():
     check("a free-format header (bitrate index 0) is not a frame, so the file is refused", not ok(bytes([0xFF, 0xFB, 0x00, 0x64]) + bytes(500) * 10)[0])
     check("a one-frame file (the test fixtures') passes", ok(frame(0x90))[0])
 
+    # ---- the builder must not offer what the firmware refuses (B-1342: the first gate emitted MP3 cue tracks that cue_open() refuses to play)
+    import tau_library as L
+    glue = (ROOT / "fw2/transport/cue_glue.c").read_text()
+    refuses_mp3_cue = "library_codec(id) == 2u)) { cs.cue = 0;" in glue
+    check("interlock: the builder offers MP3 cue tracks only if the firmware (cue_glue.c cue_open) does not refuse them", not (L.CUE_MP3 and refuses_mp3_cue), (L.CUE_MP3, refuses_mp3_cue))
+
     # ---- against the real plan
     import shutil
     try:

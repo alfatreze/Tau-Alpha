@@ -1,6 +1,6 @@
 # MP3 seek landing: measurement and recommendation
 
-Status: measured on the host 2026-12-17 (B-1337). **Option A is implemented (B-1341, owner request 2026-12-17): `tools/mp3_landing.py` gates MP3 cue tracks and chapters, `CUE_MP3 = True`.** Decision D-C21.3 had kept MP3 cue off until this was measured. The measurement itself changed nothing in the firmware or the builder, and nothing was run on a Pocket; the gate is builder-only (no firmware or index change). Gate check against the real `mp3d_plan_seek`: 12 synthetic classes and the owner's 59 test MP3 files: it passed 11 of 11 files that land exactly and refused 48 of 48 that land off (no false pass, no false refusal).
+Status: measured on the host 2026-12-17 (B-1337). **Option A is implemented for chapters (B-1341, owner request 2026-12-17): `tools/mp3_landing.py` gates ID3 chapters on MP3 files.** MP3 cue tracks stay off (`CUE_MP3 = False`, B-1342): the first version of the gate switched them on, but the firmware's `cue_open` still refuses an MP3 cue track, so they were listed and could not play; enabling them needs the transport stage for MP3 cue segments. The measurement itself changed nothing in the firmware or the builder, and nothing was run on a Pocket; the gate is builder-only (no firmware or index change). Gate check against the real `mp3d_plan_seek`: 12 synthetic classes and the owner's 59 test MP3 files: it passed 11 of 11 files that land exactly and refused 48 of 48 that land off (no false pass, no false refusal).
 
 ## 1. The question
 

@@ -315,10 +315,21 @@ def main():
         check("a broken cue: the file stays plain and the warning says why",
             len(bad_dir) == 1 and not bad_dir[0].get("marks") and any("a.cue" in w and "cue not used" in w and "times do not increase" in w for w in warns), warns)
         m3 = by("Mp3Cue/Alb")
-        check("a cue on a constant-bitrate MP3 is used (landing gate passed): 3 cue tracks", len(m3) == 3 and all(e.get("marks") for e in m3), [e.get("marks") for e in m3])
+        check("a cue on an MP3 is held back while the firmware cannot play MP3 cue tracks (cue_glue.c): plain file, the warning says why",
+              len(m3) == 1 and not m3[0].get("marks") and any("m.cue" in w and "cannot play MP3 cue tracks" in w for w in warns), warns)
         v3 = by("VbrCue/Alb")
-        check("a cue on a variable-bitrate MP3 is held back (D-C21.3): plain file, the warning says why",
-              len(v3) == 1 and not v3[0].get("marks") and any("v.cue" in w and "landing check" in w and "variable bitrate" in w for w in warns), warns)
+        check("the same for a variable-bitrate MP3", len(v3) == 1 and not v3[0].get("marks") and any("v.cue" in w and "cannot play MP3 cue tracks" in w for w in warns), warns)
+        # the landing gate for cue tracks, for the day the firmware plays them (L.CUE_MP3 = True): a constant-bitrate file is used, a variable-bitrate one refused
+        L.CUE_MP3 = True
+        try:
+            ent2, _, warns2 = L.scan(root)
+        finally:
+            L.CUE_MP3 = False
+        m3b = [e for e in ent2 if e["dir"] == "Mp3Cue/Alb"]
+        v3b = [e for e in ent2 if e["dir"] == "VbrCue/Alb"]
+        check("with CUE_MP3 on: a constant-bitrate MP3 cue is used (3 tracks)", len(m3b) == 3 and all(e.get("marks") for e in m3b), [e.get("marks") for e in m3b])
+        check("with CUE_MP3 on: a variable-bitrate MP3 cue is refused by the landing gate, the warning says why",
+              len(v3b) == 1 and not v3b[0].get("marks") and any("v.cue" in w and "landing check" in w and "variable bitrate" in w for w in warns2), warns2)
         vb = by("VbrBook/Writer/Book")
         check("chapters on a variable-bitrate MP3 are not used: plain file, the warning says why",
               len(vb) == 1 and not vb[0].get("chapters") and any("vbook.mp3" in w and "landing check" in w and "chapters not used" in w for w in warns), warns)
@@ -330,7 +341,7 @@ def main():
         check("the index with cue tracks and chapters is version 2 and verifies", struct.unpack_from("<HH", data, 4) == (2, 2) and L.verify(data) == [], L.verify(data)[:3])
         ix = L.parse(data)
         flags = [t[6] for t in ix.tracks]
-        check("flags: CUE on 12 tracks, CHAP on the book, 0 elsewhere", flags.count(L.TF_CUE) == 12 and flags.count(L.TF_CHAP) == 1 and len(ix.chapters) == 3, (flags.count(1), flags.count(2)))
+        check("flags: CUE on 9 tracks, CHAP on the book, 0 elsewhere", flags.count(L.TF_CUE) == 9 and flags.count(L.TF_CHAP) == 1 and len(ix.chapters) == 3, (flags.count(1), flags.count(2)))
         i_book = flags.index(L.TF_CHAP)
         check("the book's mark is {first chapter, count} and its chapter titles are in the pool", tuple(ix.marks[i_book]) == (0, 3) and [ix.str(c[1]) for c in ix.chapters] == ["Intro",
             "Caf\u00e9 one", "Three"], ix.marks[i_book])

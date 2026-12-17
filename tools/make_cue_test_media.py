@@ -234,14 +234,13 @@ def generate(out, small=False):
         else:
             d = album(name, tracks=1, flags="chap", chapters=[t[:63] for t in ch_titles], chapter_ms=ms[:-1], titles=None)
         make_mp3(d / (name + ".mp3"), pcm, mode, tmp, tag)
-    # ---- I: an MP3 with an external cue. I: constant bitrate, the landing gate passes: 4 cue tracks. I2: average-bitrate (ABR), no table, whose length the builder guesses well enough to reach the gate: the gate refuses it and the file stays plain
+    # ---- I: an MP3 with an external cue. The firmware cannot play MP3 cue tracks yet (fw2/transport/cue_glue.c), so the builder keeps both files plain (CUE_MP3 = False); I is constant bitrate (the landing gate would pass it), I2 is ABR with no table (it would be refused)
     titles_i = ["One", "Two", "Three", "Four"]
-    d = album("CUE I Mp3 Cue Cbr", tracks=4, flags="cue", titles=titles_i)
+    d = album("CUE I Mp3 Cue Cbr", tracks=1, flags="", titles=None, warn="cannot play MP3 cue tracks")
     pcm, st, total = build_image(secs(30, 34, 28, 32))
     make_mp3(d / "CUE I Mp3 Cue.mp3", pcm, "cbr", tmp)
     (d / "CUE I Mp3 Cue.cue").write_bytes(cue_text("CUE I Mp3 Cue", list(zip(range(1, 5), titles_i, st)), "CUE I Mp3 Cue.mp3", file_type="MP3").encode("utf-8"))
-    exp["CUE I Mp3 Cue Cbr"]["starts"] = [s * FR for s in st]
-    d = album("CUE I2 Mp3 Cue Vbr Refused", tracks=1, flags="", titles=None, warn="landing check")
+    d = album("CUE I2 Mp3 Cue Vbr Refused", tracks=1, flags="", titles=None, warn="cannot play MP3 cue tracks")
     make_mp3(d / "CUE I2 Mp3 Cue Vbr.mp3", pcm, "abr_noxing", tmp)
     (d / "CUE I2 Mp3 Cue Vbr.cue").write_bytes(cue_text("CUE I2 Mp3 Cue Vbr", list(zip(range(1, 5), titles_i, st)), "CUE I2 Mp3 Cue Vbr.mp3", file_type="MP3").encode("utf-8"))
     # ---- J: broken cues: times that do not increase (J1), a track past the end of the file (J2): both fall back to the plain file with a warning

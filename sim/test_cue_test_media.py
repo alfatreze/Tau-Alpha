@@ -79,9 +79,9 @@ def main():
                       all(abs(g[1] - ms * rate // 1000) <= 1 for g, ms in zip(got, e["chapter_ms"])), got[:2])
             if e.get("warn"):
                 check(f"{name}: a warning says why ({e['warn']!r})", any(name in w and e["warn"] in w for w in warns), [w for w in warns if name in w][:2])
-        check("the variable-bitrate MP3 cue is refused and its file is reported unsupported; the constant-bitrate one is used", any("CUE I2 Mp3 Cue Vbr.mp3" in x for x in rep["unsupported"]) and not any("CUE I Mp3 Cue.mp3" in x for x in rep["unsupported"]), rep["unsupported"])
-        check("the broken cues fall back (two), the variable-bitrate MP3 cue falls back (one)", len(rep["fallback"]) == 3, rep["fallback"])
-        check("the builder uses 9 cue sheets (the CBR MP3 one included), one book with chapters (the VBR and ABR books are refused by the landing gate)", len(rep["cue"]) == 9 and len(rep["chapters"]) == 1, (len(rep["cue"]), len(rep["chapters"])))
+        check("both MP3 cues are refused while the firmware cannot play MP3 cue tracks, and their files are reported unsupported", any("CUE I2 Mp3 Cue Vbr.mp3" in x for x in rep["unsupported"]) and any("CUE I Mp3 Cue.mp3" in x for x in rep["unsupported"]), rep["unsupported"])
+        check("the broken cues fall back (two), the two MP3 cues fall back (two)", len(rep["fallback"]) == 4, rep["fallback"])
+        check("the builder uses 8 cue sheets, one book with chapters (the VBR and ABR books are refused by the landing gate)", len(rep["cue"]) == 8 and len(rep["chapters"]) == 1, (len(rep["cue"]), len(rep["chapters"])))
         # ---- a wrong expectation is caught (red)
         check("self-check: a wrong start would be caught", [tuple(ix.marks[i])[0] for i, _ in find("CUE A External Image")] != [1] * 6)
 
