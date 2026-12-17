@@ -58,7 +58,7 @@ Forward stops at the end minus 1 s (`SCRUB_END_MS`); backward stops at 0; a trac
 
 ## 4. Interface (`fw2/cores/scrub_core.h`, pure, host-tested)
 
-`scrub_begin(&s, pos_ms, total_ms, dir, step_ms)`, `scrub_tick(&s, dt_ms)` (each UI frame, returns the position), `scrub_pos(&s)`, `scrub_ms_to_pairs`, `seek_req_post/take`. No clock, no registers, no float. SEEK STEP is read from `mp.seek_idx` (10 / 30 / 60 / 120 s; default index 1 = 30 s).
+`scrub_begin(&s, pos_ms, total_ms, dir, step_ms)`, `scrub_tick(&s, dt_ms)` (each UI frame, returns the position), `scrub_pos(&s)`, `scrub_ms_to_pairs`, `seek_req_post/take`. No clock, no registers, no float. SEEK STEP is read from `mp.seek_idx` (10 / 30 / 60 / 120 s; default index 0 = 10 s (owner, 2026-12-17)).
 
 ## 5. Wiring (B-1320)
 

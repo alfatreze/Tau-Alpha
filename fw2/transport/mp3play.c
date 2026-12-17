@@ -38,7 +38,7 @@ SMALL void mp3play_init(int cymo_present)
     stream_init(&lp_stream, RING_SZ, 5u * CLK_HZ);
     library_load();
     aout_gain_unity();
-    mp.volume = 94u; mp.rg_mode = RG_TRACK; mp.tempo_idx = TEMPO_IDX_ONE; mp.speed_idx = SPEED_IDX_ONE; mp.sel_pitch = 2u; mp.sel_stretch = 0u; mp.seek_idx = 1u;                              /* the default volume; ReplayGain on Track */
+    mp.volume = 94u; mp.rg_mode = RG_TRACK; mp.tempo_idx = TEMPO_IDX_ONE; mp.speed_idx = SPEED_IDX_ONE; mp.sel_pitch = 2u; mp.sel_stretch = 0u; mp.seek_idx = 0u;                              /* the default volume; ReplayGain on Track */
     gain_apply_heard(); REG_WR(R_GAIN_CTRL, 1u | (3u << 4) | 2u);       /* snap to the volume target: no ramp from a stale value */
     aout_snap_t s = aout_snap(); tl_init(&mp_tl, s.cnt); gov_init(&mp_gov, AOUT_USABLE);
     if (lib_state != 1) return;
