@@ -36,7 +36,7 @@ VERSION_MAX = 2             # the newest format this reader and the firmware loa
 MARKS_MAGIC = 0x4B524D54    # 'TMRK'
 TF_CUE, TF_CHAP = 1, 2      # lib_track_t.flags: the track is a segment of its file / the track has chapters
 MAX_CHAPTERS = tau_cue.MAX_CHAPTERS
-CUE_MP3 = False             # cue tracks on MP3 files: the firmware cannot play them yet (fw2/transport/cue_glue.c cue_open refuses an MP3 cue track), so they stay plain; True (once it can) offers them on constant-bitrate files only (mp3_landing)
+CUE_MP3 = True              # cue tracks on MP3 files: only on a constant-bitrate file (mp3_landing.landing_ok, D-C21.3; the firmware cuts them like FLAC ones, fw2/transport/mp3play.c cue_mp3_pre); False holds every MP3 cue back
 CHAPTERS_MP3 = True         # ID3 chapters on MP3 files: only on a constant-bitrate file (mp3_landing.landing_ok, D-C21.3); False holds every MP3 chapter back
 HDR = 128
 CAPS = dict(chapters=MAX_CHAPTERS, tracks=16384, albums=2048, artists=1024, playlists=64, file=4 << 20, strings=3 << 20)
@@ -466,7 +466,7 @@ def apply_cues(common, entries, warns, report):
             if not plan.metadata_only:
                 bad = [f for f in plan.files if entries[files[f]]["fmt"] == 1 and not (CUE_MP3 and landing(f)[0])]
                 if bad:
-                    why = "the firmware cannot play MP3 cue tracks yet" if not CUE_MP3 else "landing check: " + landing(bad[0])[1]
+                    why = "MP3 cue tracks are switched off (CUE_MP3)" if not CUE_MP3 else "landing check: " + landing(bad[0])[1]
                     warns.append(f"{label}: {bad[0]}: {why}; the cue is not used, the files stay plain")
                     report["unsupported"].extend(f"{d}/{f}" if d else f for f in bad)
                     report["fallback"].append(label)

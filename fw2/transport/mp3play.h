@@ -19,7 +19,7 @@ typedef struct {
              skip_applied, skip_ign, tempo_out, flac_waits, flac_refused, flac_err, lpc_slots, lpc_timeout, seg_put_track,
              /* the new FLAC decoder (P2_FLAC): damaged frames, resyncs, silent pairs, bridge uses, seek probes, bytes skipped by repositioning */
              poly_fail, poly_silent, f2_ferr, f2_resync, f2_silent, f2_wraps, f2_probes, f2_repos, f2_staged_max, f2_rollbacks,
-             /* cue tracks: hand-overs into the next segment without a seam, segments refused as invalid (start past the file end), cue tracks refused (MP3 cue is held back) */
+             /* cue tracks: hand-overs into the next segment without a seam, segments refused as invalid (start past the file end), cue tracks of a codec this build cannot cut refused */
              cue_hand, cue_bad, cue_refused;
 #if P2_DIAG
     /* Diagnostic Build of Mera only (fw2/diag_features.json "mera_stage_counters"): cumulative sums over every mp3d_step, in units of 64 CPU cycles (0.96 us at

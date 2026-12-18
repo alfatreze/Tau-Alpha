@@ -68,7 +68,7 @@ static void pure_tests(void)
 typedef struct { uint32_t put[NT]; uint32_t first[NT], last[NT]; int opened[NT]; uint32_t hand, reopen, acct_err, order_bad; } res_t;
 static uint16_t qids[NT];
 /* frames of one size; after this track opened, its successor is made non-contiguous (the queue changed after the segment's `cont` was decided) */
-static uint32_t fixed_frame; static int sabotage = -1;
+static uint32_t fixed_frame; static int no_cont;                                    /* MP3 under a tempo change: nothing is handed over, every segment is cut and re-opened (fw2/transport/cue_glue.c cue_repeek) */ static int sabotage = -1;
 
 /* Plays the queue from entry 0 as the transport does: open, lead seek, decode frames, cap, account, hand over or end; returns when the queue ends. */
 static void pump(uint32_t total, uint32_t n, int repeat, res_t *r, uint32_t maxframe)
@@ -80,7 +80,7 @@ static void pump(uint32_t total, uint32_t n, int repeat, res_t *r, uint32_t maxf
         cseg_t c; cseg_begin(&c, (uint32_t)cue, s, e); cseg_total(&c, total);
         if (guard) r->reopen++;
         uint32_t pos = c.start;                                       /* the lead seek: the decoder is at the segment start */
-        c.pos = pos; c.cont = (uint8_t)cseg_peek(&c, &q, lk, same, 0);
+        c.pos = pos; c.cont = (uint8_t)(cseg_peek(&c, &q, lk, same, 0) && !no_cont);
         if (sabotage == (int)id) lib[id + 1].s += 1000u;
         tl_seg_t *g = tl_open(&tl, gen, pos, c.lim - pos, 0, 1, 1, 0); int open = g != 0; uint16_t cur = id; r->opened[cur] = 1; r->first[cur] = pos;
         int ended = 0;
@@ -93,6 +93,7 @@ static void pump(uint32_t total, uint32_t n, int repeat, res_t *r, uint32_t maxf
                 const uint32_t k = cseg_take(&c, n2);
                 if (k) { tl_put(&tl, k); r->put[cur] += k; r->last[cur] = c.pos; n2 -= k; }
                 if (!cseg_done(&c)) break;
+                if (no_cont) { ended = 1; break; }                          /* cue_mp3_tempo_took: the stretcher is not handed over */
                 const uint16_t nx = cseg_advance(&c, &q, lk, same, 0);
                 if (nx == Q_NONE) { if (n2) { tl_put(&tl, n2); r->put[cur] += n2; } ended = 1; break; }
                 if (open && tl_close(&tl)) r->acct_err++;
@@ -127,6 +128,18 @@ static void model_tests(void)
     }
     { int cont = 1; for (int i = 0; i < 5; i++) { queue_t q; memset(&q, 0, sizeof q); queue_set(&q, qids, 6); q.pos = (uint32_t)i; cseg_t c; cseg_begin(&c, 1, lib[i].s, lib[i].e); cseg_total(&c, total); if (!cseg_peek(&c, &q, lk, same, 0)) cont = 0; }
       chk(cont, "each track but the last sees the next as its continuation"); }
+    /* MP3 blocks (fw2/transport/mp3play.c): one decoded block is 1152 pairs (MPEG-1) or 576 (LSF), the first block of a segment starts exactly at its start (the lead seek drops what is before it) */
+    for (uint32_t blk = 576u; blk <= 1152u; blk *= 2u) {
+        fixed_frame = blk; pump(total, 6, RPT_OFF, &r, 0);
+        int ok = 1; for (int i = 0; i < 6; i++) if (r.put[i] != b[i + 1] - b[i]) ok = 0;
+        char m[160]; snprintf(m, sizeof m, "MP3 blocks of %u pairs: every cue track gets exactly its own pairs, five hand-overs, no re-open", blk);
+        chk(ok && r.hand == 5u && r.reopen == 0u && r.acct_err == 0u && r.order_bad == 0u, m);
+    }
+    /* an MP3 played with a tempo change: the stretcher is not handed over, so every segment is cut at its end and the next is opened again */
+    no_cont = 1; fixed_frame = 1152u; pump(total, 6, RPT_OFF, &r, 0);
+    { int ok = 1; for (int i = 0; i < 6; i++) if (r.put[i] != b[i + 1] - b[i]) ok = 0;
+      chk(ok && r.hand == 0u && r.reopen == 5u && r.acct_err == 0u, "a tempo change: each cue track puts exactly its own pairs, none is handed over, five re-opens"); }
+    no_cont = 0; fixed_frame = 0;
     /* a track in the middle does not start where the previous ends: the previous is cut at its end, the next is opened again */
     lib[3].s = 1350000u;
     pump(total, 6, RPT_OFF, &r, 997u);

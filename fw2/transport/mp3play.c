@@ -183,7 +183,9 @@ void mp3play_pump(void)
 #if P2_FLAC
         if (is_flac) { if (flac_pass(s)) break; continue; }
 #endif
-        if (aout_room() < (tempo_q8[mp.tempo_idx] == Q8_ONE ? MP3_BLOCK_PAIRS : TEMPO_OUT_CAP)) { mp.stalls++; break; }      /* the whole output of one decoded block must fit before it is decoded */
+        /* a cue segment handed on to the next one needs a free timeline slot at the boundary */
+        if ((cs.cont && mp_tl.n >= TL_MAX) ||
+            aout_room() < (tempo_q8[mp.tempo_idx] == Q8_ONE ? MP3_BLOCK_PAIRS : TEMPO_OUT_CAP)) { mp.stalls++; break; }      /* the whole output of one decoded block must fit before it is decoded */
         pcm_blk_t b;
 #if MERA_STAGES
         const uint32_t sc0 = mera_rdcycle(), si0 = mera_rdinstret();
@@ -196,34 +198,33 @@ void mp3play_pump(void)
 #endif
         if (st == MS_BLOCK) { mp.dec_us += dt / (CLK_HZ / 1000000u); mp.dec_blocks++; mp.dec_avg_us = mp.dec_us / mp.dec_blocks; }
         mp.frames = DEC.frame_idx; mp.errors = DEC.errors; mp.resyncs = DEC.resyncs; mp.pairs_out = DEC.pairs_out; mp.pairs_total = DEC.pairs_total; mp.ch = DEC.ch;
-        if (st == MS_BLOCK && skip_pending) {                    /* skip silence: the tail now (it needs the length), the lead as a seek, dropping this first block */
-            skip_pending = 0; mp.skip_lead = skip_lead_p; mp.skip_tail = skip_tail_p;
-            int ok = 0;
-            if (skip_tail_p && mp3d_set_tail(&DEC, skip_tail_p)) ok = 1;
-            if (skip_lead_p) { mp3_seek_t pl; if (mp3d_plan_seek(&DEC, skip_lead_p, &pl) && mp3d_seek(&DEC, s, &pl)) { ok = 1; mp.skip_applied++; continue; } else mp.skip_ign++; }
-            if (ok) mp.skip_applied++;
-        }
+        if (st == MS_BLOCK && skip_pending && skip_first_block(s)) continue;         /* skip silence / a chapter mark or cue start: the lead seek, dropping this first block */
         if (st == MS_BLOCK) {
             const uint32_t q8 = tempo_q8[mp.tempo_idx], neutral = q8 == Q8_ONE;
             if (!neutral && !tempo_active) { tempo_start(&tempo_st, DEC.rate, (uint8_t)b.ch, q8); tempo_active = 1; }      /* (re)start the stretcher at the first block of a segment */
+            uint32_t npb = b.pairs;                                                  /* the pairs of this block that belong to the track */
+            if (cs.cue && !(npb = cue_mp3_pre(&b, DEC.pairs_total, !seg_open_))) { bad_run++; track_ended(); break; }
             if (!seg_open_) {
                 if (!cur_rate || DEC.rate != cur_rate) {                 /* a rate we are not at: only legal on an empty ring (flushed or drained) */
                     aout_set_rate(DEC.rate, cymo_present_); cur_rate = DEC.rate; mp.rate = DEC.rate; mp.rate_changes++;
                 }
-                uint32_t rest = DEC.pairs_total > b.src_pos ? DEC.pairs_total - b.src_pos : 0u;
+                const uint32_t lim = cs.cue ? cs.lim : DEC.pairs_total;                  /* a cue segment's stretch ends at the segment's end */
+                const uint32_t rest = lim > b.src_pos ? lim - b.src_pos : 0u;
                 tl_seg_t *g = tl_open(&mp_tl, mp.gen, b.src_pos, neutral ? rest : (uint32_t)(((uint64_t)rest * Q8_ONE) / q8), neutral ? 0u : TEMPO_SEG_TOL, neutral ? 1u : Q8_ONE, neutral ? 1u : (uint16_t)q8, neutral ? 0u : TLF_TEMPO);
                 if (!g) break;
-                seg_open_ = 1; seg_gain[g->gen & 3u].gen = g->gen; seg_gain[g->gen & 3u].g = dec_g; seg_gain[g->gen & 3u].id = lp.cur_id; seg_gain[g->gen & 3u].rel0 = 0u;
+                seg_open_ = 1; seg_gain[g->gen & 3u].gen = g->gen; seg_gain[g->gen & 3u].g = dec_g; seg_gain[g->gen & 3u].id = lp.cur_id; seg_gain[g->gen & 3u].rel0 = cs.start;
             }
             if (fade_pending) { fade_pending = 0; heard_g = dec_g; heard_gain_gen = mp.gen; gain_apply_heard(); aout_fade_in(mp.gain_tgt); }
             uint32_t acc;
-            if (neutral) acc = aout_put(b.pcm, b.pairs, b.ch == 2u);
+            if (neutral) acc = aout_put(b.pcm, npb, b.ch == 2u);
             else {
                 tempo_n = 0; tempo_total = 0; tempo_acc = 0;
-                tempo_frame(&tempo_st, b.pcm, b.pairs * b.ch, b.ch == 2u); tempo_flush();
+                tempo_frame(&tempo_st, b.pcm, npb * b.ch, b.ch == 2u); tempo_flush();
                 acc = 0; mp.tempo_out = tempo_total;       /* (tl_put was done block by block) */
             }
-            if (neutral) { tl_put(&mp_tl, acc); mp.seg_put += acc; if (acc < b.pairs) mp.stalls++; }
+            if (neutral) { cue_account(acc); if (acc < npb) mp.stalls++; }
+            else if (cs.cue) cue_mp3_tempo_took(npb);
+            if (cue_end) { cue_end = 0; track_ended(); break; }                      /* a cue segment that nothing continues ends here, not at the end of the file */
         } else if (st == MS_EOF) { track_ended(); break; }
         else if (st == MS_ERROR) { mp.state = MPS_IDLE; break; }
         else { mp.need_data++; break; }
