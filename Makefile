@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: Apache-2.0
 # Copyright 2026 alfatreze
-.PHONY: test-rtl-save-ram test-rtl-save-soc test-rtl-wdog test-rtl-wdog-soc test-rtl-i2s-diag-soc test-rtl-rtc-cdc test-rtl-rtc-soc test-rtl-sdr-stat-win test-rtl-sdr-stat-soc test-rtl-gfx-move test-rtl-gfx-fill test-rtl-scanout-trace test-rtl-gfx-cblit test-rtl-gfx-status-soc test-rtl-gfx-t3 new-meter test-rtl-audio-stats test-rtl-audio-stats-mutation test-rtl-stats-soc test-rtl-font-ram test-rtl-font-soc test-rtl-audio-pair test-rtl-halcyon-soc test-rtl-halcyon test-rtl-halcyon-mutation test-rtl-gain-stage test-rtl-gain-stage-mutation test-rtl-gain-boost test-rtl-gain-boost-mutation test-rtl-clut-wr test-rtl-clut-wr-mutation test-rtl-psram-ifetch check check-firmware check-fpga firmware fpga test test-host test-rtl rtl-lint test-rtl-fb test-rtl-tgt test-rtl-sdram-decode test-rtl-sdram-wb-adapter test-rtl-sdram-bridge-mux test-rtl-sdram-phase2-path test-rtl-sdram-cpu-window-probe test-rtl-sdram-cpu-return-probe test-rtl-sdram-adapter-return-probe test-rtl-sdram-mux-return-probe test-rtl-cdc-gray-ctr test-rtl-cdc-sync1 test-rtl-vs-counter test-rtl-spec-bank test-rtl-wave-meter test-rtl-mp3-poly test-rtl-mp3-poly-mutation test-rtl-mp3-poly-pipeline test-rtl-cymo-resamp test-rtl-cymo-resamp-mutation test-rtl-cymo-feed test-rtl-cymo-feed-mutation test-rtl-gray-bus test-rtl-fb-mutation test-rtl-pcm-prime card-check
+.PHONY: test-rtl-sleep-ctl test-rtl-sleep-soc test-rtl-save-ram test-rtl-save-soc test-rtl-wdog test-rtl-wdog-soc test-rtl-i2s-diag-soc test-rtl-rtc-cdc test-rtl-rtc-soc test-rtl-sdr-stat-win test-rtl-sdr-stat-soc test-rtl-gfx-move test-rtl-gfx-fill test-rtl-scanout-trace test-rtl-gfx-cblit test-rtl-gfx-status-soc test-rtl-gfx-t3 new-meter test-rtl-audio-stats test-rtl-audio-stats-mutation test-rtl-stats-soc test-rtl-font-ram test-rtl-font-soc test-rtl-audio-pair test-rtl-halcyon-soc test-rtl-halcyon test-rtl-halcyon-mutation test-rtl-gain-stage test-rtl-gain-stage-mutation test-rtl-gain-boost test-rtl-gain-boost-mutation test-rtl-clut-wr test-rtl-clut-wr-mutation test-rtl-psram-ifetch check check-firmware check-fpga firmware fpga test test-host test-rtl rtl-lint test-rtl-fb test-rtl-tgt test-rtl-sdram-decode test-rtl-sdram-wb-adapter test-rtl-sdram-bridge-mux test-rtl-sdram-phase2-path test-rtl-sdram-cpu-window-probe test-rtl-sdram-cpu-return-probe test-rtl-sdram-adapter-return-probe test-rtl-sdram-mux-return-probe test-rtl-cdc-gray-ctr test-rtl-cdc-sync1 test-rtl-vs-counter test-rtl-spec-bank test-rtl-wave-meter test-rtl-mp3-poly test-rtl-mp3-poly-mutation test-rtl-mp3-poly-pipeline test-rtl-cymo-resamp test-rtl-cymo-resamp-mutation test-rtl-cymo-feed test-rtl-cymo-feed-mutation test-rtl-gray-bus test-rtl-fb-mutation test-rtl-pcm-prime card-check
 
 PYTHON ?= python3
 # Build tools (tools/toolchain.py, B-985): the RISC-V compiler is found the same way for every script (RISCV_TOOLCHAIN_BIN, this tree, the main checkout when this is a git worktree, PATH), and a macOS
@@ -185,6 +185,8 @@ test-host:
 	$(PYTHON) sim/test_p2_waterfall_palette.py
 	$(PYTHON) sim/test_p2_waterfall_flow.py
 	$(PYTHON) sim/test_p2_lastplayed.py
+	$(PYTHON) sim/test_p2_sleep.py
+	$(PYTHON) sim/test_p2_sleep_io.py
 	$(PYTHON) sim/test_p2_boot_order.py
 	$(PYTHON) sim/test_p2_wdog.py
 	$(PYTHON) sim/test_p2_meter_window.py
@@ -307,7 +309,7 @@ test-host:
 	$(PYTHON) sim/test_fit_manifest.py
 	$(PYTHON) tools/talos_v2_model/test_model.py --fast
 
-test-rtl: test-rtl-step4b-blocks test-rtl-sync-block test-rtl-save-ram test-rtl-save-soc test-rtl-wdog test-rtl-wdog-soc test-rtl-i2s-diag-soc test-rtl-rtc-cdc test-rtl-rtc-soc test-rtl-sdr-stat-win test-rtl-sdr-stat-soc test-rtl-font-ram test-rtl-font-soc test-rtl-gain-boost test-rtl-gain-boost-mutation test-rtl-clut-wr test-rtl-clut-wr-mutation test-rtl-fb test-rtl-fb-mutation test-rtl-gfx-t3 test-rtl-gfx-cblit test-rtl-scanout-trace test-rtl-gfx-fill test-rtl-gfx-move test-rtl-gfx-status-soc test-rtl-helios-dbuf test-rtl-blit-reference test-rtl-talos-v2-diff test-rtl-tgt test-rtl-pcm test-rtl-pcm-prime test-rtl-pcm-under test-rtl-pcm-under-mutation test-rtl-sdram-decode test-rtl-sdram-wb-adapter test-rtl-sdram-bridge-mux test-rtl-sdram-phase2-path test-rtl-sdram-cpu-window-probe test-rtl-sdram-cpu-return-probe test-rtl-sdram-adapter-return-probe test-rtl-cdc-gray-ctr test-rtl-cdc-sync1 test-rtl-vs-counter test-rtl-spec-bank test-rtl-wave-meter test-rtl-audio-stats test-rtl-audio-stats-mutation test-rtl-stats-soc test-rtl-mp3-poly test-rtl-mp3-poly-mutation test-rtl-mp3-poly-pipeline test-rtl-dbg-port test-rtl-dbg-watch test-dbg-tools test-rtl-flac-lpc test-rtl-flac-lpc-mutation test-rtl-cymo-resamp test-rtl-cymo-resamp-mutation test-rtl-cymo-feed test-rtl-cymo-feed-mutation test-rtl-pcm-ring test-rtl-pcm-ring-mutation test-rtl-gain-stage test-rtl-gain-stage-mutation test-rtl-halcyon test-rtl-halcyon-mutation test-rtl-halcyon-soc test-rtl-audio-pair test-rtl-gray-bus test-rtl-main-ram test-rtl-psram-idle test-rtl-psram-async test-rtl-psram-wb-return test-rtl-psram-mutation test-rtl-psram-probe test-rtl-psram-ifetch
+test-rtl: test-rtl-step4b-blocks test-rtl-sync-block test-rtl-save-ram test-rtl-save-soc test-rtl-sleep-ctl test-rtl-sleep-soc test-rtl-wdog test-rtl-wdog-soc test-rtl-i2s-diag-soc test-rtl-rtc-cdc test-rtl-rtc-soc test-rtl-sdr-stat-win test-rtl-sdr-stat-soc test-rtl-font-ram test-rtl-font-soc test-rtl-gain-boost test-rtl-gain-boost-mutation test-rtl-clut-wr test-rtl-clut-wr-mutation test-rtl-fb test-rtl-fb-mutation test-rtl-gfx-t3 test-rtl-gfx-cblit test-rtl-scanout-trace test-rtl-gfx-fill test-rtl-gfx-move test-rtl-gfx-status-soc test-rtl-helios-dbuf test-rtl-blit-reference test-rtl-talos-v2-diff test-rtl-tgt test-rtl-pcm test-rtl-pcm-prime test-rtl-pcm-under test-rtl-pcm-under-mutation test-rtl-sdram-decode test-rtl-sdram-wb-adapter test-rtl-sdram-bridge-mux test-rtl-sdram-phase2-path test-rtl-sdram-cpu-window-probe test-rtl-sdram-cpu-return-probe test-rtl-sdram-adapter-return-probe test-rtl-cdc-gray-ctr test-rtl-cdc-sync1 test-rtl-vs-counter test-rtl-spec-bank test-rtl-wave-meter test-rtl-audio-stats test-rtl-audio-stats-mutation test-rtl-stats-soc test-rtl-mp3-poly test-rtl-mp3-poly-mutation test-rtl-mp3-poly-pipeline test-rtl-dbg-port test-rtl-dbg-watch test-dbg-tools test-rtl-flac-lpc test-rtl-flac-lpc-mutation test-rtl-cymo-resamp test-rtl-cymo-resamp-mutation test-rtl-cymo-feed test-rtl-cymo-feed-mutation test-rtl-pcm-ring test-rtl-pcm-ring-mutation test-rtl-gain-stage test-rtl-gain-stage-mutation test-rtl-halcyon test-rtl-halcyon-mutation test-rtl-halcyon-soc test-rtl-audio-pair test-rtl-gray-bus test-rtl-main-ram test-rtl-psram-idle test-rtl-psram-async test-rtl-psram-wb-return test-rtl-psram-mutation test-rtl-psram-probe test-rtl-psram-ifetch
 
 $(RTL_BUILD_DIR):
 	mkdir -p $@
@@ -941,6 +943,33 @@ test-rtl-save-soc: $(RTL_BUILD_DIR)/tau_soc_sim.v
 	$(call save_mut,0,-Ptb_save_soc.BUG=4,reads do not step the index)
 	$(call save_mut,0,-Ptb_save_soc.BUG=6,writes do not step the index)
 	$(call save_mut,0,-Ptb_save_soc.BUG=3,no byte swap on CPU writes)
+
+# ---- Sleep (docs/specs/features/playback/SLEEP_RESUME_SPEC.md): the 00A0/00A4 handshake and the 64-word record RAM (sim/tb_tau_sleep.v: both clock domains, the one-word-lag read, back to back access; the mutants of
+# tau_sleep_ctl must FAIL), and the block in tau_soc.v with the real CPU (sim/tb_sleep_soc.v, firmware sim/fw_sleep/main.c runs fw2/cores/sleep_core.h; the Pocket is played by the bench) ----
+SLEEP_SRC = sim/tb_tau_sleep.v src/fpga/core/tau_sleep_ctl.sv src/fpga/core/tau_save_ram.sv src/fpga/core/tau_cdc_gray_ctr.sv
+test-rtl-sleep-ctl: | $(RTL_BUILD_DIR)
+	@set -e; for cfg in 15000:13468 13468:15000 8000:13468 20000:13468; do \
+	  $(IVERILOG) -g2012 -Ptb_tau_sleep.SYSP=$${cfg%:*} -Ptb_tau_sleep.BRP=$${cfg#*:} -o $(RTL_BUILD_DIR)/tb_sleep.vvp $(SLEEP_SRC); \
+	  $(VVP) $(RTL_BUILD_DIR)/tb_sleep.vvp | grep -q "^PASSED" || { echo "FAILED: tb_tau_sleep $$cfg"; exit 1; }; done; echo "tb_tau_sleep: PASSED (4 clock configurations)"
+	@set -e; for b in 1 2 3 4 5 7; do $(IVERILOG) -g2012 -Ptb_tau_sleep.BUG=$$b -o $(RTL_BUILD_DIR)/tb_sleep_mut.vvp $(SLEEP_SRC); \
+	  if $(VVP) $(RTL_BUILD_DIR)/tb_sleep_mut.vvp | grep -q "^PASSED"; then echo "MUTANT SURVIVED: tau_sleep_ctl BUG $$b"; exit 1; else echo "mutant killed: tau_sleep_ctl BUG $$b"; fi; done
+SLEEP_SOC_SRC = $(subst sim/tb_halcyon_soc.v,sim/tb_sleep_soc.v,$(HALCYON_SOC_SRC)) src/fpga/core/tau_save_ram.sv src/fpga/core/tau_sleep_ctl.sv src/fpga/core/tau_cdc_gray_ctr.sv
+SLEEP_GCC = "$(RV_BIN)/riscv-none-elf-gcc" -march=rv32im -mabi=ilp32 -mno-relax -O2 -ffreestanding -nostdlib -nostartfiles -Wl,--no-warn-rwx-segments -T sim/fw_ifetch/link.ld sim/fw_ifetch/start.S sim/fw_sleep/main.c
+define sleep_mut
+	@set -e; $(IVERILOG) -g2012 -Isrc/fpga/core $(1) -o $(RTL_BUILD_DIR)/tb_sleep_soc_mut.vvp $(SLEEP_SOC_SRC); \
+	  if $(VVP) $(RTL_BUILD_DIR)/tb_sleep_soc_mut.vvp +ROM=$(RTL_BUILD_DIR)/fw_sleep.bin +BLOB=$(RTL_BUILD_DIR)/sleep_blob.hex | grep -q "^PASSED"; then echo "MUTANT SURVIVED: $(2)"; exit 1; else echo "mutant killed: $(2)"; fi
+endef
+test-rtl-sleep-soc: $(RTL_BUILD_DIR)/tau_soc_sim.v
+	$(PYTHON) sim/make_sleep_blob.py $(RTL_BUILD_DIR)/sleep_blob.hex
+	$(SLEEP_GCC) -I fw2/cores -o $(RTL_BUILD_DIR)/fw_sleep.elf && "$(RV_BIN)/riscv-none-elf-objcopy" -O binary $(RTL_BUILD_DIR)/fw_sleep.elf $(RTL_BUILD_DIR)/fw_sleep.bin
+	@set -e; $(IVERILOG) -g2012 -Isrc/fpga/core -o $(RTL_BUILD_DIR)/tb_sleep_soc.vvp $(SLEEP_SOC_SRC); \
+	  $(VVP) $(RTL_BUILD_DIR)/tb_sleep_soc.vvp +ROM=$(RTL_BUILD_DIR)/fw_sleep.bin +BLOB=$(RTL_BUILD_DIR)/sleep_blob.hex > $(RTL_BUILD_DIR)/sleep_soc.log; tail -12 $(RTL_BUILD_DIR)/sleep_soc.log; grep -q "^PASSED" $(RTL_BUILD_DIR)/sleep_soc.log
+	$(call sleep_mut,-Ptb_sleep_soc.OFF=1,block left out of the SoC)
+	$(call sleep_mut,-Ptb_sleep_soc.BUG=1,no acknowledge on 00A0)
+	$(call sleep_mut,-Ptb_sleep_soc.BUG=2,00A4 does not set load_pending)
+	$(call sleep_mut,-Ptb_sleep_soc.BUG=3,00A0 never reports done)
+	$(call sleep_mut,-Ptb_sleep_soc.BUG=4,the CPU cannot clear load_pending)
+	$(call sleep_mut,-Ptb_sleep_soc.BUG=7,00A4 never reports done)
 
 # ---- Wall clock registers and the SDRAM statistics window in tau_soc.v with the real CPU (sim/tb_wall_soc.v, firmware sim/fw_wall/main.c); the mutants (block left out; the words following the bridge) must FAIL ----
 WALL_SOC_SRC = $(subst sim/tb_halcyon_soc.v,sim/tb_wall_soc.v,$(HALCYON_SOC_SRC)) src/fpga/core/tau_rtc_cdc.sv src/fpga/core/tau_sdr_stat_win.sv

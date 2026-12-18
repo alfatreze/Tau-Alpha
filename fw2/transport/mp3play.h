@@ -10,6 +10,7 @@
 #include "mp3play_status.h"
 #include "../cores/timeline_core.h"
 #include "../cores/governor_core.h"
+#include "../cores/sleep_core.h"
 typedef struct {
     uint32_t gen, rate, playing, held, cur_valid, cur_gen, cur_pos, acct_bad, stalls, gov_mode, degrade;
     uint32_t state, frames, errors, resyncs, pairs_out, pairs_total, seg_put, gapless_next, drain_next, rate_changes, ended, scrubs, seek_waits, scrub_on, scrub_pos;
@@ -60,6 +61,9 @@ void mp3play_play_queue(uint32_t n, uint32_t start, uint32_t src_kind, uint32_t 
 extern uint32_t last_state, last_boot[2];             /* Info: the restore's outcome and the three words read at boot */
 void mp3play_last_get(uint32_t *w2);                  /* the last played track as two persisted words (cores/lastplayed_core.h): what to save */
 void mp3play_last_restore(const uint32_t *w2);        /* at boot, after the library is loaded: queue the saved track (stopped; A plays it) if the two words are a valid record that still matches the library */
+uint32_t mp3play_sleep_get(sleep_rec_t *r);            /* Pocket sleep (transport/sleep_glue.c): the player as a resume record, 0 when there is nothing to record now */
+void     mp3play_sleep_now(uint32_t *id, uint32_t *pos, uint32_t *started, uint32_t *rate);
+uint32_t mp3play_sleep_apply(const sleep_rec_t *r);    /* rebuild the queue and start the track at the record's pair (held if it was); 0 when the library does not fit */
 void mp3play_settings_get(uint32_t *vals);
 void mp3play_settings_set(const uint32_t *vals);
 /* The preferences the Settings menu edits (the first three of cores/settings_core.h are also persisted). Values: volume 0..100, ReplayGain 0..2, time stretch mode 0..2

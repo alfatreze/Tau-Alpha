@@ -190,6 +190,9 @@ def main():
     else: bitrev(rbf, c / "bitstream.rbf_r")
     j = json.loads((c / "core.json").read_text())
     m = j["core"]["metadata"]; m["shortname"] = short
+    man_sleep = Path(str(rbf) + ".json") if args.rbf else None
+    if man_sleep is not None and man_sleep.is_file() and "TAU_SLEEP" in json.loads(man_sleep.read_text()).get("macros", []):
+        j["core"]["framework"]["sleep_supported"] = True          # the bitstream answers the Pocket's 00A0/00A4 (docs/specs/features/playback/SLEEP_RESUME_SPEC.md); without the macro the core stays power-off only
     if full_ver: m["version"] = full_ver
     m["platform_ids"] = platforms
     # core.json description is limited to 63 characters (cores vanish from the menu otherwise, B-142);

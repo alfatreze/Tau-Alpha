@@ -197,6 +197,7 @@ void library_br_text(uint8_t kind, uint32_t parent, uint32_t pos, char *out, uin
     default: { uint32_t ti = library_br_child(kind, parent, pos); lib_track_t t; lib_track(&lib, ti, &t); lib_str(&lib, t.title, out, cap); if (names_state == 1) names_display(&nms, NAMES_TRACK, ti, NF_TITLE, out, cap); break; }
     }
 }
+uint32_t library_build_id(void) { return lib_state == 1 ? lib.build_id : 0u; }
 uint32_t library_build_queue(uint8_t kind, uint32_t parent, uint32_t pos, uint16_t *q, uint32_t cap, uint32_t *start, uint32_t seed)
 {
     uint32_t n = 0; *start = 0;

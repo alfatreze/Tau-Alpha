@@ -221,6 +221,12 @@ wire [31:0] soc_sdram_wb_debug_adapter_rdata, soc_sdram_wb_debug_cpu_rdata;
 `else
 `define TAU_SAVE_EN 0
 `endif
+// TAU_SLEEP: Pocket sleep with exact resume (tau_sleep_ctl.sv + a 64-word tau_save_ram in bridge region 4, docs/specs/features/playback/SLEEP_RESUME_SPEC.md): MMIO 0x68, 0x1F8, 0x1FC and the 00A0/00A4 handshake. Without the macro the savestate interface stays tied off, as before.
+`ifdef TAU_SLEEP
+`define TAU_SLEEP_EN 1
+`else
+`define TAU_SLEEP_EN 0
+`endif
 `ifdef TAU_STATS
 `define TAU_STATS_EN 1
 `else
@@ -350,6 +356,7 @@ wire [31:0] soc_sdram_wb_debug_adapter_rdata, soc_sdram_wb_debug_cpu_rdata;
 `else
 `define TAU_SDA_EN 0
 `endif
+wire        soc_slp_idx_we, soc_slp_data_we, soc_slp_data_req, soc_slp_clr_we; wire [31:0] soc_slp_idx_wd, soc_slp_data_wd, soc_slp_clr_wd, soc_slp_idx_rd, soc_slp_data_rd, soc_slp_ctl;
 wire        soc_save_idx_we, soc_save_data_we, soc_save_data_req; wire [31:0] soc_save_idx_wd, soc_save_data_wd, soc_save_idx_rd, soc_save_data_rd, soc_save_status;
 wire        soc_sda_we;   wire [4:0] soc_sda_wd;   wire [31:0] soc_sda_status, soc_sda_val;
 wire        soc_font_we;
@@ -418,9 +425,9 @@ assign soc_vblank_rd = 17'd0;
 `endif
 
 `ifdef TAU_PHASE2_WINDOW
-tau_soc #(.PHASE2_WINDOW_ENABLE(1), .PSRAM_WINDOW_ENABLE(`TAU_PSRAM_WIN_EN), .PSRAM_IFETCH_ENABLE(`TAU_PSRAM_IFE_EN), .SDRAM_BUSY_ENABLE(`TAU_SDR_BUSY_EN), .BLIT_ENABLE(`TAU_BLIT_EN), .VBLANK_ENABLE(`TAU_VBLANK_EN), .SPEC_ENABLE(`TAU_SPEC_EN), .WAVE_ENABLE(`TAU_WAVE_EN), .STATS_ENABLE(`TAU_STATS_EN), .POLY_ENABLE(`TAU_POLY_EN), .DBUF_ENABLE(`TAU_DBUF_EN), .LPC_ENABLE(`TAU_LPC_EN), .CYMO_RESAMP_ENABLE(`TAU_CYMO_RESAMP_EN), .I2S_DIAG_ENABLE(`TAU_I2S_DIAG_EN), .AUDIO16_ENABLE(`TAU_AUDIO16_EN), .GAIN_ENABLE(`TAU_GAIN_EN), .PCM_RING_ENABLE(`TAU_PCM_RING_EN), .GAIN_BOOST(`TAU_GAIN_BOOST_EN), .HALCYON_ENABLE(`TAU_HALCYON_EN), .WIDE_EQ_ENABLE(`TAU_WIDE_EQ_EN), .FONT_RAM_ENABLE(`TAU_FONT_RAM_EN), .RTC_ENABLE(`TAU_RTC_EN), .SDA_ENABLE(`TAU_SDA_EN), .WDOG_ENABLE(`TAU_WDOG_EN), .SAVE_ENABLE(`TAU_SAVE_EN)) u_soc (
+tau_soc #(.PHASE2_WINDOW_ENABLE(1), .PSRAM_WINDOW_ENABLE(`TAU_PSRAM_WIN_EN), .PSRAM_IFETCH_ENABLE(`TAU_PSRAM_IFE_EN), .SDRAM_BUSY_ENABLE(`TAU_SDR_BUSY_EN), .BLIT_ENABLE(`TAU_BLIT_EN), .VBLANK_ENABLE(`TAU_VBLANK_EN), .SPEC_ENABLE(`TAU_SPEC_EN), .WAVE_ENABLE(`TAU_WAVE_EN), .STATS_ENABLE(`TAU_STATS_EN), .POLY_ENABLE(`TAU_POLY_EN), .DBUF_ENABLE(`TAU_DBUF_EN), .LPC_ENABLE(`TAU_LPC_EN), .CYMO_RESAMP_ENABLE(`TAU_CYMO_RESAMP_EN), .I2S_DIAG_ENABLE(`TAU_I2S_DIAG_EN), .AUDIO16_ENABLE(`TAU_AUDIO16_EN), .GAIN_ENABLE(`TAU_GAIN_EN), .PCM_RING_ENABLE(`TAU_PCM_RING_EN), .GAIN_BOOST(`TAU_GAIN_BOOST_EN), .HALCYON_ENABLE(`TAU_HALCYON_EN), .WIDE_EQ_ENABLE(`TAU_WIDE_EQ_EN), .FONT_RAM_ENABLE(`TAU_FONT_RAM_EN), .RTC_ENABLE(`TAU_RTC_EN), .SDA_ENABLE(`TAU_SDA_EN), .WDOG_ENABLE(`TAU_WDOG_EN), .SAVE_ENABLE(`TAU_SAVE_EN), .SLEEP_ENABLE(`TAU_SLEEP_EN)) u_soc (
 `else
-tau_soc #(.SDRAM_BUSY_ENABLE(`TAU_SDR_BUSY_EN), .BLIT_ENABLE(`TAU_BLIT_EN), .VBLANK_ENABLE(`TAU_VBLANK_EN), .SPEC_ENABLE(`TAU_SPEC_EN), .WAVE_ENABLE(`TAU_WAVE_EN), .STATS_ENABLE(`TAU_STATS_EN), .POLY_ENABLE(`TAU_POLY_EN), .DBUF_ENABLE(`TAU_DBUF_EN), .LPC_ENABLE(`TAU_LPC_EN), .CYMO_RESAMP_ENABLE(`TAU_CYMO_RESAMP_EN), .I2S_DIAG_ENABLE(`TAU_I2S_DIAG_EN), .AUDIO16_ENABLE(`TAU_AUDIO16_EN), .GAIN_ENABLE(`TAU_GAIN_EN), .PCM_RING_ENABLE(`TAU_PCM_RING_EN), .GAIN_BOOST(`TAU_GAIN_BOOST_EN), .HALCYON_ENABLE(`TAU_HALCYON_EN), .WIDE_EQ_ENABLE(`TAU_WIDE_EQ_EN), .FONT_RAM_ENABLE(`TAU_FONT_RAM_EN), .RTC_ENABLE(`TAU_RTC_EN), .SDA_ENABLE(`TAU_SDA_EN), .WDOG_ENABLE(`TAU_WDOG_EN), .SAVE_ENABLE(`TAU_SAVE_EN)) u_soc (
+tau_soc #(.SDRAM_BUSY_ENABLE(`TAU_SDR_BUSY_EN), .BLIT_ENABLE(`TAU_BLIT_EN), .VBLANK_ENABLE(`TAU_VBLANK_EN), .SPEC_ENABLE(`TAU_SPEC_EN), .WAVE_ENABLE(`TAU_WAVE_EN), .STATS_ENABLE(`TAU_STATS_EN), .POLY_ENABLE(`TAU_POLY_EN), .DBUF_ENABLE(`TAU_DBUF_EN), .LPC_ENABLE(`TAU_LPC_EN), .CYMO_RESAMP_ENABLE(`TAU_CYMO_RESAMP_EN), .I2S_DIAG_ENABLE(`TAU_I2S_DIAG_EN), .AUDIO16_ENABLE(`TAU_AUDIO16_EN), .GAIN_ENABLE(`TAU_GAIN_EN), .PCM_RING_ENABLE(`TAU_PCM_RING_EN), .GAIN_BOOST(`TAU_GAIN_BOOST_EN), .HALCYON_ENABLE(`TAU_HALCYON_EN), .WIDE_EQ_ENABLE(`TAU_WIDE_EQ_EN), .FONT_RAM_ENABLE(`TAU_FONT_RAM_EN), .RTC_ENABLE(`TAU_RTC_EN), .SDA_ENABLE(`TAU_SDA_EN), .WDOG_ENABLE(`TAU_WDOG_EN), .SAVE_ENABLE(`TAU_SAVE_EN), .SLEEP_ENABLE(`TAU_SLEEP_EN)) u_soc (
 `endif
     .clk     (clk_sys),
     .rst     (cpu_reset),
@@ -539,6 +546,8 @@ tau_soc #(.SDRAM_BUSY_ENABLE(`TAU_SDR_BUSY_EN), .BLIT_ENABLE(`TAU_BLIT_EN), .VBL
     .sda_we (soc_sda_we), .sda_wd (soc_sda_wd), .sda_status (soc_sda_status), .sda_val (soc_sda_val),
     .save_idx_we (soc_save_idx_we), .save_idx_wd (soc_save_idx_wd), .save_data_we (soc_save_data_we), .save_data_wd (soc_save_data_wd), .save_data_req (soc_save_data_req),
     .save_idx_rd (soc_save_idx_rd), .save_data_rd (soc_save_data_rd), .save_status (soc_save_status),
+    .slp_idx_we (soc_slp_idx_we), .slp_idx_wd (soc_slp_idx_wd), .slp_data_we (soc_slp_data_we), .slp_data_wd (soc_slp_data_wd), .slp_data_req (soc_slp_data_req), .slp_clr_we (soc_slp_clr_we), .slp_clr_wd (soc_slp_clr_wd),
+    .slp_idx_rd (soc_slp_idx_rd), .slp_data_rd (soc_slp_data_rd), .slp_ctl (soc_slp_ctl),
     .i2s_diag_toggle (soc_i2s_diag_toggle),
     .vblank_rd     (soc_vblank_rd),
     .scan_rd       (soc_scan_rd),
@@ -902,6 +911,25 @@ tau_save_ram #(.AW(11), .REGION(4'h3)) u_save_ram (
 );
 `else
 assign soc_save_idx_rd = 32'd0, soc_save_data_rd = 32'd0, soc_save_status = 32'd0;
+`endif
+
+// -- 8c. Sleep record RAM and handshake (TAU_SLEEP) --------------------------------------
+// A 64-word record (256 bytes, two generations) at bridge 0x40000000, kept current by the CPU through MMIO 0x68 and 0x1F8-0x1FC; tau_sleep_ctl answers the Pocket's 00A0 (save) and 00A4 (load) commands.
+// The Pocket reads the blob at sleep and writes it back at wake; the CPU sees a wake as load_pending in MMIO 0x68. Details: src/fpga/core/tau_sleep_ctl.sv, docs/specs/features/playback/SLEEP_RESUME_SPEC.md.
+`ifdef TAU_SLEEP
+tau_save_ram #(.AW(6), .REGION(4'h4)) u_sleep_ram (
+    .clk_74a(clk_74a), .bridge_addr(bridge_addr), .bridge_rd(bridge_rd), .bridge_wr(bridge_wr), .bridge_wr_data(bridge_wr_data), .bridge_hit(), .bridge_rdata(sleep_bridge_rd_data),
+    .clk_sys(clk_sys), .rst_sys(cpu_reset), .idx_we(soc_slp_idx_we), .idx_wd(soc_slp_idx_wd), .data_we(soc_slp_data_we), .data_wd(soc_slp_data_wd), .data_req(soc_slp_data_req),
+    .idx_rd(soc_slp_idx_rd), .data_rd(soc_slp_data_rd), .status()
+);
+tau_sleep_ctl u_sleep_ctl (
+    .clk_74a(clk_74a), .savestate_start(savestate_start), .savestate_load(savestate_load),
+    .savestate_start_ack(savestate_start_ack), .savestate_start_busy(savestate_start_busy), .savestate_start_ok(savestate_start_ok), .savestate_start_err(savestate_start_err),
+    .savestate_load_ack(savestate_load_ack), .savestate_load_busy(savestate_load_busy), .savestate_load_ok(savestate_load_ok), .savestate_load_err(savestate_load_err),
+    .clk_sys(clk_sys), .clr_we(soc_slp_clr_we), .clr_wd(soc_slp_clr_wd), .ctl(soc_slp_ctl)
+);
+`else
+assign soc_slp_idx_rd = 32'd0, soc_slp_data_rd = 32'd0, soc_slp_ctl = 32'd0;
 `endif
 
 // -- 8. Persistent settings (interact.json `persist` words at 0x20000000)

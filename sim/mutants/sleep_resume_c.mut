@@ -1,0 +1,39 @@
+# Mutants of fw2/transport/sleep_resume.c (red-then-green: a host test builds each one and must fail; sim/mutate.py applies them).
+# Numbered from 201: the translation unit also holds sleep_core.h (101..108) and queue_core.h. Each edit's find text must occur exactly once in the source (sim/test_mutants_integrity.py).
+file: fw2/transport/sleep_resume.c
+macro: BUG
+=== mutant 201
+<<< find
+        if (wake()) REG_WR(R_SLP_CTL, 1u);                                          /* handled: clear the flag (a load that comes meanwhile sets it again) */
+>>> replace
+        if (wake()) { }                                                             /* the flag is not cleared */
+=== mutant 202
+<<< find
+    REG_WR(R_SLP_IDX, (seq & 1u) * SLEEP_GEN_WORDS);
+>>> replace
+    REG_WR(R_SLP_IDX, 0u);                                                          /* always generation 0 */
+=== mutant 203
+<<< find
+    if (sleep_already(&r, id, pos, st, rate ? rate / 1000u * SL_SLACK_MS : 96000u)) { sleep_stat.skipped++; sleep_stat.pos_delta = r.pos > pos ? r.pos - pos : pos - r.pos; return 1u; }
+>>> replace
+    if (0) { sleep_stat.skipped++; sleep_stat.pos_delta = r.pos > pos ? r.pos - pos : pos - r.pos; return 1u; }
+=== mutant 204
+<<< find
+        else return;                                                                /* not yet: keep the flag, and do not overwrite the Pocket's record with this boot's */
+>>> replace
+        else { }
+=== mutant 205
+<<< find
+    const uint32_t due = running && (now - t_write) >= (CLK_HZ / 1000u) * SL_WRITE_MS;
+>>> replace
+    const uint32_t due = running;
+=== mutant 206
+<<< find
+    if (have_last && !sleep_differs(&r, &last_rec) && !due) return;
+>>> replace
+    if (have_last && !due) return;
+=== mutant 207
+<<< find
+    sleep_stat.present = (ctl >> 31) & 1u;
+>>> replace
+    sleep_stat.present = 1u;

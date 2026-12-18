@@ -8,6 +8,7 @@
 #include "track_start.c"
 #include "cue_glue.c"
 #include "flac_glue.c"
+#include "sleep_glue.c"
 
 mp_t mp; tl_t mp_tl; gov_t mp_gov;
 lp_t lp; stream_t lp_stream;
@@ -122,7 +123,7 @@ P2_COLD_TEXT static void shuffle_set(uint32_t on)
 {
     if ((on ? 1u : 0u) == (lp.shuffle ? 1u : 0u) || lib_state != 1) return;
     if (!on) { uint32_t st = 0, n = library_build_queue((uint8_t)qsrc_kind, qsrc_parent, 0, library_orig_buf(), 16384u, &st, 0); if (n) queue_restore(&q, library_orig_buf(), n); }
-    else queue_shuffle(&q, cycles() | 1u, 1);
+    else { sl_note_queue(1u); queue_shuffle(&q, cycles() | 1u, 1); }
     lp.shuffle = on ? 1u : 0u; cue_repeek();
 }
 
@@ -322,7 +323,7 @@ SMALL void mp3play_play_queue(uint32_t n, uint32_t start, uint32_t src_kind, uin
 {
     if (!n) return;
     qsrc_kind = src_kind == LQ_ALL_SHUFFLED ? LQ_ALL_NATURAL : src_kind; qsrc_parent = src_parent;
-    queue_set(&q, library_queue_buf(), n); q.pos = start < n ? start : 0u; q.seed = seed; q.shuffled = shuffled ? 1u : 0u; lp.shuffle = shuffled ? 1u : 0u;
+    queue_set(&q, library_queue_buf(), n); q.pos = start < n ? start : 0u; q.seed = seed; q.shuffled = shuffled ? 1u : 0u; lp.shuffle = shuffled ? 1u : 0u; sl_note_queue(0u);
     flush_and_start(queue_cur(&q));
 }
 

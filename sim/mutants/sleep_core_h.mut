@@ -1,0 +1,45 @@
+# Mutants of fw2/cores/sleep_core.h (red-then-green: a host test builds each one and must fail; sim/mutate.py applies them).
+# Numbered from 101: sleep_core.h includes queue_core.h, and a mutant number applies to every file of the translation unit.
+# Each edit's find text must occur exactly once in the source (sim/test_mutants_integrity.py).
+file: fw2/cores/sleep_core.h
+macro: BUG
+=== mutant 101
+<<< find
+    if (w[31] != sleep_crc(w, SLEEP_GEN_WORDS - 1u)) return 0;
+>>> replace
+    if (0) return 0;                                                                   /* the CRC is not checked */
+=== mutant 102
+<<< find
+    if (w[3] != core_version || w[4] != build_id) return 0;
+>>> replace
+    if (w[3] != core_version || (build_id & 0u)) return 0;                             /* the library build id is not checked */
+=== mutant 103
+<<< find
+    if (ka && kb) { if ((int32_t)(sb - sa) > 0) { *r = b; *seq = sb; } else { *r = a; *seq = sa; } return 1; }
+>>> replace
+    if (ka && kb) { if ((int32_t)(sb - sa) > 0) { *r = a; *seq = sa; } else { *r = b; *seq = sb; } return 1; }      /* the older generation wins */
+=== mutant 104
+<<< find
+    if (ka && kb) { if ((int32_t)(sb - sa) > 0) { *r = b; *seq = sb; } else { *r = a; *seq = sa; } return 1; }
+>>> replace
+    if (ka && kb) { if (sb > sa) { *r = b; *seq = sb; } else { *r = a; *seq = sa; } return 1; }      /* unsigned compare: no wrap */
+=== mutant 105
+<<< find
+    if (!r->started || !cur_started || r->id != cur_id) return 0;
+>>> replace
+    if (!r->started || !cur_started || (cur_id & 0u)) return 0;                        /* the track is ignored */
+=== mutant 106
+<<< find
+            q->pos = a; queue_shuffle(q, r->seed, 1);
+>>> replace
+            q->pos = a; queue_shuffle(q, r->seed, 0);                                  /* the anchor is ignored */
+=== mutant 107
+<<< find
+        || a->kind != b->kind || a->parent != b->parent || a->qpos != b->qpos || a->qn != b->qn || a->seed != b->seed || a->anchor != b->anchor || a->id != b->id
+>>> replace
+        || a->kind != b->kind || a->parent != b->parent || a->qpos != b->qpos || a->qn != b->qn || a->seed != b->seed || a->anchor != b->anchor
+=== mutant 108
+<<< find
+    w[8] = r->seed; w[9] = r->anchor; w[10] = r->id; w[11] = r->pos;
+>>> replace
+    w[8] = r->seed; w[9] = r->anchor; w[10] = r->id; w[11] = r->pos & 0xFFFFu;              /* the position is truncated */

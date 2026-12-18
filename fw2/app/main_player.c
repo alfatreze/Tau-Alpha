@@ -18,6 +18,7 @@
 #include "../aout/aout.h"
 #include "../settings/settings.h"
 #include "../transport/mp3play.h"
+#include "../transport/sleep_resume.h"
 #include "../ui/views.h"
 #include "../ui/chapters_view.h"
 #include "../ui/nowplaying.h"
@@ -159,6 +160,7 @@ int main(void)
             mp3play_pump(); mp3play_heard();
             uint32_t sv[SF_COUNT]; settings_seed(sv); mp3play_settings_get(sv); appearance_get(sv); mp3play_last_get(&sv[SF_LAST0]); if (settings_service(sv, mp.playing && !mp.held)) { mp3play_settings_set(sv); appearance_set(sv); }
             aout_poll((int)mp.playing);
+            sleep_service(now);                                                            /* Pocket sleep (transport/sleep_resume.c; returns at once when not due) */
         }
 #if P2_DIAG
         if (soak_run) soak_step();                                                         /* the SDRAM soak (Check page, X): a slice of pattern write / verify beside playback */

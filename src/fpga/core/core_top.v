@@ -329,6 +329,7 @@ assign vpll_feed = 1'bZ;
 // include uses them, so they are not implicit one-bit nets)
 //   0x2xxxxxxx  interact.json persist words (set_reg, section 8 of core_game.vh)
 //   0x3xxxxxxx  meter-settings save RAM, TAU_SAVE only (tau_save_ram u_save_ram)
+//   0x4xxxxxxx  sleep resume record, TAU_SLEEP only (tau_save_ram u_sleep_ram; the Pocket's savestate blob)
     wire    [31:0]  set_bridge_rd_data;
 `ifdef TAU_SAVE
     wire    [31:0]  save_bridge_rd_data;
@@ -368,6 +369,20 @@ assign vpll_feed = 1'bZ;
     wire     [31:0] rtc_time_bcd;
     wire            rtc_valid;
 
+`ifdef TAU_SLEEP
+    // Tau sleep (docs/specs/features/playback/SLEEP_RESUME_SPEC.md): the "save state" is a 256-byte resume record at bridge 0x40000000, kept current by the CPU (tau_sleep_ctl.sv answers 00A0/00A4 in core_game.vh).
+    wire            savestate_supported = 1'b1;
+    wire    [31:0]  savestate_addr = 32'h4000_0000;
+    wire    [31:0]  savestate_size = 32'd256;
+    wire    [31:0]  savestate_maxloadsize = 32'd256;
+
+    wire            savestate_start;
+    wire            savestate_start_ack, savestate_start_busy, savestate_start_ok, savestate_start_err;
+
+    wire            savestate_load;
+    wire            savestate_load_ack, savestate_load_busy, savestate_load_ok, savestate_load_err;
+    wire    [31:0]  sleep_bridge_rd_data;
+`else
     // Tau: no save states; tied to zero (what Quartus does with an undriven input anyway)
     wire            savestate_supported = 1'b0;
     wire    [31:0]  savestate_addr = 32'd0;
@@ -385,6 +400,7 @@ assign vpll_feed = 1'bZ;
     wire            savestate_load_busy = 1'b0;
     wire            savestate_load_ok = 1'b0;
     wire            savestate_load_err = 1'b0;
+`endif
     
     wire            osnotify_inmenu;
 
@@ -515,6 +531,11 @@ always @(*) begin
 `ifdef TAU_SAVE
     32'h3xxxxxxx: begin
         bridge_rd_data <= save_bridge_rd_data;
+    end
+`endif
+`ifdef TAU_SLEEP
+    32'h4xxxxxxx: begin
+        bridge_rd_data <= sleep_bridge_rd_data;
     end
 `endif
     32'hF8xxxxxx: begin
