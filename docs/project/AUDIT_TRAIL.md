@@ -17596,3 +17596,7 @@ Evidence: HOST (`sim/test_p2_nowplaying.py`, both firmware builds, heap gap unch
 ## B-1357 (2026-12-18): DEV 260 (full-height seek bar, sleep) installed
 
 Evidence: CARD WRITE (owner's yes, 2026-12-18); NOT run on a Pocket. `tools/install_dev_core.py --card /Volumes/Pock` installed TAU DEV 260 (firmware of B-1356 with the DEV 259 bitstream, RBF SHA-256 `a3943d6c...` as reversed): files verified identical, card check 0 errors, ejected; DEV 259 left on the card.
+
+## B-1358 (2026-12-18): DEV 260 on the Pocket: the full-height seek bar is right
+
+Evidence: POCKET, owner report only (chat, 2026-12-18: "perfect"; no screenshot). The seek bar of B-1356 (full height, subdued tone continuing the playing bar to the seek target) looks as the owner wants. The backward-seek case was not reported separately.
