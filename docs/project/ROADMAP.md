@@ -34,7 +34,7 @@ Candidate contents: Mera as the default decoder (D-C19), the Talos v2 engine and
 
 ## 2b. Release 0.9: goals (owner, 2026-12-18; logged only, no scope, order or spec yet) *(owner)*
 
-Goals listed by the owner. Nothing here is started, and none is promised for 0.8. Each one needs a spec (`docs/specs/features/`) and the owner's order before work begins.
+Goals listed by the owner. Nothing here is started, and none is promised for 0.8. Each one needs a spec (`docs/specs/features/`) and the owner's order before work begins. The full scope (what exists, design, work, risks, dependencies, proposed order, owner decisions) is `docs/specs/features/build-release/RELEASE_0_9_SCOPE.md`.
 | # | Goal | Notes (mine, for the later spec) |
 |---|---|---|
 | 9.1 | **Crossfeed** | Headphone crossfeed on the audio path (DSP block in the gain/EQ chain or Cymo); a capability bit and a Settings row; listening test needed |
