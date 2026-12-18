@@ -187,6 +187,7 @@ test-host:
 	$(PYTHON) sim/test_p2_lastplayed.py
 	$(PYTHON) sim/test_p2_sleep.py
 	$(PYTHON) sim/test_p2_sleep_io.py
+	$(PYTHON) sim/test_release_suite.py
 	$(PYTHON) sim/test_p2_boot_order.py
 	$(PYTHON) sim/test_p2_wdog.py
 	$(PYTHON) sim/test_p2_meter_window.py

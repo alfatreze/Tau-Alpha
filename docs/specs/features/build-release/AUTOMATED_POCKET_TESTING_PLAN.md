@@ -1,6 +1,6 @@
 # Automated Pocket testing over JTAG: what is needed
 
-Status: PLAN ONLY, nothing built or decided. The owner orders the work (`docs/project/ROADMAP.md`).
+Status: the debug port, the pad override, the watch and the Mera gate suite exist (B-1205 onward); the release suite `tools/dbg/release_suite.py` (B-1359) puts every release gate in one table with one report (`python3 tools/dbg/release_suite.py list|run|reload`; host-tested in `sim/test_release_suite.py`, not yet run on a Pocket); the debug-port bitstream for the sleep build is `tools/sleep_dbg_qsf_append.txt`. Original status: PLAN ONLY, nothing built or decided. The owner orders the work (`docs/project/ROADMAP.md`).
 Evidence labels: `host` = simulated or measured on the Mac, `est` = estimate, `doc` = from `docs/project/JTAG_DEBUG_ACCESS.md`. Nothing here is Pocket-measured.
 
 ## 1. Goal
