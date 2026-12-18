@@ -220,15 +220,17 @@ void nowplaying_draw_foot(void)
     put(6, NP_PB_X + NP_PB_W, NP_TIME_Y, t, FG, NP_TIME_W, 1, BG);
     n = 0; t[0] = 0; if (p->valid && lp.qn) { num(t, &n, lp.cur_pos + 1u); t[n++] = '/'; t[n] = 0; num(t, &n, lp.qn); }
     put(10, NP_CENTRE_X, NP_TIME_Y, t, FG, NP_TIME_W, 2, BG);
-    /* Two bars while a seek is pending: the playing position keeps moving (the accent, the upper half) and the seek target is a second bar
-     * (the accent mixed into the panel, the lower half), so the two can be told apart. */
+    /* While a seek is pending the bar keeps its full height: the playing position in the accent, and the seek target continues it in the subdued
+     * tone (the accent mixed into the panel), from the playing position to the target; a target behind the playing position turns the stretch
+     * between the target and the playing position subdued. */
     const uint32_t px = p->valid ? np_bar(p->pos, p->total, NP_PB_W) : 0u;
     const uint32_t sx = p->valid && p->scrub ? np_bar(p->pos_shown, p->total, NP_PB_W) : 0u;
     if (px != bar_px || sx != bar_sx || p->gen != last_gen || p->scrub != bar_scrub) {
         if (p->gen != last_gen || px < bar_px || sx < bar_sx || p->scrub != bar_scrub) gfx_rect(NP_PB_X, NP_PB_Y, NP_PB_W, NP_PB_H, PAN);
         if (p->scrub) {
-            gfx_rect(NP_PB_X, NP_PB_Y, px, NP_PB_H / 2u, ACC);
-            gfx_rect(NP_PB_X, NP_PB_Y + NP_PB_H / 2u, sx, NP_PB_H - NP_PB_H / 2u, np_blend565(ACC, PAN));
+            const uint32_t lo = sx < px ? sx : px, hi = sx < px ? px : sx;
+            gfx_rect(NP_PB_X, NP_PB_Y, lo, NP_PB_H, ACC);
+            gfx_rect(NP_PB_X + lo, NP_PB_Y, hi - lo, NP_PB_H, np_blend565(ACC, PAN));
         } else gfx_rect(NP_PB_X, NP_PB_Y, px, NP_PB_H, ACC);
         bar_px = px; bar_sx = sx; last_gen = p->gen; bar_scrub = p->scrub;
     }
