@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 alfatreze
 // =============================================================================
 // tau_ram_probe_a.sv -- EXPERIMENT, not a real feature. B-226's isolation test:
 // is a byte-array memory, in its OWN module (module-port boundary), with NO

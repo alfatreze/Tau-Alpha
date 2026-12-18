@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 alfatreze
 // =============================================================================
 // tau_psram_probe.sv -- P2 PSRAM diagnostic: firmware-facing MMIO mailbox in
 // front of tau_psram_async, plus the four CRAM chip pin groups. Built only with

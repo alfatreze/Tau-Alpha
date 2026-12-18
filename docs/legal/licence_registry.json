@@ -64,10 +64,5 @@
       "note": "not in the tree"
     }
   ],
-  "hold": [
-    {
-      "glob": "src/fpga/**",
-      "reason": "RTL is the input of the shipped bitstream (ap_core.rbf.json records source hashes); a header there needs a fit, so it is added with the next RTL change that is fitted anyway"
-    }
-  ]
+  "hold": []
 }

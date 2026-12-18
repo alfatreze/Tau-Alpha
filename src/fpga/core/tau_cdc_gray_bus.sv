@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 alfatreze
 // =============================================================================
 // tau_cdc_gray_bus.sv -- a multi-bit VALUE that changes by at most one step at a time, carried across clock domains
 // in Gray code (Helios beam position, B-267).

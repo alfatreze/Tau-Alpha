@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 alfatreze
 // =============================================================================
 // tau_gain_stage.sv -- the hardware gain stage at the pcm_fifo output (Cymo C3 slice 2, B-615; docs/features/CYMO_GAIN_STAGE_DESIGN.md).
 //

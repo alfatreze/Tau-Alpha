@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 alfatreze
 // ============================================================================
 // tau_gfx.sv -- the graphics path top (Talos 2, T2, D-T02): joins tau_talos (command FIFO, draw
 // engine, SDRAM master port, fonts, CLUT) and tau_scanout (video timing, line buffer). It

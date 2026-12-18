@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 alfatreze
 // =============================================================================
 // tgt_cmd: issues APF target commands (core -> Pocket) on behalf of the CPU and
 // reports their completion.

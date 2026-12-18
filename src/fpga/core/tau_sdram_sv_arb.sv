@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 alfatreze
 // Tau V SDRAM scheduler: port arbiter. MIT licence.
 // Clean-room, from docs/features/SDRAM_CONTROLLER_CONTRACT.md v0.6 section 5 (Arbitration).
 //

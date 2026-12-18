@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 alfatreze
 // Tau Alpha SDRAM scheduler path: the CPU bridge for scheduler port 2. MIT licence.
 // The system-clock half is the mailbox of tau_sdram_cpu_bridge.sv (the same project file's logic: a request payload held
 // stable for the whole trip, a toggle synchronised for three destination clocks, the response word sampled when the

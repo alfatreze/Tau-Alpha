@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 alfatreze
 // tau_dbg_watch: watch-store capture for the Diagnostic Build's debug port (docs/features/AUTOMATED_POCKET_TESTING_PLAN.md step 5b).
 // The Mac names up to N word addresses; for each one this keeps the last value the CPU stored there, which bytes of it have been stored since the clear,
 // and how many stores hit it. That reads a firmware variable (MP DEC AVG and the other counters live in CPU RAM) without any bus master and without a

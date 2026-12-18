@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 alfatreze
 // =============================================================================
 // tau_mp3_poly.sv -- the MP3 synthesis window (Helix PolyphaseStereo) in hardware. B-292; design: docs/MP3_FILTERBANK_KERNEL_DESIGN.md.
 //

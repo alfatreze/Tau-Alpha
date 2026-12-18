@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 alfatreze
 // =============================================================================
 // tau_cdc_gray_ctr.sv -- free-running counter, safely read from a different,
 // unrelated clock domain.

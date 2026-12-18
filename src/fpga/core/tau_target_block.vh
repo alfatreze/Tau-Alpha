@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 alfatreze
 // -- Datatable user port and target-command bridge -------------------------------
 // core_bridge_cmd holds a 1024-word dual-port RAM (the "datatable"). APF reaches its
 // bridge-side port at 0xF8xx2xxx, word addressed (word = bridge_addr[11:2]); the user

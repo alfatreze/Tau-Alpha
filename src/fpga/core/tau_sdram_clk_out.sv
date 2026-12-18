@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 alfatreze
 // SDRAM chip clock output: the inverse of clk through a DDIO-style output (datain_h 0, datain_l 1). MIT licence.
 // Simulation: the behavioural DDIO below (out = clk ? 0 : 1 = ~clk). Quartus: define TAU_SDRAM_ALTDDIO_OUT to use ALTDDIO_OUT.
 `default_nettype none

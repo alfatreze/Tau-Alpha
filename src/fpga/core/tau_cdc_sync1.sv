@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 alfatreze
 // =============================================================================
 // tau_cdc_sync1.sv -- a plain N-stage synchroniser for a single-bit LEVEL signal
 // crossing clock domains (Helios/Talos H0, docs/HELIOS_SPEC.md section 9).

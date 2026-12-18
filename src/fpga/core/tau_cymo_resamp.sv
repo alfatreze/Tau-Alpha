@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 alfatreze
 // =============================================================================
 // tau_cymo_resamp.sv -- a real polyphase FIR resampler, 44100:48000 ONLY (exact ratio 160:147),
 // evolving pcm_fifo.v's own rate_inc fractional-accumulator idea (B-467+; design:

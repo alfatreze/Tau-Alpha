@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 alfatreze
 // =============================================================================
 // tau_vs_counter.sv -- vsync level plus a free-running frame counter, in the CPU's clock domain
 // (Helios/Talos H0, B-260).

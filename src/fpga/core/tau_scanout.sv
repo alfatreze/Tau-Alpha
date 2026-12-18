@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 alfatreze
 // =============================================================================
 // tau_scanout.sv -- 400 x 360 scanout (12 MHz pixel clock, 500 x 400 total), Talos 2 T5.
 //

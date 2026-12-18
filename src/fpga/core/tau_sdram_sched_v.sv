@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 alfatreze
 // Tau V SDRAM scheduler (reference implementation v1). MIT licence.
 // Clean-room, from docs/features/SDRAM_CONTROLLER_CONTRACT.md v0.6 (sections 0, 3, 4, 5, 7.3, 8).
 // CHECKPOINT 4: queues, arbitration, open-row table, ACT/PRE look-ahead, reads and writes (chained column commands,

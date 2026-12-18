@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 alfatreze
 // =============================================================================
 // tau_sdram_cpu_window_probe.sv -- one-way Phase 2 request-path recorder.
 //

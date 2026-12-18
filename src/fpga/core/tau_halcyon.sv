@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 alfatreze
 // =============================================================================
 // tau_halcyon.sv -- the Halcyon EQ engine (docs/features/CYMO_HALCYON_SPEC.md).
 //

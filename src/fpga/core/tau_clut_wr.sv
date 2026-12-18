@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 alfatreze
 // tau_clut_wr.sv -- the CLUT write port of tau_soc (R_CLUT_IDX / R_CLUT_DATA, Phase F B8), as a module so it can be simulated.
 //
 // Contract (what firmware relies on): a write to R_CLUT_IDX sets the index; every write to R_CLUT_DATA stores its value in the slot the

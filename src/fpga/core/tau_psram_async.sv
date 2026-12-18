@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 alfatreze
 // =============================================================================
 // tau_psram_async.sv -- asynchronous multiplexed-address PSRAM controller.
 //

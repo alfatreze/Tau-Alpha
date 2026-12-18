@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 alfatreze
     // ------------------------------------------------- clk_74a -> clk crossings ---
     // Everything the bridge domain (clk_74a) tells the CPU passes through here: the pad word and the menu flag,
     // the data-slot update notification (008A), the all-complete level, and the host's wall clock.

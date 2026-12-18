@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 alfatreze
 // SDRAM PHY (top): pins, DQ tri-state, DDIO chip clock, and the PHY core. MIT licence.
 // Interface: docs/features/SDRAM_CONTROLLER_CONTRACT.md v0.3 sections 1-3. Parameters: see tau_sdram_phy_core.sv.
 `default_nettype none

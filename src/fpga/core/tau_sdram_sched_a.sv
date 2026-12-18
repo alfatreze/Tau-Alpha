@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 alfatreze
 // Tau Alpha's SDRAM scheduler path ("sched_a"): PHY + tau_sdram_sched_v (3 ports) + the graphics-master adapter. MIT licence.
 // Contract: docs/features/SDRAM_CONTROLLER_CONTRACT.md section 6; design notes: docs/features/SDRAM_SCHED_A_NOTES.md.
 //

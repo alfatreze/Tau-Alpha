@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 alfatreze
 // Pack watchdog (docs/features/PACK_WATCHDOG_PLAN.md, D-T15). MIT licence.
 //
 // A cycle-counting watchdog for the CPU. The firmware arms it with a limit in clk cycles just before it calls a pack's draw tick and disarms it right after;

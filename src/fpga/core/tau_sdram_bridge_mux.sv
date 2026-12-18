@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 alfatreze
 // Shared bridge owner lock for diagnostic MMIO and the Phase 2 uncached path.
 `default_nettype none
 module tau_sdram_bridge_mux (

@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 alfatreze
 // =============================================================================
 // tau_cymo_feed.sv -- the elastic hand-off between pcm_fifo's track-rate sample tick and the Cymo resampler (B-527).
 //

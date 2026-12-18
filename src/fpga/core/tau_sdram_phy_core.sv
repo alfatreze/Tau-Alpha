@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 alfatreze
 // SDRAM PHY core: init, command path, permits, interlock, refresh timer, read capture. MIT licence.
 // Clean-room: written from docs/features/SDRAM_CONTROLLER_CONTRACT.md v0.3 (sections 0-4, 7.2, 8), SDRAM_PART_FACTS.md,
 // SDRAM_CHIP_MODEL_FINDINGS.md and the sibling-part datasheet text. No controller RTL was read.

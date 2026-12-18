@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 alfatreze
 // SDRAM timing model for the scheduler's own planning. MIT licence. Clean-room, from the contract sections 2 and 3.4 (the rules)
 // and the PHY's published permits (the permit definitions: the model reproduces them from its own state).
 //

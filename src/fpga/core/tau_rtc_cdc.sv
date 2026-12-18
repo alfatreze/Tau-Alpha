@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 alfatreze
 // =============================================================================
 // tau_rtc_cdc.sv -- the Pocket's real-time clock (APF host command 0x0090) carried from the bridge domain (clk_74a)
 // into the system domain, for the wall-clock MMIO registers (tau_soc.v 0x1C4-0x1D0, docs/MMIO_ALLOCATION.md).

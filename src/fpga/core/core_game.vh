@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 alfatreze
 // =============================================================================
 // core_game.vh -- the Tau player core: wiring of the SoC, the PLLs, the firmware loader, the audio and video
 // outputs and the settings and target-command blocks. `included at the end of module core_top (core_top.v),

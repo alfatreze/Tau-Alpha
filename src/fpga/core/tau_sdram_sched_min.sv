@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 alfatreze
 // Minimal SDRAM scheduler (bring-up and area floor). MIT licence. Clean-room, from docs/features/SDRAM_CONTROLLER_CONTRACT.md
 // sections 3.3-3.7 (PHY command interface) and 4 (client port protocol).
 //

@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 alfatreze
 // =============================================================================
 // tau_pcm_ring.sv -- hardware reader of the decoded-PCM ring (gapless, B-741). Design: docs/features/PCM_RING_HW_DESIGN.md.
 //

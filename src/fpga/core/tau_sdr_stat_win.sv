@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 alfatreze
 // =============================================================================
 // tau_sdr_stat_win.sv -- a read window for the per-port SDRAM statistics of tau_sdram_sched_v (CNT_EN = 1), from clk_sdram
 // into the CPU's clock domain (tau_soc.v R_SDA_SEL 0x1D4 / R_SDA_VAL 0x1D8, docs/MMIO_ALLOCATION.md).

@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 alfatreze
 // =============================================================================
 // tau_sdram_addr_decode.sv -- Phase 2 CPU address-map contract.
 //

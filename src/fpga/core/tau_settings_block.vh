@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 alfatreze
 // -- Persistent settings words (interact.json "persist" variables) --------------
 // 32 words of 32 bits. APF writes them over the bridge at 0x20000000 + 4*i (index
 // bridge_addr[6:2]) when the core starts, reads them back from the same addresses to

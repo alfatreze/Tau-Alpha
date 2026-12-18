@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 alfatreze
 // =============================================================================
 // tau_main_ram.sv -- the CPU's main RAM, one shared read/write port, backing
 // store optionally split into two independently power-of-two-sized regions.

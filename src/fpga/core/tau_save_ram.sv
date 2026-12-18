@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 alfatreze
 // =============================================================================
 // tau_save_ram.sv -- the RAM behind the meter-settings save slot (docs/features/meters/METER_SAVE_FILE_SPEC.md).
 //

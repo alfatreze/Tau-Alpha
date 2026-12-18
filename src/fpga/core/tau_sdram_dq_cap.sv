@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 alfatreze
 // SDRAM DQ read-capture registers (one register per DQ bit, fanout 1). MIT licence. Clean-room (contract v0.3, section 1).
 //
 // CAP_MODE 1 (FALL): DQ is captured on the falling edge of clk, then moved to the rising domain by one register.

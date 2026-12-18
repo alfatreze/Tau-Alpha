@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 alfatreze
 // pcm_fifo.v -- stereo PCM FIFO with a hardware sample clock (the Tau Alpha audio queue).
 //
 // CONTRACT (derived from the users of this module: tau_soc.v, tau_gain_stage.sv, tau_pcm_ring.sv, the pcm benches)

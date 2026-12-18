@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 alfatreze
 // SDRAM DQ read-capture registers for the CALIBRATE variant: both capture paths exist (falling edge through a rising
 // transfer register, and rising edge); the PHY selects one at run time. MIT licence.
 // NOTE: each DQ pin now feeds two registers (fanout 2), so the "fanout 1, FAST_INPUT_REGISTER" packing of the default

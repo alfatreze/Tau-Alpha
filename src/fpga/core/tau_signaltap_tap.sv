@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 alfatreze
 // =============================================================================
 // tau_signaltap_tap.sv -- fixed-name register bank for SignalTap (diagnostic builds only).
 //

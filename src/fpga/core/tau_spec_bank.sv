@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 alfatreze
 // =============================================================================
 // tau_spec_bank.sv -- the spectrum meter's half-octave filter bank, in hardware (PHASE_F_SPEC.md section 7, B-263).
 //

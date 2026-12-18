@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 alfatreze
 // tau_talos: the Talos 2D drawing engine of the Tau Alpha player.
 //
 // What it does. The CPU pushes small drawing commands (one per FB_GO write) into a queue; this module

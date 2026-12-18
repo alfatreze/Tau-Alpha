@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 alfatreze
 // =============================================================================
 // tau_soc.v -- VexRiscv + BRAM + memory-mapped peripherals.
 //

@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 alfatreze
 // =============================================================================
 // tau_flac_lpc.sv -- FLAC LPC/FIXED reconstruction in hardware. B-364..B-369; design:
 // docs/research/FLAC_LPC_KERNEL_DESIGN.md. Wired into tau_soc.v behind LPC_ENABLE (B-369).

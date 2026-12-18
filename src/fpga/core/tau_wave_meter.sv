@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 alfatreze
 // =============================================================================
 // tau_wave_meter.sv -- level and waveform metering in hardware (B-283).
 //

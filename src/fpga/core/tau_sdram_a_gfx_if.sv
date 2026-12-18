@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 alfatreze
 // Tau Alpha SDRAM scheduler path: client adapter for the graphics master (tau_gfx / tau_talos). MIT licence.
 // Written from docs/features/SDRAM_CONTROLLER_CONTRACT.md section 4 and section 6, docs/features/TALOS_T3_SPEC.md and the
 // Talos source (the client's own protocol). No code of the old controller (tau_sdram_ctrl.sv) was used.

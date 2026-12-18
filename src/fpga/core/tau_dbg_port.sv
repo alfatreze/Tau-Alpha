@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 alfatreze
 // tau_dbg_port: the debug port of the Diagnostic Build (docs/features/AUTOMATED_POCKET_TESTING_PLAN.md, steps 4 and 5).
 // Pure logic, no vendor primitive: `src` is the 32-bit source of an ISSP instance (the Mac writes it with system-console) and `probe` the value
 // the ISSP instance reads back, so the module is testable in iverilog. tau_soc wires it behind TAU_DBG_PORT only: a build without the macro is unchanged.

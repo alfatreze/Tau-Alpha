@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 alfatreze
 // =============================================================================
 // tau_psram_bus.sv -- classic (CTI=000) Wishbone slave in front of
 // tau_psram_async. One CPU beat = one controller request. ACK/ERR are pulsed
