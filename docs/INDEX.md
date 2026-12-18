@@ -361,6 +361,7 @@ Every Markdown document of the repository outside `third_party/`, `docs/interop/
 | [AUTOMATED_POCKET_TESTING_PLAN.md](specs/features/build-release/AUTOMATED_POCKET_TESTING_PLAN.md) | Automated Pocket testing over JTAG: what is needed |  |
 | [DIAG_FEATURES.md](specs/features/build-release/DIAG_FEATURES.md) | Diagnostic-Build features, chosen at build time (ram-diet) |  |
 | [POCKET_TEST_INVENTORY_2026-12-06.md](specs/features/build-release/POCKET_TEST_INVENTORY_2026-12-06.md) | Pocket test inventory (step 1 of the automated testing plan) |  |
+| [RELEASE_0_9_SCOPE.md](specs/features/build-release/RELEASE_0_9_SCOPE.md) | Release 0.9: scope, dependencies, order and open decisions |  |
 | [RELEASE_SYSTEM_SPEC.md](specs/features/build-release/RELEASE_SYSTEM_SPEC.md) | Release system: naming, Pocket organisation, Tau Omega needs |  |
 
 ## docs/specs/features/flac
