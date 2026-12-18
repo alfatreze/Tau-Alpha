@@ -17543,3 +17543,7 @@ Evidence: HOST (tools and tests only; no firmware, RTL or card change; nothing r
 
 NOT done: the DEV cores already on the card (242, 251 to 253 read version 1 only and have no marker, so Omega counts them as version 2 and could write an index they cannot read; 255, 256 and the next build carry or need no marker) are untouched: a card write, owner's OK needed. NOT run: a real package build with the marker (the next DEV number will be the first), Omega 0.6.7 against it.
 
+
+## B-1345 (2026-12-18): version 1 marker written into the four older DEV cores on the card
+
+Evidence: CARD WRITE (owner's yes, 2026-12-18; no Pocket run, no Omega run). `Cores/alfatreze.TAU DEV 242`, `251`, `252` and `253` on `/Volumes/Pock` each got a `tau-compat.json` (the B-1344 marker with the `tau-library` format version **1**: these cores predate cue and read index version 1 only), so Tau Omega 0.6.7 does not count them as reading version 2 and does not write an index they cannot read. Each file was read back byte for byte. DEV 255 and 256 have no marker and are counted as version 2 by Omega (correct: they read it). Written by hand, not by `tools/install_dev_core.py` (an addition to cores already installed, not an install); the next `install_dev_core.py` run for these cores does not remove it (no manifest names them). NOT run: Omega 0.6.7 against this card.
