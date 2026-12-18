@@ -289,7 +289,7 @@ GATES = [
     Gate("R08", "Sleep and wake while held", "mixed", "same track id; position unchanged after the wake; applied or skipped rose", g_sleep_held),
     Gate("R09", "Final window (after everything above)", "auto", "same rules as R01: nothing drifted", g_final),
     Gate("R10", "Audio quality: loopback clicks, dropouts, level", "manual", "tools/lab/cymo_loopback.py track on the recording (Audient EVO 4)", _manual("R10", "Record a track change and a seek on the loopback and run cymo_loopback.py track. Any click or dropout?")),
-    Gate("R11", "Screen: seek bar, time, queue, art (look at it)", "manual", "full-height seek bar, time and total correct, art shown, queue order", _manual("R11", "Check the Now Playing screen against docs/tests/ scripts.")),
+    Gate("R11", "Screen: seek bar, time, queue, art (look at it)", "manual", "full-height seek bar, time and total correct, art shown, queue order", _manual("R11", "Check the Now Playing screen against docs/guide/QA_PLAN.md.")),
 ]
 BY_ID = {g.id: g for g in GATES}
 

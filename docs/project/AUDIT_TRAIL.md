@@ -17619,3 +17619,7 @@ Evidence: HOST (the pure core `fw2/cores/cue_seg_core.h` is codec-agnostic and u
 
 NOT run: a Pocket (no MP3 cue track has played; the hand-over of an MP3 inside its file is untested on the device: a decoder frame boundary may not fall on a cue boundary, so the first and last pairs of a segment depend on the cut, which only the host model covers), the cue start's exact landing on a device (CBR is exact on the host), tempo on a cue track, shuffle and repeat across MP3 cue tracks.
 
+
+## B-1363 (2026-12-18): two host-suite failures from B-1359 fixed (no firmware change)
+
+Evidence: HOST. `tools/dbg/release_suite.py` (gate R11) cited `docs/tests/`, which was moved to `docs/guide/QA_PLAN.md` (B-1269), so `check_doc_links --code` failed and stopped the serial `make test-host` at its sixth step; the text now points at the real file. `tools/dbg/pocket_dbg.py` `symbol_addr` and `symbol_size` ran a bare `riscv-none-elf-nm` from PATH, so `sim/test_release_suite.py` failed on a machine whose toolchain is only reachable through `tools/toolchain.py` (`RISCV_TOOLCHAIN_BIN`, the xPack folder, a worktree's main checkout); they now ask the toolchain module (the PATH name stays the last fallback). Run: `check_doc_links --code` 0 unresolved, `sim/test_release_suite.py` and `sim/test_dbg_tools.py` pass with no RISCV variable set. NOT run: the serial `make test-host` to its end after this fix (the worker-pool `make test-host-fast` ran 259 steps with only these two failures before it).

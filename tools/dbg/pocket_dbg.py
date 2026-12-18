@@ -88,8 +88,20 @@ def mp_dec_avg_us(busy_cycles, slots, clk_hz=66_666_667):
     return None if slots == 0 else busy_cycles / slots / clk_hz * 1e6
 
 
-def symbol_addr(elf, name, nm="riscv-none-elf-nm"):
-    out = subprocess.run([nm, str(elf)], capture_output=True, text=True, check=True).stdout
+def _nm(nm=None):
+    """the nm to run: the one given, else the project toolchain's (tools/toolchain.py: RISCV_TOOLCHAIN_BIN, the xPack folder, a worktree's main checkout), else the one on PATH"""
+    if nm:
+        return nm
+    try:
+        sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+        import toolchain
+        return toolchain.riscv("nm")
+    except Exception:
+        return "riscv-none-elf-nm"
+
+
+def symbol_addr(elf, name, nm=None):
+    out = subprocess.run([_nm(nm), str(elf)], capture_output=True, text=True, check=True).stdout
     hits = [l.split() for l in out.splitlines() if len(l.split()) == 3 and l.split()[2] == name]
     if not hits:
         raise SystemExit(f"symbol {name!r} not in {elf}")
@@ -98,9 +110,9 @@ def symbol_addr(elf, name, nm="riscv-none-elf-nm"):
     return int(hits[0][0], 16)
 
 
-def symbol_size(elf, name, nm="riscv-none-elf-nm"):
+def symbol_size(elf, name, nm=None):
     """the size nm -S gives a symbol, or None when nm prints none"""
-    out = subprocess.run([nm, "-S", str(elf)], capture_output=True, text=True, check=True).stdout
+    out = subprocess.run([_nm(nm), "-S", str(elf)], capture_output=True, text=True, check=True).stdout
     hits = [l.split() for l in out.splitlines() if len(l.split()) == 4 and l.split()[3] == name]
     return int(hits[0][1], 16) if len(hits) == 1 else None
 
