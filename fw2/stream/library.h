@@ -19,6 +19,7 @@ uint32_t library_albums(void);                                     /* the loaded
 uint32_t library_artists(void);
 uint32_t library_size(uint32_t id);                                 /* bytes from the details record, 0 when the index has none */
 uint32_t library_rate(uint32_t id);                                 /* source Hz from the details record, 0 when unknown */
+uint32_t library_secs(uint32_t id);                                 /* the track's length in whole seconds from the index (0 = unknown) */
 uint32_t library_codec(uint32_t id);                                /* 1 MP3, 2 FLAC, 0 unknown */
 int library_cue(uint32_t id, uint32_t *start, uint32_t *end);          /* 1 and the segment {start, end} samples when the track is a cue segment of its file */
 uint32_t library_chapters(uint32_t id, uint32_t *first);                /* the number of chapters of a track (0 = none) and the index of its first */

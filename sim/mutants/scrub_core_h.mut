@@ -102,3 +102,8 @@ static inline void seek_req_post(seek_req_t *r, uint32_t target) { if (r->pendin
     if (h->gen != gen || (rate && d < scrub_ms_to_pairs(SCRUB_HOLD_NEAR_MS, rate)) || (now - h->t0) / cyc_ms > SCRUB_HOLD_MAX_MS) h->on = 0u;
 >>> replace
     if (h->gen != gen || (rate && d < 0u) || (now - h->t0) / cyc_ms > SCRUB_HOLD_MAX_MS) h->on = 0u;
+=== mutant 21: the library's length replaces the decoder's even when the decoder has one
+<<< find
+static inline uint32_t scrub_total_est(uint32_t pairs, uint32_t secs, uint32_t rate) { return pairs ? pairs : secs * rate; }
+>>> replace
+static inline uint32_t scrub_total_est(uint32_t pairs, uint32_t secs, uint32_t rate) { return secs ? secs * rate : pairs; }

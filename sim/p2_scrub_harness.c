@@ -71,6 +71,14 @@ static void key_tests(void)
     sim_init(&m, 1000u, 100u); sim_pass(&m, 0u); sim_hold(&m, 0u, 500u);
     chk(!m.taps && !m.commits && !m.shows, "no key, no events");
 }
+static void total_tests(void)
+{
+    chk(scrub_total_est(1000u, 284u, 44100u) == 1000u, "the decoder's own length wins over the library's");
+    chk(scrub_total_est(0u, 284u, 44100u) == 284u * 44100u, "no decoder length: the library's seconds times the rate");
+    chk(scrub_total_est(0u, 0u, 44100u) == 0u && scrub_total_est(0u, 284u, 0u) == 0u, "unknown seconds or rate: still unknown");
+    chk(scrub_total_est(0u, 65535u, 48000u) == 65535u * 48000u, "the longest length the index holds at the highest MP3 rate fits 32 bits");
+    chk(scrub_total_est(0u, 3u * 3600u, 48000u) == 10800u * 48000u, "a 3 hour book at 48 kHz stays exact");
+}
 static void hold_tests(void)
 {
     scrub_hold_t h; const uint32_t ms = 1000u, rate = 44100u;                       /* 1 cycle = 1 ms: cyc_ms 1 */
@@ -93,6 +101,7 @@ int main(void)
 {
     key_tests();
     hold_tests();
+    total_tests();
     const uint32_t lens[] = { 500u, 5000u, 20000u, 120000u, 180000u, 600000u, 3600000u, 10800000u, 36000000u, 360000000u };
     int ok;
     /* the top speed: length / 8, floor 10 s/s, cap 8000 s/s */

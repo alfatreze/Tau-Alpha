@@ -146,6 +146,12 @@ static inline scrub_out_t scrub_keys(scrub_keys_t *g, uint32_t keys, uint32_t ed
     return o;
 }
 
+/* ---- the length of a track the decoder cannot measure ------------------------------------------------------------------------------------------------------------------------- */
+/* An MP3 with no Xing/Info tag and no gapless data has no length in the decoder (pairs_total 0), so the bar, the scrub and the seek had none either. The library knows the length in
+ * whole seconds: `pairs` when the decoder has it, else secs * rate (the bar is right to about a second; the seek lands as the landing gate says, exact only on a constant-bitrate file).
+ * 0 when neither is known. An MP3 never runs above 48 kHz and secs is 16 bits, so the product stays inside 32 bits. */
+static inline uint32_t scrub_total_est(uint32_t pairs, uint32_t secs, uint32_t rate) { return pairs ? pairs : secs * rate; }
+
 /* ---- after the release: keep showing the seek target until the seek has landed ------------------------------------------------------------------------------------------------ */
 #define SCRUB_HOLD_NEAR_MS 2000u      /* the heard position is "there" when it is within this of the target */
 #define SCRUB_HOLD_MAX_MS  3000u      /* give up showing the target after this long (a seek that never landed) */
