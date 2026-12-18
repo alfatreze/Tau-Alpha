@@ -22,6 +22,12 @@ static inline uint32_t np_bar(uint32_t pos, uint32_t total, uint32_t w)
     if (pos >= total) return w;
     return (uint32_t)(((uint64_t)pos * w) / total);
 }
+/* The halfway colour between two RGB565 colours (each channel averaged): the seek bar's subdued tone, the accent mixed into the panel. */
+static inline uint32_t np_blend565(uint32_t a, uint32_t b)
+{
+    const uint32_t r = (((a >> 11) & 31u) + ((b >> 11) & 31u)) / 2u, g = (((a >> 5) & 63u) + ((b >> 5) & 63u)) / 2u, bl = ((a & 31u) + (b & 31u)) / 2u;
+    return (r << 11) | (g << 5) | bl;
+}
 /* Tempo label from the Q8 speed: "1.25X" (two decimals, exact for the offered speeds). */
 static inline uint32_t np_speed(char *o, uint32_t q8)
 {

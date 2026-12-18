@@ -29,7 +29,6 @@
 #define ACC  UI_ACCENT
 #define TRK  UI_TRACK
 #define PAN  UI_PANEL
-#define SEEKC th_role[TR_WARN]
 
 typedef struct { char s[40]; } field_t;
 /* A string wider than its box scrolls (cores/marquee_core.h): the same text, dropping characters from the left, drawn through put() like any other change. Slots 1..3 = title, artist, album. */
@@ -38,6 +37,7 @@ static void put_scroll(uint32_t slot, uint32_t x, uint32_t y, const char *s, uin
 uint8_t np_art_on = 1;                       /* Settings > Appearance > Album art (not persisted) */
 static field_t cache[12];
 static uint32_t bar_px = UI_NONE32, last_gen = UI_NONE32, art_gen = UI_NONE32, art_state = UI_NONE8, pill_sig = UI_NONE32, bar_sig = UI_NONE32, st_sig = UI_NONE32, bar_scrub = UI_NONE32;
+static uint32_t bar_sx = UI_NONE32;                   /* the seek bar's drawn width */
 
 /* Draw `s` on the row at y if it differs from what the row holds (the row is cleared first; cells draw their own background). `max_w` trims a long string to the pixel width. mode: 0 left at x, 1 right-aligned
  * to x, 2 centred on x. */
@@ -157,7 +157,7 @@ void nowplaying_enter(void)
 {
     gfx_rect(0, 0, GFX_W, GFX_H, BG); cf_step = 0; cov_key = 0;
     for (uint32_t i = 0; i < 12u; i++) cache[i].s[0] = 0;
-    bar_px = UI_NONE32; last_gen = UI_NONE32; art_gen = UI_NONE32; art_state = UI_NONE8; pill_sig = UI_NONE32; bar_sig = UI_NONE32; st_sig = UI_NONE32; bar_scrub = UI_NONE32;
+    bar_px = UI_NONE32; last_gen = UI_NONE32; art_gen = UI_NONE32; art_state = UI_NONE8; pill_sig = UI_NONE32; bar_sig = UI_NONE32; st_sig = UI_NONE32; bar_scrub = UI_NONE32; bar_sx = UI_NONE32;
     fb_shown = fb_cur();
     if (fb_shown) { fb_static(fb_shown); return; }
     meters_enter(NP_METER_X, NP_METER_Y0, NP_METER_W, NP_METER_Y1 - NP_METER_Y0);
@@ -215,16 +215,22 @@ void nowplaying_draw_foot(void)
     if (st_sig != (p->playing && !p->held ? 1u : 0u)) { st_sig = p->playing && !p->held ? 1u : 0u; state_glyph(st_sig); }
     char t[16]; uint32_t n;
     np_time(t, p->valid ? p->pos_shown : 0u, p->rate ? p->rate : 44100u);                  /* while scrubbing the clock and the bar show the scrub position, the clock in the text colour */
-    put(5, NP_PB_X + 18u, NP_TIME_Y, t, p->scrub ? SEEKC : ACC, NP_TIME_W, 0, BG);
+    put(5, NP_PB_X + 18u, NP_TIME_Y, t, p->scrub ? FG : ACC, NP_TIME_W, 0, BG);
     if (p->valid && p->total) np_time(t, p->total, p->rate); else { t[0] = '-'; t[1] = '-'; t[2] = 0; }
     put(6, NP_PB_X + NP_PB_W, NP_TIME_Y, t, FG, NP_TIME_W, 1, BG);
     n = 0; t[0] = 0; if (p->valid && lp.qn) { num(t, &n, lp.cur_pos + 1u); t[n++] = '/'; t[n] = 0; num(t, &n, lp.qn); }
     put(10, NP_CENTRE_X, NP_TIME_Y, t, FG, NP_TIME_W, 2, BG);
-    const uint32_t px = p->valid ? np_bar(p->pos_shown, p->total, NP_PB_W) : 0u;
-    if (px != bar_px || p->gen != last_gen || p->scrub != bar_scrub) {
-        if (p->gen != last_gen || px < bar_px || p->scrub != bar_scrub) gfx_rect(NP_PB_X, NP_PB_Y, NP_PB_W, NP_PB_H, PAN);
-        gfx_rect(NP_PB_X, NP_PB_Y, px, NP_PB_H, p->scrub ? SEEKC : ACC);       /* the seek position has its own colour (the theme's warning role), so it is not mistaken for the playing position */
-        bar_px = px; last_gen = p->gen; bar_scrub = p->scrub;
+    /* Two bars while a seek is pending: the playing position keeps moving (the accent, the upper half) and the seek target is a second bar
+     * (the accent mixed into the panel, the lower half), so the two can be told apart. */
+    const uint32_t px = p->valid ? np_bar(p->pos, p->total, NP_PB_W) : 0u;
+    const uint32_t sx = p->valid && p->scrub ? np_bar(p->pos_shown, p->total, NP_PB_W) : 0u;
+    if (px != bar_px || sx != bar_sx || p->gen != last_gen || p->scrub != bar_scrub) {
+        if (p->gen != last_gen || px < bar_px || sx < bar_sx || p->scrub != bar_scrub) gfx_rect(NP_PB_X, NP_PB_Y, NP_PB_W, NP_PB_H, PAN);
+        if (p->scrub) {
+            gfx_rect(NP_PB_X, NP_PB_Y, px, NP_PB_H / 2u, ACC);
+            gfx_rect(NP_PB_X, NP_PB_Y + NP_PB_H / 2u, sx, NP_PB_H - NP_PB_H / 2u, np_blend565(ACC, PAN));
+        } else gfx_rect(NP_PB_X, NP_PB_Y, px, NP_PB_H, ACC);
+        bar_px = px; bar_sx = sx; last_gen = p->gen; bar_scrub = p->scrub;
     }
     const uint32_t sig = p->repeat * 4u + (p->shuffle ? 1u : 0u) + p->volume * 16u;      /* the bottom bar's right side: repeat, shuffle, volume */
     if (sig != bar_sig) {

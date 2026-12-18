@@ -50,7 +50,7 @@ So any track can be crossed in about 7 to 11 s of holding, a short track is not 
 
 ### 2.2a After the release (B-1346)
 
-At the release the seek goes to the transport, which takes a moment (mute, flush, reopen the stream); the heard position stays the old one until the new audio is heard. The bar and the clock therefore **keep showing the scrub target** (`scrub_hold_t`, `cores/scrub_core.h`) until the heard position is within 2 s of it, the track changes or 3 s have passed. Without it they jumped back to the old position for that moment (owner report on DEV 256). The seek position (bar and clock while scrubbing and during this hold) is drawn in the theme's WARN colour, not the accent, so it cannot be mistaken for the playing position.
+At the release the seek goes to the transport, which takes a moment (mute, flush, reopen the stream); the heard position stays the old one until the new audio is heard. The bar and the clock therefore **keep showing the scrub target** (`scrub_hold_t`, `cores/scrub_core.h`) until the heard position is within 2 s of it, the track changes or 3 s have passed. Without it they jumped back to the old position for that moment (owner report on DEV 256). While a seek is pending (the scrub and this hold) the progress bar shows **two bars** (B-1351): the playing position keeps moving in the accent (upper half) and the seek target is a second bar in a subdued tone, the accent mixed into the panel colour (lower half), so the two can be told apart; the clock shows the target.
 
 ### 2.3 Edges
 
