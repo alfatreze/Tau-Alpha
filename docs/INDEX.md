@@ -457,6 +457,7 @@ Every Markdown document of the repository outside `third_party/`, `docs/interop/
 | File | Title | Status |
 |---|---|---|
 | [SCRUB_SEEK_SPEC.md](specs/features/playback/SCRUB_SEEK_SPEC.md) | Scrub seek (Now Playing, hold Left/Right) |  |
+| [SLEEP_RESUME_SPEC.md](specs/features/playback/SLEEP_RESUME_SPEC.md) | Sleep and exact resume (Pocket sleep, no user-visible save states) |  |
 
 ## docs/specs/features/settings-ui
 
