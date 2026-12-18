@@ -109,7 +109,13 @@ SMALL static void seek_req_poll(void)
     const uint32_t tot = seek_total();
     seek_apply(cue_seek_abs(tot, t));                          /* `t` is relative to the track's start */
 }
-SMALL void mp3play_scrub_set(uint32_t on, uint32_t pos_pairs) { if (on && !mp.scrub_on) mp.scrubs++; mp.scrub_on = on ? 1u : 0u; mp.scrub_pos = pos_pairs; }
+SMALL void mp3play_scrub_set(uint32_t on, uint32_t pos_pairs)
+{
+    if (on && !mp.scrub_on) mp.scrubs++;
+    if (on) scrub_hold_stop(&shold);
+    else if (mp.scrub_on) scrub_hold_start(&shold, mp.scrub_pos, mp.gen, cycles());        /* released: keep showing the target until the seek has landed */
+    mp.scrub_on = on ? 1u : 0u; mp.scrub_pos = pos_pairs;
+}
 
 /* Cold: a toggle in a menu, not a playback path (it rebuilds the queue from the library). */
 P2_COLD_TEXT static void shuffle_set(uint32_t on)
@@ -300,7 +306,8 @@ SMALL const np_info_t *mp3play_np(void)
 {
     np.fault = (uint32_t)(mp.poly_fail ? 1u : 0u);
     np.playing = mp.playing; np.held = mp.held; np.volume = mp.volume; np.rg_mode = mp.rg_mode; np.repeat = q.repeat; np.shuffle = lp.shuffle;
-    np.scrub = mp.scrub_on; np.pos_shown = mp.scrub_on ? mp.scrub_pos : np.pos;
+    const uint32_t hold = scrub_hold_active(&shold, np.pos, np.rate, mp.gen, cycles(), CLK_HZ / 1000u);
+    np.scrub = mp.scrub_on || hold; np.pos_shown = mp.scrub_on ? mp.scrub_pos : hold ? shold.pos : np.pos;
     np.varispeed = mp.speed_idx != SPEED_IDX_ONE;
     np.tempo_q8 = np.varispeed ? (uint32_t)speed_num[mp.speed_idx] * Q8_ONE / speed_den[mp.speed_idx] : tempo_q8[mp.tempo_idx];
     np.gov = mp.gov_mode; np.degrade = mp.degrade;

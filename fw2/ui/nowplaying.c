@@ -29,6 +29,7 @@
 #define ACC  UI_ACCENT
 #define TRK  UI_TRACK
 #define PAN  UI_PANEL
+#define SEEKC th_role[TR_WARN]
 
 typedef struct { char s[40]; } field_t;
 /* A string wider than its box scrolls (cores/marquee_core.h): the same text, dropping characters from the left, drawn through put() like any other change. Slots 1..3 = title, artist, album. */
@@ -214,7 +215,7 @@ void nowplaying_draw_foot(void)
     if (st_sig != (p->playing && !p->held ? 1u : 0u)) { st_sig = p->playing && !p->held ? 1u : 0u; state_glyph(st_sig); }
     char t[16]; uint32_t n;
     np_time(t, p->valid ? p->pos_shown : 0u, p->rate ? p->rate : 44100u);                  /* while scrubbing the clock and the bar show the scrub position, the clock in the text colour */
-    put(5, NP_PB_X + 18u, NP_TIME_Y, t, p->scrub ? FG : ACC, NP_TIME_W, 0, BG);
+    put(5, NP_PB_X + 18u, NP_TIME_Y, t, p->scrub ? SEEKC : ACC, NP_TIME_W, 0, BG);
     if (p->valid && p->total) np_time(t, p->total, p->rate); else { t[0] = '-'; t[1] = '-'; t[2] = 0; }
     put(6, NP_PB_X + NP_PB_W, NP_TIME_Y, t, FG, NP_TIME_W, 1, BG);
     n = 0; t[0] = 0; if (p->valid && lp.qn) { num(t, &n, lp.cur_pos + 1u); t[n++] = '/'; t[n] = 0; num(t, &n, lp.qn); }
@@ -222,7 +223,7 @@ void nowplaying_draw_foot(void)
     const uint32_t px = p->valid ? np_bar(p->pos_shown, p->total, NP_PB_W) : 0u;
     if (px != bar_px || p->gen != last_gen || p->scrub != bar_scrub) {
         if (p->gen != last_gen || px < bar_px || p->scrub != bar_scrub) gfx_rect(NP_PB_X, NP_PB_Y, NP_PB_W, NP_PB_H, PAN);
-        gfx_rect(NP_PB_X, NP_PB_Y, px, NP_PB_H, p->scrub ? FG : ACC);
+        gfx_rect(NP_PB_X, NP_PB_Y, px, NP_PB_H, p->scrub ? SEEKC : ACC);       /* the seek position has its own colour (the theme's warning role), so it is not mistaken for the playing position */
         bar_px = px; last_gen = p->gen; bar_scrub = p->scrub;
     }
     const uint32_t sig = p->repeat * 4u + (p->shuffle ? 1u : 0u) + p->volume * 16u;      /* the bottom bar's right side: repeat, shuffle, volume */

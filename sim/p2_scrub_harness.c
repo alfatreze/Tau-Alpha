@@ -71,9 +71,28 @@ static void key_tests(void)
     sim_init(&m, 1000u, 100u); sim_pass(&m, 0u); sim_hold(&m, 0u, 500u);
     chk(!m.taps && !m.commits && !m.shows, "no key, no events");
 }
+static void hold_tests(void)
+{
+    scrub_hold_t h; const uint32_t ms = 1000u, rate = 44100u;                       /* 1 cycle = 1 ms: cyc_ms 1 */
+    scrub_hold_start(&h, 100u * rate, 5u, 0u);
+    chk(scrub_hold_active(&h, 40u * rate, rate, 5u, 10u * ms / ms, 1u), "after the release the target stays shown while the heard position is still the old one");
+    chk(scrub_hold_active(&h, 40u * rate, rate, 5u, 2900u, 1u), "and still at 2.9 s");
+    chk(!scrub_hold_active(&h, 40u * rate, rate, 5u, 3100u, 1u) && !h.on, "a seek that never lands is given up after 3 s");
+    scrub_hold_start(&h, 100u * rate, 5u, 0u);
+    chk(!scrub_hold_active(&h, 99u * rate, rate, 5u, 500u, 1u), "it ends when the heard position has reached the target (within 2 s)");
+    scrub_hold_start(&h, 100u * rate, 5u, 0u);
+    chk(!scrub_hold_active(&h, 101u * rate, rate, 5u, 500u, 1u), "also when it is just past the target");
+    scrub_hold_start(&h, 100u * rate, 5u, 0u);
+    chk(!scrub_hold_active(&h, 40u * rate, rate, 6u, 100u, 1u), "a track change ends it");
+    scrub_hold_start(&h, 100u * rate, 5u, 0xFFFFFF00u);
+    chk(scrub_hold_active(&h, 40u * rate, rate, 5u, 0xFFFFFF00u + 1000u, 1u), "a cycle counter that wraps mid-hold changes nothing");
+    scrub_hold_start(&h, 100u * rate, 5u, 0u); scrub_hold_stop(&h);
+    chk(!scrub_hold_active(&h, 40u * rate, rate, 5u, 10u, 1u), "a new scrub stops the hold");
+}
 int main(void)
 {
     key_tests();
+    hold_tests();
     const uint32_t lens[] = { 500u, 5000u, 20000u, 120000u, 180000u, 600000u, 3600000u, 10800000u, 36000000u, 360000000u };
     int ok;
     /* the top speed: length / 8, floor 10 s/s, cap 8000 s/s */

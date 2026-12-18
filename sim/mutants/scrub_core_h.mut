@@ -92,3 +92,13 @@ static inline void seek_req_post(seek_req_t *r, uint32_t target) { if (r->pendin
             if (!g->on && !g->seeked && (now - g->t0) / cyc_ms >= SCRUB_HOLD_MS) {
 >>> replace
             if (!g->on && !g->seeked && (now - g->t0) / cyc_ms >= SCRUB_HOLD_MS - 100u) {
+=== mutant 19: the hold never ends on its own timeout (a seek that never lands keeps the old target on screen)
+<<< find
+    if (h->gen != gen || (rate && d < scrub_ms_to_pairs(SCRUB_HOLD_NEAR_MS, rate)) || (now - h->t0) / cyc_ms > SCRUB_HOLD_MAX_MS) h->on = 0u;
+>>> replace
+    if (h->gen != gen || (rate && d < scrub_ms_to_pairs(SCRUB_HOLD_NEAR_MS, rate)) || (now - h->t0) / cyc_ms > 0xFFFFFFFFu) h->on = 0u;
+=== mutant 20: the hold ignores the landing (the target stays shown after the seek has landed)
+<<< find
+    if (h->gen != gen || (rate && d < scrub_ms_to_pairs(SCRUB_HOLD_NEAR_MS, rate)) || (now - h->t0) / cyc_ms > SCRUB_HOLD_MAX_MS) h->on = 0u;
+>>> replace
+    if (h->gen != gen || (rate && d < 0u) || (now - h->t0) / cyc_ms > SCRUB_HOLD_MAX_MS) h->on = 0u;

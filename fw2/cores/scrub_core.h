@@ -146,6 +146,22 @@ static inline scrub_out_t scrub_keys(scrub_keys_t *g, uint32_t keys, uint32_t ed
     return o;
 }
 
+/* ---- after the release: keep showing the seek target until the seek has landed ------------------------------------------------------------------------------------------------ */
+#define SCRUB_HOLD_NEAR_MS 2000u      /* the heard position is "there" when it is within this of the target */
+#define SCRUB_HOLD_MAX_MS  3000u      /* give up showing the target after this long (a seek that never landed) */
+typedef struct { uint32_t on, pos, gen, t0; } scrub_hold_t;
+static inline void scrub_hold_start(scrub_hold_t *h, uint32_t pos, uint32_t gen, uint32_t now) { h->on = 1u; h->pos = pos; h->gen = gen; h->t0 = now; }
+static inline void scrub_hold_stop(scrub_hold_t *h) { h->on = 0u; }
+/* 1 while the target is still to be shown in place of the heard position `heard` (the track `gen`, `rate` pairs a second, `now` in cycles, `cyc_ms` cycles a millisecond);
+ * clears itself when the seek has landed, the track changed or SCRUB_HOLD_MAX_MS passed. Without it the bar and clock jump back to the old heard position for the moment the seek takes. */
+static inline uint32_t scrub_hold_active(scrub_hold_t *h, uint32_t heard, uint32_t rate, uint32_t gen, uint32_t now, uint32_t cyc_ms)
+{
+    if (!h->on) return 0u;
+    const uint32_t d = heard > h->pos ? heard - h->pos : h->pos - heard;
+    if (h->gen != gen || (rate && d < scrub_ms_to_pairs(SCRUB_HOLD_NEAR_MS, rate)) || (now - h->t0) / cyc_ms > SCRUB_HOLD_MAX_MS) h->on = 0u;
+    return h->on;
+}
+
 /* ---- the one-slot seek request -------------------------------------------------------------------------------------------------------------------------------------- */
 #define SEEK_REQ_TRIES 200u           /* polls to wait for a transport that is not ready before the request is given up (the caller counts it) */
 typedef struct { uint32_t target; uint32_t tries; uint8_t pending; } seek_req_t;

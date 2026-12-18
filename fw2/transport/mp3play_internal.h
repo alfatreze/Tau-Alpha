@@ -53,6 +53,7 @@ static union {
 } dv;
 #define DEC (dv.m)
 static uint8_t dec_live;
+static scrub_hold_t shold;                                /* after a scrub's release: the target stays on screen until the seek has landed (cores/scrub_core.h) */
 static seek_req_t sreq;                                   /* the absolute seek waiting for the transport (latest wins, cores/scrub_core.h) */
 #if P2_FLAC
 static int32_t *flac_ch0; static uint8_t is_flac, ft_active, dec_live; static uint32_t ft_total, ft_rate;

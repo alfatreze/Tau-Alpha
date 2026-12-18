@@ -48,6 +48,10 @@ Speed is milliseconds of track per second of real time. It climbs **geometricall
 
 So any track can be crossed in about 7 to 11 s of holding, a short track is not crossed in a flash, and a book is not a crawl. Over about 100 hours the cap applies (about 45 s end to end). A frame longer than 250 ms counts as 250 ms (`SCRUB_DT_MAX`), so one stalled UI frame cannot throw the position.
 
+### 2.2a After the release (B-1346)
+
+At the release the seek goes to the transport, which takes a moment (mute, flush, reopen the stream); the heard position stays the old one until the new audio is heard. The bar and the clock therefore **keep showing the scrub target** (`scrub_hold_t`, `cores/scrub_core.h`) until the heard position is within 2 s of it, the track changes or 3 s have passed. Without it they jumped back to the old position for that moment (owner report on DEV 256). The seek position (bar and clock while scrubbing and during this hold) is drawn in the theme's WARN colour, not the accent, so it cannot be mistaken for the playing position.
+
 ### 2.3 Edges
 
 Forward stops at the end minus 1 s (`SCRUB_END_MS`); backward stops at 0; a track shorter than 1 s stays at 0. A scrub never wraps and never changes track; the seek at release is an ordinary seek, so the track ends by itself afterwards as usual. Select + Right (1 s) keeps its present wrap behaviour until the owner decides otherwise.
