@@ -16,6 +16,7 @@ def m_time(pairs, rate):
     h, m, sec = s // 3600, (s // 60) % 60, s % 60
     return f"{min(h, 9)}:{m:02d}:{sec:02d}" if h else f"{m}:{sec:02d}"
 def m_bar(pos, total, w): return 0 if not total else (w if pos >= total else pos * w // total)
+def m_blend(a, b): return (((a >> 11 & 31) + (b >> 11 & 31)) // 2 << 11) | (((a >> 5 & 63) + (b >> 5 & 63)) // 2 << 5) | ((a & 31) + (b & 31)) // 2
 def m_speed(q8): return f"{(q8 * 100 + 128) // 256 / 100:.2f}X"
 def m_khz(hz):
     t = (hz + 50) // 100
@@ -32,6 +33,8 @@ def agrees(exe):
         cases.append(f"t {pairs} {rate} 0"); want.append(m_time(pairs, rate))
         tot = r.choice([0, 1, 1000, r.randrange(1, 2**31)]); pos = r.choice([0, tot // 2, tot, tot + 5, r.randrange(0, 2**31)])
         cases.append(f"b {pos} {tot} 360"); want.append(str(m_bar(pos, tot, 360)))
+    for _ in range(300):
+        a, b = r.randrange(0, 65536), r.randrange(0, 65536); cases.append(f"m {a} {b} 0"); want.append(str(m_blend(a, b)))
     for q in (192, 218, 256, 282, 320, 384, 448, 512): cases.append(f"s {q} 0 0"); want.append(m_speed(q))
     for hz in (22050, 32000, 44100, 48000): cases.append(f"k {hz} 0 0"); want.append(m_khz(hz))
     got = subprocess.run([str(exe)], input="\n".join(cases) + "\n", capture_output=True, text=True).stdout.split("\n")
@@ -39,6 +42,6 @@ def agrees(exe):
 with tempfile.TemporaryDirectory() as td:
     d = Path(td)
     check("clock, bar, tempo and rate labels equal the independent statements", agrees(build(d, 0)))
-    for bug, name in ((1, "clock rounds up"), (2, "bar not clamped")):
+    for bug, name in ((1, "clock rounds up"), (2, "bar not clamped"), (3, "blend averages whole words, not channels")):
         check(f"mutant {bug} ({name}) is caught", not agrees(build(d, bug)))
 print("FAILED" if fails else "all ok", fails); sys.exit(1 if fails else 0)

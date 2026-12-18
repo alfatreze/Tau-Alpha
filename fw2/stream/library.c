@@ -91,6 +91,7 @@ uint32_t library_path(uint32_t id, char *out, uint32_t cap) { return lib_state =
 uint32_t library_size(uint32_t id) { lib_det_t d; return lib_state == 1 && lib_details(&lib, id, &d) ? d.size : 0; }
 uint16_t *library_queue_buf(void) { return LIB_Q; }
 uint16_t *library_orig_buf(void) { return (uint16_t *)(uintptr_t)(PS_BASE + 0x518000u); }
+uint32_t library_secs(uint32_t id) { lib_track_t t; if (lib_state != 1 || id >= lib.n_tracks) return 0; lib_track(&lib, id, &t); return t.secs; }
 uint32_t library_rate(uint32_t id) { lib_det_t d; return lib_state == 1 && lib_details(&lib, id, &d) ? d.rate : 0; }
 uint32_t library_codec(uint32_t id) { lib_det_t d; if (lib_state != 1) return 0; if (lib_details(&lib, id, &d)) return d.codec; lib_track_t t; if (id >= lib.n_tracks) return 0; lib_track(&lib, id, &t); return t.fmt; }
 int library_cue(uint32_t id, uint32_t *start, uint32_t *end)

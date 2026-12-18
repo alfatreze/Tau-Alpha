@@ -16,3 +16,9 @@ macro: BUG
     return (uint32_t)(((uint64_t)pos * w) / total);
 >>> replace
     return (uint32_t)(((uint64_t)pos * w) / total);                   /* no clamp: a position past the end overflows the bar */
+=== mutant 3
+<<< find
+    return (r << 11) | (g << 5) | bl;
+>>> replace
+    return (((a + b) / 2u) & 0xFFFFu) | (r & 0u) | (g & 0u) | (bl & 0u);   /* the whole words averaged: channels bleed into each other */
+

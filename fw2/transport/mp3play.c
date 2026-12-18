@@ -73,7 +73,7 @@ static uint32_t seek_total(void)
 #if P2_FLAC
     if (is_flac && ft_active) return ft_total;
 #endif
-    return DEC.pairs_total;
+    return scrub_total_est(DEC.pairs_total, library_secs(lp.cur_id), DEC.rate);      /* an untagged MP3 has no decoder length: the library's seconds stand in */
 }
 /* Seek to `target` source pairs (the caller has checked seek_ready()). */
 SMALL static void seek_apply(uint32_t target)
@@ -249,7 +249,8 @@ SMALL void mp3play_heard(void)
           if (!np.valid || np.id != hid || np.gen == 0u) { np_refresh(g, hid); np.valid = 1; }
           const uint32_t r0 = seg_gain[g->gen & 3u].gen == g->gen ? seg_gain[g->gen & 3u].rel0 : 0u;       /* a cue track counts from its own start */
           np.pos = mp.cur_pos > r0 ? mp.cur_pos - r0 : 0u; np.rate = mp.rate;
-          np.total = g->expect ? (g->num == g->den ? g->src_start + g->expect : g->src_start + (uint32_t)(((uint64_t)g->expect * g->den) / g->num)) - r0 : 0u; }
+          np.total = g->expect ? (g->num == g->den ? g->src_start + g->expect : g->src_start + (uint32_t)(((uint64_t)g->expect * g->den) / g->num)) - r0 : 0u;
+          if (!np.total && r0 == 0u && !is_flac) np.total = scrub_total_est(0u, library_secs(hid), mp.rate); }      /* an untagged MP3: the library's length (bar, scrub, seek) */
         if (g->gen != heard_gain_gen && seg_gain[g->gen & 3u].gen == g->gen) {      /* SEG_ENTER: the track now heard brings its own ReplayGain; the stage ramps over 5 ms */
             heard_gain_gen = g->gen; heard_g = seg_gain[g->gen & 3u].g; gain_apply_heard();
         }
