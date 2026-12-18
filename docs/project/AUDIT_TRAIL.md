@@ -17592,3 +17592,7 @@ Evidence: POCKET, owner report only (chat, 2026-12-18; no screenshot, no Info co
 ## B-1356 (2026-12-18): the seek bar continues the playing bar at full height (owner's correction of B-1351, from a DEV 259 screenshot)
 
 Evidence: HOST (`sim/test_p2_nowplaying.py`, both firmware builds, heap gap unchanged: 17,616 B / 14,656 B), a Pocket screenshot of DEV 259 (owner's, `Memories/Screenshots/20261218_083111.png`: the playing bar in the upper half and the seek bar in the lower half); NOT run on a Pocket after the change. While a seek is pending the bar keeps its full height: accent up to the playing position, the subdued tone from there to the seek target; for a target behind the playing position the stretch between target and playing position is subdued (my reading, to be confirmed). The drawing itself has no host test (only `np_bar` and `np_blend565`); the check is the Pocket.
+
+## B-1357 (2026-12-18): DEV 260 (full-height seek bar, sleep) installed
+
+Evidence: CARD WRITE (owner's yes, 2026-12-18); NOT run on a Pocket. `tools/install_dev_core.py --card /Volumes/Pock` installed TAU DEV 260 (firmware of B-1356 with the DEV 259 bitstream, RBF SHA-256 `a3943d6c...` as reversed): files verified identical, card check 0 errors, ejected; DEV 259 left on the card.
