@@ -32,6 +32,20 @@ Candidate contents: Mera as the default decoder (D-C19), the Talos v2 engine and
 5. The owner's approval to publish; after publishing, compare the assets with `release/SHA256SUMS.txt` (rule 8).
 6. **Then the GitHub cleanup (owner decision 2026-12-13: only when 0.8 releases):** delete the 5 other branches (`diagrams-v060`, `halcyon-tab-data`, `meter-builder`, `sched-v-v1.2-rc1`, `test/720`) and the 30 tags, re-create the releases that are wanted on the new history (tags on the new commit), and ask GitHub support about the forks and pull-request refs. The old history stays reachable until then.
 
+## 2b. Release 0.9: goals (owner, 2026-12-18; logged only, no scope, order or spec yet) *(owner)*
+
+Goals listed by the owner. Nothing here is started, and none is promised for 0.8. Each one needs a spec (`docs/specs/features/`) and the owner's order before work begins.
+| # | Goal | Notes (mine, for the later spec) |
+|---|---|---|
+| 9.1 | **Crossfeed** | Headphone crossfeed on the audio path (DSP block in the gain/EQ chain or Cymo); a capability bit and a Settings row; listening test needed |
+| 9.2 | **Favorites** | A per-track flag kept in the library or a sidecar; a Favorites view and a queue source |
+| 9.3 | **Edit and create playlists in the player** | Needs a writable playlist store on the card and an edit UI (the player writes only the save file and sidecars today) |
+| 9.4 | **Temporary Now Playing playlist for on-the-fly playing** (Winamp-inspired) | An ad-hoc queue you add tracks to while browsing (enqueue, play next); related to 9.3, can ship first |
+| 9.5 | **Track statistics and play metrics** | Play counts, last played, skips, listening time; storage and privacy (the card only); feeds 9.2 and smart views |
+| 9.6 | **Localization** | String tables, font coverage beyond Latin-1 (the font RAM is Latin-1 today), layout for longer text |
+| 9.7 | **Lyrics meter** | Show lyrics (embedded tags or a sidecar such as `.lrc`) as a meter view; needs a tag reader and timing |
+| 9.8 | **Rework themes and accent into one cohesive whole** | Replaces today's separate theme roles and accent; see `docs/specs/features/settings-ui/THEME_SPEC.md` and `THEME_FILE_FORMAT.md`; touches Tau Omega's theme files |
+
 ## 2a. Re-architecture close-out (Player 2): the acceptance list for 0.8 *(owner sets the order)*
 
 Player 2 (`docs/specs/reference/PLAYER_V2_SPEC.md`) is the application re-architecture. Stages S0 to S8 are built and S2 to S8 have run on a Pocket; S9 (retire, release) closes with 0.8. Review of 2026-12-13 (B-1310): structure is modular (`tools/check_deps.py` OK, 54 pure cores), but not yet clean. **Owner decision 2026-12-13 (D-T40): the 0.8 build seeds a NEW, more modular template repository for Tau Gallery, Tau V, Tau Reader and future apps (hardware-neutral core, per-app layers behind interfaces). This repository stays the Tau Alpha product, so C5 to C8 rank higher than usual and become the extraction map. Order: C1 to C4, the second code review (C9), then a read-only audit of the three sibling apps, then the template's scope, name and licence (owner).** **0.8 ships when the REQUIRED rows are done and the proof rows are either run or accepted by the owner.**
