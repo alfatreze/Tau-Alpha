@@ -97,7 +97,7 @@ def track_log(rate=RATE, total_s=70, errors=(0, 0), resyncs=(0, 0), acct=0, seek
 ENT = {"path": "TAU Coverage/01.flac", "codec": 2, "rate": RATE, "ch": 2, "bits": 16, "length_s": 70, "kind": "plain", "note": "x"}
 
 if Path(A.elf).exists():                    # the plan resolves firmware symbols through the ELF (nm): only where a Diagnostic build exists
-    p = CW.track_plan(A, 3, ENT)
+    p = CW.track_plan(A, 3, dict(ENT, length_s=300))
     txt = "\n".join(p.lines)
     check(txt.count("cap_arm") == 6 and txt.count("land") >= 1 and txt.count("fast_press") + txt.count("press") >= 3, "the session arms six captures, presses three seeks and lands near the end")
     check("cov03" in txt, "the session is named after its track")
@@ -146,6 +146,13 @@ j, sc = CW.align(ents3, 0, track_log(rate=22050))
 check(j == 0 and sc["status"] == "FAIL" and "out of step" in sc["note"], "a session that fits none of the next few stays a FAIL with the advice to restart the playlist")
 j, sc = CW.align(ents3, 1, track_log(rate=RATE))
 check(j == 1 and sc["status"] == "FAIL" and "out of step" in sc["note"], "alignment only looks forward, never back")
+
+# a short track gets the compact session (one seek, a shorter plan); a long one the full session
+if Path(A.elf).exists():
+    short = CW.track_plan(A, 0, dict(ENT, length_s=70)); full = CW.track_plan(A, 0, dict(ENT, length_s=300))
+    check(sum(1 for l in short.lines if l.startswith("fast_press")) == 1 and sum(1 for l in full.lines if l.startswith("fast_press")) == 3, "a 70 s track gets one seek, a 300 s track three")
+    check(short.est_s < full.est_s - 15, f"the compact session is shorter than the full one ({short.est_s:.0f} s against {full.est_s:.0f} s estimated; the estimates run about 40 % over the real time)")
+    check(sum(1 for l in short.lines if l.startswith("cap_arm")) == sum(1 for l in full.lines if l.startswith("cap_arm")), "both plans arm the same captures (the scorer reads either)")
 
 # the first session restarts the track it is in; the others do not
 if Path(A.elf).exists():
