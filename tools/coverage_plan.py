@@ -3,7 +3,7 @@
 # Copyright 2026 alfatreze
 """The coverage test plan: which tracks the release suite's coverage walk (gate R12) plays, in what order, and what each one must look like on the Pocket.
 
-  coverage_plan.py playlist --index tau-library.tdb --media coverage_media.json --out DIR      writes DIR/playlist.m3u and DIR/coverage_manifest.json
+  coverage_plan.py playlist --index tau-library.tdb --media coverage_media.json --out DIR      writes DIR/"TAU Coverage Walk.m3u" and DIR/coverage_manifest.json
   coverage_plan.py album --index tau-library.tdb --album "CUE I Mp3 Cue Cbr" --out FILE        the manifest of one album already in the library (cue tracks, a book)
 
 The playlist mixes the generated TAU Coverage album (tools/make_coverage_media.py: the format edges the real library lacks) with real tracks of the card's own
@@ -19,6 +19,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import tau_library as L
 
+PLAYLIST_NAME = "TAU Coverage Walk.m3u"        # a playlist of its own: it shows under PLAYLISTS in the library and the card's playlist.m3u is left alone
 STD_KBPS = {8, 16, 24, 32, 40, 48, 56, 64, 80, 96, 112, 128, 144, 160, 192, 224, 256, 320}
 
 
@@ -102,7 +103,7 @@ def main(argv):
     if args.cmd == "playlist":
         ents = playlist_plan(ix, media_entries(args.media))
         out = Path(args.out); out.mkdir(parents=True, exist_ok=True)
-        write_playlist(ents, out / "playlist.m3u")
+        write_playlist(ents, out / PLAYLIST_NAME)
         (out / "coverage_manifest.json").write_text(json.dumps(ents, indent=1) + "\n")
         print(f"{len(ents)} tracks, about {sum(e['length_s'] for e in ents) // 60} min of audio -> {out}")
     else:
