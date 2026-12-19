@@ -21,6 +21,10 @@ A track **FAILS** on a hard counter that moves (errors, acct_bad, seek_fail, pol
 5. `python3 tools/dbg/release_suite.py run --elf work/diagnostics/player2/fw2.elf --gates R12 --coverage work/coverage_plan/coverage_manifest.json --non-interactive` (use `--coverage-from N --coverage-to M` for a part).
 6. Log the result as an audit entry with the evidence label POCKET (JTAG-driven).
 
+## Staying in step
+
+The first session restarts its track (a long left hold). Every session closes with one more NPS capture, the track playing after the boundary; when that is still the same track (rate and length of the planned entry) the runner presses Next once before the next session, and notes it in the table. A session whose track does not fit its planned entry is matched to one of the next three entries that has a known rate and length (an entry of unknown format fits nothing, so it cannot swallow a session); when none fits it stays a FAIL with the advice to restart the playlist. Run 3 on DEV 262 (B-1371) fell out of step at the long real tracks because of exactly this.
+
 ## Limits (stated, not hidden)
 
 - **Cue tracks and chapters** are not in the playlist: a playlist names files, and a cue file is many tracks. Walk a cue album by starting it from the library and passing the manifest of `coverage_plan.py album --album "CUE I Mp3 Cue Cbr"` (made from an index that has the cue marks); the boundaries between its segments are the "natural boundary" of each session.

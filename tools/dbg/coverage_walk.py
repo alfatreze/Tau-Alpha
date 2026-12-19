@@ -61,8 +61,26 @@ def track_plan(a, idx, entry, restart=False):
     p.land(14, "right")
     c = p.arm("ACC"); p.sleep(1000); p.read(c, 1); p.sleep(16000 if short else 24000); p.read(c, 2)
     p.mark("TRANS end")
+    p.cap("NPS", 0.5, 1.0)                 # what plays now: the track after the boundary (the runner steps with Next when it is still this one)
     p.end()
     return p
+
+
+def end_state(text):
+    """-> (rate, length_s) of the track playing when the session ended (its last NPS capture), or (None, None)"""
+    caps = MG.build_caps(MG.attach_gates(MG.parse_log(text)))
+    nps = [c for c in caps.values() if c["group"] == "NPS"]
+    if len(nps) < 2:
+        return None, None
+    rate, total = _num(nps[-1], "np.rate"), _num(nps[-1], "np.total")
+    return rate, (round(total / rate, 1) if rate and total else None)
+
+
+def fits(entry, rate, length):
+    """True when a track of `rate` Hz and `length` s is the manifest entry. An entry without a known rate and length fits nothing (it cannot be told apart)."""
+    if not (entry.get("rate") and entry.get("length_s") and rate and length):
+        return False
+    return rate == entry["rate"] and abs(length - entry["length_s"]) <= LENGTH_TOL_S
 
 
 def _num(cap, field):
@@ -131,6 +149,8 @@ def align(entries, cursor, text):
     if not s["out_of_step"]:
         return cursor, s
     for j in range(cursor + 1, min(cursor + 1 + AHEAD, len(entries))):
+        if not (entries[j].get("rate") and entries[j].get("length_s")):
+            continue                       # an entry of unknown format would fit any track
         t = score_track(text, entries[j])
         if not t["out_of_step"]:
             t["note"] = f"re-synced: the Pocket was in planned track {j + 1}, track(s) {cursor + 1}-{j} were not walked"
@@ -158,6 +178,24 @@ def table(rows):
     return "\n".join(lines) + "\n"
 
 
+def step_to_next(a, entries, j, text):
+    """After the session of entry `j`: when the Pocket is still in that track (the boundary was not crossed) press Next once, so the next session starts in entry j+1.
+    -> a note for the table, or None when nothing was needed."""
+    rate, length = end_state(text)
+    if fits(entries[j + 1], rate, length) or not fits(entries[j], rate, length):
+        return None
+    p = MG.new_plan(f"step{j:02d}", a)
+    p.begin("still in the same track: Next")
+    p.press(["right"], 120, 400)
+    p.sleep(1500)
+    p.end()
+    try:
+        MG.execute(p, False)
+    except SystemExit:
+        return "stayed in the track after the boundary; Next failed"
+    return "stayed in the track after the boundary; stepped with Next"
+
+
 def run_walk(a, entries, first=0, last=None, dry=False):
     """-> (status, why, logs, table text). One session per planned track, from `first`; the first session restarts the track it is in (the owner may have started the
     playlist a while before), and a session is matched to the planned track the Pocket really played (align). A session that cannot run is a FAIL and the walk goes on."""
@@ -178,6 +216,10 @@ def run_walk(a, entries, first=0, last=None, dry=False):
             j, s = cursor, {"status": "FAIL", "why": [f"session failed: {x}"], "rate": None, "total_s": None, "dec_pct": None, "resyncs": {}, "under": 0}
         rows.append((j, entries[j], s))
         logs.append(f"cov{cursor:02d}")
+        if j + 1 <= last:
+            nxt = step_to_next(a, entries, j, text)
+            if nxt:
+                s["note"] = (s.get("note", "") + "; " if s.get("note") else "") + nxt
         print(f"    -> {s['status']} {'; '.join(s['why'] + ([s['note']] if s.get('note') else []))}", flush=True)
         cursor = j + 1; n += 1
     if dry:

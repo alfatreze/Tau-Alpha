@@ -79,7 +79,7 @@ def caps(gate, n, group, v1, v2, t, secs=2.0, under=0, slots=(100, 400)):
     return [f"CLR {t} {cid}", f"PORT {t} {cid}.pre 0", f"WATCH {t + 1000} {cid} 1 {probe(v1)}", f"PORT {t + 1000} {cid}.1 {port(0, slots[0])}",
             f"WATCH {t + 1000 + int(secs * 1000)} {cid} 2 {probe(v2)}", f"PORT {t + 1000 + int(secs * 1000)} {cid}.2 {port(cyc, slots[1], busy=cyc // 5, under=under)}"]
 
-def track_log(rate=RATE, total_s=70, errors=(0, 0), resyncs=(0, 0), acct=0, seek_fail=0, under=0, abort=False, gate="cov00"):
+def track_log(rate=RATE, total_s=70, errors=(0, 0), resyncs=(0, 0), acct=0, seek_fail=0, under=0, abort=False, gate="cov00", end=None):
     """NPS, ERR (start), TRKDEC, ERR and SEEK (after the seeks), ACC: the order of coverage_walk.track_plan; ERR = stalls, acct_bad, errors, resyncs; SEEK = seeks, seek_fail, seek_ign, errors"""
     t0 = 2_000_000
     out = [f"MARK {t0} gate:{gate}:begin x"]
@@ -89,6 +89,8 @@ def track_log(rate=RATE, total_s=70, errors=(0, 0), resyncs=(0, 0), acct=0, seek
     out += caps(gate, 4, "ERR", [0, 0, 0, resyncs[0]], [0, acct, errors[1], resyncs[1]], t0 + 30000)
     out += caps(gate, 5, "SEEK", [0, 0, 0, 0], [3, seek_fail, 0, 0], t0 + 40000)
     out += caps(gate, 6, "ACC", [0, 0, 0, 0], [acct, 0, 1, 3], t0 + 50000)
+    if end:                                 # (rate, length_s) of the track playing when the session ended
+        out += caps(gate, 7, "NPS", [5, 1000, end[1] * end[0], end[0]], [5, 1000 + end[0], end[1] * end[0], end[0]], t0 + 62000)
     if abort:
         out.append(f"ABORT {t0 + 60000} no debug port answer")
     out.append(f"MARK {t0 + 70000} gate:{gate}:end")
@@ -99,7 +101,7 @@ ENT = {"path": "TAU Coverage/01.flac", "codec": 2, "rate": RATE, "ch": 2, "bits"
 if Path(A.elf).exists():                    # the plan resolves firmware symbols through the ELF (nm): only where a Diagnostic build exists
     p = CW.track_plan(A, 3, dict(ENT, length_s=300))
     txt = "\n".join(p.lines)
-    check(txt.count("cap_arm") == 6 and txt.count("land") >= 1 and txt.count("fast_press") + txt.count("press") >= 3, "the session arms six captures, presses three seeks and lands near the end")
+    check(txt.count("cap_arm") == 7 and txt.count("land") >= 1 and txt.count("fast_press") + txt.count("press") >= 3, "the session arms seven captures (the last reads the track after the boundary), presses three seeks and lands near the end")
     check("cov03" in txt, "the session is named after its track")
 else:
     print("note: no Diagnostic ELF built here, the session plan was not exercised")
@@ -146,6 +148,32 @@ j, sc = CW.align(ents3, 0, track_log(rate=22050))
 check(j == 0 and sc["status"] == "FAIL" and "out of step" in sc["note"], "a session that fits none of the next few stays a FAIL with the advice to restart the playlist")
 j, sc = CW.align(ents3, 1, track_log(rate=RATE))
 check(j == 1 and sc["status"] == "FAIL" and "out of step" in sc["note"], "alignment only looks forward, never back")
+
+# the end state, fits and the Next step
+check(CW.end_state(track_log()) == (None, None), "a log without the closing capture has no end state")
+check(CW.end_state(track_log(end=(48000, 70))) == (48000, 70.0), "the closing capture gives the rate and length of the track after the boundary")
+check(CW.fits(ENT, RATE, 70.0) and not CW.fits(ENT, 48000, 70.0) and not CW.fits(ENT, RATE, 90.0), "fits compares rate and length")
+check(not CW.fits(dict(ENT, rate=None, length_s=0), RATE, 70.0), "an entry of unknown format fits nothing")
+j, sc = CW.align([ENT, dict(ENT, rate=None, length_s=0), E48], 0, track_log(rate=48000))
+check(j == 2, "alignment skips an unknown-format entry in the forward search")
+calls = []
+class FakePlan:
+    lines = []; est_s = 0
+    def begin(self, t): pass
+    def press(self, *a): calls.append(a)
+    def sleep(self, ms): pass
+    def end(self): pass
+orig = (CW.MG.new_plan, CW.MG.execute)
+CW.MG.new_plan = lambda name, a: FakePlan(); CW.MG.execute = lambda p, dry: ""
+try:
+    note = CW.step_to_next(A, [ENT, E48], 0, track_log(end=(RATE, 70)))
+    check(note and "stepped with Next" in note and calls == [(["right"], 120, 400)], "still in the same track after the boundary: one Next press")
+    calls.clear()
+    check(CW.step_to_next(A, [ENT, E48], 0, track_log(end=(48000, 70))) is None and not calls, "already in the next track: no press")
+    check(CW.step_to_next(A, [ENT, E48], 0, track_log()) is None and not calls, "no end state (old log): no press")
+    check(CW.step_to_next(A, [ENT, dict(ENT, rate=None, length_s=0)], 0, track_log(end=(RATE, 70))) is not None, "next entry of unknown format and still in the same track: press Next")
+finally:
+    CW.MG.new_plan, CW.MG.execute = orig
 
 # a short track gets the compact session (one seek, a shorter plan); a long one the full session
 if Path(A.elf).exists():
