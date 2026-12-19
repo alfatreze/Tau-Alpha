@@ -87,6 +87,7 @@ clock within 0.1 s at a track swap; gapless level and phase analysis of an MP3 p
 - **Audio:** Cymo headphone plan items and the DSP review phase 2 (crossfeed, widening, bass boost, multiband, loudness matching; D-H03); recordings groups 9 and up with a 32 ohm resistor for G-LOAD; 22.05 kHz resampler noise (D-C05); FLAC tempo (not supported); Mera speed-ups (D-C17); the MP3 ring shrink and meter scratch (RAM headroom, `docs/logs/audits/RAM_BSS_AUDIT.md`).
 - **Library and text:** library items waiting for RAM and the migration-across-versions question; CJK and UTF-8 fonts, Shift-JIS tags; tracker/MOD support; PSRAM art (waits for the blit-engine comparison).
 - **Code health:** firmware modularization (`FIRMWARE_MODULARIZATION_PLAN`, after the key features land); the older open issues `docs/project/issues/` 003, 004, 005, 010, 011, 012, 014, 016, 017, 023, 024 (each carries its own status line).
+- **Per-mark hints for VBR MP3 cue and chapters:** parked (D-C22); design on branch `worktree-agent-a047545f96ccc6dc1`, about six sessions, six open questions.
 - **Winamp on-device Configure page:** parked, may be replaced by Tau Omega authoring; do not extend.
 - **Resolution 720: last** by owner decision; everything earlier stays resolution-agnostic.
 
