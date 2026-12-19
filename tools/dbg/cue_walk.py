@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: Apache-2.0
 # Copyright 2026 alfatreze
 """Cue album proof over JTAG (docs/specs/features/library/CUE_POCKET_TEST_PLAN.md, C4-C6): one session walks an album that is playing: the first track, Next to each following track,
-Previous back to the first, then one long scrub. Every step reads the now-playing words (rate, length, position) and the error counters; the scorer compares them with what the test media
+Previous (a short Left) back to the first, then one long scrub. Every step reads the now-playing words (rate, length, position) and the error counters; the scorer compares them with what the test media
 builder promises (`work/cue_test_media/expected.json`: the start of each cue track in samples).
 
 What it proves: each cue track opens at its own start (position within a few seconds of 0) with its own length (the segment, not the whole image), Next and Previous move one track,
@@ -49,7 +49,7 @@ def album_plan(a, n):
         p.press(["right"], 120, 400); p.sleep(1500); p.cap("NPS", 0.5, 1.0)
     for k in range(n - 1, 0, -1):
         p.mark(f"Previous to track {k}")
-        p.sleep(4000); p.press(["left"], 120, 400); p.sleep(400); p.press(["left"], 120, 400); p.sleep(1200); p.cap("NPS", 0.5, 1.0)
+        p.sleep(1500); p.press(["left"], 120, 400); p.sleep(1500); p.cap("NPS", 0.5, 1.0)       # a short Left is always Previous (MPA_PREV); B restarts
     p.mark("long scrub forward from track 1")
     p.press(["right"], SCRUB_HOLD_MS); p.sleep(1500); p.cap("NPS", 0.5, 1.0)
     p.cap("ERR", 0.5, 1.0); p.cap("SEEK", 0.5, 1.5)
