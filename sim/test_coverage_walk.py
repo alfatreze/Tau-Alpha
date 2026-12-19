@@ -1,0 +1,154 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 alfatreze
+"""The coverage test (docs/specs/features/build-release/COVERAGE_TEST.md) without a Pocket: the generated media, the plan and the walk's scoring.
+
+1. tools/make_coverage_media.py writes every format it promises and the library builder reads each as the intended codec, rate, channels and bit depth.
+2. tools/coverage_plan.py builds a playlist and a manifest from an index (deterministic, no duplicate paths, real tracks picked by category).
+3. tools/dbg/coverage_walk.py: the session plan has the six captures, the three seeks and the landing; the scorer passes a clean track and fails or warns on every
+   rule it claims (hard counters, rate and length against the plan, an aborted session, a steady under-run, resyncs as WARN); the report summarises.
+The scorer is run against a mutant of itself for the two rules that matter most."""
+import json, subprocess, sys, tempfile
+from pathlib import Path
+ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT / "tools/dbg")); sys.path.insert(0, str(ROOT / "tools"))
+import coverage_walk as CW
+import coverage_plan as CP
+import make_coverage_media as MM
+import tau_library as L
+import mera_gates as MG
+
+fails = 0
+def check(ok, what):
+    global fails
+    if not ok: fails += 1
+    print(("ok   " if ok else "FAIL ") + what)
+
+
+# ---------------------------------------------------------------- 1 the generated media
+have_tools = all(subprocess.run(["which", t], capture_output=True).returncode == 0 for t in ("ffmpeg", "lame"))
+tmp = tempfile.mkdtemp()
+index = None
+if have_tools:
+    man = MM.build(tmp, 3)
+    check(len(man) == 13 and len({m["path"] for m in man}) == 13, "the album has 13 tracks with distinct names")
+    ent, pls, warns = L.scan(Path(tmp) / "Assets/tau/common")
+    index = L.build_index(ent, pls, warns)
+    ix = L.parse(index)
+    by = {L.track_path(ix, i).split("/")[-1]: ix.details[i] for i in range(len(ix.tracks))}
+    ok = not warns
+    for m in man:
+        d = by.get(Path(m["path"]).name)
+        if not d or d["codec"] != m["codec"] or d["rate"] != m["rate"] or d["ch"] != m["ch"] or (m["codec"] == 2 and d["bits"] != m["bits"]):
+            ok = False; print("   mismatch:", m["path"], d)
+    check(ok, "the library builder reads each file as the codec, rate, channels and bit depth meant (no warnings)")
+    kinds = {(m["codec"], m["bits"]) for m in man}
+    check((2, 24) in kinds and (2, 16) in kinds and (1, 0) in kinds, "FLAC 16 and 24 bit and MP3 are all there")
+    check(any(m["rate"] == 48000 for m in man if m["codec"] == 2) and any(m["rate"] == 48000 for m in man if m["codec"] == 1), "48 kHz in FLAC and in MP3")
+    man2 = MM.build(tempfile.mkdtemp(), 3)
+    check(man == man2, "the manifest is deterministic")
+else:
+    print("skip: ffmpeg and lame are needed for the media checks")
+    man = [{"path": "TAU Coverage/x.flac", "codec": 2, "rate": 44100, "ch": 2, "bits": 16, "length_s": 70, "kind": "plain", "note": "x"}]
+
+# ---------------------------------------------------------------- 2 the plan
+if index:
+    ix = L.parse(index)
+    ents = CP.playlist_plan(ix, man)
+    check(ents[:len(man)] == man, "the generated album comes first, in order")
+    out = Path(tempfile.mkdtemp())
+    CP.write_playlist(ents + ents[:2], out / "playlist.m3u")
+    lines = (out / "playlist.m3u").read_text().splitlines()
+    check(len(lines) == len(set(lines)) and lines[0] == man[0]["path"], "the playlist has no duplicate path and starts with the first track")
+    check(CP.pick_real(ix) == CP.pick_real(ix), "the real-track picks are deterministic")
+    e = CP.entry(ix, 0, "n")
+    check({"path", "codec", "rate", "ch", "bits", "length_s", "kind", "note"} <= set(e), "an entry carries what the walk compares")
+
+# ---------------------------------------------------------------- 3 the walk
+class A:                                   # what a plan needs: the ELF and the header
+    elf = str(ROOT / "work/diagnostics/player2/fw2.elf"); header = str(ROOT / "fw2/transport/mp3play.h")
+
+RATE = 44100
+def slot(v, seen=True, count=1): return ((count & 0xFFFF) << 36) | ((0xF if seen else 0) << 32) | (v & 0xFFFFFFFF)
+def probe(vals): return sum(slot(v) << (52 * i) for i, v in enumerate(vals))
+def port(cycles, slots=0, busy=0, under=0): return (under << 96) | (slots << 80) | (busy << 48) | (cycles << 16)
+
+def caps(gate, n, group, v1, v2, t, secs=2.0, under=0, slots=(100, 400)):
+    cid = f"{gate}.{n:03d}.{group}"
+    cyc = int(secs * 66_666_667)
+    return [f"CLR {t} {cid}", f"PORT {t} {cid}.pre 0", f"WATCH {t + 1000} {cid} 1 {probe(v1)}", f"PORT {t + 1000} {cid}.1 {port(0, slots[0])}",
+            f"WATCH {t + 1000 + int(secs * 1000)} {cid} 2 {probe(v2)}", f"PORT {t + 1000 + int(secs * 1000)} {cid}.2 {port(cyc, slots[1], busy=cyc // 5, under=under)}"]
+
+def track_log(rate=RATE, total_s=70, errors=(0, 0), resyncs=(0, 0), acct=0, seek_fail=0, under=0, abort=False, gate="cov00"):
+    """NPS, ERR (start), TRKDEC, ERR and SEEK (after the seeks), ACC: the order of coverage_walk.track_plan; ERR = stalls, acct_bad, errors, resyncs; SEEK = seeks, seek_fail, seek_ign, errors"""
+    t0 = 2_000_000
+    out = [f"MARK {t0} gate:{gate}:begin x"]
+    out += caps(gate, 1, "NPS", [5, 1000, total_s * rate, rate], [5, 1000 + rate, total_s * rate, rate], t0 + 10)
+    out += caps(gate, 2, "ERR", [0, 0, 0, resyncs[0]], [0, 0, errors[0], resyncs[0]], t0 + 6000)
+    out += caps(gate, 3, "TRKDEC", [2000, 2000 * 5000, rate, total_s * rate], [2400, 2400 * 5000, rate, total_s * rate], t0 + 12000, secs=5.0, under=under)
+    out += caps(gate, 4, "ERR", [0, 0, 0, resyncs[0]], [0, acct, errors[1], resyncs[1]], t0 + 30000)
+    out += caps(gate, 5, "SEEK", [0, 0, 0, 0], [3, seek_fail, 0, 0], t0 + 40000)
+    out += caps(gate, 6, "ACC", [0, 0, 0, 0], [acct, 0, 1, 3], t0 + 50000)
+    if abort:
+        out.append(f"ABORT {t0 + 60000} no debug port answer")
+    out.append(f"MARK {t0 + 70000} gate:{gate}:end")
+    return "\n".join(out) + "\n"
+
+ENT = {"path": "TAU Coverage/01.flac", "codec": 2, "rate": RATE, "ch": 2, "bits": 16, "length_s": 70, "kind": "plain", "note": "x"}
+
+if Path(A.elf).exists():                    # the plan resolves firmware symbols through the ELF (nm): only where a Diagnostic build exists
+    p = CW.track_plan(A, 3, ENT)
+    txt = "\n".join(p.lines)
+    check(txt.count("cap_arm") == 6 and txt.count("land") >= 1 and txt.count("fast_press") + txt.count("press") >= 3, "the session arms six captures, presses three seeks and lands near the end")
+    check("cov03" in txt, "the session is named after its track")
+else:
+    print("note: no Diagnostic ELF built here, the session plan was not exercised")
+
+s = CW.score_track(track_log(), ENT)
+check(s["status"] == "PASS" and s["rate"] == RATE and s["total_s"] == 70.0, f"a clean track passes and reports its rate and length ({s['status']} {s['why']})")
+s = CW.score_track(track_log(rate=48000), ENT)
+check(s["status"] == "FAIL" and any("expects" in w for w in s["why"]), "a rate the plan does not expect fails")
+s = CW.score_track(track_log(total_s=100), ENT)
+check(s["status"] == "FAIL" and any("length" in w for w in s["why"]), "a length the plan does not expect fails")
+s = CW.score_track(track_log(total_s=100), dict(ENT, length_s=0))
+check(s["status"] == "PASS", "an unknown planned length (0) is not compared")
+s = CW.score_track(track_log(errors=(0, 3)), ENT)
+check(s["status"] == "FAIL" and any("errors" in w for w in s["why"]), "decoder errors after the seeks fail the track")
+s = CW.score_track(track_log(seek_fail=1), ENT)
+check(s["status"] == "FAIL" and any("seek_fail" in w or "seek" in w for w in s["why"]), "a failed seek fails the track")
+s = CW.score_track(track_log(resyncs=(0, 4)), ENT)
+check(s["status"] == "WARN" and s["resyncs"] == {"start": 0, "seeks": 4}, f"resyncs after the seeks are a WARN with when they happened ({s['status']} {s['why']} {s['resyncs']})")
+s = CW.score_track(track_log(abort=True), ENT)
+check(s["status"] == "FAIL" and any("aborted" in w for w in s["why"]), "an aborted session fails")
+s = CW.score_track(track_log(under=4), ENT)
+check(s["status"] == "FAIL" and any("under-run" in w for w in s["why"]), "a steady-state under-run fails")
+s = CW.score_track("", ENT)
+check(s["status"] == "FAIL", "an empty log fails (no NPS capture)")
+
+rows = [(0, ENT, CW.score_track(track_log(), ENT)), (1, dict(ENT, path="b.mp3"), CW.score_track(track_log(errors=(0, 2)), ENT)),
+        (2, dict(ENT, path="c.mp3"), CW.score_track(track_log(resyncs=(0, 1)), ENT))]
+st, why = CW.summarise(rows)
+check(st == "FAIL" and "3 tracks: 1 PASS, 1 WARN (resyncs), 1 FAIL" in why[0] and any("b.mp3" in w for w in why[1:]), "the summary counts PASS, WARN and FAIL and names the failing track")
+check(CW.summarise(rows[:1] + rows[2:])[0] == "PASS", "WARN alone does not fail the gate")
+tb = CW.table(rows)
+check(tb.count("\n") == 5 and "b.mp3" in tb, "the report table has a row per track")
+
+# the manifest loader refuses a file that is not a manifest
+bad = Path(tempfile.mkdtemp()) / "m.json"; bad.write_text("[]")
+try: CW.load_manifest(bad); check(False, "an empty manifest is refused")
+except SystemExit: check(True, "an empty manifest is refused")
+
+# ---------------------------------------------------------------- mutants of the scorer
+SRC = (ROOT / "tools/dbg/coverage_walk.py").read_text()
+def mutant(a, b):
+    assert a in SRC, a
+    ns = {"__name__": "coverage_walk_mut", "__file__": str(ROOT / "tools/dbg/coverage_walk.py")}
+    exec(compile(SRC.replace(a, b), "coverage_walk_mut", "exec"), ns)
+    return ns
+m = mutant('if entry.get("rate") and rate and rate != entry["rate"]:', 'if False:')
+check(m["score_track"](track_log(rate=48000), ENT)["status"] == "PASS", "mutant caught: the rate rule removed (a wrong format would pass)")
+m = mutant('if an["hard"] and f in NON_RESYNC_HARD:', 'if False:')
+check(m["score_track"](track_log(errors=(0, 3)), ENT)["status"] == "PASS", "mutant caught: the hard-counter rule removed (decoder errors would pass)")
+
+print("PASSED" if not fails else f"FAILED ({fails})")
+sys.exit(1 if fails else 0)

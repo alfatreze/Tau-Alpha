@@ -28,6 +28,7 @@ from typing import Callable, Optional
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import mera_gates as MG
 import pocket_dbg as D
+import coverage_walk as CW
 
 ROOT = MG.ROOT
 OUT = MG.OUT
@@ -199,6 +200,18 @@ def g_album(ctx):
     return Result("R03", "FAIL" if any(x[0] == "FAIL" for x in r) else "PASS", [w for x in r for w in x[1]], ["album", "albump"])
 
 
+def g_coverage(ctx):
+    a = ctx.a
+    if not getattr(a, "coverage", None): return Result("R12", "SKIPPED", ["no --coverage MANIFEST given (tools/coverage_plan.py writes it)"], [])
+    entries = CW.load_manifest(a.coverage)
+    status, why, logs, tab = CW.run_walk(a, entries, a.coverage_from, a.coverage_to, ctx.dry)
+    if tab:
+        OUT.mkdir(parents=True, exist_ok=True)
+        tp = OUT / f"coverage_{time.strftime('%Y%m%dT%H%M%SZ', time.gmtime())}.md"
+        tp.write_text(tab); why.append(f"per-track table: {tp}")
+    return Result("R12", status, why, logs)
+
+
 def g_tempo(ctx):
     why, logs, st_all = [], [], "PASS"
     for target in ("1.25", "1.75"):
@@ -290,6 +303,7 @@ GATES = [
     Gate("R09", "Final window (after everything above)", "auto", "same rules as R01: nothing drifted", g_final),
     Gate("R10", "Audio quality: loopback clicks, dropouts, level", "manual", "tools/lab/cymo_loopback.py track on the recording (Audient EVO 4)", _manual("R10", "Record a track change and a seek on the loopback and run cymo_loopback.py track. Any click or dropout?")),
     Gate("R11", "Screen: seek bar, time, queue, art (look at it)", "manual", "full-height seek bar, time and total correct, art shown, queue order", _manual("R11", "Check the Now Playing screen against docs/guide/QA_PLAN.md.")),
+    Gate("R12", "Coverage walk: every supported format, seeks and boundaries (about 45 min)", "auto", "per track: no hard counter, no steady-state under-run, the format on the Pocket is the planned one; resyncs are WARN", g_coverage, long=True),
 ]
 BY_ID = {g.id: g for g in GATES}
 
@@ -341,6 +355,7 @@ def main(argv=None):
     r = sub.add_parser("run"); r.add_argument("--elf", required=True); r.add_argument("--header", default=str(ROOT / "fw2/transport/mp3play.h"))
     r.add_argument("--gates", default="all"); r.add_argument("--dry-run", action="store_true"); r.add_argument("--non-interactive", action="store_true")
     r.add_argument("--soak-minutes", type=float, default=0.0); r.add_argument("--report-dir", default=str(OUT)); r.add_argument("--stop-on-fail", action="store_true")
+    r.add_argument("--coverage", default=None); r.add_argument("--coverage-from", type=int, default=0); r.add_argument("--coverage-to", type=int, default=None)
     rl = sub.add_parser("reload"); rl.add_argument("--sof", required=True); rl.add_argument("--dry-run", action="store_true")
     sv = sub.add_parser("sleep-verdict"); sv.add_argument("--before", required=True); sv.add_argument("--after", required=True); sv.add_argument("--held", action="store_true")
     rp = sub.add_parser("report"); rp.add_argument("--from-log", nargs="+", required=True)
@@ -352,7 +367,7 @@ def main(argv=None):
     if a.cmd == "sleep-verdict":
         v, w = sleep_verdict(Path(a.before).read_text(), Path(a.after).read_text(), held=a.held); print(v, *w, sep="\n  "); return 0 if v == "PASS" else 1
     if a.cmd == "report": return MG.main(["report", "--from-log", *a.from_log])
-    ids = [g.id for g in GATES if not g.long or a.soak_minutes > 0] if a.gates == "all" else a.gates.split(",")
+    ids = [g.id for g in GATES if not g.long or (g.id == "R12" and a.coverage) or (g.id != "R12" and a.soak_minutes > 0)] if a.gates == "all" else a.gates.split(",")
     for i in ids:
         if i not in BY_ID: raise SystemExit(f"unknown gate {i}: see 'list'")
     ctx = Ctx(a, None if a.non_interactive else ((lambda m: "") if a.dry_run else (lambda m: input(m + "\n> "))))
