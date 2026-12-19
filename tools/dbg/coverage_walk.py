@@ -115,6 +115,9 @@ def score_track(text, entry):
         out.update(status="FAIL", why=["no NPS capture: the debug port did not answer"])
         return out
     rate, total = _num(nps[0], "np.rate"), _num(nps[0], "np.total")
+    if not rate or not total:
+        out.update(status="FAIL", why=["no readings: the player's variables read zero (the Pocket stopped or the debug port lost it), so nothing was measured"])
+        return out
     out["rate"] = rate
     out["total_s"] = round(total / rate, 1) if rate and total else None
     if entry.get("rate") and rate and rate != entry["rate"]:

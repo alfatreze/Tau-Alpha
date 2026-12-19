@@ -135,6 +135,11 @@ check(CW.summarise(rows[:1] + rows[2:])[0] == "PASS", "WARN alone does not fail 
 tb = CW.table(rows)
 check(tb.count("\n") == 5 and "b.mp3" in tb, "the report table has a row per track")
 
+# a session whose watch reads zero measured nothing: never a PASS
+zero = track_log(rate=0, total_s=0)
+sz = CW.score_track(zero, ENT)
+check(sz["status"] == "FAIL" and any("no readings" in w for w in sz["why"]), f"a log with zero player readings is a FAIL, not a PASS ({sz['status']} {sz['why']})")
+
 # alignment: the walk began late in the previous track, so a session lands in a later planned track
 E48 = dict(ENT, path="b.flac", rate=48000); E32 = dict(ENT, path="c.flac", rate=32000)
 ents3 = [ENT, E48, E32]
