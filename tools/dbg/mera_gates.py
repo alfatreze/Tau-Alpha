@@ -564,6 +564,35 @@ def resync_lines(text):
     return lines
 
 
+def state_from_tempo_idx(idx, st):
+    """the menu state the Pocket is really in, from the firmware's mp.tempo_idx (readable, unlike the screen): 2 is normal 1.00x (mode 0); 3..7 is the stretch speed index + 3 (mode 2).
+    Any other value (pitch mode, unknown) keeps the remembered state `st`. -> a new MenuState"""
+    if idx == 2:
+        return MenuState(0, st.sel)
+    if idx is not None and 3 <= idx <= 7:
+        return MenuState(2, idx - 3)
+    return MenuState(st.mode, st.sel)
+
+
+def read_tempo_idx(a):
+    """one short session: the value of mp.tempo_idx on the Pocket now, or None when it cannot be read"""
+    p = new_plan("tempo_probe", a); p.begin("read the tempo index"); p.cap("MISC", 0.5, 1.0); p.end()
+    text = execute(p, False)
+    for c in build_caps(attach_gates(parse_log(text))).values():
+        if c["group"] == "MISC":
+            r = {x["field"]: x for x in field_results(c)}.get("mp.tempo_idx")
+            return r["v2"] if r and r["seen"] else None
+    return None
+
+
+def sync_menu(a):
+    """re-learn the menu state from the Pocket before a tempo gate: a remembered state that went stale (a run stopped half-way, the owner changed the tempo) no longer sends R04 to the wrong row"""
+    st = MenuState(*(json.loads((OUT / "menu.json").read_text()) if (OUT / "menu.json").exists() else (0, 0)))
+    new = state_from_tempo_idx(read_tempo_idx(a), st)
+    save_menu(new)
+    return st, new
+
+
 def save_menu(st): (OUT / "menu.json").write_text(json.dumps([st.mode, st.sel]))
 
 

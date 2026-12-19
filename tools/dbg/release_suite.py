@@ -214,6 +214,10 @@ def g_coverage(ctx):
 
 def g_tempo(ctx):
     why, logs, st_all = [], [], "PASS"
+    if not ctx.dry:
+        old, new = MG.sync_menu(ctx.a)
+        if (old.mode, old.sel) != (new.mode, new.sel):
+            why.append(f"the remembered menu state {(old.mode, old.sel)} was stale; the Pocket's tempo index gives {(new.mode, new.sel)}")
     for target in ("1.25", "1.75"):
         p, st = MG.gate_tempo(ctx.a, target)
         text = MG.execute(p, ctx.dry)

@@ -36,6 +36,10 @@ SPECS = [
     ("11 MP3 32k cbr96 stereo", "mp3", 32000, 2, 0, ["-b", "96", "-m", "s"], "MPEG-1 at 32 kHz"),
     ("12 MP3 22k cbr64 mono", "mp3", 22050, 1, 0, ["-b", "64", "-m", "m"], "MPEG-2 (LSF) mono"),
     ("13 MP3 44k cbr128 mono", "mp3", 44100, 1, 0, ["-b", "128", "-m", "m"], "MPEG-1 mono"),
+    ("14 MP3 24k cbr64 stereo", "mp3", 24000, 2, 0, ["-b", "64", "-m", "s"], "MPEG-2 (LSF) at 24 kHz"),
+    ("15 MP3 16k cbr32 mono", "mp3", 16000, 1, 0, ["-b", "32", "-m", "m"], "MPEG-2 (LSF) at 16 kHz"),
+    ("16 MP3 11k cbr32 mono", "mp3", 11025, 1, 0, ["-b", "32", "-m", "m"], "MPEG-2.5 at 11.025 kHz"),
+    ("17 MP3 8k cbr16 mono", "mp3", 8000, 1, 0, ["-b", "16", "-m", "m"], "MPEG-2.5 at 8 kHz, the lowest rate"),
 ]
 
 CHORDS = [(220.0, 277.18, 329.63), (196.0, 246.94, 293.66), (174.61, 220.0, 261.63), (196.0, 246.94, 392.0)]   # Am, G, F, G(add)

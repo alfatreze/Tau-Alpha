@@ -1,6 +1,6 @@
 # Coverage test: every supported format, played and scored over JTAG
 
-Status: **built and host-tested (B-1369), not yet run on a Pocket.** It answers the owner's request of 2026-12-19 for "a longer test that exercises all different types of music and formats". The release suite's other gates (R01 to R05) measure one album; this one walks a playlist.
+Status: **built, host-tested and run on a Pocket (B-1369 to B-1374).** It answers the owner's request of 2026-12-19 for "a longer test that exercises all different types of music and formats". The release suite's other gates (R01 to R05) measure one album; this one walks a playlist.
 
 ## What it is
 
@@ -25,10 +25,17 @@ A track **FAILS** on a hard counter that moves (errors, acct_bad, seek_fail, pol
 
 The first session restarts its track (a long left hold). Every session closes with one more NPS capture, the track playing after the boundary; when that is still the same track (rate and length of the planned entry) the runner presses Next once before the next session, and notes it in the table. A session whose track does not fit its planned entry is matched to one of the next three entries that has a known rate and length (an entry of unknown format fits nothing, so it cannot swallow a session); when none fits it stays a FAIL with the advice to restart the playlist. Run 3 on DEV 262 (B-1371) fell out of step at the long real tracks because of exactly this.
 
+## Guards (B-1374)
+
+- The generated album has 17 tracks of 70 s: 5 FLAC and 12 MP3, with MP3 at every rate from 8 to 48 kHz (8, 11.025, 16, 22.05, 24, 32, 44.1, 48). The 30 s `rate-test/` tracks are no longer walked: a session takes longer than the track, so they were skipped or mis-scored.
+- A session with no player readings is a FAIL; two in a row stop the walk, with the advice to check that the **walk playlist**, not an album, is in the queue (an album queue ends and the player stops).
+- R04 re-learns its menu state from `mp.tempo_idx` before it presses anything (`mera_gates.sync_menu`), so a stale `work/gates/menu.json` can no longer send it to the wrong row. Pitch mode is not recognised and keeps the remembered state.
+- The card must be re-synced after this change (the four new MP3 files, a new playlist, an index rebuild): an owner-approved card write, `docs/project/CARD_INSTALL_PROCEDURE.md`.
+
 ## Limits (stated, not hidden)
 
 - **Cue tracks and chapters** are not in the playlist: a playlist names files, and a cue file is many tracks. Walk a cue album by starting it from the library and passing the manifest of `coverage_plan.py album --album "CUE I Mp3 Cue Cbr"` (made from an index that has the cue marks); the boundaries between its segments are the "natural boundary" of each session.
-- **Tempo** is not exercised: it needs the Settings menu, which R04 steers with a remembered cursor that can go out of step. A tempo walk waits for a way to set it without the menu.
+- **Tempo** is not exercised by R12: it needs the Settings menu (R04 steers it by button presses, and now re-learns its state from `mp.tempo_idx`).
 - **Audio quality** (clicks, dropouts) is not heard by this test; R10 (loopback recording) is the gate for that.
 - The synthetic tracks load the decoder realistically but are not music: they do not replace listening.
 - A walk that falls out of step (the Pocket was paused, or skipped a track) fails the tracks whose rate or length mismatch, and the cause shows in the table.

@@ -154,6 +154,7 @@ def score_track(text, entry):
     return out
 
 
+LOST_STOP = 2                              # sessions in a row without player readings after which the walk stops (every further one would only repeat it)
 AHEAD = 3                                  # how many planned tracks ahead a session may have landed in (a track skipped, or the walk began late in the previous one)
 
 
@@ -215,7 +216,7 @@ def run_walk(a, entries, first=0, last=None, dry=False):
     """-> (status, why, logs, table text). One session per planned track, from `first`; the first session restarts the track it is in (the owner may have started the
     playlist a while before), and a session is matched to the planned track the Pocket really played (align). A session that cannot run is a FAIL and the walk goes on."""
     last = len(entries) - 1 if last is None else min(last, len(entries) - 1)
-    rows, logs, cursor, n = [], [], first, 0
+    rows, logs, cursor, n, lost, stopped = [], [], first, 0, 0, None
     while cursor <= last:
         e = entries[cursor]
         p = track_plan(a, cursor, e, restart=(n == 0))
@@ -237,11 +238,19 @@ def run_walk(a, entries, first=0, last=None, dry=False):
                 s["note"] = (s.get("note", "") + "; " if s.get("note") else "") + nxt
         print(f"    -> {s['status']} {'; '.join(s['why'] + ([s['note']] if s.get('note') else []))}", flush=True)
         cursor = j + 1; n += 1
+        lost = lost + 1 if s["why"] and s["why"][0].startswith("no readings") else 0
+        if lost >= LOST_STOP:
+            stopped = (f"stopped after {lost} sessions with no player readings: the player stopped or the debug port lost it (is the walk playlist in the queue? "
+                       "an album queue ends and the player stops)")
+            break
     if dry:
         return "SKIPPED", ["dry run"], [], ""
     walked = {i for i, _, _ in rows}
     status, why = summarise(rows)
     skipped = [i for i in range(first, last + 1) if i not in walked]
-    if skipped:
+    if stopped:
+        why.append(stopped)
+        status = "FAIL"
+    elif skipped:
         why.append("not walked: " + ", ".join(f"#{i + 1}" for i in skipped))
     return status, why, logs, table(rows)

@@ -31,7 +31,8 @@ tmp = tempfile.mkdtemp()
 index = None
 if have_tools:
     man = MM.build(tmp, 3)
-    check(len(man) == 13 and len({m["path"] for m in man}) == 13, "the album has 13 tracks with distinct names")
+    check(len(man) == 17 and len({m["path"] for m in man}) == 17, "the album has 17 tracks with distinct names")
+    check({m["rate"] for m in man if m["codec"] == 1} >= {8000, 11025, 16000, 22050, 24000, 32000, 44100, 48000}, "MP3 is generated at every rate from 8 to 48 kHz")
     ent, pls, warns = L.scan(Path(tmp) / "Assets/tau/common")
     index = L.build_index(ent, pls, warns)
     ix = L.parse(index)
@@ -139,6 +140,18 @@ check(tb.count("\n") == 5 and "b.mp3" in tb, "the report table has a row per tra
 zero = track_log(rate=0, total_s=0)
 sz = CW.score_track(zero, ENT)
 check(sz["status"] == "FAIL" and any("no readings" in w for w in sz["why"]), f"a log with zero player readings is a FAIL, not a PASS ({sz['status']} {sz['why']})")
+
+# the walk stops after two sessions in a row with no player readings
+if Path(A.elf).exists():
+    ents5 = [dict(ENT, path=f"t{i}.flac") for i in range(5)]
+    calls2 = []
+    orig2 = CW.MG.execute
+    CW.MG.execute = lambda p, dry: (calls2.append(1), track_log(rate=0, total_s=0))[1]
+    try:
+        st, why, logs, tab = CW.run_walk(A, ents5)
+    finally:
+        CW.MG.execute = orig2
+    check(len(calls2) == CW.LOST_STOP and st == "FAIL" and any("stopped after" in w and "walk playlist" in w for w in why), f"the walk stops after {CW.LOST_STOP} sessions without readings ({len(calls2)} ran, {why[-1][:60]})")
 
 # alignment: the walk began late in the previous track, so a session lands in a later planned track
 E48 = dict(ENT, path="b.flac", rate=48000); E32 = dict(ENT, path="c.flac", rate=32000)

@@ -8,7 +8,7 @@
 
 The playlist mixes the generated TAU Coverage album (tools/make_coverage_media.py: the format edges the real library lacks) with real tracks of the card's own
 library picked by category: MP3 at 128 and 192 kbit/s, a variable-bitrate one, one the index has no rate for, FLAC 16-bit with and without
-a cover, the longest track of at most 12 min, and the `rate-test` album (16/22.05/24/32 kHz and mono). A manifest entry is
+a cover, the longest track of at most 12 min, (the 30 s `rate-test` tracks are left out: a session outlasts them, the generated album covers those rates). A manifest entry is
 {path, codec (1 MP3, 2 FLAC), rate (None when the index has none), ch, bits, length_s, kind (plain | cue | chap), note}; the walk compares what the Pocket reports
 (np.rate, np.total) with it, so a walk that fell out of step with the playlist is noticed. No card access: the index is a file (the card's, or a backup).
 Docs: docs/specs/features/build-release/COVERAGE_TEST.md.
@@ -62,9 +62,7 @@ def pick_real(ix):
     first(lambda i: flac(i) and D[i]["cover_kib"] > 0 and 60 < ix.tracks[i][2] < 400, "real FLAC 16-bit with a cover")
     first(lambda i: flac(i) and D[i]["cover_kib"] == 0 and 60 < ix.tracks[i][2] < 400, "real FLAC 16-bit, no cover")
     first(lambda i: ix.tracks[i][2] <= 720, "the longest track of at most 12 min (a long seek and landing)", key=lambda i: ix.tracks[i][2], rev=True)
-    for i in plain:
-        if rel_path(ix, i).startswith("rate-test/") and i not in used:
-            used.add(i); out.append((i, "rate-test album"))
+    # the 30 s `rate-test/` tracks are not walked: a session takes longer than the track (the generated album has 70 s tracks at 24, 16, 11.025 and 8 kHz instead)
     return out
 
 
