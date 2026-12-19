@@ -35,6 +35,7 @@ def load_manifest(path):
     return m
 
 
+MICRO_S = 40                               # a track of at most this long gets the micro session (no seeks): the compact one would outlast it
 SHORT_S = 120                              # a track of at most this long gets the compact session: the full one takes about 115 s and would run over its boundary
 
 
@@ -42,12 +43,23 @@ def track_plan(a, idx, entry, restart=False):
     """the session of track `idx` (0-based) of the manifest: captures NPS, ERR at the start, TRKDEC decode share, (the seeks), ERR and SEEK after them, ACC over the landing and the boundary.
     A track of at most SHORT_S seconds gets one seek and shorter windows (about 55 s in all, 98 s estimated), so the session ends just inside the next track; a longer one gets three seeks (about 85 s, 120 s estimated)."""
     short = 0 < entry.get("length_s", 0) <= SHORT_S
+    micro = 0 < entry.get("length_s", 0) <= MICRO_S
     p = MG.new_plan(f"cov{idx:02d}", a)
     p.begin(f"coverage track {idx + 1}: {entry['path']}")
     if restart:
         p.mark("restart the track (long left hold to its start)")
         p.press(["left"], 4600)
         p.sleep(1500)
+    if micro:                              # no seeks: NPS, ERR, TRKDEC, then ACC across the boundary and the closing NPS
+        p.cap("NPS", 0.5, 1.0)
+        p.cap("ERR", 0.5, 1.0)
+        p.cap("TRKDEC", 0.5, 2.0)
+        p.mark("TRANS the boundary")
+        c = p.arm("ACC"); p.sleep(500); p.read(c, 1); p.sleep(12000); p.read(c, 2)
+        p.mark("TRANS end")
+        p.cap("NPS", 0.5, 1.0)
+        p.end()
+        return p
     p.cap("NPS", 0.5 if short else 1.0, 1.0 if short else 1.5)
     p.cap("ERR", 0.5, 1.0 if short else 1.5)
     p.cap("TRKDEC", 0.5 if short else 1.0, 3.0 if short else 5.0)

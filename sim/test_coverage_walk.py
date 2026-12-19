@@ -175,6 +175,14 @@ try:
 finally:
     CW.MG.new_plan, CW.MG.execute = orig
 
+# a track of 40 s or less gets the micro session: no seeks, much shorter
+if Path(A.elf).exists():
+    mic = CW.track_plan(A, 0, dict(ENT, length_s=30)); sh = CW.track_plan(A, 0, dict(ENT, length_s=70))
+    check(not any(l.startswith("fast_press") for l in mic.lines) and mic.est_s < sh.est_s - 20, f"a 30 s track gets a session without seeks ({mic.est_s:.0f} s against {sh.est_s:.0f} s)")
+    check(sum(1 for l in mic.lines if l.startswith("cap_arm")) == 5, "the micro session arms NPS, ERR, TRKDEC, ACC and the closing NPS")
+    sc = CW.score_track(track_log(), dict(ENT, length_s=70))
+    check(sc["status"] == "PASS", "the scorer still reads a log of the full shape")
+
 # a short track gets the compact session (one seek, a shorter plan); a long one the full session
 if Path(A.elf).exists():
     short = CW.track_plan(A, 0, dict(ENT, length_s=70)); full = CW.track_plan(A, 0, dict(ENT, length_s=300))
