@@ -134,3 +134,8 @@ Counters that exist (Diagnostic Build, Info page): `MP SEEKS`, `MP SEEK FAIL`, `
 | H2 seek to about 5:00 | minutes off | | |
 | H2 seek to about 10:00 | minutes off | | |
 | H1 first chapter play after a cold start: beeps heard in full | yes | | |
+
+## 7. JTAG proof of the track structure (`tools/dbg/cue_walk.py`, B-1378)
+
+What a person would check by ear in C4 to C6 for the structure alone, read from the player's own variables over the debug port (Diagnostic Build with the debug-port bitstream, DEV 262): start the album on its first track, then `python3 tools/dbg/cue_walk.py --elf work/diagnostics/player2/fw2.elf --album "CUE A External Image"`. One session restarts the first track, presses Next to each following track, Previous back to the first (a Back at more than 3 s restarts, so each step presses it twice), then one long scrub. At each step it reads the rate, the length and the position and compares them with the start list of `work/cue_test_media/expected.json`: each track must show the length of its own segment (not the whole image) and a position within 6 s of its start, the hard counters must stay at zero (resyncs warn), and the scrub must land in a track of the sheet at a position inside it. The table goes to `work/gates/cue_<album letter>_<UTC>.md`. **It cannot** hear the audio (the beeps and pitches, gaps and clicks: C4's sound, C5's "no click", A against G) and does not check the exact landing of the scrub or of MP3 chapter marks (section 6): those stay with the ear and the loopback. The last track of a file has no end in the start list, so its length is not checked (its start is). Single-track albums (H1 chapters, K) are not a fit for it.
+
