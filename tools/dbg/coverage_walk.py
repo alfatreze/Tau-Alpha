@@ -35,10 +35,14 @@ def load_manifest(path):
     return m
 
 
-def track_plan(a, idx, entry):
+def track_plan(a, idx, entry, restart=False):
     """the session of track `idx` (0-based) of the manifest: captures NPS, ERR at the start, TRKDEC decode share, (the seeks), ERR and SEEK after them, ACC over the landing and the boundary"""
     p = MG.new_plan(f"cov{idx:02d}", a)
     p.begin(f"coverage track {idx + 1}: {entry['path']}")
+    if restart:
+        p.mark("restart the track (long left hold to its start)")
+        p.press(["left"], 4600)
+        p.sleep(1500)
     p.cap("NPS", 1.0, 1.5)
     p.cap("ERR", 0.5, 1.5)
     p.cap("TRKDEC", 1.0, 5.0)
@@ -64,7 +68,7 @@ def _num(cap, field):
 def score_track(text, entry):
     """-> dict(status PASS|WARN|FAIL, why [str], rate, total_s, dec_pct, resyncs {start, seeks}, under)"""
     ev = MG.attach_gates(MG.parse_log(text))
-    out = {"status": "PASS", "why": [], "rate": None, "total_s": None, "dec_pct": None, "resyncs": {}, "under": 0}
+    out = {"status": "PASS", "why": [], "rate": None, "total_s": None, "dec_pct": None, "resyncs": {}, "under": 0, "out_of_step": False}
     aborts = MG.abort_checks(ev)
     if aborts:
         out.update(status="FAIL", why=["aborted: " + "; ".join(aborts)])
@@ -79,8 +83,10 @@ def score_track(text, entry):
     out["rate"] = rate
     out["total_s"] = round(total / rate, 1) if rate and total else None
     if entry.get("rate") and rate and rate != entry["rate"]:
+        out["out_of_step"] = True
         out["why"].append(f"rate {rate} Hz on the Pocket, the plan expects {entry['rate']} Hz (out of step with the playlist, or the format is played at another rate)")
     if entry.get("length_s") and out["total_s"] and abs(out["total_s"] - entry["length_s"]) > LENGTH_TOL_S:
+        out["out_of_step"] = True
         out["why"].append(f"length {out['total_s']} s on the Pocket, the plan expects {entry['length_s']} s")
     gates, _, _ = MG.analyse(ev)
     warn = []
@@ -110,6 +116,24 @@ def score_track(text, entry):
     return out
 
 
+AHEAD = 3                                  # how many planned tracks ahead a session may have landed in (a track skipped, or the walk began late in the previous one)
+
+
+def align(entries, cursor, text):
+    """-> (index, score): the manifest entry the session really played. It is scored against the planned `cursor` first; when the Pocket's rate or length does not fit,
+    the next AHEAD entries are tried and the first that fits wins (note added); when none fits the session stays a FAIL against the planned entry."""
+    s = score_track(text, entries[cursor])
+    if not s["out_of_step"]:
+        return cursor, s
+    for j in range(cursor + 1, min(cursor + 1 + AHEAD, len(entries))):
+        t = score_track(text, entries[j])
+        if not t["out_of_step"]:
+            t["note"] = f"re-synced: the Pocket was in planned track {j + 1}, track(s) {cursor + 1}-{j} were not walked"
+            return j, t
+    s["note"] = "no planned track of the next few fits: the walk is out of step (start the playlist at its first track)"
+    return cursor, s
+
+
 def summarise(rows):
     """rows: [(index, entry, score)] -> (gate status, why list for the report)"""
     n = {s: sum(1 for r in rows if r[2]["status"] == s) for s in ("PASS", "WARN", "FAIL")}
@@ -125,30 +149,37 @@ def table(rows):
     for i, e, s in rows:
         r = s["resyncs"] or {}
         lines.append(f"| {i + 1} | {e['path']} | {s['status']} | {s['rate'] or '?'} | {s['total_s'] or '?'} | {s['dec_pct'] if s['dec_pct'] is not None else '?'} | "
-                     f"{r.get('start', '?')} / {r.get('seeks', '?')} | {'; '.join(s['why']) or e.get('note', '')} |")
+                     f"{r.get('start', '?')} / {r.get('seeks', '?')} | {'; '.join(s['why'] + ([s['note']] if s.get('note') else [])) or e.get('note', '')} |")
     return "\n".join(lines) + "\n"
 
 
 def run_walk(a, entries, first=0, last=None, dry=False):
-    """-> (status, why, logs, table text). One session per track; a session that cannot run is a FAIL for that track and the walk goes on."""
+    """-> (status, why, logs, table text). One session per planned track, from `first`; the first session restarts the track it is in (the owner may have started the
+    playlist a while before), and a session is matched to the planned track the Pocket really played (align). A session that cannot run is a FAIL and the walk goes on."""
     last = len(entries) - 1 if last is None else min(last, len(entries) - 1)
-    rows, logs = [], []
-    for i in range(first, last + 1):
-        e = entries[i]
-        p = track_plan(a, i, e)
+    rows, logs, cursor, n = [], [], first, 0
+    while cursor <= last:
+        e = entries[cursor]
+        p = track_plan(a, cursor, e, restart=(n == 0))
         if dry:
             MG.execute(p, True)
+            cursor += 1; n += 1
             continue
-        print(f"  coverage {i + 1}/{len(entries)}: {e['path']}", flush=True)
+        print(f"  coverage {cursor + 1}/{len(entries)}: {e['path']}", flush=True)
         try:
             text = MG.execute(p, False)
-            s = score_track(text, e)
+            j, s = align(entries, cursor, text)
         except SystemExit as x:
-            s = {"status": "FAIL", "why": [f"session failed: {x}"], "rate": None, "total_s": None, "dec_pct": None, "resyncs": {}, "under": 0}
-        rows.append((i, e, s))
-        logs.append(f"cov{i:02d}")
-        print(f"    -> {s['status']} {'; '.join(s['why'])}", flush=True)
+            j, s = cursor, {"status": "FAIL", "why": [f"session failed: {x}"], "rate": None, "total_s": None, "dec_pct": None, "resyncs": {}, "under": 0}
+        rows.append((j, entries[j], s))
+        logs.append(f"cov{cursor:02d}")
+        print(f"    -> {s['status']} {'; '.join(s['why'] + ([s['note']] if s.get('note') else []))}", flush=True)
+        cursor = j + 1; n += 1
     if dry:
         return "SKIPPED", ["dry run"], [], ""
+    walked = {i for i, _, _ in rows}
     status, why = summarise(rows)
+    skipped = [i for i in range(first, last + 1) if i not in walked]
+    if skipped:
+        why.append("not walked: " + ", ".join(f"#{i + 1}" for i in skipped))
     return status, why, logs, table(rows)

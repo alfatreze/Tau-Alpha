@@ -133,6 +133,25 @@ check(CW.summarise(rows[:1] + rows[2:])[0] == "PASS", "WARN alone does not fail 
 tb = CW.table(rows)
 check(tb.count("\n") == 5 and "b.mp3" in tb, "the report table has a row per track")
 
+# alignment: the walk began late in the previous track, so a session lands in a later planned track
+E48 = dict(ENT, path="b.flac", rate=48000); E32 = dict(ENT, path="c.flac", rate=32000)
+ents3 = [ENT, E48, E32]
+j, sc = CW.align(ents3, 0, track_log(rate=RATE))
+check(j == 0 and sc["status"] == "PASS" and not sc.get("note"), "a session in the planned track is scored against it")
+j, sc = CW.align(ents3, 0, track_log(rate=48000))
+check(j == 1 and sc["status"] == "PASS" and "re-synced" in sc["note"] and "1-1" in sc["note"], f"a session one track ahead is matched to it with a note ({j} {sc.get('note')})")
+j, sc = CW.align(ents3, 0, track_log(rate=32000))
+check(j == 2 and "1-2" in sc["note"], "a session two tracks ahead is matched too")
+j, sc = CW.align(ents3, 0, track_log(rate=22050))
+check(j == 0 and sc["status"] == "FAIL" and "out of step" in sc["note"], "a session that fits none of the next few stays a FAIL with the advice to restart the playlist")
+j, sc = CW.align(ents3, 1, track_log(rate=RATE))
+check(j == 1 and sc["status"] == "FAIL" and "out of step" in sc["note"], "alignment only looks forward, never back")
+
+# the first session restarts the track it is in; the others do not
+if Path(A.elf).exists():
+    t0 = "\n".join(CW.track_plan(A, 0, ENT, restart=True).lines); t1 = "\n".join(CW.track_plan(A, 1, ENT).lines)
+    check(t0.count("fast_press") == t1.count("fast_press") + 1, "the first session has one more press (the long left hold) than the others")
+
 # the manifest loader refuses a file that is not a manifest
 bad = Path(tempfile.mkdtemp()) / "m.json"; bad.write_text("[]")
 try: CW.load_manifest(bad); check(False, "an empty manifest is refused")
