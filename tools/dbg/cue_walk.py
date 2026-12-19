@@ -9,7 +9,7 @@ What it proves: each cue track opens at its own start (position within a few sec
 the counters stay clean across the boundaries (hard counters FAIL, resyncs WARN as in the coverage walk), and a long scrub lands in a valid track at a valid position.
 What it cannot prove: that the audio is the right audio (the ear and the loopback do that), and the exact landing of a scrub (it is checked for validity, not for the second).
 
-  python3 tools/dbg/cue_walk.py --elf work/diagnostics/player2/fw2.elf --album "CUE A External Image"      (the album is playing on its first track)
+  python3 tools/dbg/cue_walk.py --elf work/diagnostics/player2/fw2.elf --album "CUE A External Image"      (the album is PAUSED on its first track: the session presses A itself)
 """
 import argparse, json, sys, time
 from pathlib import Path
@@ -36,9 +36,11 @@ def lengths_from_expected(exp):
 
 
 def album_plan(a, n):
-    """the session for an album of n tracks that is playing its first track"""
+    """the session for an album of n tracks that is paused on its first track"""
     p = MG.new_plan("cuewalk", a)
     p.begin(f"cue album walk, {n} tracks")
+    p.mark("play: the album waits paused on its first track (a session needs about 30 s to start, a cue track of 30 s would be over)")
+    p.press(["a"]); p.sleep(1200)
     p.mark("restart the first track")
     p.press(["left"], 4600); p.sleep(1500)
     p.cap("NPS", 0.5, 1.0); p.cap("ERR", 0.5, 1.0)

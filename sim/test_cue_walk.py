@@ -82,7 +82,7 @@ class A: elf = str(ROOT / "work/diagnostics/player2/fw2.elf"); header = str(ROOT
 if Path(A.elf).exists():
     txt = "\n".join(CWK.album_plan(A, 4).lines)
     check(txt.count("cap_arm") == 11, f"the plan arms 11 captures for 4 tracks ({txt.count('cap_arm')})")
-    check(txt.count("fast_press") >= 1 + 3 + 6 + 1, "the plan presses restart, 3 Next, 3 x 2 Previous and the scrub")
+    check(txt.count("fast_press") >= 1 + 1 + 3 + 6 + 1, "the plan presses play, restart, 3 Next, 3 x 2 Previous and the scrub")
 else:
     print("note: no Diagnostic ELF here, the plan was not exercised")
 
