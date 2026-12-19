@@ -29,7 +29,7 @@ The first session restarts its track (a long left hold). Every session closes wi
 
 - The generated album has 17 tracks of 70 s: 5 FLAC and 12 MP3, with MP3 at every rate from 8 to 48 kHz (8, 11.025, 16, 22.05, 24, 32, 44.1, 48). The 30 s `rate-test/` tracks are no longer walked: a session takes longer than the track, so they were skipped or mis-scored.
 - A session with no player readings is a FAIL; two in a row stop the walk, with the advice to check that the **walk playlist**, not an album, is in the queue (an album queue ends and the player stops).
-- R04 re-learns its menu state from `mp.tempo_idx` before it presses anything (`mera_gates.sync_menu`), so a stale `work/gates/menu.json` can no longer send it to the wrong row. Pitch mode is not recognised and keeps the remembered state.
+- R04 learns its menu state from a failed check: the tempo index the Pocket stored is where the Settings cursor really ended (it is only stored when it changes, so it cannot be read at rest), and the gate retries that target once from there (`release_suite.g_tempo`). A stale `work/gates/menu.json` now costs one retry and a note, not the gate. Pitch mode is not recognised and keeps the remembered state.
 - The card must be re-synced after this change (the four new MP3 files, a new playlist, an index rebuild): an owner-approved card write, `docs/project/CARD_INSTALL_PROCEDURE.md`.
 
 ## Limits (stated, not hidden)

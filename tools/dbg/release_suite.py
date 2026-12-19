@@ -214,15 +214,19 @@ def g_coverage(ctx):
 
 def g_tempo(ctx):
     why, logs, st_all = [], [], "PASS"
-    if not ctx.dry:
-        old, new = MG.sync_menu(ctx.a)
-        if (old.mode, old.sel) != (new.mode, new.sel):
-            why.append(f"the remembered menu state {(old.mode, old.sel)} was stale; the Pocket's tempo index gives {(new.mode, new.sel)}")
     for target in ("1.25", "1.75"):
         p, st = MG.gate_tempo(ctx.a, target)
         text = MG.execute(p, ctx.dry)
         if ctx.dry: continue
         ok, ti = MG.verify_nav(text, target); MG.save_menu(st)
+        if not ok:                                     # the remembered stretch speed was stale: the index the Pocket stored is where the cursor really ended, so learn it and retry once
+            real = MG.state_from_tempo_idx(ti["v2"] if ti and ti.get("seen") else None, st)
+            if (real.mode, real.sel) != (st.mode, st.sel):
+                why.append(f"{target}x: the remembered menu state {(st.mode, st.sel)} was stale (the Pocket stored tempo index {ti['v2']}); retried once from {(real.mode, real.sel)}")
+                MG.save_menu(real)
+                p, st = MG.gate_tempo(ctx.a, target)
+                text = MG.execute(p, ctx.dry)
+                ok, ti = MG.verify_nav(text, target); MG.save_menu(st)
         v, w = mera_verdict(text, "tempo" + target.replace(".", ""))
         if not ok: v = "FAIL"; w = w + [f"tempo_idx check failed ({ti})"]
         if v == "FAIL": st_all = "FAIL"

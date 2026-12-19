@@ -147,13 +147,13 @@ for name, old, new in MUT:
         "reloaded" not in " ".join(ns["sleep_verdict"](before(), "ABORT no debug port answer: x\n", wall_s=10)[1])
     check(caught, f"mutant caught: {name}")
 
-# R04's menu state is re-learned from mp.tempo_idx, so a stale menu.json cannot send it to the wrong row
+# R04's menu state is re-learned from the mp.tempo_idx a failed check stored, so a stale menu.json costs one retry and not the gate
 MGm = RS.MG
 st0 = MGm.MenuState(2, 3)
 for idx, want in ((2, (0, 3)), (3, (2, 0)), (4, (2, 1)), (6, (2, 3)), (7, (2, 4)), (1, (2, 3)), (None, (2, 3)), (9, (2, 3))):
     n = MGm.state_from_tempo_idx(idx, st0)
     check((n.mode, n.sel) == want, f"tempo_idx {idx} gives menu state {want} (got {(n.mode, n.sel)})")
-check("sync_menu(ctx.a)" in SRC.split("def g_tempo")[1].split("def g_acct")[0], "R04 syncs the menu state before it presses anything")
+check("retried once" in SRC.split("def g_tempo")[1].split("def g_acct")[0] and "sync_menu" not in SRC, "R04 learns the real menu state from a failed check and retries once")
 
 print("FAILED" if fails else "PASSED")
 sys.exit(1 if fails else 0)
