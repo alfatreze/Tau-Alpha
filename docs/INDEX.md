@@ -343,6 +343,7 @@ Every Markdown document of the repository outside `third_party/`, `docs/interop/
 |---|---|---|
 | [AUDIOBOOK_IDEAS_PARKED.md](specs/features/audio/AUDIOBOOK_IDEAS_PARKED.md) | Audiobook features: parked ideas (for later exploration) |  |
 | [AUDIO_FIRST_TRACK_LOAD_SPEC.md](specs/features/audio/AUDIO_FIRST_TRACK_LOAD_SPEC.md) | Audio-first track load |  |
+| [CROSSFEED_SPEC.md](specs/features/audio/CROSSFEED_SPEC.md) | Headphone crossfeed (0.9 goal 9.1): draft spec |  |
 | [CYMO_AUDIO_ENGINE.md](specs/features/audio/CYMO_AUDIO_ENGINE.md) | Cymo audio engine: audit, findings and proposal |  |
 | [CYMO_GAIN_STAGE_DESIGN.md](specs/features/audio/CYMO_GAIN_STAGE_DESIGN.md) | Cymo C3 slice 2: the hardware gain stage (design, 2026-10-07) |  |
 | [CYMO_HALCYON_SPEC.md](specs/features/audio/CYMO_HALCYON_SPEC.md) | Halcyon: the Cymo EQ (macro-control layer over six biquad stages) (design, 2026-10-07) |  |
@@ -378,6 +379,7 @@ Every Markdown document of the repository outside `third_party/`, `docs/interop/
 
 | File | Title | Status |
 |---|---|---|
+| [DOCKED_16_9_SPEC.md](specs/features/graphics/DOCKED_16_9_SPEC.md) | Docked mode with a 16:9 layout (0.9 goal 9.9): draft spec |  |
 | [FONT_SPEC.md](specs/features/graphics/FONT_SPEC.md) | Fonts: Space Grotesk (SemiBold, Bold) loaded from the cold image, selectable in Appearance |  |
 | [HELIOS_SPEC.md](specs/features/graphics/HELIOS_SPEC.md) | Helios (UI controller / graphics library) over Talos (the 2D blit engine) |  |
 
@@ -440,6 +442,7 @@ Every Markdown document of the repository outside `third_party/`, `docs/interop/
 | [LAYERED_WAVE_METER_SPEC.md](specs/features/meters/LAYERED_WAVE_METER_SPEC.md) | Layered Wave meter |  |
 | [LAYERED_WAVE_PERF_PLAN.md](specs/features/meters/LAYERED_WAVE_PERF_PLAN.md) | Layered Wave performance plan (D-T14) |  |
 | [LAYERED_WAVE_WASM.md](specs/features/meters/LAYERED_WAVE_WASM.md) | Layered Wave as WebAssembly (B-959; phase 1 done 2026-11-06, host-simulated) |  |
+| [LYRICS_METER_SPEC.md](specs/features/meters/LYRICS_METER_SPEC.md) | Lyrics meter (0.9 goal 9.7): draft spec |  |
 | [METER_MODULE_SPEC.md](specs/features/meters/METER_MODULE_SPEC.md) | Meter module structure: one manifest, one contract, one preview stack |  |
 | [METER_PACKS_PLAYER2.md](specs/features/meters/METER_PACKS_PLAYER2.md) | Loadable meters on Player 2 (packs) |  |
 | [METER_PRESETS_EXTERNAL.md](specs/features/meters/METER_PRESETS_EXTERNAL.md) | Meter presets loaded from outside the meter (draft, 2026-11-06; nothing built) |  |
@@ -461,6 +464,7 @@ Every Markdown document of the repository outside `third_party/`, `docs/interop/
 |---|---|---|
 | [FAVORITES_SPEC.md](specs/features/playback/FAVORITES_SPEC.md) | Favorites (0.9 goal 9.2): draft spec |  |
 | [PLAYLISTS_EDIT_SPEC.md](specs/features/playback/PLAYLISTS_EDIT_SPEC.md) | Edit and create playlists in the player (0.9 goal 9.3): draft spec |  |
+| [PLAY_STATISTICS_SPEC.md](specs/features/playback/PLAY_STATISTICS_SPEC.md) | Track statistics and play metrics (0.9 goal 9.5): draft spec |  |
 | [SCRUB_SEEK_SPEC.md](specs/features/playback/SCRUB_SEEK_SPEC.md) | Scrub seek (Now Playing, hold Left/Right) |  |
 | [SLEEP_RESUME_SPEC.md](specs/features/playback/SLEEP_RESUME_SPEC.md) | Sleep and exact resume (Pocket sleep, no user-visible save states) |  |
 | [UPNEXT_QUEUE_SPEC.md](specs/features/playback/UPNEXT_QUEUE_SPEC.md) | Temporary "Up next" queue (0.9 goal 9.4): draft spec |  |
@@ -470,6 +474,8 @@ Every Markdown document of the repository outside `third_party/`, `docs/interop/
 | File | Title | Status |
 |---|---|---|
 | [ABOUT_PAGE_SPEC.md](specs/features/settings-ui/ABOUT_PAGE_SPEC.md) | About page (normal build) and the Info/Diagnostics split: rows to review |  |
+| [LOCALIZATION_SPEC.md](specs/features/settings-ui/LOCALIZATION_SPEC.md) | Localization (0.9 goal 9.6): draft spec |  |
+| [THEME_ACCENT_UNIFIED_SPEC.md](specs/features/settings-ui/THEME_ACCENT_UNIFIED_SPEC.md) | Themes and accent as one system (0.9 goal 9.8): draft spec |  |
 | [THEME_FILE_FORMAT.md](specs/features/settings-ui/THEME_FILE_FORMAT.md) | tau-assets.bin: the theme file (step 0d) and the meter preset file (M4), as built |  |
 | [THEME_SPEC.md](specs/features/settings-ui/THEME_SPEC.md) | Theme spec (design only, nothing built) |  |
 

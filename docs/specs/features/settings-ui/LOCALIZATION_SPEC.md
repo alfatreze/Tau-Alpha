@@ -1,9 +1,23 @@
 # Localization (0.9 goal 9.6): draft spec
 
-Status: **DRAFT, not built.** 2026-12-20. Scope: `RELEASE_0_9_SCOPE.md` section 3.6. Defaults below are taken without owner input (D-R02 item 5) and adjusted in testing. Phase D, after the themes rework (layout first, strings after).
+Status: **DRAFT, not built.** 2026-12-20 (revised the same day: Japanese and Chinese added). Scope: `RELEASE_0_9_SCOPE.md` section 3.6. Defaults below are taken without owner input (D-R02 item 5) and adjusted in testing. Phase D, after the themes rework (layout first, strings after).
 
-## 1. Scope line (default)
-**Latin-1 languages only** for 0.9: English (source), French, German, Spanish, Italian, Portuguese, Dutch, Swedish, Danish, Norwegian, Finnish (accents within 0x20-0x7E and 0xA0-0xFF; some Nordic and Finnish letters are in Latin-1). Cyrillic, Greek, CJK and right-to-left scripts are **out**: the on-chip font memory (about 24 M10K for 191 glyphs) cannot hold them and a PSRAM glyph fetch was rejected for timing (`FONT_SPEC.md:25`); a separate decision for 0.10. Tag text stays as Omega folds it.
+## 1. Scope line (revised 2026-12-20: Japanese and Chinese added by the owner, D-R03)
+- **Stage 1, Latin-1 languages:** English (source), French, German, Spanish, Italian, Portuguese, Dutch, Swedish, Danish, Norwegian, Finnish. These fit today's font (191 glyphs, 0x20-0x7E and 0xA0-0xFF).
+- **Stage 2, Japanese and Chinese (owner request):** the UI in Japanese, Simplified Chinese and, if the glyph budget allows, Traditional Chinese. **These do not fit today's font memory and need a hardware decision, see section 1a.** Cyrillic, Greek, Korean and right-to-left scripts stay out of 0.9.
+- Tag text (track titles, artists) stays as Omega folds it unless the owner also wants native CJK tags (a separate, much larger job: section 1a, item 4).
+
+## 1a. CJK: what the font and the device allow (findings from the source, nothing built)
+1. **Glyph storage.** A glyph is a 16 x 16 cell of 4-bit coverage = 128 bytes = 32 words; 191 Latin glyphs fill about 24 M10K (`FONT_SPEC.md` section 3.1). The device (5CEBA4F23C8) has 308 M10K and the sleep fit already uses 284 (about 92%). **A CJK UI font in on-chip memory is not possible**: about 300 glyphs (kana plus the few hundred kanji or hanzi a UI needs) would take about 38 more blocks, 1,000 glyphs about 125. Even a small set does not fit next to the rest of the design.
+2. **Rejected before:** drawing glyph rows straight from PSRAM or SDRAM in the engine's hot loop (`FONT_SPEC.md`, option C: arbitration and timing risk, B-109, B-150). It is the cleanest answer for large glyph sets, so it must be re-evaluated, not assumed away.
+3. **Candidate paths, to be chosen after a feasibility step:**
+   - **P1: glyph cache in the off-screen stash plus blits.** The CPU renders the CJK glyphs a screen needs (from a font file in PSRAM, 1-bit or 4-bit) into the shared off-screen stash (rows 360 and below, where the album-art plane already lives) and the engine copies them with its existing blit ops. No new RTL if the blit can use the stash as a source for a coloured mask (to verify: today's blits copy pixels, so colour per use needs either one cache per text colour or a tinted blit; a tinted blit is a small RTL change). Cost: CPU time and stash rows (the stash map in `fw2/gfx/gfx.h` lists which rows are taken).
+   - **P2: the engine fetches rows from PSRAM** (option C re-opened), with a small row cache; one new bus client; a fit pair and timing risk.
+   - **P3: a subset font in the existing RAM, swapped per screen** by the CPU (the font RAM is CPU-writable). Only about 190 glyphs at a time, so a screen of mixed kana and kanji does not fit; works for short fixed UI strings only. Weakest option.
+   Recommendation: **a feasibility step first** (a measured prototype of P1: one screen of Japanese text drawn from a PSRAM font through the stash and blits; time per glyph, stash rows used, CPU load while music streams), then choose. Estimated effort of any path is large; it is the biggest single item of the localization goal.
+4. **Native CJK in tags and file names** (not only UI): the library names pass through Omega's Latin-1 folding today; showing real Japanese titles needs the same glyph path plus UTF-8 sorting and a font that covers the whole of what a library holds (thousands of kanji). Out of this spec: a UI-only CJK language is stage 2; CJK tags would be stage 3 and a separate owner decision.
+5. **Font source and licence (rule 7: no copyleft code, and fonts have licences too).** A 16-pixel bitmap CJK font is needed (readable at 16 x 16): candidates are GNU Unifont (dual licensed; its OFL option is usable), Misaki (8 x 8 kana, free) and Shinonome-type bitmap fonts, or a rendering of an OFL outline font (Noto Sans CJK: OFL) at 16 px with hinting. Each candidate's licence and the provenance entry (`docs/legal/PROVENANCE.md`) must be checked before use; **no font is chosen or copied by this spec.**
+6. **Text layout:** CJK glyphs are full-width (16 px advance) and wrap anywhere; line breaking rules (no break before a closing mark) are a small table; the UI strings are shorter in CJK than in English, which helps the row budget. Japanese needs the kana and a few hundred kanji for a UI; Simplified and Traditional Chinese share some hanzi but differ in many, so each is its own font subset.
 
 ## 2. Design
 1. **String ids:** every UI string becomes an id into a table. A generated header (`tools/gen_strings.py` from a master `strings/en.tsv`) keeps English in the firmware as the fallback, so a missing translation shows English, never nothing.
@@ -23,4 +37,4 @@ Host: an id-completeness test (every id has an English string; no unused ids), a
 The extraction touches every view (merge conflicts with parallel work: do it in a quiet window); long German and Finnish words overflow rows; translators need context (each id carries a comment line).
 
 ## 6. Defaults taken
-The language list above; contributors translate TSV files; English fallback; a language file distributed through Omega.
+Stage 1 languages as listed; contributors translate TSV files; English fallback; a language file distributed through Omega. Japanese and Chinese are stage 2 and start with the feasibility step of section 1a; the release gate for 0.9 is: stage 1 shipped, stage 2 shipped only if the feasibility step passes and the fit closes (the owner decides at that point whether 0.9 waits for it).
