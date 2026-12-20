@@ -75,3 +75,8 @@
 | O027/3 (note) | `parse()` returned the other bank as active for `newer_version.bin` | Tau-Alpha | **FIXED 2026-11-23, B-1157; message 035 A035/2; vectors unchanged** |
 | O027/6 | `VU MASTER` (shipped) vs `MASTER VU` (`v2_seven.bin`), same id | Omega (information) | **NOTED, message 035 A035/3; vector file left as is unless Omega asks** |
 | A035/R-1 | Omega: tell us when Omega 0.6.1 is released (and its number) so the v0.7.5 `min_omega` republish can be decided | Omega | **ASKED 2026-11-23** (message 035) |
+| A036/C-1 | Information: TAU v0.8.0 is built and not yet published (assets, compat keys, what is not run); the optional `TSEK` seek-table section of the index and what a rebuild by Omega or the plugin does to it | Omega (information) | **SENT 2026-12-20** (message 036, committed = sent) |
+| A036/R-1 | Omega (technical, owner decides): can `tau-core` carry `TSEK` through a rebuild, could it write one, and what would it take | Omega | **ASKED 2026-12-20** (message 036) |
+| A036/R-2 | Omega: confirm the zip reader and installer tolerate `LICENSE` and `NOTICE.md` at the zip root (open since B-1304) | Omega | **ASKED 2026-12-20** (message 036) |
+| A036/R-3 | Omega: tell us if any code matches the platform by its name text (it is now "Tau Alpha - Music Player") | Omega | **ASKED 2026-12-20** (message 036) |
+| A036/R-4 | Omega: the first published Omega that installs v0.8.0 (`persist_layout` 2, `packs_abi` 1.2, `meter_settings_version` 1); we set `min_omega` from it (ours says 0.6.0, probably too low, D-M31) | Omega | **ASKED 2026-12-20** (message 036) |
