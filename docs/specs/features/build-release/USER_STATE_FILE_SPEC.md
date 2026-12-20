@@ -2,6 +2,8 @@
 
 Status: **DRAFT, not built.** Written 2026-12-20 from the owner's decisions of the same day (D-R01). Scope doc: `RELEASE_0_9_SCOPE.md` (sections 2 and 3.0). Everything marked *unknown* has not been measured.
 
+> **2026-12-20 (D-R05):** the slot is **external memory** (SDRAM or PSRAM) behind a cached bridge read, not M10K; see `RTL_BUNDLE_0_9.md` section 1a. The layout below is unchanged. If the 128 KiB hardware test fails (KB-003), the file becomes two slots of 0xFE00 bytes and the sections split between them.
+
 ## 1. What it is
 One new save-RAM data slot that keeps what the player learns about the listener: **favorites** (9.2), **user playlists** (9.3) and **play statistics** (9.5). Same family as `tau-meter-settings.bin` (`fw2/cores/mset_file_core.h`): the CPU never writes an SD file; the Pocket host persists the slot at Quit or power-off; a crash loses the changes since the last host write.
 
