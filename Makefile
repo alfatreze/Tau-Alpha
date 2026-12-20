@@ -625,6 +625,12 @@ test-rtl-crossfeed-soc: $(RTL_BUILD_DIR)/tau_soc_sim.v
 	@set -e; for hal in 0 1; do $(IVERILOG) -g2012 -Isrc/fpga/core -Ptb_crossfeed_soc.HAL=$$hal -o $(RTL_BUILD_DIR)/tb_crossfeed_soc.vvp $(CROSSFEED_SOC_SRC); \
 	  $(VVP) $(RTL_BUILD_DIR)/tb_crossfeed_soc.vvp +ROM=$(RTL_BUILD_DIR)/fw_crossfeed.bin | tee $(RTL_BUILD_DIR)/crossfeed_soc.log | tail -9; grep -q "^PASSED" $(RTL_BUILD_DIR)/crossfeed_soc.log; done
 
+# 0.9: the 128 KiB nonvolatile slot probe (tau_slot_probe.sv, TAU_SLOT128): the RTL bench with a model of the Pocket's load and Quit, four boots, 3 mutants, then the decoder on the bench's file.
+test-rtl-slot-probe:
+	$(PYTHON) sim/test_slot_probe.py
+	@set -e; for b in 1 2 3; do $(IVERILOG) -g2012 -Ptb_tau_slot_probe.BUG=$$b -o $(RTL_BUILD_DIR)/tb_slot_mut.vvp sim/tb_tau_slot_probe.v src/fpga/core/tau_slot_probe.sv; \
+	  if $(VVP) $(RTL_BUILD_DIR)/tb_slot_mut.vvp | grep -q "^PASSED"; then echo "MUTANT SURVIVED: tau_slot_probe BUG=$$b"; exit 1; else echo "mutant killed: tau_slot_probe BUG=$$b"; fi; done
+
 # Talos 2 T3: the status registers in tau_soc.v (R_FB_GO bit 1, 0x1B8/0x1BC/0x1C0) with the real CPU reading them (firmware sim/fw_gfxstat/main.c); swapped inputs (SWAP=1) must fail it.
 GFXST_SOC_SRC = $(subst sim/tb_halcyon_soc.v,sim/tb_gfx_status_soc.v,$(HALCYON_SOC_SRC))
 test-rtl-gfx-status-soc: $(RTL_BUILD_DIR)/tau_soc_sim.v

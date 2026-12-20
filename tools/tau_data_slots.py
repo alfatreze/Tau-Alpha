@@ -152,6 +152,27 @@ def add_save_slot(core_dir: Path, parameters: str = "0x2") -> None:
     save(core_dir / "data.json", dj)
 
 
+SLOT128_ID = 12
+SLOT128_ADDRESS = "0x50000000"   # tau_slot_probe.sv's bridge region (core_top.v: bridge_addr[31:28] == 5), no memory behind it
+SLOT128_SIZE = 131072
+
+
+def add_slot128_probe_slot(core_dir: Path, parameters: str = "0x2") -> None:
+    """Data slot 12: tau-slot-probe.bin, the 128 KiB slot test of the 0.9 user-state file (RTL_BUNDLE_0_9.md section 1a, risk KB-003): nonvolatile, core-specific, exactly 131,072 bytes at 0x50000000.
+    The file is computed by src/fpga/core/tau_slot_probe.sv; the installer creates it zeroed when missing and never overwrites it (tools/decode_slot_probe.py reads the result)."""
+    assert parameters in ("0x2", "0x22"), parameters
+    dj = json.loads((core_dir / "data.json").read_text())
+    want = {"name": "State probe", "id": SLOT128_ID, "required": False, "nonvolatile": True, "parameters": parameters, "filename": "tau-slot-probe.bin",
+            "size_exact": SLOT128_SIZE, "size_maximum": SLOT128_SIZE, "address": SLOT128_ADDRESS}
+    slots = dj["data"]["data_slots"]
+    existing = next((x for x in slots if x["id"] == SLOT128_ID), None)
+    if existing is not None:
+        assert existing == want, f"data slot {SLOT128_ID} already declared, and differently: {existing}"
+        return
+    slots.append(want)
+    save(core_dir / "data.json", dj)
+
+
 def add_save_probe_slot(core_dir: Path, parameters: str = "0x2") -> None:
     """Data slot 11: tau-save-probe.bin, the S1 spike of the meter save file (docs/specs/features/meters/METER_SAVE_FILE_SPEC.md): a `nonvolatile` slot (loaded at boot into the save RAM at `address`, read back from it and
     written over the file at Quit), core-specific (parameter bit 1: Saves/<platform>/<core>/), not deferload, exactly 8,192 bytes (size_exact: a file of any other size is not loaded). The file name is given in the slot

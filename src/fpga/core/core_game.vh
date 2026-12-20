@@ -915,6 +915,14 @@ tau_save_ram #(.AW(11), .REGION(4'h3)) u_save_ram (
 assign soc_save_idx_rd = 32'd0, soc_save_data_rd = 32'd0, soc_save_status = 32'd0;
 `endif
 
+// -- 8b2. 128 KiB slot test (TAU_SLOT128) ---------------------------------------------
+// A computed 131,072-byte file behind the bridge region 0x50000000, no memory: tau_slot_probe.sv checks what the Pocket loads and serves a fresh pattern at Quit. Test core only.
+`ifdef TAU_SLOT128
+tau_slot_probe #(.REGION(4'h5)) u_slot_probe (
+    .clk_74a(clk_74a), .rst(1'b0), .bridge_addr(bridge_addr), .bridge_rd(bridge_rd), .bridge_wr(bridge_wr), .bridge_wr_data(bridge_wr_data), .bridge_rdata(slot128_bridge_rd_data)
+);
+`endif
+
 // -- 8c. Sleep record RAM and handshake (TAU_SLEEP) --------------------------------------
 // A 64-word record (256 bytes, two generations) at bridge 0x40000000, kept current by the CPU through MMIO 0x68 and 0x1F8-0x1FC; tau_sleep_ctl answers the Pocket's 00A0 (save) and 00A4 (load) commands.
 // The Pocket reads the blob at sleep and writes it back at wake; the CPU sees a wake as load_pending in MMIO 0x68. Details: src/fpga/core/tau_sleep_ctl.sv, docs/specs/features/playback/SLEEP_RESUME_SPEC.md.
