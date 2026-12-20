@@ -24,7 +24,7 @@ typedef struct { scrub_keys_t g; uint32_t now, keys, taps, commits, last_commit,
 static void sim_init(sim_t *m, uint32_t now0, uint32_t pos_s)
 {
     *m = (sim_t){ 0 }; m->now = now0; m->free_keys = 1u; m->step_ms = 30000u;
-    m->np = (scrub_np_t){ 1u, pos_s * 44100u, 180u * 44100u, 44100u, 7u };
+    m->np = (scrub_np_t){ 1u, pos_s * 44100u, 240u * 44100u, 44100u, 7u };
 }
 static void sim_pass(sim_t *m, uint32_t keys)
 {
@@ -125,11 +125,17 @@ int main(void)
     }
     chk(ok, "speed starts at vmin, never falls, never exceeds the top speed");
     /* the step jump: at the begin, clamped, and a short hold moves nothing more */
-    { scrub_t s; scrub_begin(&s, 100000u, 180000u, 1u, 30000u); chk(scrub_pos(&s) == 130000u, "begin forward jumps by the step");
-      scrub_begin(&s, 100000u, 180000u, 0u, 30000u); chk(scrub_pos(&s) == 70000u, "begin backward jumps by the step");
-      scrub_begin(&s, 10000u, 180000u, 0u, 30000u); chk(scrub_pos(&s) == 0u, "a backward step past the start parks at 0");
-      scrub_begin(&s, 170000u, 180000u, 1u, 30000u); chk(scrub_pos(&s) == 179000u, "a forward step past the end parks 1 s before it (no wrap)");
-      scrub_begin(&s, 100000u, 180000u, 1u, 10000u); const uint32_t p = hold(&s, SCRUB_DELAY_MS, 16u);
+    { scrub_t s; scrub_begin(&s, 100000u, 240000u, 1u, 30000u); chk(scrub_pos(&s) == 130000u, "begin forward jumps by the step");
+      scrub_begin(&s, 100000u, 240000u, 0u, 30000u); chk(scrub_pos(&s) == 70000u, "begin backward jumps by the step");
+      scrub_begin(&s, 10000u, 240000u, 0u, 30000u); chk(scrub_pos(&s) == 0u, "a backward step past the start parks at 0");
+      scrub_begin(&s, 230000u, 240000u, 1u, 30000u); chk(scrub_pos(&s) == 239000u, "a forward step past the end parks 1 s before it (no wrap)");
+      scrub_begin(&s, 20000u, 70000u, 1u, 30000u); chk(scrub_pos(&s) == 28750u, "a 70 s track jumps by one eighth of it (8.75 s), not the 30 s step");
+      scrub_begin(&s, 20000u, 70000u, 0u, 30000u); chk(scrub_pos(&s) == 11250u, "the cap applies backward too");
+      scrub_begin(&s, 5000u, 20000u, 1u, 30000u); chk(scrub_pos(&s) == 8000u, "the cap never goes below 3 s (a 20 s track jumps 3 s)");
+      scrub_begin(&s, 100000u, 240000u, 1u, 30000u); chk(scrub_pos(&s) == 130000u, "a 4 minute track keeps the full 30 s step");
+      scrub_begin(&s, 0u, 3600000u, 1u, 120000u); chk(scrub_pos(&s) == 120000u, "a 1 hour track keeps the 120 s step");
+      scrub_begin(&s, 20000u, 70000u, 1u, 5000u); chk(scrub_pos(&s) == 25000u, "a step below the cap is unchanged");
+      scrub_begin(&s, 100000u, 240000u, 1u, 10000u); const uint32_t p = hold(&s, SCRUB_DELAY_MS, 16u);
       chk(p == 110000u, "nothing moves during the delay after the begin (a short hold is a pure step)");
       chk(hold(&s, 2000u, 16u) > 110000u + 5000u, "after the delay it moves"); }
     /* direction and clamps over long holds */

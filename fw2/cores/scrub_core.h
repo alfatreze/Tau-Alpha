@@ -22,6 +22,8 @@
 #define SCRUB_VCAP        8000000u    /* the highest top speed: 8000 s per second (keeps speed * dt inside 32 bits) */
 #define SCRUB_CROSS_DIV   8u          /* top speed = track length / 8: at full speed any track is crossed in about 8 s */
 #define SCRUB_DT_MAX      250u        /* a tick longer than this (a stalled frame) is counted as this long, so one slow frame cannot throw the position */
+#define SCRUB_STEP_DIV    8u          /* the step jump is at most track length / 8 (a 70 s track jumps 8.75 s at most, not 30 s) */
+#define SCRUB_STEP_MIN    3000u       /* ... but the cap is never below 3 s */
 #define SCRUB_END_MS      1000u       /* a scrub never goes past the end minus this: it parks 1 s before the end (the commit is then a normal seek) */
 
 /* Settings > PLAYBACK > SEEK STEP: the jump of a short hold, in seconds (the menu text is cores/menupages_core.h mg_sk_opt: 10 S, 30 S, 60 S, 120 S). */
@@ -77,6 +79,7 @@ static inline void scrub_begin(scrub_t *s, uint32_t pos, uint32_t total, uint32_
     uint32_t r;
     s->total = total; s->dir = dir ? 1u : 0u; s->held = 0u; s->acc = 0u; s->vmax = scrub_vmax(total);
     for (s->octs = 1u, r = SCRUB_VMIN * 2u; r < s->vmax; r <<= 1) s->octs++;     /* ceil(log2(vmax / vmin)), at least 1 */
+    if (total) { uint32_t cap = total / SCRUB_STEP_DIV; if (cap < SCRUB_STEP_MIN) cap = SCRUB_STEP_MIN; if (step > cap) step = cap; }     /* a short track never jumps by most of its length */
     s->pos = scrub_move(pos, step, dir, total);
 }
 

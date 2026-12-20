@@ -17,7 +17,7 @@ Today a held Left/Right (after 0.4 s) makes a **real seek every 250 ms** (`fw2/a
 | Key action on Now Playing | Result |
 |---|---|
 | Tap Left/Right (release before 400 ms) | previous / next track, unchanged |
-| Hold 400 ms to 1 s, release | **one** seek of SEEK STEP in that direction (the bar jumps at 400 ms, the seek happens at release) |
+| Hold 400 ms to 1 s, release | **one** seek of SEEK STEP in that direction (the bar jumps at 400 ms, the seek happens at release); the jump is capped at one eighth of the track, never below 3 s (`SCRUB_STEP_DIV`, `SCRUB_STEP_MIN`; owner, 2026-12-20: 30 s was too much on a 70 s track), so a 4 minute or longer track keeps the full step |
 | Hold longer than 1 s | the bar keeps moving, slowly at first, faster the longer the key is held; **one** seek to where it stopped, at release |
 | Select + Left/Right | unchanged: 1 s (`MPA_SEEK`, relative) |
 
