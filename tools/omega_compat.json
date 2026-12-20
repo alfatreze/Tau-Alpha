@@ -1,6 +1,6 @@
 {
-  "min_omega": "0.6.0",
-  "why": "Lowest Tau Omega release that reads library index v1 and the tau-assets.bin container (TAUA). Reviewed judgement (RELEASE_SYSTEM_SPEC section 10); raise it only when a Tau release needs something an older Omega cannot read. 0.6.0 named by Tau Omega 2026-10-26 (persist layout decoding, tau-packs.bin left alone, min_omega/capability check before an install); Omega 0.6.0 was published on 2026-11-08 (release v0.6.0 of alfatreze/Tau-Omega), so the gate is clear.",
+  "min_omega": "0.6.1",
+  "why": "Lowest Tau Omega release that reads library index v1 and the tau-assets.bin container (TAUA). Reviewed judgement (RELEASE_SYSTEM_SPEC section 10); raise it only when a Tau release needs something an older Omega cannot read. 0.6.0 named by Tau Omega 2026-10-26 (persist layout decoding, tau-packs.bin left alone, min_omega/capability check before an install); Omega 0.6.0 was published on 2026-11-08 (release v0.6.0 of alfatreze/Tau-Omega), so the gate is clear. RAISED to 0.6.1 for v0.8.0 (2026-12-20, D-M31): the release uses persist_layout 2 and packs_abi 1.2, which Omega 0.6.0 does not read (message 035: fixed in 0.6.1, published 2026-11-23); to be confirmed by Omega (message 036, A036/R-4).",
   "obsolete": [
     {
       "core_id": "alfatreze.TAU",
