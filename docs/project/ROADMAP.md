@@ -7,7 +7,7 @@ Where things stand: `docs/project/CURRENT_STATUS.md`. Evidence and history: `doc
 ## 0. What is true today (2026-12-20)
 
 - **Released: TAU v0.8.0 (stable, 2026-12-20, Apache-2.0)**, https://github.com/alfatreze/Tau-Alpha/releases/tag/v0.8.0, tag at `1c70cd44`; four assets checked against `SHA256SUMS.txt` (B-1397, B-1399). It holds Mera (the only MP3 decoder), scrub seek, cue sheets and chapters, the VBR seek table (`TSEK`), sleep with exact resume, the Talos v2 engine and the rewritten SoC, the platform name "Tau Alpha - Music Player" (the shortname stays `TAU`). Bitstream: the sleep-bundle fit, seed 1, setup +0.051 ns, hold +0.105 ns (B-1380); a second seed was waived by the owner (B-1381). `min_omega` is 0.6.8 (D-M32).
-- **On the Pocket card (`Pock`):** TAU 0.8.0 (stable, tested by the owner: the longer platform name shows) and TAU Preview 0.8.0-rc.1 (can be removed); `TAU Diagnostics` is still 0.7.5; the shared media has the VBR test playlist and the six `CUE ...` test albums. All DEV cores were removed (JTAG runs need a DEV build again).
+- **On the Pocket card (`Pock`):** TAU 0.8.0 (stable, tested by the owner: the longer platform name shows) and TAU Preview 0.8.0-rc.1 (can be removed); `TAU Diagnostics` is 0.8.0 (B-1400); the shared media has the VBR test playlist and the six `CUE ...` test albums. All DEV cores were removed (JTAG runs need a DEV build again).
 - **Omega:** Tau Omega 0.6.8 (Stable) writes and validates `TSEK`, accepts `NOTICE.md` in zips and does not match the platform by name (message 036 answered). The Pocket Sync plugin (0.4.0) still pins Omega's `tau-core` at `7fe6a22`, so its Rebuild drops `TSEK` until the pin moves to 0.6.8.
 - **GitHub:** `main` only; the 5 old branches and the 11 tags without a release are deleted (a mirror of the old history is in `~/Tau-Archive/repo-mirror-2026-12-13.git`, B-1399). The 9 tags that carry old releases (v0.3.0 to v0.7.5) are still on the old history, see item 1.
 
@@ -15,10 +15,10 @@ Where things stand: `docs/project/CURRENT_STATUS.md`. Evidence and history: `doc
 
 | # | Item | Gate / next action | Reference |
 |---|---|---|---|
-| 1 | **The 9 old releases and their tags** (v0.3.0, v0.5.0, v0.6.0-preview.1/.2, v0.6.0, v0.6.1, v0.7.0, v0.7.1, v0.7.5) *(owner)* | The last step of the GitHub cleanup (D-L06): delete and re-create on the new root commit, keep as they are, or delete the pre-0.7 ones. Deleting a tag turns its release into a draft; re-publishing changes its date, which may disturb update checks (Omega, Pocket Sync). | B-1399 |
-| 2 | **Pocket Sync plugin: pin `tau-core` to Omega 0.6.8** (`ad6028b`), run its tests, release 0.5.0 | The plugin's Rebuild then keeps `TSEK`; the owner's other repository (`tau-alpha-pocket-sync`) | B-1398 |
+| 1 | ~~The 9 old releases and their tags~~ **Owner decision 2026-12-20: keep them, do not delete the tags** (D-L06 closed) | | B-1400 |
+| 2 | **Pocket Sync plugin 0.5.0:** the pin is done (`tau-core` 0.6.8, commit `cabe89b` in `tau-alpha-pocket-sync`, tests pass, B-1400); left: try Rebuild on a real card with a TSEK index, push and release | The owner's other repository | B-1400 |
 | 3 | **Upload `docs/images/social-preview-1280x640.png`** in the repository's GitHub settings *(owner)* | Only the owner can | B-1392 |
-| 4 | **Install `TAU Diagnostics` 0.8.0 on the card** if the owner wants it (the card still has 0.7.5) | Card write, `install_dev_core.py --allow-release --replace`; ask first | B-1394 |
+| 4 | ~~Install `TAU Diagnostics` 0.8.0 on the card~~ **Done (B-1400).** | | B-1400 |
 | 5 | **Listening and Pocket proof still open:** cue C and D, chapters (H1) and the CHAPTERS page, K (1,000 tracks), the SEEK STEP list, scrub on 20 files in a row, the boot time of the larger index (Info page) | Owner, or a JTAG walk with a DEV build | B-1379, B-1386 |
 | 6 | **Small defects:** `fw2/build.sh DIAG=0` and `DIAG=1` print identical sizes (argument handling; the script is not executable, run it with `bash`); `tools/check_audit_trail.py` prints a stale count; the `talos-v2-diff` Makefile target should create its output directory; `tools/check_heap_gap.py` reads other build outputs than the one just built (the numbers did not change after a rebuild, B-1389) | Host-only fixes | B-1389 |
 | 7 | **The intermittent single under-run and `acct_bad` blips** (a different track in each coverage walk, on every core; cause unknown, SD timing first suspect) | Needs a measurement plan; the walk is `tools/dbg/coverage_walk.py` | B-1375, B-1377, B-1386, B-1387 |
