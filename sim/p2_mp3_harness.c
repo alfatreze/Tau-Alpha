@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright 2026 alfatreze
 /* Host harness for fw2/cores/mp3_frames_core.h: the real Mera decoder driven through the REAL stream reader against an in-memory file served by a card model
- * (one command at a time, latency + jitter). Args: file out.pcm cap seed lat_us jit_us   Writes the trimmed interleaved int16 PCM; prints key=value lines. */
+ * (one command at a time, latency + jitter). Args: file out.pcm cap seed lat_us jit_us [seek_to nout tail_skip table.bin]   Writes the trimmed interleaved int16 PCM; prints key=value lines. */
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -16,13 +16,19 @@ int main(int argc, char **argv)
     fseek(f, 0, SEEK_END); uint32_t fsz = (uint32_t)ftell(f); fseek(f, 0, SEEK_SET);
     uint8_t *file = malloc(fsz + 8); if (fread(file, 1, fsz, f) != fsz) return 2; fclose(f);
     FILE *o = fopen(argv[2], "wb");
-    uint32_t tail_skip = argc > 9 ? (uint32_t)atoi(argv[9]) : 0u; uint32_t seek_to = argc > 7 ? (uint32_t)atoi(argv[7]) : 0u, nout = argc > 8 ? (uint32_t)atoi(argv[8]) : 0u; int seeked = 0, seeked_tail = 0, plan_ok = 0; mp3_seek_t pl = {0, 0, 0}; uint32_t got = 0;
+    uint32_t tail_skip = argc > 9 ? (uint32_t)atoi(argv[9]) : 0u; uint32_t seek_to = argc > 7 ? (uint32_t)atoi(argv[7]) : 0u, nout = argc > 8 ? (uint32_t)atoi(argv[8]) : 0u; int seeked = 0, seeked_tail = 0, plan_ok = 0; mp3_seek_t pl = {0, 0, 0, 0}; uint32_t got = 0;
     uint32_t cap = (uint32_t)atoi(argv[3]), seed = (uint32_t)atoi(argv[4]), lat = (uint32_t)atoi(argv[5]), jit = (uint32_t)atoi(argv[6]);
     static uint8_t ring[65536]; static stream_t s; static mp3d_t d; uint32_t rng = seed * 2654435761u + 1u;
     stream_init(&s, cap, 0x7FFFFFFFu); stream_open(&s, 0, fsz, 0);
     tau_poly_hw_enable = 1;                                              /* the unit is present (the model): the self-test of every init and reset passes */
     if (!mp3d_open(&d, mp3d_dec_new())) return 3;
     d.file_size = fsz;
+    if (argc > 10) {                                                     /* optional: the file's seek table (8-byte little-endian entries, spec section 18), as the library hands it to the transport */
+        FILE *tf = fopen(argv[10], "rb"); if (!tf) return 2;
+        fseek(tf, 0, SEEK_END); long tn = ftell(tf); fseek(tf, 0, SEEK_SET);
+        uint8_t *tb = malloc((size_t)tn + 8); if (fread(tb, 1, (size_t)tn, tf) != (size_t)tn) return 2; fclose(tf);
+        d.stab = tb; d.stab_n = (uint32_t)tn / 8u;
+    }
     struct { int busy; io_req_t r; uint64_t done_at; } card = {0};
     uint64_t t = 0; int status = 0; uint32_t blocks = 0, need = 0;
     while (t < 600000000ull) {

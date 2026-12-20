@@ -46,6 +46,7 @@ def main():
         check("the generator makes every album and the expectation file", len(exp) == 16 and (out / "expected.json").is_file() and len(list(common.iterdir())) == 16)
         check("every audio file is a real FLAC or MP3 (ffmpeg and lame ran)", all(p.read_bytes()[:4] == b"fLaC" for p in common.rglob("*.flac")) and
               all(p.read_bytes()[:3] == b"ID3" or p.read_bytes()[0] == 0xFF for p in common.rglob("*.mp3")))
+        L.SEEK_TABLES = False                       # the landing gate as it was (D-C21.3: a variable-bitrate MP3 gets no marks); with the seek table it is lifted, checked below
         entries, pls, warns = L.scan(common, None, True, rep := {})
         data = L.build_index(entries, pls, warns)
         ix = L.parse(data)
@@ -82,6 +83,20 @@ def main():
         check("the VBR MP3 cue is refused by the landing gate and its file is reported unsupported; the CBR one is not", any("CUE I2 Mp3 Cue Vbr.mp3" in x for x in rep["unsupported"]) and not any("CUE I Mp3 Cue.mp3" in x for x in rep["unsupported"]), rep["unsupported"])
         check("the broken cues fall back (two), the VBR MP3 cue falls back (one)", len(rep["fallback"]) == 3, rep["fallback"])
         check("the builder uses 9 cue sheets (the CBR MP3 one included), one book with chapters (the VBR and ABR books are refused by the landing gate)", len(rep["cue"]) == 9 and len(rep["chapters"]) == 1, (len(rep["cue"]), len(rep["chapters"])))
+        # ---- with the seek table (spec section 18) the firmware lands a variable-bitrate MP3 exactly, so the gate lets its cue and chapters through
+        L.SEEK_TABLES = True
+        entT, plsT, warnsT = L.scan(common, None, True, repT := {})
+        dataT = L.build_index(entT, plsT, warnsT)
+        ixT = L.parse(dataT)
+        check("with the seek table: 10 cue sheets (the variable-bitrate MP3 cue included) and 3 books with chapters (CBR, VBR and ABR), no VBR file reported unsupported",
+              len(repT["cue"]) == 10 and len(repT["chapters"]) == 3 and not any("Vbr" in x for x in repT["unsupported"]), (len(repT["cue"]), len(repT["chapters"]), repT["unsupported"]))
+        check("with the seek table the index verifies against the tree", L.verify(dataT, common) == [], L.verify(dataT, common)[:3])
+        import tau_seek
+        want = {}
+        for n in ("CUE H2 Book VBR No Xing", "CUE H3 Book ABR No Xing", "CUE I2 Mp3 Cue Vbr"):
+            f = next(q for q in sorted(common.rglob("*.mp3")) if q.stem.startswith(n))
+            want[n] = [tuple(x) for x in tau_seek.table_for(f.read_bytes())]
+        check("the tables in the index are the files' own tables (H2, H3 and the VBR cue)", all(want[n] and any(v == want[n] for v in (ixT.seek or {}).values()) for n in want), {n: len(w) for n, w in want.items()})
         # ---- a wrong expectation is caught (red)
         check("self-check: a wrong start would be caught", [tuple(ix.marks[i])[0] for i, _ in find("CUE A External Image")] != [1] * 6)
 

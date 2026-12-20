@@ -252,5 +252,48 @@ Its length is exactly `16 + 8 * (n_tracks + n_chapters)`; the body CRC and the f
 * Boundaries are `INDEX 01`; audio before track 1's `INDEX 01` is folded into track 1 (it starts at 0); the pregap of any other track stays at the end of the previous track; `PREGAP`/`POSTGAP` add nothing; data tracks are not played. Several `FILE` lines: each file's tracks are planned alone, numbers continuous.
 * **Fallback, never a half-broken album:** a time that does not increase, a start past the end of the file, a track with no `INDEX 01`, a missing or unsupported `FILE`, an unreadable sheet: the whole cue (and so every file it names) stays as plain files, and the reason is a build warning. A cue in which every file holds one track from 0:00 to its end is only a metadata source: plain tracks, tags from the file first, the cue filling what is missing, no marks, version 1.
 * An MP3's length is only an estimate (a CBR guess without a Xing header), so a cue time or chapter is refused as out of range only when it is far past it (10 s and a quarter of the estimate); a FLAC's length is exact.
-* **MP3 landing gate (D-C21.3, option A of `MP3_SEEK_LANDING_MEASUREMENT.md`, B-1341, B-1342):** the firmware plans an MP3 seek from the file length and the first frame's bitrate, which is exact only for a constant bitrate. The builder (`tools/mp3_landing.py`) walks every frame and offers **ID3 chapters** on an MP3 only when all its audio frames have one bitrate (with or without an Info frame; the tag frame is not counted); any other file (VBR, ABR, a Xing TOC, free format, unreadable) stays plain with a build warning `landing check: ...; N chapters not used`: no marks, never a wrong boundary. **MP3 cue tracks stay held back** (`CUE_MP3 = False`): the firmware's `cue_open` (`fw2/transport/cue_glue.c`) refuses to play a cue track of an MP3 file, so the builder must not list one. With `CUE_MP3 = True` the same gate would offer cue tracks on constant-bitrate files only (tested, not enabled); `sim/test_mp3_landing.py` fails if the flag is on while the firmware still refuses. Per-mark landing hints for VBR books are a possible later index change (option B).
+* **MP3 landing gate (D-C21.3, option A of `MP3_SEEK_LANDING_MEASUREMENT.md`, B-1341, B-1342):** the firmware plans an MP3 seek from the file length and the first frame's bitrate, which is exact only for a constant bitrate. The builder (`tools/mp3_landing.py`) walks every frame and offers **ID3 chapters** on an MP3 only when all its audio frames have one bitrate (with or without an Info frame; the tag frame is not counted); any other file (VBR, ABR, a Xing TOC, free format, unreadable) stays plain with a build warning `landing check: ...; N chapters not used`: no marks, never a wrong boundary. **MP3 cue tracks stay held back** (`CUE_MP3 = False`): the firmware's `cue_open` (`fw2/transport/cue_glue.c`) refuses to play a cue track of an MP3 file, so the builder must not list one. With `CUE_MP3 = True` the same gate would offer cue tracks on constant-bitrate files only (tested, not enabled); `sim/test_mp3_landing.py` fails if the flag is on while the firmware still refuses. Per-mark landing hints for VBR books are a possible later index change (option B). **Superseded by section 18 (B-1383):** a variable-bitrate MP3 that has a seek table passes the gate (`landing()` in the builder), so its chapters and cue tracks are offered; `CUE_MP3` is `True` (the firmware cuts MP3 cue tracks, B-1362).
 * ReplayGain: `REM REPLAYGAIN_*` of the cue is applied to the cue track; otherwise the file's values stay (the image's gain is the album gain; the PC cannot measure a track without decoding).
+
+
+## 18. Optional MP3 seek table (`TSEK`, B-1383, 2026-12-20; owner decision: option 3 of `MP3_SEEK_LANDING_MEASUREMENT.md`)
+Why: the firmware plans an MP3 seek from the Xing TOC (8-bit steps) or from the file length, which lands up to 3 s off on a 5-minute VBR file and 27 s on a 1-hour one (B-1382). The PC knows every frame, so it writes a coarse table of exact landing points into the index; the MP3 files are never touched. Evidence: **[SRC]** until a Pocket run.
+
+### 18.1 Where it lives and who may ignore it
+* Header bytes 120..123 (`ext_off`) point at the first extension section. With a marks section (section 17) that is `TMRK`, and `TSEK` follows it at the next 16-byte boundary. With no marks the index stays **version 1** and `ext_off` points straight at `TSEK`. Without any VBR MP3 the builder writes no `TSEK` and the index is **byte for byte what it was** (tested against the previous builder).
+* **Older readers ignore it safely, they do not refuse:** a version 1 loader never reads bytes 120..123 and a version 2 loader reads only `TMRK` and its bounds, so both load the index and seek as before (the Xing TOC). Tau Omega reads the sections it knows by offset and is unaffected. A loader of this version reads `TSEK` when `ext_off` is set and the magic is there; a damaged table makes the loader refuse the whole index (E-codes below) rather than seek from wrong points.
+
+### 18.2 The section
+| Offset | Size | Field |
+|---|---|---|
+| 0 | 4 | magic `TSEK` (0x4B455354) |
+| 4 | 2 | section version = 1 |
+| 6 | 2 | record size = 8 |
+| 8 | 4 | `n_files`: directory records |
+| 12 | 4 | `n_entries` (at most **262,144**) |
+| 16 | 8 x n_files | **directory**, sorted by track id, one record per track that has a table: `{track u16, count u16, first u32}` (`first` = index of its first entry; tracks of one cue image may share entries) |
+| then | 8 x n_entries | **entries**: `{byte_off u32, frame_idx u32}` |
+Length exactly `16 + 8 * (n_files + n_entries)`; the body CRC and the file size cover it. Little-endian.
+* An entry is a **real frame**: `byte_off` is the file offset of its header and `frame_idx` its index in the driver's count (the Info/Xing frame is index 0 when there is one). Entries run at a fixed time step (constant `SEEK_STEP_S = 4` in `tools/tau_seek.py`: the first frame whose start is at or past n x 4 s); entry 0 is the first frame. Within a track both fields strictly increase.
+* Which files: an MP3 with a `Xing` tag, or with no tag and audio frames of more than one bitrate (VBR, ABR). A constant-bitrate file (an `Info` tag, or no tag and every frame one bitrate) gets none: its estimate is exact (B-1341). FLAC gets none.
+* **Size:** 8 bytes per step: 7.2 KB per hour at 4 s, and 4 + 8 x files for the directory. The builder budgets the section at `SEEK_BUDGET` (1 MiB) and, if the library has more VBR audio than that holds, doubles the step for every file (8 s, 16 s ... 64 s) until it fits; it never drops a file silently. The step is not stored: the firmware only needs the entries.
+* **Length of an untagged variable file:** the builder's seconds for an MP3 with no Xing/Info frame assume the first frame's bitrate for the whole file (measured 87% off on real VBR files, B-1382). The scrub bar and the seek target use those seconds, so for a file that gets a table because it is variable and untagged the builder now writes the true length from its frame walk. Files with a tag keep the tag's frame count.
+
+### 18.3 Loader checks (`tau_library.parse` and `lib_load` agree)
+| Code | Meaning |
+|---|---|
+| E14 | `n_entries` above 262,144 |
+| E15 | magic present but version, record size or length wrong; the section does not fit the file; `n_files` above `n_tracks` |
+| E17 | walk of the directory and every entry: directory tracks not strictly increasing or not below `n_tracks`; `count` 0; `first + count` past `n_entries`; entries not strictly increasing in both fields inside a track |
+No `TSEK` magic at the expected place (a version 1 or 2 index from an older builder) means no table, not an error.
+
+### 18.4 Firmware plan (`mp3d_plan_seek`, `mp3d_step` in `fw2/cores/mp3_frames_core.h`)
+1. At track start the transport asks the library for the track's table (`library_seek_table`, binary search of the directory) and gives the decoder its pointer and entry count (`mp3d_t.stab`, `stab_n`). A track without a table leaves both 0: **the planner takes the same path as before, byte for byte.**
+2. Plan: `fw` = the target's frame minus the pre-roll, as today. The entry with the largest `frame_idx` at or below `fw` gives the restart byte and frame index. The plan also carries `walk_to = fw`.
+3. Walk: the driver, after the seek, confirms each frame header from the entry on and steps over it by its own length without decoding until the frame count reaches `walk_to`; from there it decodes (the pre-roll frames are dropped as now) and cuts at `skip_before`. Cost: reading at most one step of stream (4 s of audio, 160 KB at 320 kb/s) and no decoding.
+4. **Fallbacks:** no table, or no entry at or below `fw`, or an entry whose `byte_off` is not inside the file: the old TOC / CBR plan. A table that was loaded is never wrong silently: a header that fails confirmation during the walk is skipped like any bad sync (as today). A walk that meets the end of the file ends the track like a seek past the end does.
+5. Scrub, cue (`cue_seek`), chapter marks and skip-silence all call `mp3d_plan_seek`, so they all get it.
+
+### 18.5 Chapters and cue tracks on variable files
+Done (B-1383): the builder's gate (`landing()` in `tools/tau_library.py`) passes a file that has a table, so ID3 chapters and MP3 cue tracks are offered on it; the cue tracks of one file share its entries. A file with no table (shorter than a step, `SEEK_TABLES = False`) is gated as before. Per-mark hints (D-C22) stay parked and are not needed.
+

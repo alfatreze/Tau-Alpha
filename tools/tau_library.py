@@ -28,6 +28,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import mp3_landing
 import tau_cue
 import tau_details
+import tau_seek
 
 ROOT_PREFIX = "/Assets/tau/common/"
 MAGIC = 0x42494C54          # 'TLIB'
@@ -37,6 +38,7 @@ MARKS_MAGIC = 0x4B524D54    # 'TMRK'
 TF_CUE, TF_CHAP = 1, 2      # lib_track_t.flags: the track is a segment of its file / the track has chapters
 MAX_CHAPTERS = tau_cue.MAX_CHAPTERS
 CUE_MP3 = True              # cue tracks on MP3 files: only on a constant-bitrate file (mp3_landing.landing_ok, D-C21.3; the firmware cuts them like FLAC ones, fw2/transport/mp3play.c cue_mp3_pre); False holds every MP3 cue back
+SEEK_TABLES = True          # write the MP3 seek table (spec section 18) for variable-bitrate MP3 files; False builds the index as before
 CHAPTERS_MP3 = True         # ID3 chapters on MP3 files: only on a constant-bitrate file (mp3_landing.landing_ok, D-C21.3); False holds every MP3 chapter back
 HDR = 128
 CAPS = dict(chapters=MAX_CHAPTERS, tracks=16384, albums=2048, artists=1024, playlists=64, file=4 << 20, strings=3 << 20)
@@ -296,9 +298,11 @@ def scan(common, cache=None, playlists=False, report=None):
             continue
         st = p.stat()
         key = f"{rel}|{st.st_size}|{st.st_mtime_ns}"
+        sk = None
         if cache is not None and key in cache and len(cache[key]) > 3:
-            tags, secs, fmt, det = cache[key]
+            tags, secs, fmt, det = cache[key][:4]
             det = dict(det)
+            sk = cache[key][4] if len(cache[key]) > 4 else None
         else:
             try:
                 tags, secs, fmt = read_tags(p)
@@ -310,12 +314,21 @@ def scan(common, cache=None, playlists=False, report=None):
             except Exception as e:                               # unreadable technical data: the track still plays
                 warns.append(f"{rel}: details unreadable ({e})")
                 det = dict(codec=AUDIO[p.suffix.lower()], ch=2, bits=0, flags=0, rate=0, size=st.st_size, kbps=0, cover_kib=0, enc="")
-            if cache is not None:
-                cache[key] = [tags, secs, fmt, det]
+        if fmt == 1 and sk is None and SEEK_TABLES:               # spec section 18: the seek points of a variable-bitrate MP3 (one read of the file; [] = none needed)
+            try:
+                tab, exact = tau_seek.analyse(p.read_bytes())
+                sk = [list(x) for x in tab]
+                if exact:                                          # no tag frame and a variable bitrate: the true length instead of the first-frame estimate
+                    secs = exact
+            except OSError as e:
+                warns.append(f"{rel}: seek table not built ({e})")
+                sk = []
+        if cache is not None:
+            cache[key] = [tags, secs, fmt, det] + ([sk] if sk is not None else [])
         # the sidecar can appear without the audio file changing: always look again
         det["flags"] = (det.get("flags", 0) & ~tau_details.F_SIDECAR) | (tau_details.F_SIDECAR if (p.parent / tau_details.SIDECAR).is_file() else 0)
         entries.append(dict(rel=rel, dir=rel.rpartition("/")[0], file=rel.rpartition("/")[2], tags=tags,
-                            secs=secs, fmt=fmt, det=det))
+                            secs=secs, fmt=fmt, det=det, seek=[tuple(x) for x in sk] if sk else None))
     entries = apply_cues(common, entries, warns, report if report is not None else {})
     pls = []
     if playlists:
@@ -449,7 +462,10 @@ def apply_cues(common, entries, warns, report):
         def landing(n):
             """(ok, why) for an MP3: does a seek into it land on the mark? (cached; one read of the file)"""
             if n not in seen_landing:
-                seen_landing[n] = mp3_landing.landing_ok(folder / n)
+                if SEEK_TABLES and entries[files[n]].get("seek"):      # a variable-bitrate file with a seek table (spec section 18): the firmware restarts at an exact frame, so the mark lands
+                    seen_landing[n] = (True, "seek table")
+                else:
+                    seen_landing[n] = mp3_landing.landing_ok(folder / n)
             return seen_landing[n]
 
         def take(label, plan):
@@ -604,6 +620,7 @@ def build_index(entries, pls=(), warns=None, root_prefix=ROOT_PREFIX, side=None)
     root = pool.add(root_prefix)
     tracks, track_new, det_b = bytearray(), {}, bytearray()
     marks_b, chap_b, any_flag = bytearray(), bytearray(), False
+    seek_files = []                                          # (new track id, finest-step entries) of every track that has a table, in id order
     albums_b = bytearray()
     first_alb = {}
     for ai, a in enumerate(alb):
@@ -621,6 +638,8 @@ def build_index(entries, pls=(), warns=None, root_prefix=ROOT_PREFIX, side=None)
                 for cs, ct in e["chapters"]:
                     chap_b += struct.pack("<II", cs, pool.add(ct))
             marks_b += struct.pack("<II", *mark)
+            if e.get("seek") and SEEK_TABLES:
+                seek_files.append((track_new[i], e["seek"]))
             any_flag = any_flag or bool(tflags)
             tracks += struct.pack("<IIHHHBB", pool.add(e["_title"]), pool.add(e["file"], "cp437"), min(e["secs"], 65535),
                                   e["_tno"], ai, e["fmt"], tflags)
@@ -671,6 +690,13 @@ def build_index(entries, pls=(), warns=None, root_prefix=ROOT_PREFIX, side=None)
         ext_off, ver = len(out), VERSION_MAX
         out += struct.pack("<IHHII", MARKS_MAGIC, 1, 8, n_tr, len(chap_b) // 8) + marks_b + chap_b
         _align(out)
+    if seek_files:                                         # spec section 18: the seek table, chained after the marks section (or alone, keeping version 1)
+        seek_sec = _seek_section(seek_files, warns)
+        if seek_sec:
+            if not ext_off:
+                ext_off = len(out)
+            out += seek_sec
+            _align(out)
     if len(out) > CAPS["file"] or len(pool.buf) > CAPS["strings"]:
         raise LibError(14, "index over the size caps")
     crc = zlib.crc32(bytes(out[HDR:])) & 0xFFFFFFFF
@@ -683,6 +709,25 @@ def build_index(entries, pls=(), warns=None, root_prefix=ROOT_PREFIX, side=None)
     struct.pack_into("<I", out, 120, ext_off)
     struct.pack_into("<I", out, 124, zlib.crc32(bytes(out[:124])) & 0xFFFFFFFF)
     return bytes(out)
+
+
+def _seek_section(files, warns):
+    """files: [(track id, [(byte, frame)])] -> the TSEK section bytes at the coarsest step the budget needs, b"" when even the largest step does not fit"""
+    m = tau_seek.budget_mult([len(t) for _, t in files], len(files))
+    if not m:
+        warns.append(f"seek table: {len(files)} variable-bitrate files do not fit {tau_seek.SEEK_BUDGET} bytes even at {tau_seek.SEEK_MAX_STEP_S} s; none written")
+        return b""
+    if m > 1:
+        warns.append(f"seek table: step widened to {tau_seek.SEEK_STEP_S * m} s to fit {tau_seek.SEEK_BUDGET} bytes ({len(files)} variable-bitrate files)")
+    dirs, ents, shared = [], [], {}
+    for tid, tab in files:
+        key = id(tab)
+        if key not in shared:                                 # tracks of one cue image share one table
+            shared[key] = (len(ents), len(tau_seek.thin(tab, m)))
+            ents += tau_seek.thin(tab, m)
+        f, n = shared[key]
+        dirs.append((tid, n, f))
+    return tau_seek.section(dirs, ents)
 
 
 # ------------------------------------------------------------------ reader / validator
@@ -744,6 +789,31 @@ def parse(data, sample_walk=True):
             raise LibError(15, "marks section length")
         ix.marks = [struct.unpack_from("<II", data, eo + 16 + 8 * i) for i in range(nm)]
         ix.chapters = [struct.unpack_from("<II", data, eo + 16 + 8 * (nm + i)) for i in range(nc)]
+    ix.seek = None                                             # spec section 18: the optional MP3 seek table
+    sk = struct.unpack_from("<I", data, 120)[0]
+    if sk and ver >= 2 and ix.marks is not None:
+        sk = (eo + 16 + 8 * (len(ix.marks) + len(ix.chapters)) + 15) & ~15
+    if sk and sk + 4 <= len(data) and struct.unpack_from("<I", data, sk)[0] == tau_seek.MAGIC:
+        if sk % 16 or sk + 16 > len(data):
+            raise LibError(15, "seek section out of range")
+        mg, sv, rs, nf, ne = struct.unpack_from("<IHHII", data, sk)
+        if sv != 1 or rs != 8 or nf > n_tr:
+            raise LibError(15, "seek section header")
+        if ne > tau_seek.MAX_ENTRIES:
+            raise LibError(14, f"{ne} seek entries, over the limit of {tau_seek.MAX_ENTRIES}")
+        if sk + 16 + 8 * (nf + ne) > len(data):
+            raise LibError(15, "seek section length")
+        dirs = [struct.unpack_from("<HHI", data, sk + 16 + 8 * i) for i in range(nf)]
+        ents = [struct.unpack_from("<II", data, sk + 16 + 8 * (nf + i)) for i in range(ne)]
+        prev = -1
+        for t, n, f in dirs:
+            if t <= prev or t >= n_tr or n == 0 or f + n > ne:
+                raise LibError(17, f"seek directory: track {t} count {n} first {f}")
+            prev = t
+            for a, b in zip(ents[f:f + n], ents[f + 1:f + n]):
+                if b[0] <= a[0] or b[1] <= a[1]:
+                    raise LibError(17, f"seek entries of track {t} do not increase")
+        ix.seek = {t: ents[f:f + n] for t, n, f in dirs}
     so, sl = ix.sec["strings"]
     ix.strings = data[so:so + sl]
     if root >= sl:
@@ -930,6 +1000,8 @@ def report(data):
     print(f"unknown duration {unk}  unknown track number (tile shows 00) {nt}")
     if ix.marks is not None:
         print(f"format version 2: {sum(1 for t in ix.tracks if t[6] & TF_CUE)} cue tracks, {sum(1 for t in ix.tracks if t[6] & TF_CHAP)} tracks with chapters, {len(ix.chapters)} chapters")
+    if ix.seek:
+        print(f"seek table: {len(ix.seek)} MP3 files, {sum(len(v) for v in ix.seek.values())} entries")
     if ix.details:
         print(f"track details: {len(ix.details)} records of {tau_details.REC} B ({len(ix.details) * tau_details.REC + 16:,} B)")
 

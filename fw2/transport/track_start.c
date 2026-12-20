@@ -5,6 +5,9 @@
 /* Opening a track (MP3 or FLAC), starting from a queue position, flushing, and the end of a track (gapless into the same rate, else drain first). */
 static void last_note(uint32_t id) { lastp_t l = { 1u, qsrc_kind, qsrc_parent, id }; lastp_pack(&l, lastw); }
 
+/* the index's seek table of the track about to play (spec section 18): cold code, once per track */
+P2_COLD_TEXT static void seek_table_attach(void) { DEC.stab_n = library_seek_table(lp.cur_id, &DEC.stab); }
+
 #if P2_STREAM_LAT
 uint32_t bt_n, bt_wait_n, bt_wait_max, bt_max;     /* track starts, the ones that had to wait for a read in flight, the longest such wait, the longest whole start (cycles; Info BT *) */
 SMALL static int begin_track_impl(void);
@@ -54,6 +57,7 @@ SMALL static int begin_track(void)
         if (!mp3d_open(&DEC, mp3d_dec_new())) { mp.init_fail++; return 0; }   /* Mera: init (unit self-test, M-209) per track (M-203); pre-gain unity (M-506) */
         dec_live = 1;
         DEC.file_size = lp.expect;                                          /* for the seek plan (the library knows the size) */
+        seek_table_attach();      /* the index's seek table (spec section 18), if this file has one */
     }
     seg_open_ = 0; tempo_active = 0; mp.gen++; sreq.pending = 0u; mp.scrub_on = 0u; scrub_hold_stop(&shold); mp.state = MPS_DEC; mp.playing = 1; lp.state = 1;
     return 1;
