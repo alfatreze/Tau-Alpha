@@ -4,7 +4,7 @@ What changed in each release, newest first. Lines starting `- Omega:` are copied
 
 ## v0.8.0-rc.1 — 20 December 2026
 
-A prerelease for testing (it installs as TAU Preview). Not every item has been tried on a Pocket: sleep and exact resume in particular are new and are what this build is for.
+A prerelease for testing (it installs as TAU Preview).
 
 ### New
 - **A new MP3 decoder, Mera.** Written for TAU; it is the only MP3 decoder in this build.
