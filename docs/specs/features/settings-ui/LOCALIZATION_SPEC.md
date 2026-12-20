@@ -29,6 +29,16 @@ Ranked options after the research, all without new block RAM:
 6. **Engine fetch from SDRAM (P2):** large RTL change, high fit risk, no visible gain once the CPU stash path works. Not recommended.
 Minimum sizes quoted by the research: 16 px for reliable kanji, 12 to 14 px only for common kanji; Traditional Chinese needs 16 px. Other facts: no shaping for JP and ZH; full-width punctuation and kinsoku line breaking are needed; Japanese, Simplified and Traditional need their own Noto region subsets. **Recommendation (the subagent's, ours to confirm after the prototype):** path 1 with 1-bit or 2-bit storage, no RTL; a feasibility prototype first; evaluate Ark Pixel as the UI-pack alternative.
 
+## 1c. Measured pack sizes (host, 2026-12-20, `tools/tau_glyphpack.py`, B-1407)
+Glyphs rendered from Noto Sans CJK at 16 x 16 and packed with the 20-byte-per-pack header and an 8-byte table entry per glyph (40, 72 and 136 bytes per glyph at 1, 2 and 4 bits). zlib is a stand-in for the compression a firmware reader would use (an RLE or LZ variant would land nearby; not measured).
+
+| Set | Glyphs | 1 bit | 2 bits | 4 bits |
+|---|---|---|---|---|
+| The strings of the Japanese mocks (library, Now Playing, Settings) | 183 | 7.3 KB (zlib 2.8) | 13.2 KB (4.5) | 24.9 KB (7.7) |
+| All kana plus about 4,500 kanji (JIS level 1 and part of level 2) | 4,551 | 182 KB (81) | 328 KB (149) | 619 KB (272) |
+
+Reading: a full Japanese UI (a few hundred glyphs) is **tens of kilobytes**; a pack for every character a large Japanese library could use is **under 200 KB at 1 bit** (about 80 KB compressed). The pack is data in PSRAM or on the card, so it costs no block RAM. Not measured: the time to draw a glyph from the pack into the stash, the CPU load while music streams, and how 1-bit Noto looks at 16 px on the real engine (the mocks suggest crisp but slightly uneven strokes).
+
 ## 2. Design
 1. **String ids:** every UI string becomes an id into a table. A generated header (`tools/gen_strings.py` from a master `strings/en.tsv`) keeps English in the firmware as the fallback, so a missing translation shows English, never nothing.
 2. **Language files:** a `LANG` section in `tau-assets.bin` (the `THEM`/`METR` style: header, count, offset table, strings), loaded into PSRAM when selected in Settings. One selected language at a time; the choice persists in a settings word.

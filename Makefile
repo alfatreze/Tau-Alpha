@@ -101,6 +101,7 @@ test-host:
 	$(PYTHON) sim/test_mp3_seek_measure.py
 	$(PYTHON) sim/test_mp3_landing.py
 	$(PYTHON) sim/test_mp3_seek_table.py
+	$(PYTHON) sim/test_glyphpack.py
 	$(PYTHON) sim/test_dev_core_marker.py
 	$(PYTHON) sim/test_library_fw.py
 	$(PYTHON) sim/test_track_details.py
