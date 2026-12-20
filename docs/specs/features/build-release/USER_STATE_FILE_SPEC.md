@@ -7,28 +7,41 @@ One new save-RAM data slot that keeps what the player learns about the listener:
 
 ## 2. Decisions (owner, 2026-12-20)
 - **One slot, exactly 128 KiB (131,072 bytes).** The Pocket refuses any other size later, so the number is final once shipped.
-- **Tau Omega may write the file** (not only read it). See section 6 for the rule that keeps two writers safe.
+- **Tau Omega may write the file and do every operation on it** (D-R01, D-R02). See section 6: no data loss is possible by design.
 - All nine 0.9 goals are in scope (D-R01), so the layout reserves room for all three users.
 
-## 3. Layout (proposal)
-Two generations of 64 KiB (bank A, bank B), the pattern of `mset_file_core.h`: a generation is written whole into the older bank, header last (magic word last of all), so one complete generation always exists. Inside a generation a header (magic `TUSR`, version, section count, sequence, build id of the library index, CRC-32) is followed by sections, each with its own id, length and CRC-32, so a reader skips a section it does not know:
+## 3. Layout (proposal, revised 2026-12-20 for "statistics for every played track, even in huge libraries")
+Two generations of 64 KiB (bank A, bank B), the pattern of `mset_file_core.h`: a generation is written whole into the older bank, header last (magic word last of all), so one complete generation always exists. A generation holds a header (magic `TUSR`, version, section count, sequence, build id of the library index, CRC-32) and sections, each with its own id, length and CRC-32, so a reader skips a section it does not know:
 
-| Section | Content | Size at the limits |
+| Section | Content | Size at the library limit (16,384 tracks) |
 |---|---|---|
-| `FAVS` | bitmap keyed by track key | 16,384 tracks = 2 KiB |
-| `STAT` | per track: play count u8, last-played day u16 (3 B); global listen seconds u32 | 48 KiB at 16,384 tracks |
-| `PLST` | user playlists: n x (name index, count, list of track keys, 4 B each) | the rest: about 12 KiB per generation (about 3,000 keys) |
+| `FAVS` | bitmap by track id | 2 KiB |
+| `STAT` | **dense** table by track id: play count u8 (saturating at 255), last-played day u16 = 3 B per track; global listen seconds u32 | 48 KiB |
+| `SOVF` | "overflow": sparse records (track key u32, count u8, day u16) for plays made while the stored build id does not match the library | 4 KiB (about 500 records) |
+| `PLST` | user playlists: lists of track keys, 4 B each | about 8 KiB (about 2,000 entries) |
 
-**Open problem:** 64 KiB per generation leaves only about 12 KiB for playlists once statistics hold the full 16,384 tracks. Options for the owner: (a) accept it (a real library rarely fills every stat record; records are written only for tracks that were played: a sparse list of (key, count, day) at 8 B would fit the typical 1,000 played tracks in 8 KiB); (b) keep statistics sparse and keep the bitmap; (c) make the generations unequal. Recommendation: **(a) sparse STAT records** so the budget follows use, not library size. *Unknown:* the real distribution of played tracks.
+Statistics are dense on purpose: every track of a 16,384-track library has a slot, so **no played track can be lost for lack of room**. The price is playlist space (about 2,000 entries in total, not 3,000).
 
-## 4. Keys
-Track ids are not stable across an index rebuild (u16 positions). Every record uses the **track key** (P0.2): a 32-bit hash of the track path (plus the cue segment for cue tracks), written by Omega into the library index (index version 3, 4 B per track) so the firmware maps key to id once at load. A moved or renamed file loses its flag (owner decision pending: fall back to a title, album and duration hash). The generation header holds the index `build_id` for fast invalidation.
+## 4. Keys and index rebuilds
+Track ids (u16 positions in the index) change when the index is rebuilt. Dense tables (`FAVS`, `STAT`) are by id and carry the index **build id**; playlists and overflow records use the **track key** (P0.2: a 32-bit hash of the track path, plus the cue segment for cue tracks, written by Omega into the index, 4 B per track, index version 3).
+- **Rebuild by Omega or the Pocket Sync plugin (the normal case):** both use `tau-core`, which reads the old state file, maps old id to key and key to new id, and writes the dense tables again for the new index and its build id (same safe write protocol, section 6). Nothing is lost for tracks that still exist; the data of a track that disappeared is kept in a `SOVF`-style "orphan" list in the Omega history (below) rather than dropped.
+- **Index rebuilt by a tool that does not know the file** (an old Omega, a script): the build id no longer matches. The device does **not** delete anything: it ignores the dense tables, shows "Statistics need a sync with Tau Omega", and records new plays and favorites into `SOVF` (sparse, key based). The next Omega sync folds `SOVF` into the right dense slots.
+- A moved or renamed file gets a new key and loses its flag and counts in the file (the Omega history may keep them under the old path; decision below).
 
 ## 5. Package and install changes
 `data.json` slot entry with the exact size and a "no seed file" parameter (bit 5 trick of KB-254/KB-255) or an installed seed file; the bridge region and the settings word for the slot; `tools/package_dev_build.py` and `tools/check_tau_package.py`; the compatibility manifest (`tau-compat.json` gets the slot size and file version; `min_omega` follows the rule that no unreleased Omega is named); the Pocket Sync plugin and Tau Omega read, and now may write, the file. A core without the slot (0.8.0) keeps working: an older firmware ignores the data.json entry it does not have, and a 0.9 core on a card without the file creates it empty (to verify on a Pocket: *unknown*).
 
-## 6. Two writers: the rule
-The host and Omega never touch the file at the same time (the file is on the card, which Omega edits only while the card is in the computer, and the Pocket writes it only while the card is in the Pocket). Omega **must write with the device's protocol**: build the new generation in the older bank, header last, bump the sequence, keep the CRCs, preserve sections it does not understand byte for byte, refuse to write if the version is newer than it knows. The Python reference (`tools/user_state.py`, to be written next to `tools/meter_settings.py`) and the firmware core are tested against each other (`sim/test_p2_ustate_file.py`, the pattern of `sim/test_p2_mset_file.py`), including a power-cut test at every write step. Risk to watch: an Omega bug that corrupts both generations loses the user's favorites; Omega keeps a backup copy before every write.
+## 6. Two writers: no data loss by design
+The host and Omega never touch the file at the same time: the card is in the Pocket (the device writes, through the host, at Quit or power-off) or in the computer (Omega writes). The rules, all of which are tested:
+1. **Copy on write, header last.** Omega builds the new generation in the older bank, header last (magic word last of all), bumps the sequence, and keeps the CRC-32s. The previous generation is never modified, so a crash or an unplugged card leaves the old state intact.
+2. **Operations, not file replacement.** Omega reads the newest valid generation, applies the requested operation to it, and writes the result; it never builds the file from its own copy of the data. Every section it does not understand is copied **byte for byte**; a newer file version makes Omega refuse to write (it still reads what it understands).
+3. **Read back and verify** before reporting success: re-read the card file, check both generations (the new one valid, the old one untouched), and compare the logical content with the intended result. A mismatch restores the previous generation and reports an error.
+4. **Backups on the computer, not on the card.** Before every write Omega keeps a timestamped copy of the file (a rotating set: the last 20 writes plus one per day for 30 days) next to its own data; a restore command puts one back (as a new generation, never by overwriting the live one in place).
+5. **Both banks bad:** if neither generation is valid, Omega does not write; it offers the newest valid backup. The device in the same case starts with empty state and does not overwrite the bad file until it has something to save.
+6. **Fixed size:** the file is always exactly 131,072 bytes; Omega never creates a different size (the Pocket would refuse it).
+7. **Concurrency on the computer:** one Omega process holds a lock while it edits; the Pocket Sync plugin follows the same module (`tau-core`), so both tools share one implementation.
+8. **Device side:** the firmware writes with the same protocol (`ustate_file_core.h`); a write in progress when the power fails costs the newest change, never the file. The device also validates the sequence and the build id, and ignores records with unknown keys instead of deleting them.
+The Python reference (`tools/user_state.py`, next to `tools/meter_settings.py`) and the firmware core are tested against each other (`sim/test_p2_ustate_file.py`, the pattern of `sim/test_p2_mset_file.py`), including a **power-cut test at every write step**, a fuzz test (random byte corruption never yields a wrong accepted state: it yields the old generation or empty), and an "unknown section survives an Omega write" test.
 
 ## 7. Work and gates
 1. `fw2/cores/ustate_file_core.h` (pure, stateless like `mset_file_core.h`, cold code) with host tests and mutants; heap cost must fit after P0.3.

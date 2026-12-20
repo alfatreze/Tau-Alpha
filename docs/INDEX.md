@@ -459,8 +459,11 @@ Every Markdown document of the repository outside `third_party/`, `docs/interop/
 
 | File | Title | Status |
 |---|---|---|
+| [FAVORITES_SPEC.md](specs/features/playback/FAVORITES_SPEC.md) | Favorites (0.9 goal 9.2): draft spec |  |
+| [PLAYLISTS_EDIT_SPEC.md](specs/features/playback/PLAYLISTS_EDIT_SPEC.md) | Edit and create playlists in the player (0.9 goal 9.3): draft spec |  |
 | [SCRUB_SEEK_SPEC.md](specs/features/playback/SCRUB_SEEK_SPEC.md) | Scrub seek (Now Playing, hold Left/Right) |  |
 | [SLEEP_RESUME_SPEC.md](specs/features/playback/SLEEP_RESUME_SPEC.md) | Sleep and exact resume (Pocket sleep, no user-visible save states) |  |
+| [UPNEXT_QUEUE_SPEC.md](specs/features/playback/UPNEXT_QUEUE_SPEC.md) | Temporary "Up next" queue (0.9 goal 9.4): draft spec |  |
 
 ## docs/specs/features/settings-ui
 

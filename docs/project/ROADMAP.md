@@ -30,7 +30,7 @@ Where things stand: `docs/project/CURRENT_STATUS.md`. Evidence and history: `doc
 
 ## 2b. Release 0.9: goals (owner, 2026-12-18; D-R01 2026-12-20: all nine in scope, spec writing first, no code yet) *(owner)*
 
-Spec status: `USER_STATE_FILE_SPEC.md` (P0.1) drafted 2026-12-20; drafts for 9.4, 9.2 and 9.3 are in `docs/specs/features/playback/` (`UPNEXT_QUEUE_SPEC.md`, `FAVORITES_SPEC.md`, `PLAYLISTS_EDIT_SPEC.md`, B-1402); next in the phase order of `RELEASE_0_9_SCOPE.md` section 4: 9.5 statistics, 9.8 themes, 9.6 localization, 9.1 crossfeed, 9.9 docked, 9.7 lyrics.
+Spec status: `USER_STATE_FILE_SPEC.md` (P0.1) drafted 2026-12-20; all nine drafts exist (B-1402, B-1403, D-R02): playback (`UPNEXT_QUEUE_SPEC.md`, `FAVORITES_SPEC.md`, `PLAYLISTS_EDIT_SPEC.md`, `PLAY_STATISTICS_SPEC.md`), `settings-ui/` (`THEME_ACCENT_UNIFIED_SPEC.md`, `LOCALIZATION_SPEC.md`), `audio/CROSSFEED_SPEC.md`, `graphics/DOCKED_16_9_SPEC.md`, `meters/LYRICS_METER_SPEC.md`, plus the groundwork `build-release/USER_STATE_FILE_SPEC.md`. Next: the owner reads and approves them, then phase A (groundwork) starts in the order of `RELEASE_0_9_SCOPE.md` section 4.
 
 Goals listed by the owner. Nothing here is started, and none is promised for 0.8. Each one needs a spec (`docs/specs/features/`) and the owner's order before work begins. The full scope (what exists, design, work, risks, dependencies, proposed order, owner decisions) is `docs/specs/features/build-release/RELEASE_0_9_SCOPE.md`.
 | # | Goal | Notes (mine, for the later spec) |
