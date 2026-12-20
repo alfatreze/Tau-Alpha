@@ -364,6 +364,7 @@ Every Markdown document of the repository outside `third_party/`, `docs/interop/
 | [POCKET_TEST_INVENTORY_2026-12-06.md](specs/features/build-release/POCKET_TEST_INVENTORY_2026-12-06.md) | Pocket test inventory (step 1 of the automated testing plan) |  |
 | [RELEASE_0_9_SCOPE.md](specs/features/build-release/RELEASE_0_9_SCOPE.md) | Release 0.9: scope, dependencies, order and open decisions |  |
 | [RELEASE_SYSTEM_SPEC.md](specs/features/build-release/RELEASE_SYSTEM_SPEC.md) | Release system: naming, Pocket organisation, Tau Omega needs |  |
+| [USER_STATE_FILE_SPEC.md](specs/features/build-release/USER_STATE_FILE_SPEC.md) | User-state file `tau-user.bin` (0.9 groundwork P0.1): draft spec |  |
 
 ## docs/specs/features/flac
 
