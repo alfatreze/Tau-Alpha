@@ -3,7 +3,7 @@
 # Copyright 2026 alfatreze
 """Tau's social preview (1280x640) and README banner (2000x640), in the layout of Tau Gallery's pair (https://github.com/alfatreze/Tau-Gallery, docs/images) but set in Space Grotesk.
 
-    python3 tools/make_social_images.py --shots a.png b.png c.png d.png [--version 0.7.5] [--out docs/images]
+    python3 tools/make_social_images.py --shots a.png b.png c.png d.png [--version 0.8.0] [--out docs/images]
 
 `--shots`: up to four Pocket screenshots (400x360 PNGs, Menu+Start on the Pocket), placed in the order given. Nothing is downloaded and no font is
 fetched: the type is third_party/font/SpaceGrotesk-Bold.ttf and -SemiBold.ttf (OFL, third_party/font/OFL-SpaceGrotesk.txt). Deterministic: the same inputs give the
@@ -22,10 +22,11 @@ BOLD, SEMI = FONT_DIR / "SpaceGrotesk-Bold.ttf", FONT_DIR / "SpaceGrotesk-SemiBo
 
 TITLE = ["TAU ALPHA", "MUSIC PLAYER"]
 SUBTITLE = "for the Analogue Pocket"
-BULLETS = ["Live meters: up to 64, build your own",
-           "Every meter keeps its own settings",
-           "MP3 and FLAC, library, album art",
-           "Halcyon EQ, speed change, ReplayGain"]
+BULLETS = ["New Mera faster MP3 decoder",
+           "Cue and markers support",
+           "Sleep mode",
+           "Improved seeking",
+           "Up to 64 meters + SDK to build your own"]
 FOOT = "Free and open source"
 FOOT_URL = "github.com/alfatreze/Tau-Alpha"
 
@@ -119,7 +120,7 @@ def banner(shots, version):
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--shots", nargs="+", required=True, type=Path, help="1 to 4 Pocket screenshots (400x360 PNG)")
-    ap.add_argument("--version", default="0.7.5")
+    ap.add_argument("--version", default="0.8.0")
     ap.add_argument("--out", type=Path, default=ROOT / "docs/images")
     a = ap.parse_args()
     shots = []

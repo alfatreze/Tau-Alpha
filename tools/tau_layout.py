@@ -68,7 +68,7 @@ def slot_dir(base, slot, platforms, core_id):
 # Shortnames are what the Pocket's Select Core list shows (B-672) and may hold spaces (B-673). A channel whose platform list also names
 # `tau` reads TAU's library, tau-assets.bin and music in place and is also listed under TAU (B-673 option a).
 CHANNELS = {
-    "stable":  {"platform": "tau", "name": "TAU", "platforms": ["tau"], "core": "TAU", "diag": "TAU Diagnostics"},
+    "stable":  {"platform": "tau", "name": "Tau Alpha - Music Player", "platforms": ["tau"], "core": "TAU", "diag": "TAU Diagnostics"},
     "preview": {"platform": "tau_preview", "name": "TAU Preview", "platforms": ["tau_preview", "tau"],
                 "core": "TAU Preview", "diag": "TAU Preview Diagnostics"},
     "dev":     {"platform": DEV_PLATFORM, "name": DEV_PLATFORM_NAME, "platforms": [DEV_PLATFORM, MEDIA_PLATFORM]},

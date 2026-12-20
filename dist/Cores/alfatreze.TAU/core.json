@@ -6,10 +6,10 @@
                 "tau"
             ],
             "shortname": "TAU",
-            "description": "Music player. Sync music with Tau Omega or the repo's tools",
+            "description": "Tau Alpha - Music Player. Sync with Tau Omega or the tools",
             "author": "alfatreze",
             "url": "https://github.com/alfatreze/Tau-Alpha",
-            "version": "0.8.0-rc.1",
+            "version": "0.8.0",
             "date_release": "2026-12-20"
         },
         "framework": {

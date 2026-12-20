@@ -47,7 +47,7 @@ def main():
     assert 0 < len(core["description"]) <= 63, "core.json description must be 1..63 characters (Pocket limit)"
     assert "Tau Omega" in core["description"], "the description should say that music is synced with Tau Omega"
     assert core.get("url") == "https://github.com/alfatreze/Tau-Alpha" and len(core["url"]) <= 63, "core.json needs the repository url (openFPGA Library requirement, 63 characters at most)"
-    assert platform["name"] == "TAU"
+    assert platform["name"] == "Tau Alpha - Music Player"
     assert platform["manufacturer"] == "alfatreze"
 
     firmware = next(slot for slot in data if slot["id"] == 1)

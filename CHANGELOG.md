@@ -2,12 +2,10 @@
 
 What changed in each release, newest first. Lines starting `- Omega:` are copied into the release's `tau-compat.json` notes for Tau Omega.
 
-## v0.8.0-rc.1 — 20 December 2026
-
-A prerelease for testing (it installs as TAU Preview).
+## v0.8.0 — 20 December 2026
 
 ### New
-- **A new MP3 decoder, Mera.** Written for TAU; it is the only MP3 decoder in this build.
+- **A new, faster MP3 decoder, Mera.** Written for TAU; it is the only MP3 decoder in this build.
 - **Scrub seek.** Hold Left or Right to move through the track; the speed climbs with the length of the track and the player seeks once when you let go. A short hold jumps by SEEK STEP (10, 30, 60 or 120 s), capped at one eighth of the track so a short track does not jump most of its length.
 - **Cue sheets and chapters.** FLAC and MP3 files with an external `.cue`, a FLAC cue sheet or ID3 chapters play as separate tracks or chapters. The library shows a CHAPTERS page (Y on a chapter track, Start+Y in Now Playing).
 - **Exact seeks in variable-bitrate MP3 files.** The library builder writes a seek table into the library index (about 7 KB per hour of audio); the MP3 files are not changed. Rebuild the index (`tools/tau_library.py build` or `tools/sync_media.py --library`) to get it; without it seeks work as before.
