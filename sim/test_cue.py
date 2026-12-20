@@ -73,6 +73,10 @@ def starts(p):
     return [(s["start"], s["end"]) for s in p.segments]
 
 
+def ix_str(ix, i):
+    return ix.str(ix.tracks[i][0])
+
+
 def main():
     # ---- text decoding
     check("UTF-8 without a BOM", C.decode_cue_bytes("TITLE \"Caf\u00e9\"".encode())[0] == 'TITLE "Caf\u00e9"')
@@ -278,7 +282,7 @@ def main():
         put("Mp3Cue/Alb/m.cue", ALBUM.replace("Big Album.flac", "m.mp3").replace("07:00:00", "00:02:00").replace("03:12:37", "00:01:00").encode())
         book = id3(ch, [("toc", 3, ["c1", "c2", "c3"])]) + (b"\xff\xfb\x90\x64" + b"\x00" * 413) * 6000
         put("Books/Writer/Book/book.mp3", book)
-        vbr = (b"\xff\xfb\x90\x64" + b"\x00" * 413 + b"\xff\xfb\xa0\x64" + b"\x00" * 516) * 3000        # 128 and 160 kb/s alternating: a variable bitrate
+        vbr = (b"\xff\xfb\x90\x64" + b"\x00" * 413 + b"\xff\xfb\xa0\x64" + b"\x00" * 518) * 3000        # 128 and 160 kb/s alternating: a variable bitrate
         put("VbrCue/Alb/v.mp3", vbr)
         put("VbrCue/Alb/v.cue", ALBUM.replace("Big Album.flac", "v.mp3").replace("07:00:00", "00:02:00").replace("03:12:37", "00:01:00").encode())
         put("VbrBook/Writer/Book/vbook.mp3", id3(ch, [("toc", 3, ["c1", "c2", "c3"])]) + vbr)
@@ -286,7 +290,11 @@ def main():
         T.make_mp3(root / "Plain/Alb/01 a.mp3", dict(TIT2="A", TPE1="P", TALB="Alb", TRCK="1/2"))
         T.make_mp3(root / "Plain/Alb/02 b.mp3", dict(TIT2="B", TPE1="P", TALB="Alb", TRCK="2/2"))
         report = {}
-        entries, pls, warns = L.scan(root, report=report)
+        L.SEEK_TABLES = False                       # the landing gate as it was (D-C21.3); the seek table lifts it for a variable-bitrate file, checked below
+        try:
+            entries, pls, warns = L.scan(root, report=report)
+        finally:
+            L.SEEK_TABLES = True
         cue_tracks = [e for e in entries if e.get("marks")]
         by = lambda d: [e for e in entries if e["dir"] == d]
         img = by("Band/Big Album")
@@ -331,6 +339,21 @@ def main():
         vb = by("VbrBook/Writer/Book")
         check("chapters on a variable-bitrate MP3 are not used: plain file, the warning says why",
               len(vb) == 1 and not vb[0].get("chapters") and any("vbook.mp3" in w and "landing check" in w and "chapters not used" in w for w in warns), warns)
+        # the seek table (spec section 18) makes a variable-bitrate MP3 land exactly, so the gate lets its cue and chapters through
+        entT, plsT, warnsT = L.scan(root)
+        v3t = [e for e in entT if e["dir"] == "VbrCue/Alb"]
+        check("with the seek table a cue on a variable-bitrate MP3 is used (3 tracks, each with the file's table, shared)",
+              len(v3t) == 3 and all(e.get("marks") and e.get("seek") for e in v3t) and v3t[0]["seek"] is v3t[1]["seek"], [bool(e.get("seek")) for e in v3t])
+        vbt = [e for e in entT if e["dir"] == "VbrBook/Writer/Book"]
+        check("with the seek table the chapters of a variable-bitrate MP3 are used", len(vbt) == 1 and len(vbt[0].get("chapters") or []) == 3 and vbt[0].get("seek"), warnsT)
+        dT = L.build_index(entT, plsT, warnsT)
+        ixT = L.parse(dT)
+        sko = struct.unpack_from("<I", dT, 120)[0]
+        sko = (sko + 16 + 8 * (ixT.n["tracks"] + len(ixT.chapters)) + 15) & ~15
+        nfT, neT = struct.unpack_from("<II", dT, sko + 8)
+        check("the index with a cue and chapters on variable-bitrate MP3s verifies; its seek directory has 4 records (3 cue tracks + the book) over the two files' entries (the cue tracks share)",
+              L.verify(dT) == [] and nfT == 4 and neT == len(v3t[0]["seek"]) + len(vbt[0]["seek"]), (L.verify(dT)[:3], nfT, neT))
+        L.SEEK_TABLES = False                      # the rest of this test checks the builder without the table
         bk = by("Books/Writer/Book")
         check("ID3 chapters: one track with three chapters in samples, titles", len(bk) == 1 and bk[0].get("chapters") == [(0, "Intro"), (60 * RATE, "Caf\u00e9 one"), (125 * RATE, "Three")],
             (bk and bk[0].get("chapters"), bk and bk[0].get("det"), [w for w in warns if "book" in w]))

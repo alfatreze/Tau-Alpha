@@ -20,6 +20,7 @@
 #include "../aout/halcyon.h"
 #include "../stream/slot.h"
 #include "../stream/library.h"
+#define MP3D_COLD P2_COLD_TEXT                             /* the seek planner (once per seek) runs from the cold image */
 #include "../cores/mp3_frames_core.h"
 #include "../cores/gain_core.h"
 #include "../cores/nowplaying_core.h"

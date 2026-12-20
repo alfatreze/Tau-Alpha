@@ -96,6 +96,18 @@ int main(void)
         out("hash");
     }
 
+    if (l.seek_nf) {                                 /* the MP3 seek table (spec section 18): every track's entries through lib_seek_find */
+        h_reset();
+        for (uint32_t i = 0; i < l.n_tracks; i++) {
+            const volatile uint8_t *e = 0; const uint32_t n = lib_seek_find(&l, i, &e);
+            if (!n) continue;
+            h_byte((uint8_t)i); h_byte((uint8_t)(i >> 8)); h_byte((uint8_t)n); h_byte((uint8_t)(n >> 8));
+            for (uint32_t k = 0; k < 8u * n; k++) h_byte(e[k]);
+        }
+        hputs("SEEK "); hputu(l.seek_nf); hputc(' ');
+        out("hash");
+    }
+
     h_reset();
     for (uint32_t i = 0; i < l.n_albums; i++) {
         lib_album_t a; lib_album(&l, i, &a);

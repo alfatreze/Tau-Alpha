@@ -25,6 +25,7 @@ int library_cue(uint32_t id, uint32_t *start, uint32_t *end);          /* 1 and 
 uint32_t library_chapters(uint32_t id, uint32_t *first);                /* the number of chapters of a track (0 = none) and the index of its first */
 uint32_t library_chapter_start(uint32_t k);                            /* chapter k's start, samples at the file's rate */
 void library_chapter_title(uint32_t k, char *out, uint32_t cap);       /* chapter k's title ("" when it has none) */
+uint32_t library_seek_table(uint32_t id, const volatile uint8_t **ent);   /* the MP3 seek table of a track: its entries {byte offset, frame index} (8 B each) and their number, 0 = none */
 int library_same_file(uint32_t a, uint32_t b);                         /* 1 when both tracks are in the same album folder and name the same file */
 uint32_t library_album_jump(uint32_t id, int dir);                  /* first track of the previous (-1) / next (+1) album, 0xFFFFFFFF at the ends */
 /* ReplayGain fields of the details record: flags (bits 4..7 = which exist), gains in centi-dB, peaks Q15. Returns 0 when the index has no details. */

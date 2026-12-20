@@ -14,6 +14,8 @@ error (frames) = index of the frame really landed on - planned index; positive =
   measure_mp3_seek.py classes [--small] [--dir work/mp3_seek] [--targets N]     generate the synthetic classes and measure each
   measure_mp3_seek.py file FILE.mp3 [--targets N]                                one file (random targets)
   measure_mp3_seek.py albums [--media work/cue_test_media]                       every chapter start of the CUE H1/H2/H3 books
+  --table off|on|both (classes, file): `on` measures the plan WITH the index's seek table (tools/tau_seek.py, spec section 18, built from the file exactly as the library builder does) instead
+  of the Xing / length plan; `both` prints the baseline row and the table row. --step N: the table's step multiple (1 = 4 s, 2 = 8 s ...). A file that needs no table (constant bitrate) has none.
 Needs ffmpeg-free lame, a C compiler and numpy. Nothing here touches a card or the network."""
 import argparse
 import json
@@ -94,10 +96,10 @@ def build_harness(out=None):
     return out
 
 
-def run_harness(path, targets, exe=None):
-    """-> (header dict, [(target, plan_ok, byte_off, frame_idx, skip_before, land_off)])"""
+def run_harness(path, targets, exe=None, table=None):
+    """-> (header dict, [(target, plan_ok, byte_off, frame_idx, skip_before, land_off)]). table: a seek table file (8-byte little-endian entries) handed to the plan, or None"""
     exe = exe or build_harness()
-    r = subprocess.run([str(exe), str(path)], input="\n".join(str(t) for t in targets) + "\n", capture_output=True, text=True, timeout=300)
+    r = subprocess.run([str(exe), str(path)] + ([str(table)] if table else []), input="\n".join(str(t) for t in targets) + "\n", capture_output=True, text=True, timeout=300)
     hdr, rows = {}, []
     for ln in r.stdout.splitlines():
         if ln.startswith("H "):
@@ -110,19 +112,33 @@ def run_harness(path, targets, exe=None):
 
 
 # ---------------------------------------------------------------- measuring
-def measure_file(path, targets=None, n=400, seed=1, exe=None):
-    """one file: ground truth walk, the real plan and the simulated landing for `targets` (track pair indices; default n random ones over the file). -> dict"""
+def seek_table_file(data, mult, dst):
+    """the seek table the library builder writes for this file (finest step x `mult`) as raw entries in `dst`; None when the file needs none"""
+    import tau_seek
+    tab = tau_seek.thin(tau_seek.table_for(data), mult)
+    if not tab:
+        return None
+    Path(dst).write_bytes(b"".join(struct.pack("<II", b, f) for b, f in tab))
+    return dst
+
+
+def measure_file(path, targets=None, n=400, seed=1, exe=None, table=False, mult=1):
+    """one file: ground truth walk, the real plan and the simulated landing for `targets` (track pair indices; default n random ones over the file). table: plan with the seek table. -> dict"""
     data = Path(path).read_bytes()
+    tfile = None
+    if table:
+        import tempfile
+        tfile = seek_table_file(data, mult, Path(tempfile.mkdtemp()) / "seek.bin")
     gt = walk(data)
     offs, spf, rate = gt["offs"], gt["spf"], gt["rate"]
     # a probe target fixes the header (trim, spf) so the random targets can span the track
-    hdr, _ = run_harness(path, [0], exe)
+    hdr, _ = run_harness(path, [0], exe, tfile)
     total_pairs = hdr["trim_P"] if hdr["trimmed"] else max(0, (len(offs) - (1 if hdr["xing_frames"] else 0)) * spf)
     if targets is None:
         rnd = random.Random(seed)
         lo, hi = 0, max(1, total_pairs - 4 * spf)
         targets = sorted(rnd.randrange(lo, hi) for _ in range(n))
-    hdr, rows = run_harness(path, targets, exe)
+    hdr, rows = run_harness(path, targets, exe, tfile)
     errs, bad, no_plan, past_end, false_sync = [], 0, 0, 0, 0
     for tg, ok, boff, fidx, skip, land in rows:
         if not ok:
@@ -142,7 +158,7 @@ def measure_file(path, targets=None, n=400, seed=1, exe=None):
     e = np.array([x[0] for x in errs], dtype=np.int64) if errs else np.zeros(0, dtype=np.int64)
     ms = e * spf * 1000.0 / rate
     cls = classify(hdr, len(data)) + (", CBR" if len(set(gt["kbps"][1:].tolist())) == 1 else ", VBR")
-    out = dict(file=str(path), cls=cls, hdr=hdr, size=len(data), frames=int(len(offs)), spf=spf, rate=rate, seconds=len(offs) * spf / rate, targets=len(rows), no_landing=bad, no_plan=no_plan, past_end=past_end, false_sync=false_sync, rows=rows,
+    out = dict(file=str(path), cls=cls + (", table" if tfile else ""), table_entries=(Path(tfile).stat().st_size // 8 if tfile else 0), hdr=hdr, size=len(data), frames=int(len(offs)), spf=spf, rate=rate, seconds=len(offs) * spf / rate, targets=len(rows), no_landing=bad, no_plan=no_plan, past_end=past_end, false_sync=false_sync, rows=rows,
                errs=errs)
     if len(e):
         out.update(max_abs_frames=int(np.abs(e).max()), max_abs_ms=float(np.abs(ms).max()), p99_ms=float(np.percentile(np.abs(ms), 99)), mean_ms=float(ms.mean()),
@@ -156,12 +172,16 @@ def classify(h, size):
 
 
 # ---------------------------------------------------------------- the builder's length estimate
-def builder_estimate(path):
-    """what tools/tau_library.py reads for the length (whole seconds) against the true length of the file"""
+def builder_estimate(path, table=False):
+    """what tools/tau_library.py reads for the length (whole seconds) against the true length of the file. table: with the seek table feature the builder writes the true length of an
+    untagged variable file (tau_seek.analyse)"""
     import tau_library as L
+    import tau_seek
     gt = walk(Path(path).read_bytes())
     true = len(gt["offs"]) * gt["spf"] / gt["rate"]
     _, secs, _ = L.read_tags(Path(path))
+    if table:
+        secs = tau_seek.analyse(Path(path).read_bytes())[1] or secs
     return secs, true
 
 
@@ -286,11 +306,12 @@ def real_cmd(ar):
     print(HEAD)
     agg = {}
     def one(path):
-        r = measure_file(path, n=ar.targets)
-        est = builder_estimate(path)
-        print(fmt_row(path.name[:40], r, est), flush=True)
-        if "max_abs_ms" in r:
-            agg.setdefault(r["cls"], []).append((r["max_abs_ms"] / 1000, r["seconds"], est[0] - est[1]))
+        for tb in ((False, True) if ar.table == "both" else (ar.table == "on",)):
+            r = measure_file(path, n=ar.targets, table=tb)
+            est = builder_estimate(path, tb)
+            print(fmt_row(path.name[:40] + (" +table" if tb else ""), r, est), flush=True)
+            if "max_abs_ms" in r:
+                agg.setdefault(r["cls"], []).append((r["max_abs_ms"] / 1000, r["seconds"], est[0] - est[1]))
     for p in files:
         one(p)
         q = Path(ar.work) / (p.stem[:60] + ".notag.mp3")
@@ -323,33 +344,41 @@ def main():
     c.add_argument("--no-long", action="store_true")
     c.add_argument("--targets", type=int, default=400)
     c.add_argument("--json")
+    c.add_argument("--table", choices=("off", "on", "both"), default="off")
+    c.add_argument("--step", type=int, default=1)
     f = sub.add_parser("file")
     f.add_argument("path")
     f.add_argument("--targets", type=int, default=400)
+    f.add_argument("--table", choices=("off", "on", "both"), default="off")
+    f.add_argument("--step", type=int, default=1)
     rl = sub.add_parser("real")
     rl.add_argument("dir")
     rl.add_argument("--max-files", type=int, default=40)
+    rl.add_argument("--table", choices=("off", "on", "both"), default="off")
     rl.add_argument("--targets", type=int, default=200)
     rl.add_argument("--work", default=str(ROOT / "work" / "mp3_seek" / "real_stripped"))
     a = sub.add_parser("albums")
     a.add_argument("--media", default=str(ROOT / "work" / "cue_test_media"))
+    a.add_argument("--table", choices=("off", "on", "both"), default="off")
     ar = ap.parse_args()
     if ar.cmd == "classes":
         files = gen_classes(ar.dir, ar.small, not ar.no_long)
         print(HEAD)
         res = {}
         for name, p in files.items():
-            r = measure_file(p, n=ar.targets)
-            res[name] = {k: v for k, v in r.items() if k not in ("rows", "errs", "hdr")}
-            print(fmt_row(name, r, builder_estimate(p)), flush=True)
+            for tb in ((False, True) if ar.table == "both" else (ar.table == "on",)):
+                r = measure_file(p, n=ar.targets, table=tb, mult=ar.step)
+                res[name + (" +table" if tb else "")] = {k: v for k, v in r.items() if k not in ("rows", "errs", "hdr")}
+                print(fmt_row(name + (" +table" if tb else ""), r, builder_estimate(p, tb)), flush=True)
         if ar.json:
             Path(ar.json).write_text(json.dumps(res, indent=1))
     elif ar.cmd == "real":
         real_cmd(ar)
     elif ar.cmd == "file":
-        r = measure_file(ar.path, n=ar.targets)
         print(HEAD)
-        print(fmt_row(Path(ar.path).name, r, builder_estimate(ar.path)))
+        for tb in ((False, True) if ar.table == "both" else (ar.table == "on",)):
+            r = measure_file(ar.path, n=ar.targets, table=tb, mult=ar.step)
+            print(fmt_row(Path(ar.path).name + (" +table" if tb else ""), r, builder_estimate(ar.path, tb)))
     else:
         media = Path(ar.media)
         exp = json.loads((media / "expected.json").read_text())
@@ -361,10 +390,11 @@ def main():
             hdr, _ = run_harness(p, [0])
             ch_ms = e.get("chapter_ms") or next(v["chapter_ms"] for v in exp.values() if isinstance(v, dict) and v.get("chapter_ms"))      # H2 has the same chapters as H1
             tg = [ms * hdr["rate"] // 1000 for ms in ch_ms]
-            r = measure_file(p, targets=tg)
-            print(fmt_row(name, r, builder_estimate(p)))
-            spf, rate = r["spf"], r["rate"]
-            print("    chapter start errors (ms): " + ", ".join(f"{k * spf * 1000 / rate:+.0f}" for k, _ in r["errs"]) + (f"   [{r['no_landing']} planned past the end of the file]" if r["no_landing"] else ""))
+            for tb in ((False, True) if ar.table == "both" else (ar.table == "on",)):
+                r = measure_file(p, targets=tg, table=tb)
+                print(fmt_row(name + (" +table" if tb else ""), r, builder_estimate(p, tb)))
+                spf, rate = r["spf"], r["rate"]
+                print("    chapter start errors (ms): " + ", ".join(f"{k * spf * 1000 / rate:+.0f}" for k, _ in r["errs"]) + (f"   [{r['no_landing']} planned past the end of the file]" if r["no_landing"] else ""))
     return 0
 
 

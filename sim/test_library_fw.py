@@ -89,6 +89,11 @@ def expected(data):
         for st, to in ix.chapters:
             mb += struct.pack("<I", st) + ix.str(to).encode() + b"\n"
         exp["MARKS"] = f"MARKS {len(ix.chapters)} hash 0x%08X" % fnv(mb)
+    if ix.seek:                                                           # the MP3 seek table (spec section 18)
+        sb = b""
+        for t in sorted(ix.seek):
+            sb += struct.pack("<HH", t, len(ix.seek[t])) + b"".join(struct.pack("<II", *e) for e in ix.seek[t])
+        exp["SEEK"] = f"SEEK {len(ix.seek)} hash 0x%08X" % fnv(sb)
     rb = b""
     for a in ix.artists:
         rb += ix.str(a[0]).encode() + b"\n" + le16(a[1]) + le16(a[2])
@@ -146,7 +151,7 @@ def compare(name, data, elf, tmp):
     exp = expected(data)
     got = {}
     for ln in out:
-        for k in ("LOAD", "HEADER", "PATHS", "TRACKS", "DETAILS", "ALBUMS", "ARTISTS", "ORDER", "LETTERS", "JUMPS", "LISTS", "QLIST", "SHUF 1 ", "SHUF 12345", "QALB", "MARKS"):
+        for k in ("LOAD", "HEADER", "PATHS", "TRACKS", "DETAILS", "ALBUMS", "ARTISTS", "ORDER", "LETTERS", "JUMPS", "LISTS", "QLIST", "SHUF 1 ", "SHUF 12345", "QALB", "MARKS", "SEEK"):
             if ln.startswith(k):
                 got[k.strip() if not k.startswith("SHUF") else k.strip()] = ln
     okall = True
@@ -336,6 +341,65 @@ def main():
             if r.returncode == 0:
                 check("the pre-section (version 1) loader refuses a version 2 index with E11", run(oelf, v2, td)[:1] == ["LOAD E11"], run(oelf, v2, td)[:1])
                 check("the pre-section loader loads the version 1 index the same builder still writes", run(oelf, v1, td) == run(big, v1, td))
+        # the MP3 seek table (spec section 18): read back through lib_seek_find, the corruption matrix, and the loaders that predate it
+        def seeded(entries, every, ents=60):
+            for i, e in enumerate(entries):
+                if e["fmt"] == 1 and i % every == 0:
+                    e["seek"] = [(1000 + 417 * k + i, 153 * k) for k in range(ents - i % 7)]
+            return entries
+        sk1 = L.build_index(seeded(L.synth(400, 40, 20), 3))
+        sk2 = L.build_index(seeded(L.synth_cue(300, 10, 8, 12), 2))
+        sk1x = L.parse(sk1)
+        check("seek table on a plain index: version stays 1 and ext_off points at TSEK", struct.unpack_from("<HH", sk1, 4) == (1, 1) and struct.unpack_from("<I", sk1, 120)[0] and sk1x.seek and L.verify(sk1) == [], L.verify(sk1)[:2])
+        check("seek table after the marks of a version 2 index: version 2 and the marks still read", struct.unpack_from("<HH", sk2, 4) == (2, 2) and L.parse(sk2).seek and L.parse(sk2).marks is not None and L.verify(sk2) == [], L.verify(sk2)[:2])
+        compare("seek table (plain index): lib_seek_find returns every track's entries as the reference reads them (SEEK hash), every other section too", sk1, big, td)
+        compare("seek table (version 2 index with marks): the same, and the marks still read back", sk2, big, td)
+        check("the firmware prints a SEEK line only for an index with the table", any(ln.startswith("SEEK ") for ln in run(big, sk1, td)) and not any(ln.startswith("SEEK") for ln in run(big, v1, td)))
+        so = struct.unpack_from("<I", sk1, 120)[0]
+        nf, ne = struct.unpack_from("<II", sk1, so + 8)
+        dr, er = so + 16, so + 16 + 8 * nf
+        so2 = ((struct.unpack_from("<I", sk2, 120)[0] + 16 + 8 * (L.parse(sk2).n["tracks"] + len(L.parse(sk2).chapters))) + 15) & ~15
+        skcases = [
+            ("TSEK magic gone: no table, not an error", seal_all(T._set32(sk1, so, 0x12345678)), 0),
+            ("TSEK section version 2", seal_all(T._set16(sk1, so + 4, 2)), 15),
+            ("TSEK record size 12", seal_all(T._set16(sk1, so + 6, 12)), 15),
+            ("TSEK more files than tracks", seal_all(T._set32(sk1, so + 8, 401)), 15),
+            ("TSEK entries above the cap", seal_all(T._set32(sk1, so + 12, 262145)), 14),
+            ("TSEK entries longer than the file", seal_all(T._set32(sk1, so + 12, 200000)), 15),
+            ("TSEK ext_off misaligned", seal_hdr(T._set32(sk1, 120, so + 4)), 0),
+            ("TSEK directory track not ascending", seal_all(T._set16(sk1, dr + 8, struct.unpack_from("<H", sk1, dr)[0])), 17),
+            ("TSEK directory track beyond the tracks", seal_all(T._set16(sk1, dr + 8 * (nf - 1), 400)), 17),
+            ("TSEK directory count 0", seal_all(T._set16(sk1, dr + 2, 0)), 17),
+            ("TSEK run past the entries", seal_all(T._set32(sk1, dr + 4, ne - 2)), 17),
+            ("TSEK byte offsets do not increase", seal_all(T._set32(sk1, er + 8, struct.unpack_from("<I", sk1, er)[0])), 17),
+            ("TSEK frame indexes do not increase", seal_all(T._set32(sk1, er + 12, 0)), 17),
+            ("TSEK after the marks: magic gone", seal_all(T._set32(sk2, so2, 0x12345678)), 0),
+            ("TSEK after the marks: record size", seal_all(T._set16(sk2, so2 + 6, 4)), 15),
+            ("TSEK after the marks: frames do not increase", seal_all(T._set32(sk2, so2 + 16 + 8 * struct.unpack_from("<I", sk2, so2 + 8)[0] + 12, 0)), 17),
+        ]
+        for name, blob, want in skcases:
+            got = code_of(blob)
+            out = run(big, blob, td)
+            check(f"seek table corruption '{name}': firmware equals reference and the spec (E{want})", got == want and (out and out[0] == f"LOAD E{want}" if want else out and out[0].startswith("LOAD OK")), (got, out[:1]))
+        old3 = subprocess.run(["git", "show", "5d869faf:fw2/cores/library_core.h"], cwd=ROOT, capture_output=True, text=True)
+        oldh3 = subprocess.run(["git", "show", "5d869faf:tools/host/library_harness.c"], cwd=ROOT, capture_output=True, text=True)
+        if old3.returncode == 0 and oldh3.returncode == 0:
+            oroot = Path(td) / "old3"; (oroot / "fw2/cores").mkdir(parents=True); (oroot / "tools/host").mkdir(parents=True)
+            (oroot / "fw2/cores/library_core.h").write_text(old3.stdout)
+            (oroot / "tools/host/library_harness.c").write_text(oldh3.stdout)
+            for f in ("hostio.h", "link.ld", "start.S"):
+                (oroot / "tools/host" / f).write_text((ROOT / "tools/host" / f).read_text())
+            (oroot / "fw2/cores/bytes_core.h").write_text((ROOT / "fw2/cores/bytes_core.h").read_text())
+            oelf = Path(td) / "old3.elf"
+            r = subprocess.run([str(GCC), "-march=rv32im", "-mabi=ilp32", "-mno-relax", "-O2", "-ffreestanding", "-nostdlib", "-nostartfiles", "-Wall", "-Wextra", "-Wno-unused-function",
+                                f"-DHMEM={3 << 19}", "-Wl,--no-warn-rwx-segments", "-T", str(oroot / "tools/host/link.ld"), str(oroot / "tools/host/start.S"),
+                                str(oroot / "tools/host/library_harness.c"), "-o", str(oelf)], capture_output=True, text=True)
+            check("the loader that predates the seek table builds", r.returncode == 0, r.stderr[:200])
+            if r.returncode == 0:
+                for nm, with_t, without_t in (("version 1", sk1, L.build_index(L.synth(400, 40, 20))), ("version 2", sk2, L.build_index(L.synth_cue(300, 10, 8, 12)))):
+                    a, b = run(oelf, with_t, td), run(oelf, without_t, td)
+                    same = [x for x in a if not x.startswith(("LOAD", "HEADER"))] == [x for x in b if not x.startswith(("LOAD", "HEADER"))]
+                    check(f"the pre-table loader loads a {nm} index that carries a seek table and reads everything else the same (it ignores the table)", a[0].startswith("LOAD OK") and same, a[:1])
         # the cap: 16,384 tracks (cue tracks and book tracks), 16,384 chapters, (the image is about 0.9 MiB: the harness memory holds it)
         cap_img = L.build_index(L.synth_cue(16128, 16, 256, 64))
         capx = L.parse(cap_img)

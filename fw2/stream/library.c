@@ -111,6 +111,12 @@ uint32_t library_chapters(uint32_t id, uint32_t *first)
 }
 uint32_t library_chapter_start(uint32_t k) { lib_chap_t c; if (lib_state != 1) return 0; lib_chapter(&lib, k, &c); return c.start; }
 void library_chapter_title(uint32_t k, char *out, uint32_t cap) { lib_chap_t c; out[0] = 0; if (lib_state != 1) return; lib_chapter(&lib, k, &c); lib_str(&lib, c.title, out, cap); }
+/* The MP3 seek table of a track (index section TSEK, spec section 18): a pointer to its 8-byte {byte offset, frame index} entries and their number, 0 when the track has none. */
+uint32_t library_seek_table(uint32_t id, const volatile uint8_t **ent)
+{
+    if (lib_state != 1 || id >= lib.n_tracks) return 0;
+    return lib_seek_find(&lib, id, ent);
+}
 int library_same_file(uint32_t a, uint32_t b)
 {
     lib_track_t x, y;

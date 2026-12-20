@@ -54,3 +54,29 @@ macro: BUG
     if (left < len + 4u) return at_end ? 2 : -1;
     return 1;                                                            /* no confirmation: a false sync is trusted */
     if (mp3v2_hdr_same_stream(f, f + len)) return 1;
+=== mutant 8: the table plan labels the landing one frame late
+<<< find
+    o->frame_idx = bytes_ld32le_v(d->stab + 8u * (lo - 1u) + 4u);
+>>> replace
+    o->frame_idx = bytes_ld32le_v(d->stab + 8u * (lo - 1u) + 4u) + 1u;
+=== mutant 9: the header walk forgets to count the frames it steps over
+<<< find
+            d->wp += d->last_len; d->frame_idx++; d->resyncs += d->pend_resyncs; d->pend_resyncs = 0;
+>>> replace
+            d->wp += d->last_len; d->resyncs += d->pend_resyncs; d->pend_resyncs = 0;
+=== mutant 10: the plan asks for no walk (the driver decodes every frame from the entry on)
+<<< find
+    o->walk_to = fw; o->skip_before = abs;
+>>> replace
+    o->walk_to = 0; o->skip_before = abs;
+=== mutant 11: a table entry outside the file is trusted
+<<< find
+    if (d->file_size && o->byte_off >= d->file_size) return 0;
+>>> replace
+    if (d->file_size && o->byte_off >= d->file_size && 11 != 11) return 0;
+=== mutant 12: the lookup takes the first entry above the target instead of the one at or below it
+<<< find
+    while (lo < hi) { const uint32_t m = (lo + hi) >> 1; if (bytes_ld32le_v(d->stab + 8u * m + 4u) <= fw) lo = m + 1u; else hi = m; }
+>>> replace
+    while (lo < hi) { const uint32_t m = (lo + hi) >> 1; if (bytes_ld32le_v(d->stab + 8u * m + 4u) <= fw) lo = m + 1u; else hi = m; }
+    if (lo + 1u < d->stab_n) lo++;

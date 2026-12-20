@@ -135,3 +135,29 @@ See `docs/specs/features/library/CUE_POCKET_TEST_PLAN.md`, section 6. In short: 
 ## 8. What was not run
 
 No Pocket (the planned seek was never run on the device; the landing is the driver's sync code run on the host, not the device's decoder after the restart); no pre-roll or audio comparison after the landing (the error here is the frame index, the quantity the firmware cannot know); no change to the firmware, the builder or `CUE_MP3`; option B is a design only.
+
+## 9. Option 3, built: the seek table in the library index (B-1383, 2026-12-20; owner decision D-C23)
+
+The owner chose a coarse seek table written by the library builder (no change to the MP3 files). Format, loader codes and the firmware plan: `MEDIA_LIBRARY_0.4_SPEC.md` section 18. Evidence: **HOST SIM** (the real `mp3d_plan_seek` and `mp3d_step` over the Mera harness, `tools/measure_mp3_seek.py ... --table both`; no Pocket). Worst landing error of a file over 300 random targets, without then with the table (the same files as sections 3.1 to 3.3):
+
+| file | without the table | with the table |
+|---|---|---|
+| vbr_xing_toc, 5 min | 3,291 ms | 0 |
+| abr96_xing, 5 min | 2,268 ms | 0 |
+| mono_lsf_vbr_xing, 5 min | 3,161 ms | 0 |
+| long15_vbr_xing_toc | 9,117 ms | 0 |
+| long60_vbr_xing_toc | 27,011 ms | 0 |
+| vbr_notag, 5 min | 209,450 ms (70% of targets past the end) | 0 |
+| long60_vbr_notag | 2,484,402 ms | 0 |
+| every CBR file (Info or no tag, 16 to 320 kb/s, 5 to 60 min) | 0 | 0 (no table written, the plan is unchanged) |
+| CUE H2 (VBR, no tag) chapter starts | +212,715 and +536,242 ms, 9 past the end | all 12 exact |
+| CUE H3 (ABR, no tag) chapter starts | up to +82,808 ms | all 12 exact |
+
+The owner's 59 test files (48 variable, 11 + 20 constant, each tagged one also with its tag cut out): Xing+TOC VBR worst error 2.0 s (median 1.2 s) becomes 0; no-tag VBR worst 322.5 s (median 72.8 s) becomes 0; the builder's length error of a no-tag VBR file (median 101 s, worst 2,615 s) becomes 1 s, because the builder now writes the true length for such a file. The whole index of that folder is 36 KB; its seek table is 22.4 KB for 48 files and 3.0 hours (7.2 KB per hour including the directory).
+
+What the sections above predicted and what happened: the error is removed entirely because the table holds real frames, not estimates; the cost is a header walk of at most one step (4 s of stream) after the restart, with no decoding (checked: the number of decoded frames after a seek is the pre-roll plus the block asked for, whatever the distance to the table entry). At an 8 s step the result is still exact. The decoder output after a table seek equals the whole-file decode from the target sample for sample (real driver, four VBR classes, eleven targets each). Mutants of the plan and the walk are caught (`sim/mutants/mp3_frames_core_h.mut` 8 to 12).
+
+Consequence for D-C21.3: a variable-bitrate MP3 that has a table now passes the landing gate, so ID3 chapters and MP3 cue tracks are offered on it (`tools/tau_library.py`, `landing()`); the gate still refuses a file with no table (one shorter than a step, or one built with `SEEK_TABLES = False`). Per-mark hints (D-C22) stay parked and are not needed.
+
+Not run: a Pocket (the device's decoder after a table seek, the SD read of the header walk, the load time of an index with a larger seek section); a library with thousands of variable files (the budget widens the step, tested on synthetic tables only); FLAC (exact already).
+

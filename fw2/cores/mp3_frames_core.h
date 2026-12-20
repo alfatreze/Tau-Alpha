@@ -51,11 +51,13 @@ typedef struct {
     uint32_t file_size;                /* set by the caller (the library knows it) */
     uint32_t skip_before;              /* decoded-stream pair index below which nothing is output (a seek's exact landing) */
     uint32_t seeks;
+    const volatile uint8_t *stab;      /* the library's seek table of this file (spec section 18: 8 B entries {byte offset, frame index}); 0 = none, the plan is the Xing/CBR one */
+    uint32_t stab_n, walk_to, last_len;         /* entries; walk_to: after a table seek, frames below this index are stepped over by header, not decoded (0 = decode from the start) */
     uint32_t end_at;                   /* decoded-stream pair index at which the track ends early (skip silence at the end); 0 = the normal end */
     int16_t  pcm[1152 * 2] __attribute__((aligned(4)));      /* word-aligned: poly_hw.c's read stores a whole L,R word (WP-19) */
 } mp3d_t;
 
-typedef struct { uint32_t byte_off, frame_idx, skip_before; } mp3_seek_t;
+typedef struct { uint32_t byte_off, frame_idx, skip_before, walk_to; } mp3_seek_t;
 
 /* a fresh decoder for a track (M-203): the state from the arena (libc_min.c), initialised (unit self-test, M-209); 0 when the arena is taken */
 static inline mp3d_dec_t mp3d_dec_new(void)
@@ -129,9 +131,9 @@ static inline void mp3d_parse_info(mp3d_t *d, const uint8_t *f, uint32_t avail)
 /* the same rule over Mera's header parser (M-702, M-703); 2 = accepted only by the end-of-stream rule (the frame is then passed UNCONFIRMED, M-308) */
 static inline int mp3d_confirm(mp3d_t *d, const uint8_t *f, uint32_t left, int at_end)
 {
-    mp3v2_hdr_t h; (void)d;
+    mp3v2_hdr_t h;
     if (mp3v2_hdr_parse(f, &h) != MP3V2_ST_OK) return 0;
-    uint32_t len = h.frame_bytes;
+    uint32_t len = h.frame_bytes; d->last_len = len;                 /* kept for the header walk of a table seek */
     if (left < len + 4u) return at_end ? 2 : -1;
     if (mp3v2_hdr_same_stream(f, f + len)) return 1;
     return (at_end && left - len < 400u) ? 2 : 0;
@@ -179,6 +181,10 @@ static inline mp3d_step_t mp3d_step(mp3d_t *d, stream_t *s, const uint8_t *ring,
         if (!d->hdr_done && left < 1445u && !(s->eof && !stream_avail(s))) { if (mp3d_topup(d, s, ring)) continue; return MS_NEED_DATA; }
         int cf = mp3d_confirm(d, d->win + d->wp, left, s->eof && !stream_avail(s)); if (cf < 0) { if (mp3d_topup(d, s, ring)) continue; return MS_NEED_DATA; } if (!cf) { d->wp++; d->skipped_bytes++; d->pend_resyncs++; continue; }
 
+        if (d->walk_to && d->frame_idx < d->walk_to && d->last_len <= left) {      /* a table seek (spec 18): step over the frames before the pre-roll by their headers, no decoding */
+            d->wp += d->last_len; d->frame_idx++; d->resyncs += d->pend_resyncs; d->pend_resyncs = 0;
+            continue;
+        }
         if (!d->hdr_done) { d->hdr_done = 1; d->first_off = (s->pos - stream_avail(s)) - d->wn + d->wp; mp3d_parse_info(d, d->win + d->wp, left); }
         uint32_t inf = (d->tagf == 1u ? MP3V2_IN_TAG_FRAME : 0u) | (cf == 2 ? MP3V2_IN_UNCONFIRMED : 0u);
         if (d->tagf) d->tagf = 2u;                                     /* only the first frame of the file can be the tag frame */
@@ -227,13 +233,31 @@ static inline mp3d_step_t mp3d_step(mp3d_t *d, stream_t *s, const uint8_t *ring,
 /* Where to restart to hear source pair `target` (the track's own coordinates: after the gapless trim) exactly. The restart is a few frames BEFORE the target so the decoder's bit reservoir
  * and overlap state are rebuilt from real data; those frames are decoded and dropped (skip_before). The landing frame comes from the Xing TOC when there is one (a TOC entry is
  * the encoder's own position of a frame, so the frame index is exact), else from the constant frame size of a CBR file. Returns 0 when the file gives nothing to seek with. */
+#ifndef MP3D_COLD
+#define MP3D_COLD                       /* the firmware defines it as the cold section: the planner runs once per seek, from the PSRAM window, and costs no hot RAM */
+#endif
+/* The library's table (spec section 18; part of the planner, which is cold code): the entry with the largest frame index at or below `fw` is the restart point;
+ * the driver then walks headers up to `fw` (mp3d_step, walk_to). 0 when the entry is not inside the file (a damaged table): the caller plans the old way. */
+static inline int mp3d_stab_find(const mp3d_t *d, uint32_t fw, uint32_t abs, mp3_seek_t *o)
+{
+    uint32_t lo = 0, hi = d->stab_n;                                  /* first entry above fw */
+    while (lo < hi) { const uint32_t m = (lo + hi) >> 1; if (bytes_ld32le_v(d->stab + 8u * m + 4u) <= fw) lo = m + 1u; else hi = m; }
+    if (!lo) return 0;
+    o->byte_off = bytes_ld32le_v(d->stab + 8u * (lo - 1u));
+    o->frame_idx = bytes_ld32le_v(d->stab + 8u * (lo - 1u) + 4u);
+    if (d->file_size && o->byte_off >= d->file_size) return 0;
+    o->walk_to = fw; o->skip_before = abs;
+    return 1;
+}
 #define MP3D_WARM 5u                    /* frames decoded and dropped before the target: the bit reservoir (up to 511 bytes back) and the overlap need two, and the landing can be a frame or two late (a false sync skipped), so five */
-static inline int mp3d_plan_seek(const mp3d_t *d, uint32_t target, mp3_seek_t *o)
+MP3D_COLD static inline int mp3d_plan_seek(const mp3d_t *d, uint32_t target, mp3_seek_t *o)
 {
     if (!d->spf || !d->ch) return 0;
     uint32_t abs = target + (d->trimmed ? d->trim.S : 0u);
     const uint32_t warm = d->warm ? d->warm : MP3D_WARM;              /* M-604: the file's own pre-roll (MPEG-1 128 kb/s CBR: 3; low-rate VBR up to the cap of 24) */
     uint32_t f = abs / d->spf, fw = f > warm ? f - warm : 0u;
+    o->walk_to = 0;
+    if (d->stab_n && mp3d_stab_find(d, fw, abs, o)) return 1;         /* the library's table (spec 18): the entry at or below fw, then a header walk to fw */
     uint32_t span = d->xing_bytes ? d->xing_bytes : (d->file_size > d->first_off ? d->file_size - d->first_off : 0u);
     if (!span) return 0;
     if (d->vbr && d->has_toc && d->xing_frames > 100u) {                /* true VBR: the TOC entry at or below fw. Its entries are 8-bit (span/256 apart, about 0.4% of the file), so the landing is only that accurate */
@@ -272,7 +296,7 @@ static inline int mp3d_seek(mp3d_t *d, stream_t *s, const mp3_seek_t *p)
     stream_seek(s, p->byte_off);
     d->wn = d->wp = 0;
     if (d->dec) mp3v2_reset(d->dec);                                   /* M-204: a restart, not a new decoder (stats kept) */
-    d->frame_idx = p->frame_idx; d->skip_before = p->skip_before; d->pairs_out = 0;
+    d->frame_idx = p->frame_idx; d->skip_before = p->skip_before; d->walk_to = p->walk_to; d->pairs_out = 0;
     d->state = D_RUN; d->hdr_done = 1; d->seeks++;
     return d->dec != 0;
 }
