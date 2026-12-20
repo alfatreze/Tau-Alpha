@@ -376,7 +376,7 @@ GENERATED_NO_SLOT = ("tau-names.bin", "tau-names.json")
 # The files of nonvolatile data slots (the Pocket writes them back at Quit, so they are the USER's state, the one thing an update must never overwrite): they live in Saves/<platform>/<core>/ (parameter bit 1)
 # or Saves/<platform>/common/. A zip may ship ONE zeroed seed so the first boot has a file to load (the Pocket only writes back a slot it loaded: docs/specs/features/meters/METER_SAVE_FILE_SPEC.md); an installer creates it
 # when missing and leaves an existing one alone (role "user", "seed" true). tau-save-probe.bin is the S1 spike's 8 KB probe file; tau-meter-settings.bin is the release file (format v1 of the same spec).
-SAVE_FILES = ("tau-save-probe.bin", "tau-meter-settings.bin")
+SAVE_FILES = ("tau-save-probe.bin", "tau-meter-settings.bin", "tau-slot-probe.bin")   # tau-slot-probe.bin: the 128 KiB slot test of 0.9 (tools/decode_slot_probe.py), a DEV-only file
 # Slots opened by name at run time (no filename), by extension set.
 BY_EXTENSION = {("flac", "mp3"): "media", ("timg",): "cover"}
 
