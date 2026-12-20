@@ -9,8 +9,8 @@
             "description": "Music player. Sync music with Tau Omega or the repo's tools",
             "author": "alfatreze",
             "url": "https://github.com/alfatreze/Tau-Alpha",
-            "version": "0.7.5",
-            "date_release": "2026-11-23"
+            "version": "0.8.0-rc.1",
+            "date_release": "2026-12-20"
         },
         "framework": {
             "target_product": "Analogue Pocket",

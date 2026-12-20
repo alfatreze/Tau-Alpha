@@ -2,6 +2,21 @@
 
 What changed in each release, newest first. Lines starting `- Omega:` are copied into the release's `tau-compat.json` notes for Tau Omega.
 
+## v0.8.0-rc.1 — 20 December 2026
+
+A prerelease for testing (it installs as TAU Preview). Not every item has been tried on a Pocket: sleep and exact resume in particular are new and are what this build is for.
+
+### New
+- **A new MP3 decoder, Mera.** Written for TAU; it is the only MP3 decoder in this build.
+- **Scrub seek.** Hold Left or Right to move through the track; the speed climbs with the length of the track and the player seeks once when you let go. A short hold jumps by SEEK STEP (10, 30, 60 or 120 s), capped at one eighth of the track so a short track does not jump most of its length.
+- **Cue sheets and chapters.** FLAC and MP3 files with an external `.cue`, a FLAC cue sheet or ID3 chapters play as separate tracks or chapters. The library shows a CHAPTERS page (Y on a chapter track, Start+Y in Now Playing).
+- **Exact seeks in variable-bitrate MP3 files.** The library builder writes a seek table into the library index (about 7 KB per hour of audio); the MP3 files are not changed. Rebuild the index (`tools/tau_library.py build` or `tools/sync_media.py --library`) to get it; without it seeks work as before.
+- **Sleep and exact resume.** The Pocket's sleep now keeps the track, the position, the queue, the volume and the tempo, and the player continues where it was after waking.
+- **A rewritten graphics engine (Talos v2) and system core.** Licensed under Apache-2.0 from this release (earlier releases stay MIT).
+
+### Improved
+- Omega: the library index may now carry an optional `TSEK` section after the marks section (index version 1 or 2 readers ignore it); Omega's own index is not changed by this release.
+
 ## v0.7.5 — 23 November 2026
 
 ### New
