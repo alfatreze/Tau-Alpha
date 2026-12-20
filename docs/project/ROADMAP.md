@@ -28,7 +28,9 @@ Where things stand: `docs/project/CURRENT_STATUS.md`. Evidence and history: `doc
 
 **Done for 0.8:** the owner's listening pass and Pocket tests, the second code review's required rows, the version, the build, the publication. The 0.9 goals are in section 2b; nothing there is started. The Mera 20 % load gate (Mera at about 26 %, D-C17) stays a *(owner)* judgement; the owner called Mera "faster" for the 0.8 banner without a Helix measurement (B-1392).
 
-## 2b. Release 0.9: goals (owner, 2026-12-18; logged only, no scope, order or spec yet) *(owner)*
+## 2b. Release 0.9: goals (owner, 2026-12-18; D-R01 2026-12-20: all nine in scope, spec writing first, no code yet) *(owner)*
+
+Spec status: `USER_STATE_FILE_SPEC.md` (P0.1) drafted 2026-12-20; the per-goal specs 9.1 to 9.9 are next, in the phase order of `RELEASE_0_9_SCOPE.md` section 4.
 
 Goals listed by the owner. Nothing here is started, and none is promised for 0.8. Each one needs a spec (`docs/specs/features/`) and the owner's order before work begins. The full scope (what exists, design, work, risks, dependencies, proposed order, owner decisions) is `docs/specs/features/build-release/RELEASE_0_9_SCOPE.md`.
 | # | Goal | Notes (mine, for the later spec) |
