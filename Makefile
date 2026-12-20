@@ -615,6 +615,16 @@ test-rtl-halcyon-soc: $(RTL_BUILD_DIR)/tau_soc_sim.v
 	@set -e; for wide in 0 1; do $(IVERILOG) -g2012 -Isrc/fpga/core -Ptb_halcyon_soc.WIDE=$$wide -o $(RTL_BUILD_DIR)/tb_halcyon_soc.vvp $(HALCYON_SOC_SRC); \
 	  $(VVP) $(RTL_BUILD_DIR)/tb_halcyon_soc.vvp +ROM=$(RTL_BUILD_DIR)/fw_halcyon.bin | tee $(RTL_BUILD_DIR)/halcyon_soc.log | tail -13; grep -q "^PASSED" $(RTL_BUILD_DIR)/halcyon_soc.log; done
 
+# 0.9 goal 9.1: the crossfeed glue in tau_soc.v (CROSSFEED_ENABLE) with the real CPU (firmware sim/fw_crossfeed/main.c), once behind the gain stage alone and once behind the Halcyon engine.
+CROSSFEED_SOC_SRC = $(subst sim/tb_halcyon_soc.v,sim/tb_crossfeed_soc.v,$(HALCYON_SOC_SRC)) src/fpga/core/tau_crossfeed.sv
+test-rtl-crossfeed:
+	$(PYTHON) sim/test_crossfeed_rtl.py
+test-rtl-crossfeed-soc: $(RTL_BUILD_DIR)/tau_soc_sim.v
+	$(RV_BIN)/riscv-none-elf-gcc -march=rv32im -mabi=ilp32 -mno-relax -O2 -ffreestanding -nostdlib -nostartfiles -Wl,--no-warn-rwx-segments -T sim/fw_ifetch/link.ld sim/fw_ifetch/start.S sim/fw_crossfeed/main.c -o $(RTL_BUILD_DIR)/fw_crossfeed.elf
+	$(RV_BIN)/riscv-none-elf-objcopy -O binary $(RTL_BUILD_DIR)/fw_crossfeed.elf $(RTL_BUILD_DIR)/fw_crossfeed.bin
+	@set -e; for hal in 0 1; do $(IVERILOG) -g2012 -Isrc/fpga/core -Ptb_crossfeed_soc.HAL=$$hal -o $(RTL_BUILD_DIR)/tb_crossfeed_soc.vvp $(CROSSFEED_SOC_SRC); \
+	  $(VVP) $(RTL_BUILD_DIR)/tb_crossfeed_soc.vvp +ROM=$(RTL_BUILD_DIR)/fw_crossfeed.bin | tee $(RTL_BUILD_DIR)/crossfeed_soc.log | tail -9; grep -q "^PASSED" $(RTL_BUILD_DIR)/crossfeed_soc.log; done
+
 # Talos 2 T3: the status registers in tau_soc.v (R_FB_GO bit 1, 0x1B8/0x1BC/0x1C0) with the real CPU reading them (firmware sim/fw_gfxstat/main.c); swapped inputs (SWAP=1) must fail it.
 GFXST_SOC_SRC = $(subst sim/tb_halcyon_soc.v,sim/tb_gfx_status_soc.v,$(HALCYON_SOC_SRC))
 test-rtl-gfx-status-soc: $(RTL_BUILD_DIR)/tau_soc_sim.v

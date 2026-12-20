@@ -108,6 +108,7 @@ module tau_soc #(
     parameter GAIN_BOOST = 0,           // B-720: the gain stage may exceed unity (target up to 65535, saturating product); read back in R_GAIN_CTRL bit 30
     // B-639 (Halcyon): the Halcyon EQ engine (tau_halcyon.sv), registers 0x178-0x180; it is the only EQ (the preset EQ and its register 0x68 were removed). With 0 the audio is the unequalised path.
     parameter HALCYON_ENABLE = 0,
+    parameter CROSSFEED_ENABLE = 0,   // 0.9 goal 9.1: the headphone crossfeed at the audio output (tau_crossfeed.sv; R_AUDIO_CFG bits 7, 3:2, read bit 4); 0 = not built, the audio path is unchanged
     // B-646 (wide EQ input): the Cymo resampler's output is 18 bits (the same LSB, two headroom bits: its +1 dB overshoot is no longer hard-clipped at +-32767) and the Halcyon engine takes
     // all 18 bits; the MMIO read still sees the 16-bit clamp. Inert (0) = every path exactly as before.
     parameter WIDE_EQ_ENABLE = 0,
@@ -910,6 +911,7 @@ module tau_soc #(
     reg        gain_snap = 1'b0, gain_fade_we = 1'b0;
     wire [15:0] gain_cur;
     wire        gain_fading;
+    reg [1:0] xf_mode_reg = 2'd0;   // crossfeed preset: 0 off, 1 light, 2 medium, 3 strong (STICKY; written with R_AUDIO_CFG bit 7 set so the old audio16 writes leave it alone)
     reg audio16_reg = 1'b0;   // B-602: STICKY, reset to 0 (15-bit mapping) in the if(rst) block
     assign audio_full16 = (AUDIO16_ENABLE != 0) ? audio16_reg : 1'b0;
 
@@ -1340,8 +1342,34 @@ module tau_soc #(
             assign hal_o_l = 16'sd0; assign hal_o_r = 16'sd0; assign hal_busy = 1'b0;
         end
     endgenerate
-    assign audio_l = (HALCYON_ENABLE != 0 && hal_en) ? hal_o_l : pre_eq_l;
-    assign audio_r = (HALCYON_ENABLE != 0 && hal_en) ? hal_o_r : pre_eq_r;
+    wire signed [15:0] aud_l = (HALCYON_ENABLE != 0 && hal_en) ? hal_o_l : pre_eq_l;
+    wire signed [15:0] aud_r = (HALCYON_ENABLE != 0 && hal_en) ? hal_o_r : pre_eq_r;
+    // The crossfeed (0.9 goal 9.1) is the last stage before the I2S: it is linear and the EQ is the same on both channels, so the order with Halcyon does not change the
+    // result (a saturating add at the end is the only difference), and one insertion point covers all three sources (Halcyon, the resampler alone, the gain stage alone).
+    // Its tick is the source's "new sample" event delayed 24 clocks (the gain stage takes 12 clocks to publish; ticks are at least 1,388 clocks apart).
+    generate
+        if (CROSSFEED_ENABLE != 0) begin : g_xf
+            reg hal_busy_d = 1'b0;
+            reg [4:0] xf_wait = 5'd0;
+            reg xf_tick = 1'b0;
+            wire xf_src = (HALCYON_ENABLE != 0 && hal_en) ? (hal_busy_d & ~hal_busy) : cymo_live_en ? cymo_done : pcm_sample_tick;
+            always @(posedge clk) begin
+                hal_busy_d <= hal_busy;
+                xf_tick <= 1'b0;
+                if (rst) xf_wait <= 5'd0;
+                else if (xf_src) xf_wait <= 5'd24;
+                else if (xf_wait != 5'd0) begin xf_wait <= xf_wait - 5'd1; if (xf_wait == 5'd1) xf_tick <= 1'b1; end
+            end
+            wire signed [15:0] xf_ol, xf_or;
+            wire xf_done, xf_busy;
+            tau_crossfeed u_xf (.clk(clk), .rst(rst), .mode(xf_mode_reg), .tick(xf_tick), .in_l(aud_l), .in_r(aud_r), .out_l(xf_ol), .out_r(xf_or), .done(xf_done), .busy(xf_busy));
+            assign audio_l = (xf_mode_reg != 2'd0) ? xf_ol : aud_l;
+            assign audio_r = (xf_mode_reg != 2'd0) ? xf_or : aud_r;
+        end else begin : g_noxf
+            assign audio_l = aud_l;
+            assign audio_r = aud_r;
+        end
+    endgenerate
 
     always @(posedge clk) begin
         con_wr      <= 1'b0;
@@ -1378,6 +1406,7 @@ module tau_soc #(
             pcm_rate <= 32'd3435974;   // 48 kHz at clk_sys = 60 MHz
 `endif
             audio16_reg  <= 1'b0;      // B-602: STICKY, back to the 15-bit mapping on reset
+            xf_mode_reg  <= 2'd0;
             hal_en <= 1'b0; hal_bypass <= 1'b0; hal_nact <= 6'd0; hal_idx <= 8'd0; hal_data <= 24'sd0;   // B-639: STICKY, back to 'Halcyon off'
             ring_en <= 1'b0; ring_hold <= 1'b0; ring_base <= 23'd0; ring_size <= 23'd2; ring_wptr <= 23'd0;   // B-741
             gain_en <= 1'b0; gain_target <= 16'd32768; gain_ramp <= 16'd149; gain_shift <= 2'd3;   // B-615: STICKY, back to 'stage off, unity'
@@ -1496,7 +1525,7 @@ module tau_soc #(
                     cymo_start   <= dDAT_MOSI[1];
                     cymo_live_en <= dDAT_MOSI[2];   // STICKY (not reset every cycle below, unlike bits 0/1)
                 end
-                R_AUDIO_CFG: audio16_reg <= dDAT_MOSI[0];   // B-602: STICKY (acts only when AUDIO16_ENABLE is built)
+                R_AUDIO_CFG: begin audio16_reg <= dDAT_MOSI[0]; if (dDAT_MOSI[7]) xf_mode_reg <= dDAT_MOSI[3:2]; end   // B-602: STICKY (acts only when AUDIO16_ENABLE is built); bit 7 = also load the crossfeed preset
                 R_GAIN_CTRL: begin gain_en <= dDAT_MOSI[0]; gain_snap <= dDAT_MOSI[1]; gain_fade_we <= dDAT_MOSI[2]; gain_shift <= dDAT_MOSI[5:4]; end   // B-615
                 R_HAL_CTRL: begin   // B-639
                     hal_en <= dDAT_MOSI[0]; hal_bypass <= dDAT_MOSI[1]; hal_commit <= dDAT_MOSI[2]; hal_clr <= dDAT_MOSI[3]; hal_nact <= dDAT_MOSI[13:8];
@@ -1616,7 +1645,7 @@ module tau_soc #(
             R_UNDER:       mmio_rdata = (PCM_RING_ENABLE != 0) ? {1'b1, pcm_under_events, pcm_under_ticks} : 32'd0;   // P6: [31] present, [30:16] runs of empty ticks, [15:0] empty ticks (saturating, reset-only)
             R_GAIN_CUR:    mmio_rdata = {16'd0, gain_cur};
             R_GAIN_STEP:   mmio_rdata = {16'd0, gain_ramp};
-            R_AUDIO_CFG:   mmio_rdata = {30'd0, (AUDIO16_ENABLE != 0), audio_full16};   // B-602: bit 1 present, bit 0 value; 0 when not built
+            R_AUDIO_CFG:   mmio_rdata = {27'd0, (CROSSFEED_ENABLE != 0), (CROSSFEED_ENABLE != 0) ? xf_mode_reg : 2'd0, (AUDIO16_ENABLE != 0), audio_full16};   // B-602: bit 1 present, bit 0 value; 0 when not built
             R_CYMO_DIAG:   mmio_rdata = {cymo_drop_cnt, cymo_stale_cnt}; // B-527: [15:0] consumes that found no pushed sample (repeat), [31:16] ticks dropped because the queue was full; both saturate, both clear on live engage
             default:   mmio_rdata = xm_range ? xm_rdata : 32'h0;
         endcase
