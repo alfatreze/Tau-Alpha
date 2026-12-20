@@ -1,36 +1,32 @@
 # Roadmap: the one ordered list of what is next
 
-**Refreshed 2026-12-13 (Claude).** The order is **proposed**; the owner sets it. Items marked *(owner)* need a decision before work starts. This is the only document that says what comes next; every other plan or spec is a design reference for one item here and must not carry its own "next" list (section 7). The previous roadmap (rows 0 to 21, written for the retired old player and the 0.5 to 0.7 era) is kept for its detail at `docs/archive/superseded/ROADMAP_2026-11-07_HISTORY.md`.
+**Refreshed 2026-12-20 (Claude), after v0.8.0.** The order is **proposed**; the owner sets it. Items marked *(owner)* need a decision before work starts. This is the only document that says what comes next; every other plan or spec is a design, not an order.
 
 Where things stand: `docs/project/CURRENT_STATUS.md`. Evidence and history: `docs/project/AUDIT_TRAIL.md` (B-NNN). Decisions: `docs/project/DECISIONS.md`. Open defects: `docs/project/issues/`.
 
-## 0. What is true today (2026-12-13)
+## 0. What is true today (2026-12-20)
 
-- **Released:** v0.7.5 (2026-11-23, MIT). Nothing released since.
-- **On `main`, not released:** Mera is the only MP3 decoder (Helix removed, D-T32); the Talos v2 graphics engine and the rewritten SoC blocks (`core_top`, settings, target, sync, B-1275 to B-1301) in the bitstream `cf9b7112` (step 3 + 4 fit, seed 1: 15,605 ALMs, setup +0.428 ns, hold +0.072 ns); input names relabelled (D-T39); **Apache-2.0** with `LICENSE` and `NOTICE.md` in both release zips and SPDX headers on Tau's own sources (D-L03, D-L04); the docs reorganised (`docs/DOC_MAP.md`).
-- **On the Pocket card (`Pock`):** TAU DEV 242, 251, 252 (normal build) and 253 (Diagnostic Build), plus Gallery. DEV 252 was tested by the owner: no glitches, settings save across a restart (B-1301). DEV 253 is the same bitstream with Diagnostic firmware; the owner ran Check on it and reports **Meter Sweep is gone from the Diagnostic Build** (it was a feature of the retired old player; Player 2 never had it, see item 12).
-- **The repository** has one root commit (D-L05); the old history is private (`tau-alpha-old`, `~/Tau-Archive/`). GitHub still shows the old branches, tags and releases until the 0.8 cleanup (item 4).
+- **Released: TAU v0.8.0 (stable, 2026-12-20, Apache-2.0)**, https://github.com/alfatreze/Tau-Alpha/releases/tag/v0.8.0, tag at `1c70cd44`; four assets checked against `SHA256SUMS.txt` (B-1397, B-1399). It holds Mera (the only MP3 decoder), scrub seek, cue sheets and chapters, the VBR seek table (`TSEK`), sleep with exact resume, the Talos v2 engine and the rewritten SoC, the platform name "Tau Alpha - Music Player" (the shortname stays `TAU`). Bitstream: the sleep-bundle fit, seed 1, setup +0.051 ns, hold +0.105 ns (B-1380); a second seed was waived by the owner (B-1381). `min_omega` is 0.6.8 (D-M32).
+- **On the Pocket card (`Pock`):** TAU 0.8.0 (stable, tested by the owner: the longer platform name shows) and TAU Preview 0.8.0-rc.1 (can be removed); `TAU Diagnostics` is still 0.7.5; the shared media has the VBR test playlist and the six `CUE ...` test albums. All DEV cores were removed (JTAG runs need a DEV build again).
+- **Omega:** Tau Omega 0.6.8 (Stable) writes and validates `TSEK`, accepts `NOTICE.md` in zips and does not match the platform by name (message 036 answered). The Pocket Sync plugin (0.4.0) still pins Omega's `tau-core` at `7fe6a22`, so its Rebuild drops `TSEK` until the pin moves to 0.6.8.
+- **GitHub:** `main` only; the 5 old branches and the 11 tags without a release are deleted (a mirror of the old history is in `~/Tau-Archive/repo-mirror-2026-12-13.git`, B-1399). The 9 tags that carry old releases (v0.3.0 to v0.7.5) are still on the old history, see item 1.
 
-## 1. Now (ready, no owner decision needed)
+## 1. Now (ready, no owner decision needed unless marked)
 
 | # | Item | Gate / next action | Reference |
 |---|---|---|---|
-| 1 | **Seed 2 of the step 3 + 4 fit** (queued on the shared VM behind other projects' jobs, started from `tau-alpha-old`) | When it finishes: pull, `apdt quartus-report` and `quartus-compare` against seed 1 (`work/fit_b1295_s1`), log it, then delete the `break-step4` worktree (owner's OK). Two seeds are the rule for any timing claim | B-1295, B-1300 |
-| 2 | **Record the DEV 253 Check result** | The owner sends the shot; decode it, compare the counters with DEV 252 (SLOT OPEN FAIL, HW UNDER EV, DRY), log it | B-1301 |
-| 3 | ~~**Documentation refresh**~~ **Done (B-1316):** `TECHNICAL_SPEC`, `USER_GUIDE`, `HELIOS` rewritten from `fw2/` and the RTL; `DIAGNOSTICS` and `MEDIA_AND_TOOLS` corrected (no Meter Sweep) | Unverified (no Pocket run): the meter names exactly as the card's `tau-packs.bin` lists them (taken from `fw2/generated/meter_registry.h`). Found in passing: Settings > PLAYBACK > SEEK STEP is stored but nothing uses it; the library has no letter jump (`lib_jump` has no caller); stale names in comments (`mp3_soc.v` in `fw2/platform/mmio.h`, `mp3_fb.sv` in `fw2/cores/helios_core.h`) | B-1316 |
-| 4 | **Small defects:** `fw2/build.sh DIAG=0` and `DIAG=1` print identical sizes (argument handling looks wrong); `tools/check_audit_trail.py` prints a stale count; the `talos-v2-diff` Makefile target should create its build directory | Each is a small host-only change with its test | handoff 2026-12-11, item 5 |
-| 5 | **Tau Omega zip-reader check:** release zips now carry `LICENSE` and `NOTICE.md` at their root; confirm Omega tolerates them before the first Apache release | One message to Omega (interop ledger) | B-1304 |
-| 6 | **Held headers and strings, batched with the next fit or firmware build:** SPDX headers on `src/fpga/**` (needs a fit), on the 26 files hashed into the wasm modules (needs a wasm rebuild) and on the 34 byte-copied into `sdk/`; the About page credit lines that still say MIT (needs a firmware build); two stray comments that still name the previous player (`fw2/ui/meter.h`, `mf_pllbase_0002.v`, `clk66_qsf_append.txt`) | Do together so one fit and one firmware build cover them; the registry `docs/legal/licence_registry.json` lists every hold with its reason | D-L04, B-1305 |
+| 1 | **The 9 old releases and their tags** (v0.3.0, v0.5.0, v0.6.0-preview.1/.2, v0.6.0, v0.6.1, v0.7.0, v0.7.1, v0.7.5) *(owner)* | The last step of the GitHub cleanup (D-L06): delete and re-create on the new root commit, keep as they are, or delete the pre-0.7 ones. Deleting a tag turns its release into a draft; re-publishing changes its date, which may disturb update checks (Omega, Pocket Sync). | B-1399 |
+| 2 | **Pocket Sync plugin: pin `tau-core` to Omega 0.6.8** (`ad6028b`), run its tests, release 0.5.0 | The plugin's Rebuild then keeps `TSEK`; the owner's other repository (`tau-alpha-pocket-sync`) | B-1398 |
+| 3 | **Upload `docs/images/social-preview-1280x640.png`** in the repository's GitHub settings *(owner)* | Only the owner can | B-1392 |
+| 4 | **Install `TAU Diagnostics` 0.8.0 on the card** if the owner wants it (the card still has 0.7.5) | Card write, `install_dev_core.py --allow-release --replace`; ask first | B-1394 |
+| 5 | **Listening and Pocket proof still open:** cue C and D, chapters (H1) and the CHAPTERS page, K (1,000 tracks), the SEEK STEP list, scrub on 20 files in a row, the boot time of the larger index (Info page) | Owner, or a JTAG walk with a DEV build | B-1379, B-1386 |
+| 6 | **Small defects:** `fw2/build.sh DIAG=0` and `DIAG=1` print identical sizes (argument handling; the script is not executable, run it with `bash`); `tools/check_audit_trail.py` prints a stale count; the `talos-v2-diff` Makefile target should create its output directory; `tools/check_heap_gap.py` reads other build outputs than the one just built (the numbers did not change after a rebuild, B-1389) | Host-only fixes | B-1389 |
+| 7 | **The intermittent single under-run and `acct_bad` blips** (a different track in each coverage walk, on every core; cause unknown, SD timing first suspect) | Needs a measurement plan; the walk is `tools/dbg/coverage_walk.py` | B-1375, B-1377, B-1386, B-1387 |
+| 8 | **Held headers and strings:** SPDX headers on the wasm-hashed files and the byte-copied files (needs a wasm rebuild) | Batch with the next firmware build | B-1359 |
 
-## 2. Release 0.8 (proposed, version and scope are the owner's) *(owner)*
+## 2. Release 0.9 and after
 
-Candidate contents: Mera as the default decoder (D-C19), the Talos v2 engine and SoC rewrites, Apache-2.0, the items of row 6, the relabelled inputs. Needs, in order:
-1. The owner's listening pass and extended testing of Mera, and a decision on the 20 % load gate (Mera is at about 26 %; D-C17 parked further speed-ups) *(owner)*.
-2. Seed 2 closed (item 1); DEV 253 is recorded (B-1309); the required rows of section 2a done, including the second code review (C9).
-3. The version number and scope *(owner)*; the version bump in `core.json`, README, CHANGELOG and firmware; `--previous` the v0.7.5 zip.
-4. `tools/make_release.py --player2` builds both zips (normal and Diagnostic Build), `tau-compat.json` and `SHA256SUMS.txt`; `min_omega` must name a published Omega version (rule: never a number no released Omega satisfies). **Cue release (Omega's note of 2026-12-17, Omega 0.6.6): the release must be a version above 0.7.5, `min_omega` 0.6.6 and `requires_omega.library_index_version` 2 (what Omega writes; `tools/tau_library.py` VERSION stays 1 for libraries without cue). Before bumping, prove that Omega 0.6.6 really writes a version 2 index for a cue or chaptered album: on 2026-12-17 its sync of the Maazel FLAC + `.cue` album copied the sheet but the card's `tau-library.tdb` came out as version 1 with the album as one plain track.**
-5. The owner's approval to publish; after publishing, compare the assets with `release/SHA256SUMS.txt` (rule 8).
-6. **Then the GitHub cleanup (owner decision 2026-12-13: only when 0.8 releases):** delete the 5 other branches (`diagrams-v060`, `halcyon-tab-data`, `meter-builder`, `sched-v-v1.2-rc1`, `test/720`) and the 30 tags, re-create the releases that are wanted on the new history (tags on the new commit), and ask GitHub support about the forks and pull-request refs. The old history stays reachable until then.
+**Done for 0.8:** the owner's listening pass and Pocket tests, the second code review's required rows, the version, the build, the publication. The 0.9 goals are in section 2b; nothing there is started. The Mera 20 % load gate (Mera at about 26 %, D-C17) stays a *(owner)* judgement; the owner called Mera "faster" for the 0.8 banner without a Helix measurement (B-1392).
 
 ## 2b. Release 0.9: goals (owner, 2026-12-18; logged only, no scope, order or spec yet) *(owner)*
 
@@ -47,7 +43,7 @@ Goals listed by the owner. Nothing here is started, and none is promised for 0.8
 | 9.8 | **Rework themes and accent into one cohesive whole** | Replaces today's separate theme roles and accent; see `docs/specs/features/settings-ui/THEME_SPEC.md` and `THEME_FILE_FORMAT.md`; touches Tau Omega's theme files |
 | 9.9 | **Docked mode with a 16:9 layout** (owner, 2026-12-18) | A second Now Playing / browse layout for the dock's HDMI output at 16:9; needs `video.json` scaler/resolution entries, a layout switch on dock detection, and the Pocket's own screen unchanged; the core already declares `dock.supported` |
 
-## 2a. Re-architecture close-out (Player 2): the acceptance list for 0.8 *(owner sets the order)*
+## 2a. Re-architecture close-out (Player 2): the acceptance list used for 0.8 (rows not done stay open) *(owner sets the order)*
 
 Player 2 (`docs/specs/reference/PLAYER_V2_SPEC.md`) is the application re-architecture. Stages S0 to S8 are built and S2 to S8 have run on a Pocket; S9 (retire, release) closes with 0.8. Review of 2026-12-13 (B-1310): structure is modular (`tools/check_deps.py` OK, 54 pure cores), but not yet clean. **Owner decision 2026-12-13 (D-T40): the 0.8 build seeds a NEW, more modular template repository for Tau Gallery, Tau V, Tau Reader and future apps (hardware-neutral core, per-app layers behind interfaces). This repository stays the Tau Alpha product, so C5 to C8 rank higher than usual and become the extraction map. Order: C1 to C4, the second code review (C9), then a read-only audit of the three sibling apps, then the template's scope, name and licence (owner).** **0.8 ships when the REQUIRED rows are done and the proof rows are either run or accepted by the owner.**
 

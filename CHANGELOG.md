@@ -13,7 +13,8 @@ What changed in each release, newest first. Lines starting `- Omega:` are copied
 - **A rewritten graphics engine (Talos v2) and system core.** Licensed under Apache-2.0 from this release (earlier releases stay MIT).
 
 ### Improved
-- Omega: the library index may now carry an optional `TSEK` section after the marks section (index version 1 or 2 readers ignore it); Omega's own index is not changed by this release.
+- Omega: the library index may now carry an optional `TSEK` section after the marks section (index version 1 or 2 readers ignore it). Tau Omega 0.6.8 and later write and validate it; an index rebuilt by an older Omega or by Pocket Sync 0.4.0 has none, and VBR seeks then use the old estimate.
+- Omega: `min_omega` is 0.6.8 (Omega 0.6.1 to 0.6.7 refuse the zips because of `NOTICE.md` at the zip root).
 
 ## v0.7.5 — 23 November 2026
 
