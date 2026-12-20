@@ -26,6 +26,7 @@
 #define LIB_MAX_STRINGS  (3u << 20)
 #define LIB_MAX_PATH     200u
 #define LIB_MAX_CHAPTERS 16384u
+#define LIB_MAX_SEEK     262144u        /* entries of the optional MP3 seek table (spec section 18) */
 #define LIB_VERSION_MAX  2u             /* index format versions this loader accepts: 1, and 2 (cue tracks and chapters, spec section 17) */
 #define LIB_TF_CUE       0x01u          /* lib_track_t.flags: the track is a segment {start, end} of its file */
 #define LIB_TF_CHAP      0x02u          /* the track has chapters {first, count} in the chapter table */
@@ -52,6 +53,7 @@ typedef struct {
     uint32_t root;                      /* string offset of the path root */
     uint32_t det_off;                   /* offset of the first 32-byte track details record (0 = the index has none, or it is malformed: details are optional) */
     uint32_t mrk_off, chap_off;         /* version 2: offset of the first 8-byte mark (one per track) and of the first 8-byte chapter record (0 = none) */
+    uint32_t seek_dir, seek_nf;        /* the MP3 seek table (spec section 18): offset of its directory (8 B per file; the 8-byte entries follow it) and the number of files; 0 = none */
     uint16_t n_artists, n_albums, n_tracks, n_lists, n_chapters;
 } lib_t;
 
@@ -157,6 +159,21 @@ static int lib_load(lib_t *l, lib_read_fn rd, void *ctx, uint8_t *win, volatile 
         l->n_chapters = (uint16_t)nc;
     }
 
+    /* The optional MP3 seek table ('TSEK', spec section 18): after the marks section when there is one, else at ext_off itself. No magic there (an older builder) means none. */
+    l->seek_dir = l->seek_nf = 0;
+    {
+        uint32_t sk = bytes_ld32le_v(h + 120);
+        if (sk && l->mrk_off) sk = (l->chap_off + 8u * (uint32_t)l->n_chapters + 15u) & ~15u;
+        if (sk && sk < fsz && fsz - sk >= 4u && bytes_ld32le_v(h + sk) == 0x4B455354u) {
+            if ((sk & 15u) || sk < LIB_HDR || fsz - sk < 16u) return LIB_E_RANGE;
+            const uint32_t nf = bytes_ld32le_v(h + sk + 8u), ne = bytes_ld32le_v(h + sk + 12u);
+            if (bytes_ld16le_v(h + sk + 4u) != 1u || bytes_ld16le_v(h + sk + 6u) != 8u || nf > l->n_tracks) return LIB_E_RANGE;
+            if (ne > LIB_MAX_SEEK) return LIB_E_COUNT;
+            if (8u * (nf + ne) > fsz - sk - 16u) return LIB_E_RANGE;
+            l->seek_dir = sk + 16u; l->seek_nf = nf;
+        }
+    }
+
     if (l->root >= sl) return LIB_E_WALK;
     const volatile uint8_t *t = h + l->off[LIB_S_TRACKS], *a = h + l->off[LIB_S_ALBUMS];
     for (uint32_t i = 0; i < l->n_tracks; i += (i < 256u ? 1u : 64u)) {
@@ -182,6 +199,18 @@ static int lib_load(lib_t *l, lib_read_fn rd, void *ctx, uint8_t *win, volatile 
         if (run != l->n_chapters) return LIB_E_WALK;
         for (uint32_t k = 0; k < l->n_chapters; k++)
             if (bytes_ld32le_v(h + l->chap_off + 8u * k + 4u) >= sl) return LIB_E_WALK;
+    }
+    if (l->seek_nf) {   /* seek table: the directory ascends, every run fits, and bytes and frame indexes ascend inside a run (spec 18.3) */
+        const volatile uint8_t *dr = h + l->seek_dir, *er = dr + 8u * l->seek_nf;
+        const uint32_t ne = bytes_ld32le_v(h + l->seek_dir - 4u);
+        uint32_t prev = 0xFFFFFFFFu;
+        for (uint32_t i = 0; i < l->seek_nf; i++) {
+            const uint32_t tr = bytes_ld16le_v(dr + 8u * i), n = bytes_ld16le_v(dr + 8u * i + 2u), f = bytes_ld32le_v(dr + 8u * i + 4u);
+            if ((prev != 0xFFFFFFFFu && tr <= prev) || tr >= l->n_tracks || !n || f > ne || n > ne - f) return LIB_E_WALK;
+            prev = tr;
+            for (uint32_t k = f; k + 1u < f + n; k++)
+                if (bytes_ld32le_v(er + 8u * k) >= bytes_ld32le_v(er + 8u * k + 8u) || bytes_ld32le_v(er + 8u * k + 4u) >= bytes_ld32le_v(er + 8u * k + 12u)) return LIB_E_WALK;
+        }
     }
     for (uint32_t i = 0; i < l->n_albums; i++) {
         const volatile uint8_t *r = a + 20u * i;
@@ -248,6 +277,18 @@ static int lib_chapters(const lib_t *l, uint32_t id, uint32_t *first, uint32_t *
     *first = bytes_ld32le_v(l->img + l->mrk_off + 8u * id);
     *n = bytes_ld32le_v(l->img + l->mrk_off + 8u * id + 4u);
     return 1;
+}
+
+/* The MP3 seek table of a track (spec section 18): its entries (8 B each: byte offset, frame index) and their number; 0 when the track has none. Binary search of the directory. */
+static uint32_t lib_seek_find(const lib_t *l, uint32_t id, const volatile uint8_t **ent)
+{
+    uint32_t lo = 0, hi = l->seek_nf;
+    while (lo < hi) {
+        const uint32_t m = (lo + hi) >> 1, t = bytes_ld16le_v(l->img + l->seek_dir + 8u * m);
+        if (t == id) { *ent = l->img + l->seek_dir + 8u * l->seek_nf + 8u * bytes_ld32le_v(l->img + l->seek_dir + 8u * m + 4u); return bytes_ld16le_v(l->img + l->seek_dir + 8u * m + 2u); }
+        if (t < id) lo = m + 1u; else hi = m;
+    }
+    return 0;
 }
 
 typedef struct { uint32_t start, title; } lib_chap_t;          /* start in samples at the file's rate; title is a string pool offset */
