@@ -17883,3 +17883,7 @@ Evidence: BENCH (`make test-rtl-dock-probe`); NOT fitted, NOT on a Pocket or a D
 ## B-1428 (2026-12-21): test A: map-only clean, test-picture generator pipelined before the full fit (branch rtl-0.9)
 
 Evidence: MAP (Quartus `apdt` job `fit-1797885345-dockprobe-map`, 13 min, succeeded; both video PLL outputs accepted at 24.000000 MHz; `tau_scanout_wide` line buffer inferred as dual-clock RAM) and BENCH (`make test-rtl-dock-probe` passes after the change). The map run compiled the generator as first written, with a modulo and a divide on the 100 MHz SDRAM clock, a timing risk; `tau_dock_probe.sv` now counts x mod 40 and x / 80 with x, finds the grid lines by comparison, and composes the pixel in a second stage. NOT done: the full fit, the package, the card install, the Dock run.
+
+## B-1429 (2026-12-21): test A full fit, timing met (branch rtl-0.9, commit 02c7df47)
+
+Evidence: FIT (Quartus `apdt` job `fit-1797890637-dockprobe-s1`, `tools/dockprobe_qsf_append.txt`, seed 1): ALMs 15,905, M10K 286, DSP 23, setup +0.242 ns, hold +0.091 ns, timing met; RBF SHA-256 `83238eb7c88da4a476cbbf92880359a9b1d957a7e435a93e2be83b8d06cf1aa1`. The first attempt (`fit-1797886205-dockprobe-s1`) was lost when the VM restarted during map (cause not known). Differences from the sleep-bundle fits (the video PLL outputs are 24 MHz, the video pins come from the test-picture path) mean this core is a test core only. NOT done: the card install and the Dock run.
