@@ -61,6 +61,7 @@ def main():
     ap.add_argument("--save-probe", action="store_true", help="a TEST package for the meter save file's S1 spike (docs/specs/features/meters/METER_SAVE_FILE_SPEC.md, the S1 ladder in section 7.2): declares the nonvolatile data slot 11 (tau-save-probe.bin, 8,192 bytes, address "
                     "0x30000000) and ships a ZEROED seed file in Saves/<platform>/<core>/ (the installer creates it when missing and never overwrites it). Needs a Diagnostic Build (DIAG=1) and a bitstream built with TAU_SAVE")
     ap.add_argument("--slot128-probe", action="store_true", help="a TEST package for the 128 KiB nonvolatile slot (0.9 user-state file, RTL_BUNDLE_0_9.md section 1a): data slot 12, tau-slot-probe.bin, 131,072 bytes at 0x50000000, a zeroed seed file. Needs --rbf with a fit manifest that lists TAU_SLOT128; read the result with tools/decode_slot_probe.py")
+    ap.add_argument("--dock-probe", action="store_true", help="a TEST package for the docked 16:9 raster (RTL_BUNDLE_0_9.md R2, DOCKED_16_9_SPEC.md section 8): video.json gets ONE scaler mode, 640 x 360, aspect 16:9, and the core shows tau_dock_probe's test picture on it (the Pocket's own screen too). Needs --rbf with a fit manifest that lists TAU_DOCKPROBE and TAU_VID24")
     ap.add_argument("--userslot-probe", action="store_true", help="a TEST package for the PSRAM-backed user-state slot (RTL_BUNDLE_0_9.md R5): data slot 12, tau-slot-probe.bin, 131,072 bytes at 0x50000000, seeded with the fixed pattern of tools/decode_userslot_probe.py; the file must come back identical after a Quit. Needs --rbf with a fit manifest that lists TAU_USERSLOT")
     ap.add_argument("--save-file", action="store_true", help="declare the REAL meter-settings save slot (data slot 11, tau-meter-settings.bin, 8,192 bytes, address 0x30000000) and ship a ZEROED seed in Saves/<platform>/<core>/ (never overwritten by the installer). "
                     "Needs --rbf with a fit manifest that lists TAU_SAVE, and NO SAVE_PROBE=1 in --build-flags (the probe would overwrite the settings). Works for the normal build (DIAG=0) and the Diagnostic Build")
@@ -130,6 +131,11 @@ def main():
     flags_list = (args.build_flags or "").split(",")
     if (args.save_file_no_seed or args.save_file_params != "0x2") and not args.save_file:
         sys.exit("--save-file-no-seed and --save-file-params need --save-file")
+    if args.dock_probe:
+        man_dp = Path(str(rbf) + ".json") if args.rbf else None
+        mac_dp = json.loads(man_dp.read_text()).get("macros", []) if man_dp is not None and man_dp.is_file() else []
+        if "TAU_DOCKPROBE" not in mac_dp or "TAU_VID24" not in mac_dp:
+            sys.exit("--dock-probe needs --rbf with its fit manifest (<rbf>.json) that lists TAU_DOCKPROBE and TAU_VID24: another bitstream would show the 400 x 360 picture on a 640 x 360 mode")
     if args.userslot_probe:
         if args.slot128_probe: sys.exit("--userslot-probe and --slot128-probe both use data slot 12: pick one")
         man_us = Path(str(rbf) + ".json") if args.rbf else None
@@ -215,6 +221,8 @@ def main():
         desc = desc[:60] + "..."
     m["description"] = desc
     save(c / "core.json", j)
+    if args.dock_probe:      # the docked 16:9 test: the one scaler mode is the wide raster (video.json of dist/ is 400 x 360, 10:9)
+        save(c / "video.json", {"video": {"magic": "APF_VER_1", "scaler_modes": [{"width": 640, "height": 360, "aspect_w": 16, "aspect_h": 9, "rotation": 0, "mirror": 0}]}})
     sys.path.insert(0, str(root / "tools"))
     import tau_compat
     (c / tau_compat.CORE_MARKER).write_text(json.dumps(tau_compat.core_marker(root), separators=(",", ":")) + "\n")     # which library index version this core reads (Tau Omega's shared-library rule)

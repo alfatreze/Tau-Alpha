@@ -907,18 +907,36 @@ tau_gfx #(.BLIT_BLEND_ENABLE(`TAU_BLIT_BLEND_EN), .DBUF_ENABLE(`TAU_DBUF_EN), .F
     .gfx_idle(soc_gfx_idle), .gfx_fence(soc_gfx_fence), .gfx_free(soc_gfx_free), .gfx_ovf(soc_gfx_ovf), .gfx_underflow(soc_gfx_underflow)
 );
 
+`ifdef TAU_DOCKPROBE
+// Docked 16:9 test picture (R2, DOCKED_16_9_SPEC.md section 8): the 640 x 360 raster of tau_scanout_wide at the 24 MHz pixel clock (TAU_VID24 is required), filled by
+// tau_dock_probe instead of the draw engine, replaces the video outputs above. The player keeps running (audio, buttons); the engine's own scanout runs unused.
+`ifndef TAU_VID24
+`error "TAU_DOCKPROBE needs TAU_VID24 (the 24 MHz pixel clock)"
+`endif
+wire        dp_lb_we, dp_done_inc, dp_seen, dp_rt, dp_vt, dp_de, dp_hs, dp_vs;
+wire [10:0] dp_lb_waddr; wire [15:0] dp_lb_wdata, dp_cnt; wire [9:0] dp_done_line, dp_fl; wire [23:0] dp_rgb; wire [8:0] dp_vc;
+tau_dock_probe u_dock_probe (.clk_sdram(clk_sdram), .fill_req_tgl(dp_rt), .fill_line_req(dp_fl),
+    .lb_we(dp_lb_we), .lb_waddr(dp_lb_waddr), .lb_wdata(dp_lb_wdata), .fill_done_inc(dp_done_inc), .fill_done_line(dp_done_line), .fill_seen(dp_seen));
+tau_scanout_wide u_scanout_wide (.reset(~pll_locked), .clk_sys(clk_sys), .clk_sdram(clk_sdram), .clk_vid(clk_vid), .cmd_push(1'b1),
+    .lb_we(dp_lb_we), .lb_waddr(dp_lb_waddr), .lb_wdata(dp_lb_wdata), .fill_done_inc(dp_done_inc), .fill_done_line(dp_done_line), .fill_seen(dp_seen),
+    .underflow_cnt(dp_cnt), .fill_req_tgl(dp_rt), .fill_line_req(dp_fl), .vblank_tgl(dp_vt),
+    .video_rgb(dp_rgb), .video_de(dp_de), .video_hs(dp_hs), .video_vs(dp_vs), .scan_vc(dp_vc));
+wire [23:0] vid_rgb_o = dp_rgb; wire vid_de_o = dp_de, vid_hs_o = dp_hs, vid_vs_o = dp_vs;
+`else
+wire [23:0] vid_rgb_o = vid_rgb_w; wire vid_de_o = vid_de_w, vid_hs_o = vid_hs_w, vid_vs_o = vid_vs_w;
+`endif
 `ifdef TAU_PHASE2_PROBE
 assign video_rgb          = sdram_probe_bar ?
-                            (sdram_probe_pixel ? 24'h40FF40 : 24'hFF3030) : vid_rgb_w;
+                            (sdram_probe_pixel ? 24'h40FF40 : 24'hFF3030) : vid_rgb_o;
 `else
-assign video_rgb          = vid_rgb_w;
+assign video_rgb          = vid_rgb_o;
 `endif
 assign video_rgb_clock    = clk_vid;
 assign video_rgb_clock_90 = clk_vid_90;
-assign video_de           = vid_de_w;
+assign video_de           = vid_de_o;
 assign video_skip         = 1'b0;
-assign video_vs           = vid_vs_w;
-assign video_hs           = vid_hs_w;
+assign video_vs           = vid_vs_o;
+assign video_hs           = vid_hs_o;
 
 // -- 7. Audio -------------------------------------------------------------------
 // The firmware writes signed 16-bit two's complement samples to the audio register at the sample rate, so the I2S
