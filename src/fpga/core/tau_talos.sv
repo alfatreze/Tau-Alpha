@@ -121,6 +121,7 @@ module tau_talos #(
     parameter FONT_RAM_ENABLE = 0,
     parameter BUG_FONT_NO_HI = 0,        // 1: glyph bit 7 (cmd_glyph_hi[0]) ignored -> 0x80.. codes read the ASCII range
     parameter BUG_FONT_RANGE = 0,        // 1: the 0xA0.. range starts one glyph too high
+    parameter BUG_FONT_STAR = 0,         // 1: the star (code 0x80) reads one glyph too low (the last Latin-1 glyph)
     parameter BUG_FONT_NO_WRITE = 0,     // 1: the CPU write port is ignored
     // Mutation-test hook only (sim/tb_tau_gfx_t3.v MUT=1): 1 bumps the fence counter when ANY command retires, not
     // only FENCE. Never set outside that test.
@@ -580,6 +581,7 @@ module tau_talos #(
     generate if (FONT_RAM_ENABLE != 0) begin : g_char_base
         // Latin-1: the glyph code is 8 bits, bit 7 is cmd_glyph_hi[0] (R_FB_GO bit 15, packed at cmd_mem_rd[2]).
         // Atlas order: 0x20..0x7E are glyphs 0..94, 0xA0..0xFF are glyphs 95..190 (0x7F..0x9F: the blank glyph 0).
+        // Code 0x80 is the favourites star (glyph 191, RAM words 6112..6143); the other C1 codes stay blank.
         // A glyph below 0x80 is sent exactly as before, so the old firmware's CHAR commands (bit 15 = 0) are unchanged.
         wire        hi    = (BUG_FONT_NO_HI != 0) ? 1'b0 : cmd_mem_rd[2];
         wire [7:0]  g8    = {hi, pre_glyph};
@@ -587,6 +589,7 @@ module tau_talos #(
         wire [7:0]  gidx_hi = g8 - 8'hA0 + 8'd95 + ((BUG_FONT_RANGE != 0) ? 8'd1 : 8'd0);   // 95..190 for 0xA0..0xFF
         always @(posedge clk_sdram)
             q_char_base <= ((g8 >= 8'h20) && (g8 <= 8'h7E)) ? {gidx_lo, 5'd0}
+                         : (g8 == 8'h80)                    ? {((BUG_FONT_STAR != 0) ? 8'd190 : 8'd191), 5'd0}
                          : (g8 >= 8'hA0)                    ? {gidx_hi, 5'd0}
                          : 13'd0;
     end else begin : g_char_base_rom

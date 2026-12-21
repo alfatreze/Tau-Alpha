@@ -126,7 +126,8 @@ module tau_soc #(
     // Sleep record RAM and the 00A0/00A4 handshake (tau_sleep_ctl.sv + a second tau_save_ram, outside this module; docs/specs/features/playback/SLEEP_RESUME_SPEC.md): registers 0x68 (control), 0x1F8 (index) and 0x1FC (data). With 0 they read 0, writes are ignored and nothing else changes.
     parameter SLEEP_ENABLE = 0,
     parameter BUG_FONT_NO_INC = 0,      // mutation hooks for sim/tb_font_soc.v (1 must make it fail): the index does not step after a data write / the completed-load counter never counts
-    parameter BUG_FONT_NO_GEN = 0
+    parameter BUG_FONT_NO_GEN = 0,
+    parameter BUG_FONT_NO_STAR_WIN = 0   // 1: the index window stops at the last Latin-1 word (the star region cannot be addressed)
 ) (
     input  wire        clk,
     input  wire        rst,                // active high, hold until firmware loaded
@@ -890,7 +891,8 @@ module tau_soc #(
     // Writable font memory (FONT_RAM_ENABLE). CTRL: write bit 0 = restart the write index at 0; read [31] present, [27:16] loads completed (counts wraps of the write index through the last word), [15:0] words.
     // IDX (write index, sticky) and DATA (write a word at IDX, then IDX+1; after the last word IDX wraps to 0 and the load counter steps). Same convention as R_CLUT_IDX/DATA and R_HAL_IDX/DATA.
     localparam [8:0] R_FONT_CTRL = 9'h1A0, R_FONT_IDX = 9'h1A4, R_FONT_DATA = 9'h1A8;
-    localparam [12:0] FONT_LAST = 13'd6111;
+    localparam [12:0] FONT_LAST = 13'd6111;   // the last Latin-1 word: the write index wraps here and the load counter steps (the contract of firmware 0.8, unchanged)
+    localparam [12:0] FONT_TOP  = 13'd6143;   // 0.9 (R4): 32 more words, the favourites star (glyph 191); reached only by setting IDX to 6112 or more, never by the sequential load, and it never steps the load counter
     reg [12:0] font_idx = 13'd0; reg [11:0] font_gen = 12'd0;
     localparam [8:0] R_RING_BASE = 9'h184, R_RING_SIZE = 9'h188, R_RING_WPTR = 9'h18C, R_RING_RIDX = 9'h190, R_RING_CTRL = 9'h194, R_RING_CNT = 9'h198, R_UNDER = 9'h19C;
     reg         ring_en = 1'b0, ring_hold = 1'b0;
@@ -1531,10 +1533,12 @@ module tau_soc #(
                     hal_en <= dDAT_MOSI[0]; hal_bypass <= dDAT_MOSI[1]; hal_commit <= dDAT_MOSI[2]; hal_clr <= dDAT_MOSI[3]; hal_nact <= dDAT_MOSI[13:8];
                 end
                 R_FONT_CTRL: if (FONT_RAM_ENABLE != 0 && dDAT_MOSI[0]) font_idx <= 13'd0;
-                R_FONT_IDX:  if (FONT_RAM_ENABLE != 0) font_idx <= (dDAT_MOSI[12:0] > FONT_LAST) ? 13'd0 : dDAT_MOSI[12:0];
+                R_FONT_IDX:  if (FONT_RAM_ENABLE != 0) font_idx <= (dDAT_MOSI[12:0] > ((BUG_FONT_NO_STAR_WIN != 0) ? FONT_LAST : FONT_TOP)) ? 13'd0 : dDAT_MOSI[12:0];
                 R_FONT_DATA: if (FONT_RAM_ENABLE != 0) begin
                     fb_font_wdata <= dDAT_MOSI; fb_font_waddr <= font_idx; fb_font_we <= 1'b1;
-                    if (font_idx == FONT_LAST) begin font_idx <= 13'd0; if (BUG_FONT_NO_GEN == 0) font_gen <= font_gen + 12'd1; end else if (BUG_FONT_NO_INC == 0) font_idx <= font_idx + 13'd1;
+                    if (font_idx == FONT_LAST) begin font_idx <= 13'd0; if (BUG_FONT_NO_GEN == 0) font_gen <= font_gen + 12'd1; end
+                    else if (font_idx == FONT_TOP) font_idx <= 13'd0;   // the star region ends without counting a load
+                    else if (BUG_FONT_NO_INC == 0) font_idx <= font_idx + 13'd1;
                 end
                 R_HAL_IDX:  hal_idx <= dDAT_MOSI[7:0];
                 R_HAL_DATA: begin hal_data <= dDAT_MOSI[23:0]; hal_widx <= hal_idx; hal_we <= 1'b1; hal_idx <= hal_idx + 8'd1; end
@@ -1618,7 +1622,7 @@ module tau_soc #(
             R_GAIN_CTRL:   mmio_rdata = {(GAIN_ENABLE != 0), (GAIN_ENABLE != 0 && GAIN_BOOST != 0), 24'd0, gain_shift, 1'b0, gain_fading, 1'b0, gain_en};   // B-615
             R_HAL_CTRL:    mmio_rdata = {(HALCYON_ENABLE != 0), 17'd0, hal_nact, 5'd0, hal_busy, hal_bypass, hal_en};   // B-639
             R_HAL_IDX:     mmio_rdata = {24'd0, hal_idx};
-            R_FONT_CTRL:   mmio_rdata = (FONT_RAM_ENABLE != 0) ? {1'b1, 3'd0, font_gen, 16'd6112} : 32'd0;
+            R_FONT_CTRL:   mmio_rdata = (FONT_RAM_ENABLE != 0) ? {1'b1, 2'd0, 1'b1, font_gen, 16'd6112} : 32'd0;   // bit 28: the star region (words 6112..6143) exists (0.9)
             R_RTC_ST:      mmio_rdata = {(RTC_ENABLE != 0), 30'd0, rtc_valid_s};         // wall clock: [31] present, [0] valid (the host's 0x0090 has arrived)
             R_RTC_EPOCH:   mmio_rdata = rtc_epoch_s;                                     // epoch seconds as sent by the host (0 until valid)
             R_RTC_DATE:    mmio_rdata = rtc_date_s;                                      // BCD date 0xYYYYMMDD

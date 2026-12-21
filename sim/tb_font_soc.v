@@ -8,6 +8,7 @@
 module tb_font_soc;
     parameter BUG_FONT_NO_INC = 0;
     parameter BUG_FONT_NO_GEN = 0;
+    parameter BUG_FONT_NO_STAR_WIN = 0;
     reg clk = 0, clk74 = 0, rst = 1;
     always #8.333 clk = ~clk;
     always #6.734 clk74 = ~clk74;
@@ -20,7 +21,7 @@ module tb_font_soc;
     wire [4:0]  set_idx;  wire set_wr;  wire [31:0] set_wdata;
     wire [15:0] audio_l, audio_r;
     wire        font_we; wire [12:0] font_waddr; wire [31:0] font_wdata;
-    tau_soc #(.FONT_RAM_ENABLE(1), .BUG_FONT_NO_INC(BUG_FONT_NO_INC), .BUG_FONT_NO_GEN(BUG_FONT_NO_GEN)) u_soc (
+    tau_soc #(.FONT_RAM_ENABLE(1), .BUG_FONT_NO_INC(BUG_FONT_NO_INC), .BUG_FONT_NO_GEN(BUG_FONT_NO_GEN), .BUG_FONT_NO_STAR_WIN(BUG_FONT_NO_STAR_WIN)) u_soc (
         .clk(clk), .rst(rst), .clk_74a(clk74),
         .ld_wr(ld_wr), .ld_addr(ld_addr), .ld_data(ld_data),
         .cont_key(32'd0), .in_menu(1'b0),
@@ -36,10 +37,11 @@ module tb_font_soc;
         .audio_l(audio_l), .audio_r(audio_r),
         .fb_font_we(font_we), .fb_font_waddr(font_waddr), .fb_font_wdata(font_wdata)
     );
-    reg [12:0] want_a [0:2]; reg [31:0] want_d [0:2];
-    initial begin want_a[0] = 13'd6110; want_d[0] = 32'hAAAA0001; want_a[1] = 13'd6111; want_d[1] = 32'hBBBB0002; want_a[2] = 13'd0; want_d[2] = 32'h12345678; end
+    reg [12:0] want_a [0:5]; reg [31:0] want_d [0:5];
+    initial begin want_a[0] = 13'd6110; want_d[0] = 32'hAAAA0001; want_a[1] = 13'd6111; want_d[1] = 32'hBBBB0002; want_a[2] = 13'd0; want_d[2] = 32'h12345678;
+        want_a[3] = 13'd6142; want_d[3] = 32'hC0DE0001; want_a[4] = 13'd6143; want_d[4] = 32'hC0DE0002; want_a[5] = 13'd6112; want_d[5] = 32'hC0DE0003; end
     always @(posedge clk) if (font_we) begin
-        if (wn < 3 && (font_waddr !== want_a[wn] || font_wdata !== want_d[wn])) begin $display("FAIL: write %0d went to %0d with 0x%08X (want %0d, 0x%08X)", wn, font_waddr, font_wdata, want_a[wn], want_d[wn]); errors = errors + 1; end
+        if (wn < 6 && (font_waddr !== want_a[wn] || font_wdata !== want_d[wn])) begin $display("FAIL: write %0d went to %0d with 0x%08X (want %0d, 0x%08X)", wn, font_waddr, font_wdata, want_a[wn], want_d[wn]); errors = errors + 1; end
         wn = wn + 1;
     end
     reg [8*80-1:0] line; reg [31:0] last4 = 0; reg done = 0;
@@ -63,7 +65,7 @@ module tb_font_soc;
         ld_wr <= 0; repeat (4) @(posedge clk);
         rst <= 0;
         wait (done); repeat (50) @(posedge clk);
-        if (wn !== 3) begin $display("FAIL: %0d font writes, expected 3", wn); errors = errors + 1; end
+        if (wn !== 6) begin $display("FAIL: %0d font writes, expected 6", wn); errors = errors + 1; end
         if (errors == 0) $display("PASSED: tb_font_soc"); else $display("FAILED: %0d errors", errors);
         $finish;
     end

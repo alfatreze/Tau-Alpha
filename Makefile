@@ -710,7 +710,7 @@ test-rtl-font-soc: $(RTL_BUILD_DIR)/tau_soc_sim.v
 	$(RV_BIN)/riscv-none-elf-objcopy -O binary $(RTL_BUILD_DIR)/fw_font.elf $(RTL_BUILD_DIR)/fw_font.bin
 	@set -e; $(IVERILOG) -g2012 -Isrc/fpga/core -o $(RTL_BUILD_DIR)/tb_font_soc.vvp $(FONT_SOC_SRC); \
 	  $(VVP) $(RTL_BUILD_DIR)/tb_font_soc.vvp +ROM=$(RTL_BUILD_DIR)/fw_font.bin | tee $(RTL_BUILD_DIR)/font_soc.log | tail -14; grep -q "^PASSED" $(RTL_BUILD_DIR)/font_soc.log
-	@set -e; for b in BUG_FONT_NO_INC BUG_FONT_NO_GEN; do $(IVERILOG) -g2012 -Isrc/fpga/core -Ptb_font_soc.$$b=1 -o $(RTL_BUILD_DIR)/tb_font_soc_mut.vvp $(FONT_SOC_SRC); \
+	@set -e; for b in BUG_FONT_NO_INC BUG_FONT_NO_GEN BUG_FONT_NO_STAR_WIN; do $(IVERILOG) -g2012 -Isrc/fpga/core -Ptb_font_soc.$$b=1 -o $(RTL_BUILD_DIR)/tb_font_soc_mut.vvp $(FONT_SOC_SRC); \
 	  if $(VVP) $(RTL_BUILD_DIR)/tb_font_soc_mut.vvp +ROM=$(RTL_BUILD_DIR)/fw_font.bin | grep -q "^FAIL"; then echo "mutant killed: $$b"; else echo "MUTANT SURVIVED: $$b"; exit 1; fi; done
 
 # The audio statistics registers in tau_soc.v (STATS_CTL/IDX/DATA) with the real CPU driving them (firmware sim/fw_stats/main.c; sim/tb_stats_soc.v forces eight known samples into the block's tap); the block left out (ENABLE=0) must fail it.

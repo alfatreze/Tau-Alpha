@@ -237,7 +237,7 @@ class Renderer:
         reuses. Address = (glyph-0x20)*32 + row*2 + half, per font_rom.v's
         own header comment."""
         if latin1:        # TAU_FONT_RAM: glyph 0..94 = 0x20..0x7E, 95..190 = 0xA0..0xFF, every other code the blank glyph 0
-            char_base = (glyph - 0x20) * 32 if 0x20 <= glyph <= 0x7E else (glyph - 0xA0 + 95) * 32 if glyph >= 0xA0 else 0
+            char_base = (glyph - 0x20) * 32 if 0x20 <= glyph <= 0x7E else (glyph - 0xA0 + 95) * 32 if glyph >= 0xA0 else 191 * 32 if glyph == 0x80 else 0   # 0x80: the favourites star (glyph 191)
         else:
             char_base = (glyph - 0x20) * 32 if 0x20 <= glyph <= 0x7E else 0
         ext_w = SCALE_EXT[sx]

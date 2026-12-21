@@ -74,6 +74,7 @@ module tau_gfx #(
     parameter FONT_RAM_ENABLE = 0,
     parameter BUG_FONT_NO_HI = 0,        // 1: glyph bit 7 (cmd_glyph_hi[0]) ignored -> 0x80.. codes read the ASCII range
     parameter BUG_FONT_RANGE = 0,        // 1: the 0xA0.. range starts one glyph too high
+    parameter BUG_FONT_STAR = 0,         // 1: the star (code 0x80) reads one glyph too low
     parameter BUG_FONT_NO_WRITE = 0,     // 1: the CPU write port is ignored
     parameter BUG_FENCE_ANY = 0,       // mutation hook (sim/tb_tau_gfx_t3.v): see tau_talos.sv
     parameter BUG_POP_STALE = 0,       // 1: the original command-pop race (sim/tb_tau_gfx_diff.v, tb_tau_gfx_t3.v MUT 5 only): see tau_talos.sv
@@ -249,6 +250,7 @@ module tau_gfx #(
         .FONT_RAM_ENABLE(FONT_RAM_ENABLE),
         .BUG_FONT_NO_HI(BUG_FONT_NO_HI),
         .BUG_FONT_RANGE(BUG_FONT_RANGE),
+        .BUG_FONT_STAR(BUG_FONT_STAR),
         .BUG_FONT_NO_WRITE(BUG_FONT_NO_WRITE),
         .BUG_FENCE_ANY(BUG_FENCE_ANY),
         .BUG_POP_STALE(BUG_POP_STALE),
