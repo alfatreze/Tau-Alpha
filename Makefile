@@ -631,6 +631,15 @@ test-rtl-slot-probe:
 	@set -e; for b in 1 2 3; do $(IVERILOG) -g2012 -Ptb_tau_slot_probe.BUG=$$b -o $(RTL_BUILD_DIR)/tb_slot_mut.vvp sim/tb_tau_slot_probe.v src/fpga/core/tau_slot_probe.sv; \
 	  if $(VVP) $(RTL_BUILD_DIR)/tb_slot_mut.vvp | grep -q "^PASSED"; then echo "MUTANT SURVIVED: tau_slot_probe BUG=$$b"; exit 1; else echo "mutant killed: tau_slot_probe BUG=$$b"; fi; done
 
+# 0.9 R5: the 128 KiB user-state slot in PSRAM (tau_user_slot.sv, TAU_USERSLOT) behind the real PSRAM controller and the strict chip model: boot write, firmware access through the CPU window, Quit read-out
+# with the prefetch (75 and 40 cycles per read), a jump; mutants 4 (prefetch overwrites a needed bank), 5 (a miss is reported as a hit), 6 (a miss restarts the prefetch at every strobe). Each run is long (about 15 minutes).
+USERSLOT_SRC = sim/tb_tau_user_slot.v src/fpga/core/tau_user_slot.sv src/fpga/core/tau_cdc_gray_ctr.sv src/fpga/core/tau_psram_probe.sv src/fpga/core/tau_psram_async.sv sim/psram_chip_model.v
+test-rtl-user-slot: | $(RTL_BUILD_DIR)
+	@set -e; for cfg in "" "-Ptb_tau_user_slot.RGAP=40"; do $(IVERILOG) -g2012 $$cfg -o $(RTL_BUILD_DIR)/tb_user_slot.vvp $(USERSLOT_SRC); \
+	  $(VVP) $(RTL_BUILD_DIR)/tb_user_slot.vvp | tee $(RTL_BUILD_DIR)/user_slot.log | tail -6; grep -q "^PASSED" $(RTL_BUILD_DIR)/user_slot.log; done
+	@set -e; for b in 4 5 6; do $(IVERILOG) -g2012 -Ptb_tau_user_slot.BUG=$$b -o $(RTL_BUILD_DIR)/tb_user_slot_mut.vvp $(USERSLOT_SRC); \
+	  if $(VVP) $(RTL_BUILD_DIR)/tb_user_slot_mut.vvp | grep -q "^PASSED"; then echo "MUTANT SURVIVED: tau_user_slot BUG=$$b"; exit 1; else echo "mutant killed: tau_user_slot BUG=$$b"; fi; done
+
 # Talos 2 T3: the status registers in tau_soc.v (R_FB_GO bit 1, 0x1B8/0x1BC/0x1C0) with the real CPU reading them (firmware sim/fw_gfxstat/main.c); swapped inputs (SWAP=1) must fail it.
 GFXST_SOC_SRC = $(subst sim/tb_halcyon_soc.v,sim/tb_gfx_status_soc.v,$(HALCYON_SOC_SRC))
 test-rtl-gfx-status-soc: $(RTL_BUILD_DIR)/tau_soc_sim.v

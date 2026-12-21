@@ -36,10 +36,11 @@ module tb_tau_psram_probe;
     always @(posedge clk) if (win_done) win_done_cnt <= win_done_cnt + 1;
 
     tau_psram_probe #(.INIT_CYC(INIT_CYC), .WATCHDOG(WD), .WIN_PRESENT(1)) dut (
-        .clk(clk), .rst(rst), .xm_reg(xm_reg), .xm_wr(xm_wr), .xm_wdata(xm_wdata),
+        .clk(clk), .rst(rst), .rst_ctl(rst), .xm_reg(xm_reg), .xm_wr(xm_wr), .xm_wdata(xm_wdata),
         .xm_rdata(xm_rdata),
         .win_req(win_req), .win_we(win_we), .win_word(win_word), .win_wdata(win_wdata), .win_be(win_be),
         .win_done(win_done), .win_rdata(win_rdata), .win_guard(win_guard),
+        .slot_req(1'b0), .slot_we(1'b0), .slot_word(23'd0), .slot_wdata(32'd0), .slot_be(4'd0), .slot_done(), .slot_rdata(), .ctl_idle(), .slot_st1(32'd0), .slot_st2(32'd0),
         .cram0_a(a0), .cram0_dq(dq0), .cram0_wait(1'b1), .cram0_clk(clk0), .cram0_adv_n(adv0),
         .cram0_cre(cre0), .cram0_ce0_n(ce00), .cram0_ce1_n(ce01), .cram0_oe_n(oe0),
         .cram0_we_n(we0), .cram0_ub_n(ub0), .cram0_lb_n(lb0),

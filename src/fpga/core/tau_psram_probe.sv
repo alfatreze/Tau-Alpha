@@ -49,7 +49,8 @@ module tau_psram_probe #(
     parameter WIN_PRESENT = 0       // 1 when the CPU-window client is wired (read back in CFG[16])
 ) (
     input  wire        clk,
-    input  wire        rst,
+    input  wire        rst,            // the CPU reset: clears the MMIO mailbox and the window counters
+    input  wire        rst_ctl,        // the controller and its owner lock: power-up only (0.9: the bridge user-state slot uses the controller while the CPU is in reset); tie to rst for the old behaviour
 
     // expansion-MMIO port from tau_soc
     input  wire [7:0]  xm_reg,
@@ -66,6 +67,18 @@ module tau_psram_probe #(
     output wire        win_done,
     output wire [31:0] win_rdata,
     output wire        win_guard,
+
+    // bridge user-state slot client (tau_user_slot.sv; tie slot_req low when unused): level request held until slot_done; served after the window and the mailbox
+    input  wire        slot_req,
+    input  wire        slot_we,
+    input  wire [22:0] slot_word,
+    input  wire [31:0] slot_wdata,
+    input  wire [3:0]  slot_be,
+    output wire        slot_done,
+    output wire [31:0] slot_rdata,
+    output wire        ctl_idle,       // no operation granted or running
+    input  wire [31:0] slot_st1,       // the slot's counters, read by firmware at R_SLOT1/R_SLOT2 (0 when the slot is not built)
+    input  wire [31:0] slot_st2,
 
     // chip 0
     output wire [21:16] cram0_a,  inout wire [15:0] cram0_dq,
@@ -84,7 +97,7 @@ module tau_psram_probe #(
 );
     localparam [7:0] R_ID = 8'h88, R_ADDR = 8'h8C, R_WDATA = 8'h90, R_CTRL = 8'h94,
                      R_STATUS = 8'h98, R_RDATA = 8'h9C, R_CFG = 8'hA0,
-                     R_LAST = 8'hA4, R_COUNT = 8'hA8, R_WCOUNT = 8'hAC;
+                     R_LAST = 8'hA4, R_COUNT = 8'hA8, R_WCOUNT = 8'hAC, R_SLOT1 = 8'hB0, R_SLOT2 = 8'hB4;
     localparam [31:0] PSRAM_ID = 32'h50535231;
 
     reg  [22:0] addr_r;
@@ -109,28 +122,33 @@ module tau_psram_probe #(
     wire [31:0] c_rdata;
 
     // ---- controller ownership: window (priority) or mailbox ------------------
-    reg  [1:0]  owner;                       // 0 free, 1 mailbox, 2 window
+    reg  [1:0]  owner;                       // 0 free, 1 mailbox, 2 window, 3 slot
     wire        ctl_req = (owner != 2'd0);
     wire        own_win = (owner == 2'd2);
-    wire        ctl_we  = own_win ? win_we    : t_we;
-    wire [22:0] ctl_word= own_win ? win_word  : t_word;
-    wire [31:0] ctl_wdata = own_win ? win_wdata : t_wdata;
-    wire [3:0]  ctl_be  = own_win ? win_be    : t_be;
+    wire        own_slot = (owner == 2'd3);
+    wire        ctl_we  = own_slot ? slot_we    : own_win ? win_we    : t_we;
+    wire [22:0] ctl_word= own_slot ? slot_word  : own_win ? win_word  : t_word;
+    wire [31:0] ctl_wdata = own_slot ? slot_wdata : own_win ? win_wdata : t_wdata;
+    wire [3:0]  ctl_be  = own_slot ? slot_be    : own_win ? win_be    : t_be;
+    assign slot_done  = c_done && own_slot;
+    assign slot_rdata = c_rdata;
+    assign ctl_idle   = (owner == 2'd0) && !c_busy;
     assign win_done  = c_done && own_win;
     wire   mb_done   = c_done && (owner == 2'd1);
     assign win_rdata = c_rdata;
     assign win_guard = c_guard;
     always @(posedge clk) begin
-        if (rst)                         owner <= 2'd0;
+        if (rst_ctl)                     owner <= 2'd0;
         else if (c_done)                 owner <= 2'd0;
         else if (owner == 2'd0 && !c_busy) begin
             if (win_req)      owner <= 2'd2;
             else if (req)     owner <= 2'd1;
+            else if (slot_req) owner <= 2'd3;
         end
     end
 
     tau_psram_async #(.INIT_CYC(INIT_CYC), .T_ACC(T_ACC)) u_ctl (
-        .clk(clk), .rst(rst),
+        .clk(clk), .rst(rst_ctl),
         .req(ctl_req), .we(ctl_we), .cpu_word(ctl_word), .wdata(ctl_wdata), .be(ctl_be),
         .cfg_rd_extra(cfg_r[3:0]), .cfg_wr_extra(cfg_r[7:4]), .clr_sticky(clr),
         .done(c_done), .rdata(c_rdata), .guard(c_guard), .busy(c_busy),
@@ -215,6 +233,8 @@ module tau_psram_probe #(
             R_LAST:   xm_rdata = {4'd0, last_be, last_we, last_word};
             R_COUNT:  xm_rdata = count;
             R_WCOUNT: xm_rdata = wcount;
+            R_SLOT1:  xm_rdata = slot_st1;
+            R_SLOT2:  xm_rdata = slot_st2;
             default:  xm_rdata = 32'd0;
         endcase
     end

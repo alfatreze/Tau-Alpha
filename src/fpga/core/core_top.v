@@ -332,13 +332,16 @@ assign vpll_feed = 1'bZ;
 //   0x2xxxxxxx  interact.json persist words (set_reg, section 8 of core_game.vh)
 //   0x3xxxxxxx  meter-settings save RAM, TAU_SAVE only (tau_save_ram u_save_ram)
 //   0x4xxxxxxx  sleep resume record, TAU_SLEEP only (tau_save_ram u_sleep_ram; the Pocket's savestate blob)
-//   0x5xxxxxxx  128 KiB slot test, TAU_SLOT128 only (tau_slot_probe u_slot_probe)
+//   0x5xxxxxxx  128 KiB slot test, TAU_SLOT128 only (tau_slot_probe u_slot_probe); the real user-state slot, TAU_USERSLOT (tau_user_slot u_user_slot, PSRAM)
     wire    [31:0]  set_bridge_rd_data;
 `ifdef TAU_SAVE
     wire    [31:0]  save_bridge_rd_data;
 `endif
 `ifdef TAU_SLOT128
     wire    [31:0]  slot128_bridge_rd_data;
+`endif
+`ifdef TAU_USERSLOT
+    wire    [31:0]  userslot_bridge_rd_data;
 `endif
 
 //
@@ -547,6 +550,11 @@ always @(*) begin
 `ifdef TAU_SLOT128
     32'h5xxxxxxx: begin
         bridge_rd_data <= slot128_bridge_rd_data;
+    end
+`endif
+`ifdef TAU_USERSLOT
+    32'h5xxxxxxx: begin
+        bridge_rd_data <= userslot_bridge_rd_data;
     end
 `endif
     32'hF8xxxxxx: begin
