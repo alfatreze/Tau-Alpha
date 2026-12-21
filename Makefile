@@ -635,6 +635,7 @@ test-rtl-slot-probe:
 # with the prefetch (75 and 40 cycles per read), a jump; mutants 4 (prefetch overwrites a needed bank), 5 (a miss is reported as a hit), 6 (a miss restarts the prefetch at every strobe). Each run is long (about 15 minutes).
 USERSLOT_SRC = sim/tb_tau_user_slot.v src/fpga/core/tau_user_slot.sv src/fpga/core/tau_cdc_gray_ctr.sv src/fpga/core/tau_psram_probe.sv src/fpga/core/tau_psram_async.sv sim/psram_chip_model.v
 test-rtl-user-slot: | $(RTL_BUILD_DIR)
+	$(PYTHON) sim/test_userslot_probe.py
 	@set -e; for cfg in "" "-Ptb_tau_user_slot.RGAP=40"; do $(IVERILOG) -g2012 $$cfg -o $(RTL_BUILD_DIR)/tb_user_slot.vvp $(USERSLOT_SRC); \
 	  $(VVP) $(RTL_BUILD_DIR)/tb_user_slot.vvp | tee $(RTL_BUILD_DIR)/user_slot.log | tail -6; grep -q "^PASSED" $(RTL_BUILD_DIR)/user_slot.log; done
 	@set -e; for b in 4 5 6; do $(IVERILOG) -g2012 -Ptb_tau_user_slot.BUG=$$b -o $(RTL_BUILD_DIR)/tb_user_slot_mut.vvp $(USERSLOT_SRC); \
