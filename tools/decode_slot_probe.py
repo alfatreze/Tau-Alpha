@@ -5,7 +5,7 @@
 
   python3 tools/decode_slot_probe.py /Volumes/Pock/Saves/<platform>/<core folder>/tau-slot-probe.bin     (add --json for a machine-readable line)
 
-The core (src/fpga/core/tau_slot_probe.sv) serves 32,768 little-endian words at Quit: a 16-word header, then a pattern for the seed in header word 3. The header reports the LOAD of this
+The core (src/fpga/core/tau_slot_probe.sv) serves 32,768 big-endian words (bridge_endian_little = 0: the first file byte is bits 31:24) at Quit: a 16-word header, then a pattern for the seed in header word 3. The header reports the LOAD of this
 boot, so the first Quit after a fresh install (zero file) proves the Pocket delivered 32,768 words (rx_words); the second boot proves the pattern came back unchanged and in full.
 Verdict: PASS = a file of 131,072 bytes, boots >= 2, 32,768 words received, last index 32,767, no sequence error, no mismatch, no write past the end, and the pattern in the file is intact.
 Exit code 0 = PASS, 1 = a zero file (nothing came back) or boots 1 (run the core once more: the second boot is the one that checks the full round trip), 2 = a failure."""
@@ -22,7 +22,7 @@ def pat(seed, i):
 def decode(data):
     if len(data) != WORDS * 4:
         return {"status": "bad", "why": f"size {len(data)} instead of {WORDS * 4}"}
-    w = struct.unpack("<%dI" % WORDS, data)
+    w = struct.unpack(">%dI" % WORDS, data)
     if not any(w):
         return {"status": "zero", "why": "all zero: the file never came back (the core did not serve it, or the Quit write did not happen)"}
     if w[0] != MAGIC or w[1] != 1:

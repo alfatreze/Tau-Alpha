@@ -15,12 +15,12 @@ with tempfile.TemporaryDirectory() as t:
     if "PASSED: tb_tau_slot_probe" not in log:
         sys.exit("FAILED: the RTL bench")
     words = [int(x, 16) for x in open(out).read().split()]
-    data = struct.pack("<%dI" % d.WORDS, *words)
+    data = struct.pack(">%dI" % d.WORDS, *words)
     r = d.decode(data)
     if r["status"] != "ok" or r["boots"] != 2:
         sys.exit(f"FAILED: decoder on the boot-2 file: {r}")
     w2 = list(words); w2[20000] ^= 1
-    if d.decode(struct.pack("<%dI" % d.WORDS, *w2))["status"] != "bad":
+    if d.decode(struct.pack(">%dI" % d.WORDS, *w2))["status"] != "bad":
         sys.exit("FAILED: decoder accepted a damaged file")
     if d.decode(bytes(d.WORDS * 4))["status"] != "zero" or d.decode(data[:65536])["status"] != "bad":
         sys.exit("FAILED: decoder on a zero or short file")
