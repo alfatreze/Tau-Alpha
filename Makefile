@@ -1057,6 +1057,9 @@ rtl-lint:
 	$(VERILATOR) $(VERILATOR_LINT_FLAGS) --top-module tau_sdram_bridge_mux src/fpga/core/tau_sdram_bridge_mux.sv
 	$(VERILATOR) $(VERILATOR_LINT_FLAGS) --top-module tau_cdc_gray_ctr src/fpga/core/tau_cdc_gray_ctr.sv
 	$(VERILATOR) $(VERILATOR_LINT_FLAGS) --top-module tau_cdc_sync1 src/fpga/core/tau_cdc_sync1.sv
+	$(VERILATOR) $(VERILATOR_LINT_FLAGS) --top-module tau_crossfeed src/fpga/core/tau_crossfeed.sv
+	$(VERILATOR) $(VERILATOR_LINT_FLAGS) --top-module tau_user_slot -Isrc/fpga/core src/fpga/core/tau_user_slot.sv src/fpga/core/tau_cdc_gray_ctr.sv
+	$(VERILATOR) $(VERILATOR_LINT_FLAGS) --top-module tau_slot_probe -Isrc/fpga/core src/fpga/core/tau_slot_probe.sv src/fpga/core/tau_cdc_gray_ctr.sv
 	$(VERILATOR) $(VERILATOR_LINT_FLAGS) --top-module tau_clut_wr src/fpga/core/tau_clut_wr.sv
 	$(VERILATOR) $(VERILATOR_LINT_FLAGS) --top-module tau_cdc_gray_bus src/fpga/core/tau_cdc_gray_bus.sv
 	$(VERILATOR) $(VERILATOR_LINT_FLAGS) --top-module tau_spec_bank src/fpga/core/tau_spec_bank.sv
