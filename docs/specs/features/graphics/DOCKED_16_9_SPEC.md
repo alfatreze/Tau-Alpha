@@ -17,3 +17,17 @@ Bandwidth and M10K for the larger raster; timing slack shared with crossfeed; pe
 
 ## 5. Defaults taken
 640 x 360; live switching; no new docked features beyond bigger art and more rows; stage A first and in any phase.
+
+## 6. Bandwidth and clock budget (B-1424, 2026-12-21; analytical, `tools/lab/docked_bandwidth_budget.py`)
+Built from the simulation figures already measured (a row write costs about w + 11 controller cycles; refresh about 1 %), not a new measurement. At 100 MHz SDRAM:
+
+| raster | pixel clock, total | scan-out share | left for drawing | worst redraw (clear + full text + one 256 x 256 image) |
+|---|---|---|---|---|
+| today 400 x 360 | 12 MHz, 500 x 400 | 9.5 % | 79.5 % | 5.5 ms = 42 % of the free cycles of a frame |
+| **640 x 360** | **24 MHz, 800 x 500 (exactly 60.000 Hz)** | 14.7 % | 74.3 % | 8.4 ms = 68 % |
+| 480 x 270 (fallback) | 12 MHz, 600 x 333 (60.06 Hz) | 8.4 % | 80.6 % | 4.9 ms = 37 % |
+
+Reading: **the SDRAM bandwidth is not the blocker** for 640 x 360 (the scan-out grows from about 10 % to 15 %; a worst redraw fits one frame, with less margin than today). The 450 KB estimate in section 2 becomes 640 x 360 x 2 bytes = 460,800 bytes of picture, but with a stride of 1,024 words (the engine's stride is a power of two) each buffer takes 368,640 words (737 KB); two buffers fit the 64 MB SDRAM easily.
+What the budget does NOT cover, and what is now the real risk: (1) the pixel clock. `mf_pllbase` shares one 600 MHz VCO between clk_sys (66.67), clk_sdram (100) and clk_vid (12), so a pixel clock is 600 / N: **24 MHz (N = 25) gives exactly 60.000 Hz at 800 x 500 total**, and the PLL has free output counters (four used of nine), but a second pixel clock and its 90-degree twin plus a glitch-free switch between them at the mode change (00B2) are new, untested clock structure; a reload-only switch would avoid the mux. (2) The line buffer grows from 2 x 512 to 2 x 640 words (11-bit address, about +2 M10K, free is about 24). (3) The scheduler's behaviour under load (the SBLIT scaled blit, whose cost the budget does not model, and the CPU), timing closure of the second raster at 24 MHz, and the engine's constants (`STRIDE`, `V_ACT`) made variable. The 480 x 270 fallback needs no new clock (12 MHz, 600 x 333, 60.06 Hz) but leaves only 20 pixels of horizontal blanking: unproven against the Dock.
+Next step (needs the owner's go, it is RTL): the scanout timing generator for the second raster with its bench (frame size, blanking, no tearing at the mode switch), then the 00B2 handler and the clock choice. No Dock is needed for the bench; the docked picture itself needs one.
+
