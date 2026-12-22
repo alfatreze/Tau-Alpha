@@ -17887,3 +17887,7 @@ Evidence: MAP (Quartus `apdt` job `fit-1797885345-dockprobe-map`, 13 min, succee
 ## B-1429 (2026-12-21): test A full fit, timing met (branch rtl-0.9, commit 02c7df47)
 
 Evidence: FIT (Quartus `apdt` job `fit-1797890637-dockprobe-s1`, `tools/dockprobe_qsf_append.txt`, seed 1): ALMs 15,905, M10K 286, DSP 23, setup +0.242 ns, hold +0.091 ns, timing met; RBF SHA-256 `83238eb7c88da4a476cbbf92880359a9b1d957a7e435a93e2be83b8d06cf1aa1`. The first attempt (`fit-1797886205-dockprobe-s1`) was lost when the VM restarted during map (cause not known). Differences from the sleep-bundle fits (the video PLL outputs are 24 MHz, the video pins come from the test-picture path) mean this core is a test core only. NOT done: the card install and the Dock run.
+
+## B-1430 (2026-12-22): TAU DEV 266 (test A test picture) installed on the card (branch rtl-0.9)
+
+Evidence: CARD CHECK. `tools/install_dev_core.py --card /Volumes/Pock --yes` after the owner approved: 4 files copied and verified identical (bitstream, ROM, cold image, packs), card check against v0.8.0-dev.266 with 0 errors and 0 warnings, 5 catalog caches cleared, nothing removed, card ejected. Backup `work/card-backups/20261222-102620`. NOT done: the Dock and handheld run.
