@@ -186,7 +186,7 @@ void nowplaying_draw_head(void)
         uint32_t x = NP_META_X;
         if (hal) { const char *nm = halcyon_name(); x += pill(x, x + gfx_text_width(nm) + 16u + 4u + 48u <= NP_META_X + NP_META_W ? nm : "EQ") + 4u; }      /* the name, or EQ when it would crowd the format tag out */
         if (fmt) x += pill(x, fmt == 2u ? "FLAC" : "MP3") + 4u;
-        if (fav) pill(x, "FAV");   /* Select+A */
+        if (fav) pill(x, "\x80");   /* the star: a favorite (Select+A) */
     }
     if (!p->valid) {
         if (art_state != 1u) { art_state = 1u; art_gen = UI_NONE32; cover_placeholder(); for (uint32_t i = 1; i < 4u; i++) cache[i].s[0] = 0; }

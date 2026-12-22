@@ -17923,3 +17923,7 @@ Evidence: HARDWARE (TAU DEV 268) and the card file read afterwards. Owner: Selec
 ## B-1438 (2026-12-22): favorites work across a restart on the Pocket (branch rtl-0.9)
 
 Evidence: HARDWARE (TAU DEV 268, owner's report and screenshot `20261222_214740.png`: MP3 and FAV tags on Now Playing). The owner quit the core and the tag was there again; the tag then went away, read as the Select+A toggle removing it. NOT reported: any gap or click while saving. NOT run: a favorite after a library rebuild, several favorites, power-off without Quit, docked.
+
+## B-1439 (2026-12-22): Home row FAVORITES and the star mark (branch rtl-0.9)
+
+Evidence: HOST. Home gets a FAVORITES row (last, only when the user-state file is present): the favorites in library order, played, shuffled and restored as queue kind `BK_FAVS` = 8; an empty list says NOTHING HERE YET. The font's star (code 0x80, B-1423) replaces the "FAV" text on Now Playing and marks favorites in track lists. Firmware only: the B-1435 bitstream. Tests: `test_p2_browse.py` (new Home > Favorites case), `test_p2_library_names.py` (rows, order, queue, ids beyond the library), heap gap DIAG=0 18,192 B (baseline 18,112), DIAG=1 15,216 B (15,168). `make test-host`: only `baseline.py --check` (also on main) and `test_p2_new_meter.py` under `make -i` (passes alone). NOT done: any Pocket run of the list or the star; resume of a favorites queue after sleep; Select+X in the library.

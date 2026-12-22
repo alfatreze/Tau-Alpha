@@ -22,6 +22,7 @@
 #include "../ui/views.h"
 #include "../ui/chapters_view.h"
 #include "../transport/ustate.h"
+#include "../stream/library.h"
 #include "../ui/nowplaying.h"
 #include "../ui/theme.h"
 #include "../ui/meter.h"
@@ -94,13 +95,14 @@ int main(void)
     /* BEFORE the saved settings are applied: it resets theme, mode and colour to the defaults, so after them it threw the restored colour away and the next settings
      * service published the default over the saved one */
     theme_init();
+    ustate_boot();                                                   /* before the last-played track is restored: it may come from the favorites list */
+    if (ustate_present()) library_set_favs(ustate_fav_word);
     if (!counters_aout_init) {                                       /* the assets (user Halcyon presets) are read before the saved preset is applied */
         mp3play_init(caps.cymo); assets_load(); hand_out_assets();
         uint32_t sv[SF_COUNT]; settings_init_t(sv, meters_shipped_max_of); mp3play_settings_set(sv); appearance_set(sv); mp3play_last_restore(&sv[SF_LAST0]); settings_view_init_choices();
     }
     views_set_diag(&diag_pages);
     views_init();
-    ustate_boot();
     kr_t kr_pad = { 0 }, kr_vol = { 0 };
     uint32_t sel_used = 0, st_used = 0;
     bl_t blank = { 0 };

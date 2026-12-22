@@ -12,13 +12,14 @@ static uint32_t alb_first(uint32_t a) { uint32_t s = 0; for (uint32_t i = 0; i <
 static uint32_t n_tracks(void) { return alb_first(10); }
 static uint32_t count(uint8_t k, uint32_t p)
 {
-    switch (k) { case BK_HOME: return 5; case BK_ARTISTS: return 5; case BK_ALBUMS: return 10; case BK_ALBUMS_OF: return art_albums[p];
-                 case BK_TRACKS_OF: return alb_tracks(p); case BK_TRACKS: return n_tracks(); case BK_LISTS: return 2; case BK_TRACKS_LIST: return p == 0 ? 4 : 0; }
+    switch (k) { case BK_HOME: return 6; case BK_ARTISTS: return 5; case BK_ALBUMS: return 10; case BK_ALBUMS_OF: return art_albums[p];
+                 case BK_TRACKS_OF: return alb_tracks(p); case BK_TRACKS: return n_tracks(); case BK_LISTS: return 2; case BK_TRACKS_LIST: return p == 0 ? 4 : 0;
+                 case BK_FAVS: return 3; }
     return 0;
 }
 static uint32_t child(uint8_t k, uint32_t p, uint32_t pos)
 {
-    switch (k) { case BK_ARTISTS: return pos; case BK_ALBUMS: return 9 - pos;                   /* a title order that is not the id order */
+    switch (k) { case BK_HOME: return pos; case BK_FAVS: return 200 + pos; case BK_ARTISTS: return pos; case BK_ALBUMS: return 9 - pos;                   /* a title order that is not the id order */
                  case BK_ALBUMS_OF: return art_first(p) + pos; case BK_TRACKS_OF: return alb_first(p) + pos; case BK_TRACKS: return n_tracks() - 1 - pos;
                  case BK_LISTS: return pos; case BK_TRACKS_LIST: return 100 + pos; }
     return 0;

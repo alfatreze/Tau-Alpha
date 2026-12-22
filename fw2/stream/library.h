@@ -40,6 +40,7 @@ void     library_br_text(uint8_t kind, uint32_t parent, uint32_t pos, char *out,
 #define LQ_ALL_NATURAL 0xFEu                                                /* every track in id order (the natural order of Shuffle All) */
 #define LQ_ALL_SHUFFLED 0xFFu
 /* Fills q (u16 track ids) with the queue for Play on row `pos` of a level; *start is where playback begins in it. Returns the length. */
+void     library_set_favs(uint32_t (*word)(uint32_t w));  /* favorites by track id, 32 a word: gives Home its FAVORITES row (the app wires it: stream does not know the user-state file) */
 uint32_t library_build_id(void);                     /* the loaded library's build id (a record of another build is not trusted), 0 when none is loaded */
 uint32_t library_build_queue(uint8_t kind, uint32_t parent, uint32_t pos, uint16_t *q, uint32_t cap, uint32_t *start, uint32_t seed);
 /* The track's pre-converted cover file (album folder + tau-art/cover_128.pal256.timg), 0 when the index says the album has no such sidecar. */

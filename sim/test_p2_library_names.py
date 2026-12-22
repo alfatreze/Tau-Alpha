@@ -101,6 +101,25 @@ with tempfile.TemporaryDirectory() as td:
             elif w[0] == "B": res["B"][(int(w[1]), int(w[2]))] = bytes.fromhex(w[3]) if w[3] != "-" else b""
         return res, None
 
+    def home_and_favs(favs):
+        env = dict(toolchain.host_env())
+        env.pop("FAVS", None)
+        if favs is not None: env["FAVS"] = favs
+        o = subprocess.run([str(exe), str(lib), "-"], env=env, capture_output=True, text=True).stdout.splitlines()
+        rows = lambda tag: [(int(w[1]), bytes.fromhex(w[2]) if w[2] != "-" else b"") for w in (ln.split() for ln in o) if w[0] == tag]
+        q = [int(x) for x in next(ln for ln in o if ln.startswith("Q ")).split()[1:]]
+        return rows("H"), rows("F"), q
+
+    h, f, q = home_and_favs(None)
+    check("without the user-state file Home has no FAVORITES row and the list is empty", b"FAVORITES" not in [t for _i, t in h] and not f and q == [1], (h, f, q))
+    h, f, q = home_and_favs("")
+    check("with it, FAVORITES is Home's last row (item 5), empty at first", h[-1] == (5, b"FAVORITES") and not f and q == [1], (h[-2:], f, q))
+    last = n_t - 1
+    h, f, q = home_and_favs(f"{last},0,33,2,{n_t},16383")
+    want = sorted({x for x in (0, 2, 33, last) if x < n_t})
+    check("the favorites are listed and queued in library order; ids the library does not have are left out", [i for i, _t in f] == want and q == [1] + want, (f[:3], q))
+    check("a favorites row shows the track's title", [t for _i, t in f] == [ix.str(ix.tracks[i][0]).encode("latin-1") for i in want], f[:3])
+
     base, err = run(lib, None)
     check("without a sidecar the library loads, one failed open, state 'absent'", base and base["state"] == (1, 0, 2, 0) and base["opens"] == 1, (base and (base["state"], base["opens"]), err))
     check("the index text is Latin-1 and the harness read every track", base and len(base["M"]) == n_t)

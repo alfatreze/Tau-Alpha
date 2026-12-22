@@ -33,3 +33,10 @@ P2_COLD_TEXT int ustate_fav_toggle(uint32_t track)
     us_edit_t e; e.kind = US_E_FAV; e.flag = (uint8_t)!us_fav_get(&us_io, &us_s, track); e.day = 0; e.a = track; e.b = 0;
     return us_commit(&us_io, &us_s, library_build_id(), &e, 1u, 0, 0) == 0 ? e.flag : -1;
 }
+P2_COLD_TEXT int ustate_present(void) { return us_on; }
+P2_COLD_TEXT uint32_t ustate_fav_word(uint32_t w)
+{
+    uint32_t at, len;
+    if (!usable() || w >= US_FAVS_LEN / 4u || !us_find(&us_io, &us_s, US_FAVS, &at, &len)) return 0;
+    return us_word(&us_io, at + 4u * w);
+}

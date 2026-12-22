@@ -160,11 +160,31 @@ int library_facts(uint32_t id, uint32_t *codec, uint32_t *ch, uint32_t *kbps, ui
 }
 
 #include "../cores/browse_core.h"
+static uint32_t (*fav_word)(uint32_t w);
+void library_set_favs(uint32_t (*word)(uint32_t w)) { fav_word = word; }
+/* The favorites in id (album) order: the id of the want-th one, or how many there are when want is past them; with q, their ids are written there (up to cap). */
+static uint32_t fav_walk(uint32_t want, uint16_t *q, uint32_t cap)
+{
+    uint32_t n = 0;
+    for (uint32_t w = 0; fav_word && w * 32u < lib.n_tracks; w++) {
+        uint32_t v = fav_word(w);
+        for (uint32_t id = w * 32u; v && id < lib.n_tracks; id++, v >>= 1) {
+            if (!(v & 1u)) continue;
+            if (q) { if (n == cap) return n; q[n] = (uint16_t)id; }
+            else if (n == want) return id;
+            n++;
+        }
+    }
+    return n;
+}
+/* which Home item row `pos` is (browse_core.h): PLAYLISTS only with playlists, FAVORITES only with the user-state file */
+static uint32_t home_item(uint32_t pos) { return pos < 4u ? pos : pos == 4u && lib.n_lists ? 4u : 5u; }
 uint32_t library_br_count(uint8_t kind, uint32_t parent)
 {
     if (lib_state != 1) return 0;
     switch (kind) {
-    case BK_HOME: return 4u + (lib.n_lists ? 1u : 0u);
+    case BK_HOME: return 4u + (lib.n_lists ? 1u : 0u) + (fav_word ? 1u : 0u);
+    case BK_FAVS: return fav_walk(0xFFFFFFFFu, 0, 0);
     case BK_ARTISTS: return lib.n_artists;
     case BK_ALBUMS: return lib.n_albums;
     case BK_ALBUMS_OF: { lib_artist_t r; lib_artist(&lib, parent, &r); return r.n_albums; }
@@ -178,6 +198,8 @@ uint32_t library_br_count(uint8_t kind, uint32_t parent)
 uint32_t library_br_child(uint8_t kind, uint32_t parent, uint32_t pos)
 {
     switch (kind) {
+    case BK_HOME: return home_item(pos);
+    case BK_FAVS: return fav_walk(pos, 0, 0);
     case BK_ARTISTS: case BK_LISTS: return pos;
     case BK_ALBUMS: return lib_album_by_title(&lib, pos);
     case BK_ALBUMS_OF: { lib_artist_t r; lib_artist(&lib, parent, &r); return (uint32_t)r.first_album + pos; }
@@ -189,11 +211,11 @@ uint32_t library_br_child(uint8_t kind, uint32_t parent, uint32_t pos)
 }
 void library_br_text(uint8_t kind, uint32_t parent, uint32_t pos, char *out, uint32_t cap)
 {
-    static const char *const home[5] = { "ARTISTS", "ALBUMS", "ALL TRACKS", "SHUFFLE ALL", "PLAYLISTS" };
+    static const char *const home[6] = { "ARTISTS", "ALBUMS", "ALL TRACKS", "SHUFFLE ALL", "PLAYLISTS", "FAVORITES" };
     out[0] = 0;
     if (lib_state != 1) return;
     switch (kind) {
-    case BK_HOME: { const char *s = home[pos < 5u ? pos : 4u]; uint32_t i = 0; for (; s[i] && i + 1u < cap; i++) out[i] = s[i]; out[i] = 0; break; }
+    case BK_HOME: { const char *s = home[home_item(pos)]; uint32_t i = 0; for (; s[i] && i + 1u < cap; i++) out[i] = s[i]; out[i] = 0; break; }
     case BK_ARTISTS: { lib_artist_t r; lib_artist(&lib, pos, &r); lib_str(&lib, r.name, out, cap); if (names_state == 1) names_display(&nms, NAMES_ARTIST, pos, 0, out, cap); break; }
     case BK_ALBUMS: case BK_ALBUMS_OF: {
         uint32_t ai = library_br_child(kind, parent, pos); lib_album_t a; lib_album(&lib, ai, &a); lib_str(&lib, a.title, out, cap);
@@ -212,6 +234,7 @@ uint32_t library_build_queue(uint8_t kind, uint32_t parent, uint32_t pos, uint16
     case BK_TRACKS_OF: { lib_album_t a; lib_album(&lib, parent, &a); n = a.n_tracks; if (n > cap) n = cap; for (uint32_t i = 0; i < n; i++) q[i] = (uint16_t)(a.first_track + i); *start = pos; break; }
     case BK_TRACKS: n = lib.n_tracks < cap ? lib.n_tracks : cap; for (uint32_t i = 0; i < n; i++) q[i] = (uint16_t)lib_track_by_title(&lib, i); *start = pos; break;
     case BK_TRACKS_LIST: { lib_list_t l; lib_list(&lib, parent, &l); n = l.n < cap ? l.n : cap; for (uint32_t i = 0; i < n; i++) q[i] = (uint16_t)lib_list_item(&lib, parent, i); *start = pos; break; }
+    case BK_FAVS: n = fav_walk(0, q, cap); *start = pos; break;
     case LQ_ALL_NATURAL: n = lib.n_tracks < cap ? lib.n_tracks : cap; for (uint32_t i = 0; i < n; i++) q[i] = (uint16_t)i; break;
     case LQ_ALL_SHUFFLED: n = lib_queue_shuffle_all(&lib, q, seed); break;
     }

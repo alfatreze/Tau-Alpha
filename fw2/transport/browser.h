@@ -7,7 +7,7 @@
 #define BROWSER_ROWS 9u
 typedef struct {
     char head[28];                         /* the level's name */
-    char rows[BROWSER_ROWS][44]; uint8_t is_track[BROWSER_ROWS], has_ch[BROWSER_ROWS];      /* has_ch: a track row with chapters (marked CH) */
+    char rows[BROWSER_ROWS][44]; uint8_t is_track[BROWSER_ROWS], has_ch[BROWSER_ROWS], is_fav[BROWSER_ROWS];      /* has_ch: chapters (marked CH); is_fav: the star */
     uint32_t sel, top, count, depth, n;    /* n = rows filled */
     uint32_t gen;                          /* changes whenever the content changed */
 } browser_view_t;

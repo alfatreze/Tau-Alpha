@@ -1,13 +1,13 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright 2026 alfatreze
 /* fw2/cores/browse_core.h -- Player 2 library browser navigation (spec section 11): a stack of list levels (Home > Artists > Albums of > Tracks of ..., Home > Albums > Tracks of, Home > Tracks,
- * Home > Playlists > Tracks of) with a selection and a scroll window per level. Pure: the library is reached through two callbacks, so the same code is host-tested against a synthetic
- * library (sim/test_p2_browse.py) and drives the real one on the device. Invariants (checked): the selection is always inside the visible window, the window never runs past the end,
+ * Home > Playlists > Tracks of, Home > Favorites) with a selection and a scroll window per level. Pure: the library is reached through two callbacks, so the same code is host-tested against a
+ * synthetic library (sim/test_p2_browse.py) and drives the real one on the device. Invariants (checked): the selection is always inside the visible window, the window never runs past the end,
  * Back restores the parent's selection exactly, up/down wrap. */
 #ifndef BROWSE_CORE_H
 #define BROWSE_CORE_H
 #include <stdint.h>
-enum { BK_HOME = 0, BK_ARTISTS, BK_ALBUMS, BK_ALBUMS_OF, BK_TRACKS_OF, BK_TRACKS, BK_LISTS, BK_TRACKS_LIST };
+enum { BK_HOME = 0, BK_ARTISTS, BK_ALBUMS, BK_ALBUMS_OF, BK_TRACKS_OF, BK_TRACKS, BK_LISTS, BK_TRACKS_LIST, BK_FAVS };
 typedef struct {
     uint32_t (*count)(uint8_t kind, uint32_t parent);                   /* rows of a level */
     uint32_t (*child)(uint8_t kind, uint32_t parent, uint32_t pos);     /* the id behind row `pos`: artist, album, track or playlist id */
@@ -70,11 +70,11 @@ static inline br_result_t br_enter(br_t *b, const br_ops_t *o)
     r.kind = l->kind; r.parent = l->parent; r.pos = l->sel;
     uint8_t next = 0xFF; uint32_t par = 0;
     switch (l->kind) {
-    case BK_HOME:
-        if (l->sel == 0u) next = BK_ARTISTS; else if (l->sel == 1u) next = BK_ALBUMS; else if (l->sel == 2u) next = BK_TRACKS;
-        else if (l->sel == 3u) { r.act = BR_SHUFFLE_ALL; return r; }
-        else next = BK_LISTS;
-        break;
+    case BK_HOME: {                                        /* a Home row's child is which item it is: 0 artists, 1 albums, 2 all tracks, 3 shuffle all, 4 playlists, 5 favorites */
+        const uint32_t item = o->child(BK_HOME, 0, l->sel);
+        if (item == 3u) { r.act = BR_SHUFFLE_ALL; return r; }
+        next = item == 0u ? BK_ARTISTS : item == 1u ? BK_ALBUMS : item == 2u ? BK_TRACKS : item == 5u ? BK_FAVS : BK_LISTS;
+        break; }
     case BK_ARTISTS:    next = BK_ALBUMS_OF;  par = o->child(l->kind, l->parent, l->sel); break;
     case BK_ALBUMS:
     case BK_ALBUMS_OF:  next = BK_TRACKS_OF;  par = o->child(l->kind, l->parent, l->sel); break;

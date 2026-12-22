@@ -81,14 +81,14 @@ void gfx_rect_stash(uint32_t x, uint32_t y, uint32_t w, uint32_t h, uint16_t col
 
 
 /* Text is Latin-1, one byte per character. The font memory holds U+0020..U+007E and U+00A0..U+00FF (191 glyphs; the engine takes the code as 8 bits, bit 7 on R_FB_GO bit 15);
- * every other code (controls, 0x7F..0x9F) draws as a space. The advance of each glyph is in font_adv_cur, which belongs to the font in the memory: the power-up font's table until fw2/gfx/font.c loads another. */
+ * 0x80 is the favorites star (font_ram.v, glyph 191); every other code (controls, 0x7F, 0x81..0x9F) draws as a space. The advance of each glyph is in font_adv_cur, which belongs to the font in the memory: the power-up font's table until fw2/gfx/font.c loads another. */
 uint8_t font_adv_cur[FONT_GLYPHS] = FONT_DEFAULT_ADV;
 static uint32_t glyph_of(char ch)
 {
     const uint32_t c = (unsigned char)ch;
-    return ((c >= 0x20u && c <= 0x7Eu) || c >= 0xA0u) ? c : (uint32_t)' ';
+    return ((c >= 0x20u && c <= 0x7Eu) || c == 0x80u || c >= 0xA0u) ? c : (uint32_t)' ';
 }
-static inline uint32_t adv_of(uint32_t g) { return font_adv_cur[g < 0x80u ? g - 0x20u : g - 0xA0u + 95u]; }
+static inline uint32_t adv_of(uint32_t g) { return g == 0x80u ? 12u : font_adv_cur[g < 0x80u ? g - 0x20u : g - 0xA0u + 95u]; }
 
 /* One glyph at (x, y) in the off-screen stash (rows 360 and below, where gfx_text refuses to draw): the font self-test of the Check page reads the pixels back through the mailbox. g is the Latin-1 code. */
 void gfx_char_stash(uint32_t x, uint32_t y, uint32_t g, uint16_t fg, uint16_t bg)

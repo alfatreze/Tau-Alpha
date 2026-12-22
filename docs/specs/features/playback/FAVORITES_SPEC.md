@@ -1,6 +1,6 @@
 # Favorites (0.9 goal 9.2): draft spec
 
-Status: **DRAFT, not built.** 2026-12-20. Scope: `RELEASE_0_9_SCOPE.md` section 3.2. Depends on the user-state file (`../build-release/USER_STATE_FILE_SPEC.md`, section `FAVS`, decided D-R01) and the track key (P0.2); needs the Up next view's list primitives (`UPNEXT_QUEUE_SPEC.md`) but not its code.
+Status: **PARTLY BUILT** (branch `rtl-0.9`, B-1434 to B-1439): Select+A on Now Playing, the star there and in lists, the Home row FAVORITES. Not built: Select+X and the context menu in the library, stored keys (the file holds the track-id bitmap), Omega's side. Scope: `RELEASE_0_9_SCOPE.md` section 3.2. Depends on the user-state file (`../build-release/USER_STATE_FILE_SPEC.md`, section `FAVS`, decided D-R01) and the track key (P0.2); needs the Up next view's list primitives (`UPNEXT_QUEUE_SPEC.md`) but not its code.
 
 ## 1. Behaviour
 - A favorite is a per-track flag. **Select+X toggles it** on the selected track in the library (X itself opens the context menu, which also has Favorite), and **Select+A** toggles it for the playing track on Now Playing. A **custom star glyph** (owner decision: the owner supplies and later improves the icon art) shows next to a favorite in lists and on Now Playing. The glyph is added to the font cell set as a new codepoint; the owner can replace its bitmap without code changes (see section 2).

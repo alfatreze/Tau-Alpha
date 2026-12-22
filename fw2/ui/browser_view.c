@@ -50,8 +50,10 @@ void browser_view_draw(void)
         gfx_rect(0, y, GFX_W, ROW_H, on ? SELBG : BG);
         if (i >= v->n) continue;
         char buf[44]; uint32_t m = 0; for (; v->rows[i][m] && m + 1u < sizeof buf; m++) buf[m] = v->rows[i][m]; buf[m] = 0;
-        while (m && gfx_text_width(buf) > GFX_W - 60u - (v->has_ch[i] ? 30u : 0u)) buf[--m] = 0;
+        while (m && gfx_text_width(buf) > GFX_W - 60u - (v->has_ch[i] ? 30u : 0u) - (v->is_fav[i] ? 18u : 0u)) buf[--m] = 0;
         gfx_text(20, y + 7, buf, on ? UI_ON_ACCENT : FG, on ? SELBG : BG);
         if (v->has_ch[i]) gfx_text(GFX_W - 20 - gfx_text_width("CH"), y + 7, "CH", on ? UI_ON_ACCENT : DIM, on ? SELBG : BG);          /* the track has chapters: Y opens them */
+        if (v->is_fav[i]) gfx_text(GFX_W - 34 - (v->has_ch[i] ? gfx_text_width("CH") + 6u : 0u), y + 7, "\x80", on ? UI_ON_ACCENT : ACC, on ? SELBG : BG);    /* a favorite: the star */
     }
+    if (!v->count) gfx_text(20, TOP_Y + 7u, "NOTHING HERE YET", DIM, BG);
 }

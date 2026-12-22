@@ -8,28 +8,33 @@
 #include "mp3play.h"
 #include "../cores/chapters_core.h"
 #include "../cores/nowplaying_core.h"
+#include "ustate.h"
 
 static const br_ops_t ops = { library_br_count, library_br_child };
 static br_t b; static uint8_t inited; static browser_view_t view;
 
 static void cp(char *d, const char *s, uint32_t cap) { uint32_t i = 0; for (; s[i] && i + 1u < cap; i++) d[i] = s[i]; d[i] = 0; }
 
+static int track_rows(uint8_t k) { return k == BK_TRACKS_OF || k == BK_TRACKS || k == BK_TRACKS_LIST || k == BK_FAVS; }
+
 static void refresh(void)
 {
     br_lv_t *l = br_cur(&b);
-    static const char *const names[8] = { "LIBRARY", "ARTISTS", "ALBUMS", "ALBUMS", "TRACKS", "ALL TRACKS", "PLAYLISTS", "PLAYLIST" };
-    cp(view.head, names[l->kind & 7u], sizeof view.head);
+    static const char *const names[9] = { "LIBRARY", "ARTISTS", "ALBUMS", "ALBUMS", "TRACKS", "ALL TRACKS", "PLAYLISTS", "PLAYLIST", "FAVORITES" };
+    cp(view.head, names[l->kind < 9u ? l->kind : 0u], sizeof view.head);
     view.sel = l->sel; view.top = l->top; view.count = l->count; view.depth = b.depth; view.n = 0;
-    int trk = l->kind == BK_TRACKS_OF || l->kind == BK_TRACKS || l->kind == BK_TRACKS_LIST;
+    int trk = track_rows(l->kind);
     for (uint32_t i = 0; i < BROWSER_ROWS && l->top + i < l->count; i++, view.n++) {
         library_br_text(l->kind, l->parent, l->top + i, view.rows[i], sizeof view.rows[i]); view.is_track[i] = (uint8_t)trk;
-        { uint32_t f; view.has_ch[i] = (uint8_t)(trk && library_chapters(library_br_child(l->kind, l->parent, l->top + i), &f)); }
+        const uint32_t id = trk ? library_br_child(l->kind, l->parent, l->top + i) : 0u; uint32_t f;
+        view.has_ch[i] = (uint8_t)(trk && library_chapters(id, &f)); view.is_fav[i] = (uint8_t)(trk && ustate_fav(id));
     }
     view.gen++;
 }
 void browser_enter(void)
 {
     if (!inited) { br_init(&b, &ops, BROWSER_ROWS); inited = 1; }
+    br_cur(&b)->count = library_br_count(br_cur(&b)->kind, br_cur(&b)->parent); br_fix(&b);      /* a favorite may have been set or cleared since */
     refresh();
 }
 int browser_key(uint32_t edge)
@@ -83,7 +88,7 @@ int chapters_open(uint32_t from_playing)
         if (n) { chn_t c = { 0 }; const uint32_t k = chn_update(&c, ch_track, f, n, p->pos, ch_st, 0); sel = k == CH_NONE ? 0u : k; }       /* open on the chapter that is playing */
     } else {
         br_lv_t *l = br_cur(&b);
-        if (!(l->kind == BK_TRACKS_OF || l->kind == BK_TRACKS || l->kind == BK_TRACKS_LIST) || !l->count) return 0;
+        if (!track_rows(l->kind) || !l->count) return 0;
         ch_track = library_br_child(l->kind, l->parent, l->sel); ch_lib = 1;
         n = library_chapters(ch_track, &f);
     }
