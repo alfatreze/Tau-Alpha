@@ -1,0 +1,19 @@
+# Mutants of fw2/cores/stats_core.h (red-then-green: a host test builds each one and must fail; sim/mutate.py applies them).
+# Each edit's find text must occur exactly once in the source (sim/test_mutants_integrity.py).
+file: fw2/cores/stats_core.h
+macro: BUG
+=== mutant 1
+<<< find
+    const uint32_t need = (len_s && len_s * 500u < ST_PLAY_MS) ? len_s * 500u : ST_PLAY_MS;
+>>> replace
+    const uint32_t need = ST_PLAY_MS;
+=== mutant 2
+<<< find
+    if (!playing) return 0;
+>>> replace
+    (void)playing;
+=== mutant 3
+<<< find
+    if (!s->on || id != s->id || (s->counted && pos < s->pos && pos < rate)) { s->on = 1; s->id = id; s->heard_ms = 0; s->counted = 0; }
+>>> replace
+    if (!s->on || id != s->id || (s->counted && pos < s->pos && pos < 0u * rate)) { s->on = 1; s->id = id; s->heard_ms = 0; s->counted = 0; }

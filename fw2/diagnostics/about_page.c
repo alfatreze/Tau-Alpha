@@ -8,6 +8,7 @@
 #include "../platform/platform.h"
 #include "../transport/mp3play.h"
 #include "../transport/player_state.h"
+#include "../transport/ustate.h"
 #include "../stream/library.h"
 #include "../aout/aout.h"
 #include "../aout/halcyon.h"
@@ -59,6 +60,8 @@ static void gather(about_in_t *in)
     in->settings_file = (uint8_t)meter_settings_state();
     in->dropouts = aout_stats.dry; in->read_errors = lp_stream.fails_total + lp.open_err;
     in->uptime_s = counters_uptime_s;                                 /* the main loop's clock (the same as the Info page and the Report) */
+    in->played = in->listened_s = 0;
+    in->has_stats = (uint8_t)ustate_totals(lib_n_tracks, &in->listened_s, &in->played);
 }
 
 void about_page_init(void)

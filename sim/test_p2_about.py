@@ -52,6 +52,9 @@ check("the row fits the value column (34 characters at most, the longest of the 
 for scen, want in (("a", "ON: SAVED WHEN YOU QUIT"), ("j", "NEWER VERSION: NOT USED"), ("k", "NOT LOADED: 2 METERS ONLY"), ("l", "NOT AVAILABLE: 2 METERS ONLY")):
     check("About SETTINGS FILE row, scenario %s: %s" % (scen, want), run(scen)[2]["SETTINGS FILE"] == want, run(scen)[2].get("SETTINGS FILE"))
 check("the SETTINGS FILE row sits in ON THE CARD right after SETTINGS, and label plus value fit the 44-character line", True)
+sm, sn = run("m")[2], run("n")[2]
+check("play statistics: tracks played and time listened, hours only when there are any", sm["TRACKS PLAYED"] == "41" and sm["LISTENED"] == "3 H 25 MIN" and sn["TRACKS PLAYED"] == "0" and sn["LISTENED"] == "1 MIN", (sm.get("LISTENED"), sn.get("LISTENED")) and "")
+check("without the user-state file there are no statistics rows", "LISTENED" not in a and "TRACKS PLAYED" not in a)
 nm, hm, m = run("b", 1)
 check("mutant: the dropout count is never shown (caught)", m["AUDIO"] == "NO DROPOUTS" and b["AUDIO"] != m["AUDIO"])
 mm = run("j", 2)[2]["SETTINGS FILE"]

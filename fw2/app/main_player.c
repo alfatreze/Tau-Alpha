@@ -96,7 +96,7 @@ int main(void)
      * service published the default over the saved one */
     theme_init();
     ustate_boot();                                                   /* before the last-played track is restored: it may come from the favorites list */
-    if (ustate_present()) library_set_favs(ustate_fav_word);
+    if (ustate_present()) { library_set_favs(ustate_fav_word); library_set_stats(ustate_top); }
     if (!counters_aout_init) {                                       /* the assets (user Halcyon presets) are read before the saved preset is applied */
         mp3play_init(caps.cymo); assets_load(); hand_out_assets();
         uint32_t sv[SF_COUNT]; settings_init_t(sv, meters_shipped_max_of); mp3play_settings_set(sv); appearance_set(sv); mp3play_last_restore(&sv[SF_LAST0]); settings_view_init_choices();
@@ -173,6 +173,7 @@ int main(void)
         loops++; counters_publish_pass(loops, keys);
         (void)counters_uptime_tick(now, CLK_HZ);                                             /* every pass: mc_update needs a call at least every 64 s, which the Info and Report pages alone do not give */
         if (theme_take_changed() | font_take_changed()) views_refresh();                                                 /* a colour, theme or mode change repaints the view in place */
+        ustate_tick();                                                                      /* play statistics, screen on or off */
         if (!blank.blanked) { views_mark(); views_flush(); }                                                       /* the view marks what changed; the dirty regions the beam is not in are drawn */
         uint32_t d = cycles() - t_prev; t_prev = cycles();
         if (d > loop_max) { loop_max = d; counters_publish_loop_max(d); }

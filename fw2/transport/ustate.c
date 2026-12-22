@@ -2,18 +2,31 @@
 // Copyright 2026 alfatreze
 #pragma GCC optimize ("Os")
 #include "ustate.h"
+#include "mp3play.h"
 #include "../stream/library.h"
 #include "../platform/mmio.h"
 #include "../platform/platform.h"
 #define US_FN P2_COLD_TEXT static __attribute__((unused))    /* the statistics readers have no caller yet */
 #include "../cores/ustate_file_core.h"
+#include "../cores/stats_core.h"
 
 /* The slot's 128 KiB live at byte 0xA00000 of the PSRAM (tau_user_slot.sv BASE_WORD), seen here through the uncached data alias. R_PS_CFG bit 31: the bitstream has the slot and the whole file
  * was loaded. */
+#ifndef US_PSRAM                                            /* the host test (sim/p2_stats_harness.c) points these at its own memory */
 #define US_PSRAM ((volatile uint32_t *)(uintptr_t)0xA4A00000u)
+#endif
 static us_scan_t us_s;
 static uint32_t us_at;
 static uint8_t us_on;
+#ifndef ST_IDS
+#define ST_IDS   ((volatile uint16_t *)(uintptr_t)0xA4550000u)     /* the MOST PLAYED / RECENT list being built, and its sort keys: free PSRAM between the PRST copy and the meter state */
+#define ST_KEYS  ((volatile uint32_t *)(uintptr_t)0xA4550100u)
+#define ST_RUN_AT 0xA4550200u
+#endif
+/* The listening state sits in PSRAM too: it is touched four times a second, and on-chip RAM is what the heap is made of. */
+typedef struct { st_t st; uint32_t last, up_ms; } st_run_t;          /* up_ms: time since start, counted here */
+#define ST_RUN   ((st_run_t *)(uintptr_t)ST_RUN_AT)
+
 P2_COLD_TEXT static void io_seek(uint32_t w) { us_at = w; }
 P2_COLD_TEXT static uint32_t io_rd(void) { return US_PSRAM[us_at++ & (2u * US_BANK_WORDS - 1u)]; }
 P2_COLD_TEXT static void io_wr(uint32_t v) { US_PSRAM[us_at++ & (2u * US_BANK_WORDS - 1u)] = v; }
@@ -22,7 +35,9 @@ static const us_io_t us_io = { io_seek, io_rd, io_wr };
 P2_COLD_TEXT void ustate_boot(void)
 {
     us_on = (uint8_t)(REG_RD(R_PS_CFG) >> 31);
-    if (us_on) us_scan(&us_io, &us_s);
+    if (!us_on) return;
+    us_scan(&us_io, &us_s);
+    { uint32_t *p = (uint32_t *)ST_RUN; for (uint32_t i = 0; i < sizeof(st_run_t) / 4u; i++) p[i] = 0; ST_RUN->last = cycles(); }
 }
 /* track ids mean something only for the library build the tables were written for */
 P2_COLD_TEXT static int usable(void) { const uint32_t b = library_build_id(); return us_on && !us_s.locked && b && !us_stale(&us_s, b); }
@@ -39,4 +54,49 @@ P2_COLD_TEXT uint32_t ustate_fav_word(uint32_t w)
     uint32_t at, len;
     if (!usable() || w >= US_FAVS_LEN / 4u || !us_find(&us_io, &us_s, US_FAVS, &at, &len)) return 0;
     return us_word(&us_io, at + 4u * w);
+}
+
+/* ---- play statistics ---- */
+P2_COLD_TEXT static uint32_t today(void)          /* days since 1970 by the Pocket's clock as sent at boot plus the running time; 0 = no clock */
+{
+    return (REG_RD(R_RTC_ST) & 1u) ? (REG_RD(R_RTC_EPOCH) + ST_RUN->up_ms / 1000u) / 86400u : 0u;
+}
+P2_COLD_TEXT static void st_write(int played, uint32_t track)
+{
+    us_edit_t e[2]; uint32_t n = 0; const uint32_t secs = ST_RUN->st.acc_ms / 1000u;
+    if (played) { e[n].kind = US_E_PLAY; e[n].flag = 0; e[n].day = (uint16_t)today(); e[n].a = track; e[n].b = 0; n++; }
+    if (secs) { e[n].kind = US_E_LISTEN; e[n].flag = 0; e[n].day = 0; e[n].a = secs; e[n].b = 0; n++; ST_RUN->st.acc_ms -= secs * 1000u; }
+    if (n) (void)us_commit(&us_io, &us_s, library_build_id(), e, n, 0, 0);
+}
+P2_COLD_TEXT void ustate_tick(void)
+{
+    if (!us_on) return;
+    st_run_t *const r = ST_RUN;
+    const uint32_t now = cycles(), dt = (now - r->last) / (CLK_HZ / 1000u);
+    if (dt < 250u) return;
+    r->last = now; r->up_ms += dt;
+    const np_info_t *np = mp3play_np();
+    if (!usable() || !np->valid || np->id >= US_TRACKS) return;
+    const int playing = np->playing && !np->held && !np->scrub;
+    if (st_step(&r->st, np->id, np->pos, np->rate, playing, dt, library_secs(np->id))) st_write(1, np->id);
+    else if (np->held && r->st.acc_ms >= 10000u) st_write(0, 0);                        /* paused: nothing to disturb, keep the listened time */
+}
+P2_COLD_TEXT uint32_t ustate_top(int recent, uint32_t n_tracks, const volatile uint16_t **ids)
+{
+    uint32_t at, len, n = 0; *ids = ST_IDS;
+    if (!usable() || !us_find(&us_io, &us_s, US_STAT, &at, &len)) return 0;
+    for (uint32_t t = 0; t < n_tracks && t < US_TRACKS; t++) {
+        const uint32_t c = us_get8(&us_io, at + 4u + 3u * t);
+        if (c) n = st_top(ST_IDS, ST_KEYS, n, ST_TOP, t, recent ? us_get16(&us_io, at + 5u + 3u * t) << 8 | c : c);
+    }
+    return n;
+}
+P2_COLD_TEXT int ustate_totals(uint32_t n_tracks, uint32_t *listened_s, uint32_t *played)
+{
+    uint32_t at, len, n = 0;
+    if (!usable()) return 0;
+    if (!us_find(&us_io, &us_s, US_STAT, &at, &len)) { *listened_s = 0; *played = 0; return 1; }
+    for (uint32_t t = 0; t < n_tracks && t < US_TRACKS; t++) n += us_get8(&us_io, at + 4u + 3u * t) != 0u;
+    *listened_s = us_word(&us_io, at); *played = n;
+    return 1;
 }

@@ -21,6 +21,7 @@ typedef struct {
     uint8_t  migrated;                                         /* this boot carried the settings over from an older version */
     uint8_t  settings_file;                                    /* the meter-settings file: 0 in use, 1 a newer file version (ignored), 2 not loaded (the old two-tuning pool serves), 3 no save RAM in this bitstream */
     uint32_t dropouts, read_errors, uptime_s;
+    uint8_t  has_stats; uint32_t played, listened_s;          /* play statistics (the user-state file): tracks of this library ever played, total time listened */
 } about_in_t;
 
 static inline uint32_t ab_str(char *d, uint32_t n, uint32_t cap, const char *s) { while (*s && n + 1u < cap) d[n++] = *s++; d[n] = 0; return n; }
@@ -36,7 +37,7 @@ static inline uint32_t ab_has(const char *s, const char *needle) { for (; *s; s+
 
 enum { AR_TAU_H, AR_VERSION, AR_BUILD, AR_CHANNEL, AR_HW, AR_MADE, AR_WEB, AR_LICENCE,
        AR_NOW_H, AR_FORMAT, AR_GAIN, AR_EQ, AR_SPEED, AR_VOLUME,
-       AR_LIB_H, AR_LIBRARY, AR_ALBUMS, AR_ARTISTS,
+       AR_LIB_H, AR_LIBRARY, AR_ALBUMS, AR_ARTISTS, AR_PLAYED, AR_LISTENED,
        AR_LOOK_H, AR_THEME, AR_MODE, AR_COLOUR, AR_FONT, AR_METER, AR_ART,
        AR_CARD_H, AR_THEMES, AR_EQPRE, AR_METERS, AR_SETTINGS, AR_SETFILE,
        AR_HEALTH_H, AR_AUDIO, AR_READS, AR_UPTIME,
@@ -47,6 +48,7 @@ static inline int ab_visible(const about_in_t *in, uint32_t r)
 {
     if (r >= AR_NOW_H && r <= AR_VOLUME) return in->np_valid;
     if (r == AR_ALBUMS || r == AR_ARTISTS) return in->lib_state == 1u;
+    if (r == AR_PLAYED || r == AR_LISTENED) return in->has_stats;
     return 1;
 }
 static inline void ab_fill(const about_in_t *in, uint32_t r, about_row_t *o)
@@ -81,6 +83,12 @@ static inline void ab_fill(const about_in_t *in, uint32_t r, about_row_t *o)
         break;
     case AR_ALBUMS: LBL("ALBUMS"); ab_num(v, 0, C, in->albums); break;
     case AR_ARTISTS: LBL("ARTISTS"); ab_num(v, 0, C, in->artists); break;
+    case AR_PLAYED: LBL("TRACKS PLAYED"); ab_num(v, 0, C, in->played); break;
+    case AR_LISTENED: LBL("LISTENED");
+        if (in->listened_s >= 3600u) { n = ab_num(v, 0, C, in->listened_s / 3600u); n = ab_str(v, n, C, " H "); n = ab_num(v, n, C, (in->listened_s / 60u) % 60u); }
+        else n = ab_num(v, 0, C, in->listened_s / 60u);
+        ab_str(v, n, C, " MIN");
+        break;
     case AR_LOOK_H: HEAD("LOOK AND FEEL"); break;
     case AR_THEME: LBL("THEME"); ab_str(v, 0, C, in->theme ? in->theme : "-"); break;
     case AR_MODE: LBL("MODE"); ab_str(v, 0, C, in->light ? "LIGHT" : "DARK"); break;

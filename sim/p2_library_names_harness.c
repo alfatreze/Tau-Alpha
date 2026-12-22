@@ -53,6 +53,8 @@ uint8_t slot_err;
 
 static void hex(const char *s) { if (!*s) { printf("-"); return; } for (; *s; s++) printf("%02x", (unsigned char)*s); }
 static uint32_t favbits[512];
+static uint16_t topids[4] = { 2, 0, 1, 3 };
+static uint32_t htop(int recent, uint32_t n_tracks, const volatile uint16_t **ids) { (void)n_tracks; *ids = topids + (recent ? 1 : 0); return recent ? 2u : 3u; }
 static uint32_t hfav_word(uint32_t w) { return w < 512u ? favbits[w] : 0u; }
 int main(int argc, char **argv)
 {
@@ -62,13 +64,14 @@ int main(int argc, char **argv)
     snprintf(root_expect, sizeof root_expect, "/Assets/tau/common/tau-names.bin");
     library_load();
     const char *fv = getenv("FAVS");                                    /* "id,id,...": the favorites; unset = no user-state file */
-    if (fv) { library_set_favs(hfav_word); for (char *e = (char *)fv; *e; ) { const uint32_t id = (uint32_t)strtoul(e, &e, 10); if (id < 16384u) favbits[id >> 5] |= 1u << (id & 31u); if (*e) e++; } }
+    if (fv) { library_set_favs(hfav_word); library_set_stats(htop); for (char *e = (char *)fv; *e; ) { const uint32_t id = (uint32_t)strtoul(e, &e, 10); if (id < 16384u) favbits[id >> 5] |= 1u << (id & 31u); if (*e) e++; } }
     printf("state %u %u %u %u\nopens %d\n", lib_state, lib_err, names_state, names_err, opens);
     if (lib_state != 1) return 0;
     {                                                                   /* "H item TEXTHEX" per Home row, "F id TEXTHEX" per favorite, "Q ids..." the favorites queue */
         for (uint32_t p = 0; p < library_br_count(0, 0); p++) { char o[128]; library_br_text(0, 0, p, o, sizeof o); printf("H %u ", library_br_child(0, 0, p)); hex(o); printf("\n"); }
         for (uint32_t p = 0; p < library_br_count(8, 0); p++) { char o[128]; library_br_text(8, 0, p, o, sizeof o); printf("F %u ", library_br_child(8, 0, p)); hex(o); printf("\n"); }
         uint32_t st = 0, n = library_build_queue(8, 0, 1, queuemem, 16384u, &st, 0);
+        for (int k = 9; k <= 10; k++) { printf("S %d", k); for (uint32_t p = 0; p < library_br_count((uint8_t)k, 0); p++) printf(" %u", library_br_child((uint8_t)k, 0, p)); printf("\n"); }
         printf("Q %u", st); for (uint32_t i = 0; i < n; i++) printf(" %u", queuemem[i]); printf("\n");
     }
     for (uint32_t i = 0; i < lib_n_tracks; i++) {

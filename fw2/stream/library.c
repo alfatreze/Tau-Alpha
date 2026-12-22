@@ -4,6 +4,7 @@
 #include "library.h"
 #include "../platform/mmio.h"
 #include "slot.h"
+#include "../platform/platform.h"
 #pragma GCC diagnostic ignored "-Wunused-function"
 #include "../cores/library_core.h"
 #include "../cores/names_core.h"
@@ -163,7 +164,7 @@ int library_facts(uint32_t id, uint32_t *codec, uint32_t *ch, uint32_t *kbps, ui
 static uint32_t (*fav_word)(uint32_t w);
 void library_set_favs(uint32_t (*word)(uint32_t w)) { fav_word = word; }
 /* The favorites in id (album) order: the id of the want-th one, or how many there are when want is past them; with q, their ids are written there (up to cap). */
-static uint32_t fav_walk(uint32_t want, uint16_t *q, uint32_t cap)
+P2_COLD_TEXT static uint32_t fav_walk(uint32_t want, uint16_t *q, uint32_t cap)
 {
     uint32_t n = 0;
     for (uint32_t w = 0; fav_word && w * 32u < lib.n_tracks; w++) {
@@ -177,13 +178,31 @@ static uint32_t fav_walk(uint32_t want, uint16_t *q, uint32_t cap)
     }
     return n;
 }
-/* which Home item row `pos` is (browse_core.h): PLAYLISTS only with playlists, FAVORITES only with the user-state file */
-static uint32_t home_item(uint32_t pos) { return pos < 4u ? pos : pos == 4u && lib.n_lists ? 4u : 5u; }
+static uint32_t (*stat_top)(int recent, uint32_t n_tracks, const volatile uint16_t **ids);
+void library_set_stats(uint32_t (*top)(int recent, uint32_t n_tracks, const volatile uint16_t **ids)) { stat_top = top; }
+/* MOST PLAYED / RECENT: the list as built by the last count (`fresh` = build it again). */
+P2_COLD_TEXT static uint32_t stat_list(uint8_t kind, int fresh, const volatile uint16_t **ids)
+{
+    static const volatile uint16_t *at; static uint32_t n; static uint8_t of;
+    if (stat_top && (fresh || of != kind)) { n = stat_top(kind == BK_RECENT, lib.n_tracks, &at); of = kind; }
+    *ids = at;
+    return stat_top ? n : 0u;
+}
+P2_COLD_TEXT static uint32_t stat_child(uint8_t kind, uint32_t pos) { const volatile uint16_t *ids; return pos < stat_list(kind, 0, &ids) ? ids[pos] : 0u; }
+/* which Home item row `pos` is (browse_core.h): PLAYLISTS only with playlists, FAVORITES, MOST PLAYED and RECENT only with the user-state file */
+P2_COLD_TEXT static uint32_t home_item(uint32_t pos)
+{
+    if (pos < 4u) return pos;
+    uint32_t q = pos - 4u;
+    if (lib.n_lists) { if (!q) return 4u; q--; }
+    return 5u + q;
+}
 uint32_t library_br_count(uint8_t kind, uint32_t parent)
 {
     if (lib_state != 1) return 0;
     switch (kind) {
-    case BK_HOME: return 4u + (lib.n_lists ? 1u : 0u) + (fav_word ? 1u : 0u);
+    case BK_HOME: return 4u + (lib.n_lists ? 1u : 0u) + (fav_word ? 1u : 0u) + (stat_top ? 2u : 0u);
+    case BK_MOST: case BK_RECENT: { const volatile uint16_t *ids; return stat_list(kind, 1, &ids); }
     case BK_FAVS: return fav_walk(0xFFFFFFFFu, 0, 0);
     case BK_ARTISTS: return lib.n_artists;
     case BK_ALBUMS: return lib.n_albums;
@@ -200,6 +219,7 @@ uint32_t library_br_child(uint8_t kind, uint32_t parent, uint32_t pos)
     switch (kind) {
     case BK_HOME: return home_item(pos);
     case BK_FAVS: return fav_walk(pos, 0, 0);
+    case BK_MOST: case BK_RECENT: return stat_child(kind, pos);
     case BK_ARTISTS: case BK_LISTS: return pos;
     case BK_ALBUMS: return lib_album_by_title(&lib, pos);
     case BK_ALBUMS_OF: { lib_artist_t r; lib_artist(&lib, parent, &r); return (uint32_t)r.first_album + pos; }
@@ -211,7 +231,7 @@ uint32_t library_br_child(uint8_t kind, uint32_t parent, uint32_t pos)
 }
 void library_br_text(uint8_t kind, uint32_t parent, uint32_t pos, char *out, uint32_t cap)
 {
-    static const char *const home[6] = { "ARTISTS", "ALBUMS", "ALL TRACKS", "SHUFFLE ALL", "PLAYLISTS", "FAVORITES" };
+    static const char *const home[8] = { "ARTISTS", "ALBUMS", "ALL TRACKS", "SHUFFLE ALL", "PLAYLISTS", "FAVORITES", "MOST PLAYED", "RECENT" };
     out[0] = 0;
     if (lib_state != 1) return;
     switch (kind) {
@@ -235,6 +255,7 @@ uint32_t library_build_queue(uint8_t kind, uint32_t parent, uint32_t pos, uint16
     case BK_TRACKS: n = lib.n_tracks < cap ? lib.n_tracks : cap; for (uint32_t i = 0; i < n; i++) q[i] = (uint16_t)lib_track_by_title(&lib, i); *start = pos; break;
     case BK_TRACKS_LIST: { lib_list_t l; lib_list(&lib, parent, &l); n = l.n < cap ? l.n : cap; for (uint32_t i = 0; i < n; i++) q[i] = (uint16_t)lib_list_item(&lib, parent, i); *start = pos; break; }
     case BK_FAVS: n = fav_walk(0, q, cap); *start = pos; break;
+    case BK_MOST: case BK_RECENT: { const volatile uint16_t *ids; n = stat_list(kind, 1, &ids); if (n > cap) n = cap; for (uint32_t i = 0; i < n; i++) q[i] = ids[i]; *start = pos; break; }
     case LQ_ALL_NATURAL: n = lib.n_tracks < cap ? lib.n_tracks : cap; for (uint32_t i = 0; i < n; i++) q[i] = (uint16_t)i; break;
     case LQ_ALL_SHUFFLED: n = lib_queue_shuffle_all(&lib, q, seed); break;
     }

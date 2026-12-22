@@ -1,6 +1,6 @@
 # Track statistics and play metrics (0.9 goal 9.5): draft spec
 
-Status: **DRAFT, not built.** 2026-12-20. Scope: `RELEASE_0_9_SCOPE.md` section 3.5. Storage: section `STAT` of `tau-user.bin` (`../build-release/USER_STATE_FILE_SPEC.md`). Owner requirement (2026-12-20): **know every played track, even for large lists**, and consider a central location versus per-album storage.
+Status: **PARTLY BUILT** (branch `rtl-0.9`, B-1443): counting plays and listened time, the Home rows MOST PLAYED and RECENT (top 50), two rows on the About page. Not built: the Stats page, Reset statistics, Omega's side. Storage: section `STAT` of `tau-user.bin` (`../build-release/USER_STATE_FILE_SPEC.md`). Owner requirement (2026-12-20): **know every played track, even for large lists**, and consider a central location versus per-album storage.
 
 ## 1. Central or per album? Central (one file), with the Mac as the long-term store
 - **Per-album or per-track files are not possible on the device:** the CPU never writes SD files; the only persistence is the settings register file and one save-RAM file per data slot, written by the Pocket host. So the device keeps **one central table**.

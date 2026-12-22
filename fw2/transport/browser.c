@@ -15,13 +15,13 @@ static br_t b; static uint8_t inited; static browser_view_t view;
 
 static void cp(char *d, const char *s, uint32_t cap) { uint32_t i = 0; for (; s[i] && i + 1u < cap; i++) d[i] = s[i]; d[i] = 0; }
 
-static int track_rows(uint8_t k) { return k == BK_TRACKS_OF || k == BK_TRACKS || k == BK_TRACKS_LIST || k == BK_FAVS; }
+static int track_rows(uint8_t k) { return k == BK_TRACKS_OF || k == BK_TRACKS || k == BK_TRACKS_LIST || k == BK_FAVS || k == BK_MOST || k == BK_RECENT; }
 
 static void refresh(void)
 {
     br_lv_t *l = br_cur(&b);
-    static const char *const names[9] = { "LIBRARY", "ARTISTS", "ALBUMS", "ALBUMS", "TRACKS", "ALL TRACKS", "PLAYLISTS", "PLAYLIST", "FAVORITES" };
-    cp(view.head, names[l->kind < 9u ? l->kind : 0u], sizeof view.head);
+    static const char *const names[11] = { "LIBRARY", "ARTISTS", "ALBUMS", "ALBUMS", "TRACKS", "ALL TRACKS", "PLAYLISTS", "PLAYLIST", "FAVORITES", "MOST PLAYED", "RECENT" };
+    cp(view.head, names[l->kind < 11u ? l->kind : 0u], sizeof view.head);
     view.sel = l->sel; view.top = l->top; view.count = l->count; view.depth = b.depth; view.n = 0;
     int trk = track_rows(l->kind);
     for (uint32_t i = 0; i < BROWSER_ROWS && l->top + i < l->count; i++, view.n++) {

@@ -18,11 +18,11 @@ def tr(a): return 3 + a % 4
 def afirst(a): return sum(ART[:a])
 def tfirst(a): return sum(tr(i) for i in range(a))
 NT = tfirst(10)
-H, AR, AL, ALO, TO, T, L, TL, FV = range(9)
-def count(k, p): return {H: 6, FV: 3, AR: 5, AL: 10, ALO: ART[p] if k == ALO else 0, TO: tr(p) if k == TO else 0, T: NT, L: 2, TL: 4 if p == 0 else 0}[k]
-def child(k, p, pos): return {H: pos, FV: 200 + pos, AR: pos, AL: 9 - pos, ALO: afirst(p) + pos if k == ALO else 0, TO: tfirst(p) + pos if k == TO else 0, T: NT - 1 - pos, L: pos, TL: 100 + pos}[k]
+H, AR, AL, ALO, TO, T, L, TL, FV, MP, RC = range(11)
+def count(k, p): return {H: 8, FV: 3, MP: 2, RC: 1, AR: 5, AL: 10, ALO: ART[p] if k == ALO else 0, TO: tr(p) if k == TO else 0, T: NT, L: 2, TL: 4 if p == 0 else 0}[k]
+def child(k, p, pos): return {H: pos, FV: 200 + pos, MP: 300 + pos, RC: 400 + pos, AR: pos, AL: 9 - pos, ALO: afirst(p) + pos if k == ALO else 0, TO: tfirst(p) + pos if k == TO else 0, T: NT - 1 - pos, L: pos, TL: 100 + pos}[k]
 class B:
-    def __init__(s, rows): s.rows = rows; s.st = [[H, 0, 0, 0, 6]]
+    def __init__(s, rows): s.rows = rows; s.st = [[H, 0, 0, 0, 8]]
     def cur(s): return s.st[-1]
     def fix(s):
         l = s.cur()
@@ -46,7 +46,7 @@ class B:
         if not l[4]: return (0, 0, 0)
         if k == H:
             if sel == 3: return (3, 0, sel)
-            nk = {0: AR, 1: AL, 2: T, 4: L, 5: FV}[sel]; par = 0
+            nk = {0: AR, 1: AL, 2: T, 4: L, 5: FV, 6: MP, 7: RC}[sel]; par = 0
         elif k == AR: nk, par = ALO, child(k, p, sel)
         elif k in (AL, ALO): nk, par = TO, child(k, p, sel)
         elif k == L: nk, par = TL, child(k, p, sel)
@@ -90,7 +90,7 @@ def back_restores(exe):
     out = run(exe, ["init 4", "down", "down", "down", "enter", "down", "down", "enter", "back", "back"])
     # Home sel 3 is the Shuffle All row: no push; use the Albums row instead
     out = run(exe, ["init 4", "down", "enter", "pgdn", "down", "enter", "back", "back"])
-    h = list(map(int, out[0].split())) ; return out[-1].split()[:6] == ["0", "0", "0", "1", "0", "6"] and out[-2].split()[0] == "1" and out[-2].split()[3] > "0"
+    h = list(map(int, out[0].split())) ; return out[-1].split()[:6] == ["0", "0", "0", "1", "0", "8"] and out[-2].split()[0] == "1" and out[-2].split()[3] > "0"
 with tempfile.TemporaryDirectory() as td:
     d = Path(td); g = build(d, 0)
     check("C core equals the independent model over 300 random key scripts (and the window invariants hold)", agrees(g))

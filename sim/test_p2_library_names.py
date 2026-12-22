@@ -108,12 +108,16 @@ with tempfile.TemporaryDirectory() as td:
         o = subprocess.run([str(exe), str(lib), "-"], env=env, capture_output=True, text=True).stdout.splitlines()
         rows = lambda tag: [(int(w[1]), bytes.fromhex(w[2]) if w[2] != "-" else b"") for w in (ln.split() for ln in o) if w[0] == tag]
         q = [int(x) for x in next(ln for ln in o if ln.startswith("Q ")).split()[1:]]
+        lists[:] = [[int(x) for x in ln.split()[2:]] for ln in o if ln.startswith("S ")]
         return rows("H"), rows("F"), q
+
+    lists = []
 
     h, f, q = home_and_favs(None)
     check("without the user-state file Home has no FAVORITES row and the list is empty", b"FAVORITES" not in [t for _i, t in h] and not f and q == [1], (h, f, q))
     h, f, q = home_and_favs("")
-    check("with it, FAVORITES is Home's last row (item 5), empty at first", h[-1] == (5, b"FAVORITES") and not f and q == [1], (h[-2:], f, q))
+    check("with it, Home ends with FAVORITES, MOST PLAYED, RECENT; favorites empty at first", h[-3:] == [(5, b"FAVORITES"), (6, b"MOST PLAYED"), (7, b"RECENT")] and not f and q == [1], (h[-3:], f, q))
+    check("MOST PLAYED and RECENT answer the lists the player built", lists == [[2, 0, 1], [0, 1]], lists)
     last = n_t - 1
     h, f, q = home_and_favs(f"{last},0,33,2,{n_t},16383")
     want = sorted({x for x in (0, 2, 33, last) if x < n_t})
