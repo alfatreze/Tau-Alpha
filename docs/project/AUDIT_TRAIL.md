@@ -17911,3 +17911,7 @@ Evidence: BENCH and HOST. **Bug found and fixed:** the slot status registers add
 ## B-1435 (2026-12-22): user-state fit with favorites status bits and docked flag meets timing; TAU DEV 268 packaged (branch rtl-0.9)
 
 Evidence: FIT. `apdt` job `fit-1797964777-userfav-s1` (userslot bundle, seed 1, sources of `0b1a863c`): ALMs 15,931, M10K 287, DSP 23, setup +0.386 ns, hold +0.116 ns, timing met. RBF sha256 `61597bba269c79e6c5e743c362faa785199f9b159fbbf6411c088d9a06578c8c`. TAU DEV 268 (DIAG=1 firmware, `--user-state`) is packaged and passes `check_tau_package.py`. NOT done: card install, any Pocket run.
+
+## B-1436 (2026-12-22): TAU DEV 268 installed on the card (branch rtl-0.9)
+
+Evidence: HOST. Owner approved. `install_dev_core.py ... --card /Volumes/Pock --yes`: core files verified identical, `Saves/tau_dev/alfatreze.TAU DEV 268/tau-user.bin` created (131,072 zero bytes), card check 0 errors, catalog caches cleared, card ejected. Backup `work/card-backups/20261222-203109`. NOT done: any Pocket run (favorite, save at Quit, reload, audio during the save).
