@@ -17931,3 +17931,7 @@ Evidence: HOST. Home gets a FAVORITES row (last, only when the user-state file i
 ## B-1440 (2026-12-22): TAU DEV 269 installed on the card (branch rtl-0.9)
 
 Evidence: HOST. Owner approved. Core files verified identical, a zeroed `tau-user.bin` seed created, card check 0 errors, card ejected. Backup `work/card-backups/20261222-220229`. NOT done: any Pocket run of the Favorites list or the star.
+
+## B-1441 (2026-12-22): the star mark seen on the Pocket (branch rtl-0.9)
+
+Evidence: HARDWARE (TAU DEV 269, owner's screenshots `20261222_230300.png` and `20261222_230335.png`) and the card file read afterwards. A track list shows the star on four tracks and Now Playing shows it beside MP3; `tau-user.bin` holds 4 favorites (sequence 6), matching the four stars. NOT shown: the Home FAVORITES list, playing from it, removal and the list after it, persistence of this core's favorites across a restart as seen by the owner.
