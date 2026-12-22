@@ -17919,3 +17919,7 @@ Evidence: HOST. Owner approved. `install_dev_core.py ... --card /Volumes/Pock --
 ## B-1437 (2026-12-22): a favorite is written back to the card by the Pocket (branch rtl-0.9)
 
 Evidence: HARDWARE (TAU DEV 268) and the card file read afterwards. Owner: Select+A on Now Playing showed the FAV tag, "worked as expected". `Saves/tau_dev/alfatreze.TAU DEV 268/tau-user.bin` (was 131,072 zero bytes) now parses: sequence 17, library build d9aef032, 1 favorite, all sections valid. So the slot loads, the firmware writes PSRAM, and the Pocket reads the file back. NOT shown by this: the tag surviving a restart as seen by the owner, audio behaviour during a save, any docked run.
+
+## B-1438 (2026-12-22): favorites work across a restart on the Pocket (branch rtl-0.9)
+
+Evidence: HARDWARE (TAU DEV 268, owner's report and screenshot `20261222_214740.png`: MP3 and FAV tags on Now Playing). The owner quit the core and the tag was there again; the tag then went away, read as the Select+A toggle removing it. NOT reported: any gap or click while saving. NOT run: a favorite after a library rebuild, several favorites, power-off without Quit, docked.
