@@ -17935,3 +17935,7 @@ Evidence: HOST. Owner approved. Core files verified identical, a zeroed `tau-use
 ## B-1441 (2026-12-22): the star mark seen on the Pocket (branch rtl-0.9)
 
 Evidence: HARDWARE (TAU DEV 269, owner's screenshots `20261222_230300.png` and `20261222_230335.png`) and the card file read afterwards. A track list shows the star on four tracks and Now Playing shows it beside MP3; `tau-user.bin` holds 4 favorites (sequence 6), matching the four stars. NOT shown: the Home FAVORITES list, playing from it, removal and the list after it, persistence of this core's favorites across a restart as seen by the owner.
+
+## B-1442 (2026-12-22): the Home FAVORITES list on the Pocket (branch rtl-0.9)
+
+Evidence: HARDWARE (TAU DEV 269, owner's report). The list shows the four favorites. NOT reported: playing from it and Next staying inside it, removal, restart, sleep resume.
