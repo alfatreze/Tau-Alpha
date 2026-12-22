@@ -17891,3 +17891,7 @@ Evidence: FIT (Quartus `apdt` job `fit-1797890637-dockprobe-s1`, `tools/dockprob
 ## B-1430 (2026-12-22): TAU DEV 266 (test A test picture) installed on the card (branch rtl-0.9)
 
 Evidence: CARD CHECK. `tools/install_dev_core.py --card /Volumes/Pock --yes` after the owner approved: 4 files copied and verified identical (bitstream, ROM, cold image, packs), card check against v0.8.0-dev.266 with 0 errors and 0 warnings, 5 catalog caches cleared, nothing removed, card ejected. Backup `work/card-backups/20261222-102620`. NOT done: the Dock and handheld run.
+
+## B-1431 (2026-12-22): test A on the handheld, screenshot matches the generator pixel for pixel (branch rtl-0.9)
+
+Evidence: HARDWARE (owner ran TAU DEV 266 undocked; Pocket screenshot `20261222_112445.png`, 640x360, compared in full with a model of `tau_dock_probe.sv`: maximum difference 0 in all 230,400 pixels). So the 24 MHz raster, the SDRAM-clock line buffer path and the wide scanout deliver every pixel correctly on real hardware. Scope: a screenshot holds the core's video output, not what the panel or the Dock shows after scaling. Test-pattern quirks, not display faults: the green ramp restarts at x=256 and the blue ramp at x=512, the grey ramp stops at light grey, and the diagonals are dotted. NOT done: the Dock (TV) run.
