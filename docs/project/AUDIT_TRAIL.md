@@ -17927,3 +17927,7 @@ Evidence: HARDWARE (TAU DEV 268, owner's report and screenshot `20261222_214740.
 ## B-1439 (2026-12-22): Home row FAVORITES and the star mark (branch rtl-0.9)
 
 Evidence: HOST. Home gets a FAVORITES row (last, only when the user-state file is present): the favorites in library order, played, shuffled and restored as queue kind `BK_FAVS` = 8; an empty list says NOTHING HERE YET. The font's star (code 0x80, B-1423) replaces the "FAV" text on Now Playing and marks favorites in track lists. Firmware only: the B-1435 bitstream. Tests: `test_p2_browse.py` (new Home > Favorites case), `test_p2_library_names.py` (rows, order, queue, ids beyond the library), heap gap DIAG=0 18,192 B (baseline 18,112), DIAG=1 15,216 B (15,168). `make test-host`: only `baseline.py --check` (also on main) and `test_p2_new_meter.py` under `make -i` (passes alone). NOT done: any Pocket run of the list or the star; resume of a favorites queue after sleep; Select+X in the library.
+
+## B-1440 (2026-12-22): TAU DEV 269 installed on the card (branch rtl-0.9)
+
+Evidence: HOST. Owner approved. Core files verified identical, a zeroed `tau-user.bin` seed created, card check 0 errors, card ejected. Backup `work/card-backups/20261222-220229`. NOT done: any Pocket run of the Favorites list or the star.
