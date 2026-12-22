@@ -167,6 +167,7 @@ test-host:
 	$(PYTHON) sim/test_p2_mset_file.py
 	$(PYTHON) sim/test_p2_mset_backend.py
 	$(PYTHON) sim/test_p2_mset_vectors.py
+	$(PYTHON) sim/test_p2_ustate_file.py
 	$(PYTHON) sim/test_p2_report.py
 	$(PYTHON) sim/test_p2_stream.py
 	$(PYTHON) sim/test_p2_stream_idle.py
