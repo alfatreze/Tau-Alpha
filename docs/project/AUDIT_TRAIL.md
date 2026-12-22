@@ -17943,3 +17943,7 @@ Evidence: HARDWARE (TAU DEV 269, owner's report). The list shows the four favori
 ## B-1443 (2026-12-22): play statistics on the device (branch rtl-0.9)
 
 Evidence: HOST. A track counts after 30 s or half its length of real playback (`fw2/cores/stats_core.h`); the file is written once when a play counts (with the listened seconds so far) and at a pause when 10 s or more are unwritten. Home gets MOST PLAYED and RECENT (50 each, kinds 9 and 10), About gets TRACKS PLAYED and LISTENED. Firmware only: the B-1435 bitstream. `test_p2_stats.py` drives the real `transport/ustate.c` with a scripted player and reads the file with `tools/user_state.py` (3 mutants caught). Heap gap DIAG=0 18,144 B (baseline 18,112), DIAG=1 15,168 B (15,168). Known limits: listened time of the last track after its count is lost at Quit unless it was paused; a seek back to the start after a play counted starts a new play; RECENT has day resolution. NOT done: any Pocket run; the duration of a write and whether it can be heard (the output ring holds about 1.1 s); power-off without Quit; Stats page and Reset.
+
+## B-1444 (2026-12-22): TAU DEV 270 installed on the card (branch rtl-0.9)
+
+Evidence: HOST. Owner approved. Core files verified identical, a zeroed `tau-user.bin` seed created, card check 0 errors, card ejected. Backup `work/card-backups/20261222-224319`. NOT done: any Pocket run of the statistics.
