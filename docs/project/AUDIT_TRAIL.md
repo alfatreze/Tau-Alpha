@@ -17915,3 +17915,7 @@ Evidence: FIT. `apdt` job `fit-1797964777-userfav-s1` (userslot bundle, seed 1, 
 ## B-1436 (2026-12-22): TAU DEV 268 installed on the card (branch rtl-0.9)
 
 Evidence: HOST. Owner approved. `install_dev_core.py ... --card /Volumes/Pock --yes`: core files verified identical, `Saves/tau_dev/alfatreze.TAU DEV 268/tau-user.bin` created (131,072 zero bytes), card check 0 errors, catalog caches cleared, card ejected. Backup `work/card-backups/20261222-203109`. NOT done: any Pocket run (favorite, save at Quit, reload, audio during the save).
+
+## B-1437 (2026-12-22): a favorite is written back to the card by the Pocket (branch rtl-0.9)
+
+Evidence: HARDWARE (TAU DEV 268) and the card file read afterwards. Owner: Select+A on Now Playing showed the FAV tag, "worked as expected". `Saves/tau_dev/alfatreze.TAU DEV 268/tau-user.bin` (was 131,072 zero bytes) now parses: sequence 17, library build d9aef032, 1 favorite, all sections valid. So the slot loads, the firmware writes PSRAM, and the Pocket reads the file back. NOT shown by this: the tag surviving a restart as seen by the owner, audio behaviour during a save, any docked run.
