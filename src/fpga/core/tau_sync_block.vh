@@ -9,11 +9,14 @@
     // Only the low 16 bits of cont_key are read (R_INPUT carries cont1_key[15:0]).
     reg [15:0] key_s0 = 16'd0, key_s1 = 16'd0;
     reg        menu_s0 = 1'b0, menu_s1 = 1'b0;
+    reg        dock_s0 = 1'b0, dock_s1 = 1'b0;
     always @(posedge clk) begin
         key_s0  <= cont_key[15:0];
         key_s1  <= key_s0;
         menu_s0 <= in_menu;
         menu_s1 <= menu_s0;
+        dock_s0 <= docked;
+        dock_s1 <= dock_s0;
     end
 
     // Data-slot ids the reload logic recognises. They must match the slot ids in data.json and the firmware.

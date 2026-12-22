@@ -42,3 +42,5 @@ The owner asked to try all clock options (section 6 risk 1) instead of choosing 
 4. **Option 1 (clock mux):** only if Test A and the mode-switch behaviour justify it (the clock-control primitive, its constraints and a simulation stub).
 Bench: `make test-rtl-dock-probe` (the picture through the real wide scanout: 400,000 clocks per frame, no late line, 30 pixels checked at points taken from this description).
 
+## 9. Docked flag (B-1432)
+Host command 00B2 sets `R_INPUT` bit 17 (1 = in the Dock); an older bitstream reads 0. To check on the Dock: the value after starting the core already docked, since the documentation only says the command comes "as the user inserts and removes Pocket". If it does not come at start, the firmware cannot rely on this bit alone at boot.

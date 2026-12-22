@@ -448,6 +448,7 @@ tau_soc #(.SDRAM_BUSY_ENABLE(`TAU_SDR_BUSY_EN), .BLIT_ENABLE(`TAU_BLIT_EN), .VBL
     // in_menu: the Pocket's OS menu is open (firmware pauses). A core cannot quit itself; that is an OS action.
     .cont_key (cont1_key),
     .in_menu  (osnotify_inmenu),
+    .docked   (osnotify_docked),     // R_INPUT bit 17; an older bitstream reads 0 (not docked), so firmware needs no probe
 
     // A data slot was replaced (008A), with its id and new size; the shell already provides these nets.
     .dataslot_update      (dataslot_update),

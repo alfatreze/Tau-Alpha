@@ -37,7 +37,7 @@ module tb_psram_ifetch;
     tau_soc #(.PHASE2_WINDOW_ENABLE(1), .PSRAM_WINDOW_ENABLE(1), .PSRAM_IFETCH_ENABLE(IFETCH), .IFETCH_GAP(IFETCH_GAP), .PCM_RING_ENABLE(RING)) u_soc (
         .clk(clk), .rst(rst), .clk_74a(clk74),
         .ld_wr(ld_wr), .ld_addr(ld_addr), .ld_data(ld_data),
-        .cont_key(cont_key), .in_menu(1'b0),
+        .cont_key(cont_key), .in_menu(1'b0), .docked(1'b0),
         .dataslot_update(1'b0), .dataslot_update_id(16'd0), .dataslot_update_size(32'd0),
         .dataslot_allcomplete(1'b0),
         .tgt_busy(1'b0), .tgt_done(1'b0), .tgt_seq(8'd0), .tgt_err(3'd0),

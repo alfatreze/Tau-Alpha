@@ -412,6 +412,7 @@ assign vpll_feed = 1'bZ;
 `endif
     
     wire            osnotify_inmenu;
+    wire            osnotify_docked;
 
 // bridge target commands
 // synchronous to clk_74a
@@ -499,6 +500,7 @@ core_bridge_cmd icb (
     .savestate_load_err     ( savestate_load_err ),
 
     .osnotify_inmenu        ( osnotify_inmenu ),
+    .osnotify_docked        ( osnotify_docked ),
     
     .target_dataslot_read       ( target_dataslot_read ),
     .target_dataslot_write      ( target_dataslot_write ),

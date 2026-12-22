@@ -21,6 +21,7 @@ module sync_harness #(
     input  wire        clk_74a,
     input  wire [31:0] cont_key,
     input  wire        in_menu,
+    input  wire        docked,
     input  wire        dataslot_update,
     input  wire [15:0] dataslot_update_id,
     input  wire [31:0] dataslot_update_size,
@@ -60,13 +61,14 @@ module tb_sync_block;
     reg         rst = 1;
     reg  [31:0] cont_key = 0;
     reg         in_menu = 0;
+    reg         docked = 0;
     reg         upd = 0; reg [15:0] upd_id_in = 0; reg [31:0] upd_size_in = 0;
     reg         allc = 0;
     reg         rtc_v = 0; reg [31:0] rtc_ep = 0, rtc_da = 0, rtc_ti = 0;
     reg         b_req = 0, b_mmio = 0, b_we = 0; reg [8:0] b_reg = 0; reg [31:0] b_wd = 0;
 
     sync_harness #(.RTC_ENABLE(RTC_ENABLE), .BUG_RTC(BUG_RTC)) h (
-        .clk(clk), .rst(rst), .clk_74a(clk74), .cont_key(cont_key), .in_menu(in_menu),
+        .clk(clk), .rst(rst), .clk_74a(clk74), .cont_key(cont_key), .in_menu(in_menu), .docked(docked),
         .dataslot_update(upd), .dataslot_update_id(upd_id_in), .dataslot_update_size(upd_size_in),
         .dataslot_allcomplete(allc),
         .rtc_valid(rtc_v), .rtc_epoch_seconds(rtc_ep), .rtc_date_bcd(rtc_da), .rtc_time_bcd(rtc_ti),
@@ -83,6 +85,7 @@ module tb_sync_block;
     reg         a0 = 0, a1 = 0, a2 = 0;              // allcomplete seen by the last three clk edges
     reg  [15:0] k0 = 0, k1 = 0;                      // pad word seen by the last two clk edges
     reg         mn0 = 0, mn1 = 0;
+    reg         dk0 = 0, dk1 = 0;
     reg         m_mp3, m_pl, m_ready, m_fell; reg [31:0] m_size;
     initial begin m_mp3 = 0; m_pl = 0; m_ready = 0; m_fell = 0; m_size = 0; end
 
@@ -109,6 +112,7 @@ module tb_sync_block;
         a2  <= a1;  a1  <= a0;  a0  <= allc;
         k1  <= k0;  k0  <= cont_key[15:0];
         mn1 <= mn0; mn0 <= in_menu;
+        dk1 <= dk0; dk0 <= docked;
     end
 
     // RTC reference: the first payload that came with a rising rtc_valid; valid must arrive within a few clk.
@@ -135,6 +139,7 @@ module tb_sync_block;
         ncyc = ncyc + 1;
         chk("key_s1",          h.key_s1,          k1);
         chk("menu_s1",         h.menu_s1,         mn1);
+        chk("dock_s1",         h.dock_s1,         dk1);
         chk("mp3_reload_edge", h.mp3_reload_edge, m_emp3);
         chk("pl_reload_edge",  h.pl_reload_edge,  m_epl);
         chk("mp3_reloaded",    h.mp3_reloaded,    m_mp3);
@@ -193,6 +198,7 @@ module tb_sync_block;
         end else if ($urandom % 50 == 0) allc <= ~allc;
         if ($urandom % 30 == 0) cont_key <= $urandom;
         if ($urandom % 60 == 0) in_menu <= ~in_menu;
+        if ($urandom % 70 == 0) docked <= ~docked;
         // RTC: first payload while the system is likely in reset, later payload changes without a new rise
         if (!rtc_sent && ($urandom % 3000 == 0)) begin
             rtc_ep <= $urandom; rtc_da <= $urandom; rtc_ti <= $urandom; rtc_v <= 1; rtc_sent <= 1;

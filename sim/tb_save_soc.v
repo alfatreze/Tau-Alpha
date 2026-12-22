@@ -30,7 +30,7 @@ module tb_save_soc;
     tau_soc #(.SAVE_ENABLE(OFF == 0)) u_soc (
         .clk(clk), .rst(rst), .clk_74a(clk74),
         .ld_wr(ld_wr), .ld_addr(ld_addr), .ld_data(ld_data),
-        .cont_key(32'd0), .in_menu(1'b0),
+        .cont_key(32'd0), .in_menu(1'b0), .docked(1'b0),
         .dataslot_update(1'b0), .dataslot_update_id(16'd0), .dataslot_update_size(32'd0), .dataslot_allcomplete(1'b0),
         .tgt_busy(1'b0), .tgt_done(1'b0), .tgt_seq(8'd0), .tgt_err(3'd0),
         .fb_cmd_full(1'b0), .fb_gfx_idle(1'b0), .fb_gfx_fence(32'd0), .fb_gfx_free(9'd0), .fb_gfx_ovf(16'd0), .fb_gfx_underflow(16'd0), .dt_q(32'd0),

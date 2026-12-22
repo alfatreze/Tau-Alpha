@@ -141,6 +141,7 @@ module tau_soc #(
     // Controller + OS menu state (clk_74a domain; resynced internally)
     input  wire [31:0] cont_key,
     input  wire        in_menu,
+    input  wire        docked,         // APF 00B2, clk_74a domain
 
     // Fires when the user reloads the MP3 slot from the Core menu ("Load MP3"
     // is User-Reloadable, parameters bit 0). Verified against Analogue's docs
@@ -1569,10 +1570,10 @@ module tau_soc #(
             R_TGT_GO:  mmio_rdata = {16'd0, tgt_seq, 3'd0, tgt_err, tgt_done, tgt_busy};
             R_PCM_ST:  mmio_rdata = {13'd0, pcm_underrun, pcm_full, pcm_empty,
                                      4'd0, pcm_level};
-            // {in_menu, cont1_key[15:0]}
+            // {docked, in_menu, cont1_key[15:0]}
             //  key bits: 0 up, 1 down, 2 left, 3 right, 4 A, 5 B, 6 X, 7 Y,
             //            14 select, 15 start
-            R_INPUT:   mmio_rdata = {15'd0, menu_s1, key_eff};
+            R_INPUT:   mmio_rdata = {14'd0, dock_s1, menu_s1, key_eff};
             R_VERSION: mmio_rdata = CORE_VERSION;
             //  bit0 reload pending, bit1 slot ready (allcomplete rose since),
             //  bit2 allcomplete level now, bit3 allcomplete fell since reload,
