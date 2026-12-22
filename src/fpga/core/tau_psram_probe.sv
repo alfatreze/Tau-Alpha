@@ -77,7 +77,7 @@ module tau_psram_probe #(
     output wire        slot_done,
     output wire [31:0] slot_rdata,
     output wire        ctl_idle,       // no operation granted or running
-    input  wire [31:0] slot_st1,       // the slot's counters, read by firmware at R_SLOT1/R_SLOT2 (0 when the slot is not built)
+    input  wire [31:0] slot_st1,       // the slot's counters; three facts from them are read in R_CFG bits 31:29 (all 0 when the slot is not built)
     input  wire [31:0] slot_st2,
 
     // chip 0
@@ -97,7 +97,7 @@ module tau_psram_probe #(
 );
     localparam [7:0] R_ID = 8'h88, R_ADDR = 8'h8C, R_WDATA = 8'h90, R_CTRL = 8'h94,
                      R_STATUS = 8'h98, R_RDATA = 8'h9C, R_CFG = 8'hA0,
-                     R_LAST = 8'hA4, R_COUNT = 8'hA8, R_WCOUNT = 8'hAC, R_SLOT1 = 8'hB0, R_SLOT2 = 8'hB4;
+                     R_LAST = 8'hA4, R_COUNT = 8'hA8, R_WCOUNT = 8'hAC;
     localparam [31:0] PSRAM_ID = 32'h50535231;
 
     reg  [22:0] addr_r;
@@ -229,12 +229,11 @@ module tau_psram_probe #(
             R_STATUS: xm_rdata = {16'd0, count[7:0], wait_hi, wait_lo, sgh, sce,
                                   guard_l, timeout_l, done_l, (req | c_busy)};
             R_RDATA:  xm_rdata = rdata_l;
-            R_CFG:    xm_rdata = {15'd0, WIN_PRESENT[0], T_ACC[7:0], cfg_r};
+            // bits 31:29: the user-state slot (0.9; all 0 without it). 31 the whole 128 KiB file was loaded (32,768 words from the bridge), 30 a read missed the prefetch cache, 29 the write FIFO overflowed.
+            R_CFG:    xm_rdata = {slot_st1[15], |slot_st1[31:16], |slot_st2[31:16], 12'd0, WIN_PRESENT[0], T_ACC[7:0], cfg_r};
             R_LAST:   xm_rdata = {4'd0, last_be, last_we, last_word};
             R_COUNT:  xm_rdata = count;
             R_WCOUNT: xm_rdata = wcount;
-            R_SLOT1:  xm_rdata = slot_st1;
-            R_SLOT2:  xm_rdata = slot_st2;
             default:  xm_rdata = 32'd0;
         endcase
     end

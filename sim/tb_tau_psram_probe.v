@@ -35,12 +35,13 @@ module tb_tau_psram_probe;
     integer     win_done_cnt = 0;
     always @(posedge clk) if (win_done) win_done_cnt <= win_done_cnt + 1;
 
+    reg [31:0] slot_st1 = 32'd0, slot_st2 = 32'd0;
     tau_psram_probe #(.INIT_CYC(INIT_CYC), .WATCHDOG(WD), .WIN_PRESENT(1)) dut (
         .clk(clk), .rst(rst), .rst_ctl(rst), .xm_reg(xm_reg), .xm_wr(xm_wr), .xm_wdata(xm_wdata),
         .xm_rdata(xm_rdata),
         .win_req(win_req), .win_we(win_we), .win_word(win_word), .win_wdata(win_wdata), .win_be(win_be),
         .win_done(win_done), .win_rdata(win_rdata), .win_guard(win_guard),
-        .slot_req(1'b0), .slot_we(1'b0), .slot_word(23'd0), .slot_wdata(32'd0), .slot_be(4'd0), .slot_done(), .slot_rdata(), .ctl_idle(), .slot_st1(32'd0), .slot_st2(32'd0),
+        .slot_req(1'b0), .slot_we(1'b0), .slot_word(23'd0), .slot_wdata(32'd0), .slot_be(4'd0), .slot_done(), .slot_rdata(), .ctl_idle(), .slot_st1(slot_st1), .slot_st2(slot_st2),
         .cram0_a(a0), .cram0_dq(dq0), .cram0_wait(1'b1), .cram0_clk(clk0), .cram0_adv_n(adv0),
         .cram0_cre(cre0), .cram0_ce0_n(ce00), .cram0_ce1_n(ce01), .cram0_oe_n(oe0),
         .cram0_we_n(we0), .cram0_ub_n(ub0), .cram0_lb_n(lb0),
@@ -159,6 +160,13 @@ module tb_tau_psram_probe;
         // ---- CPU-window client sharing the controller (B-016) ----
         mr(8'hAC); w0 = rv;
         mr(R_CFG); check(rv[16], 1'b1, "CFG[16] reports the window is present");
+        // the user-state slot's facts in CFG[31:29]: none without it; loaded = 32,768 words; a miss; a FIFO overflow
+        check(rv[31:29], 3'b000, "CFG[31:29] without a slot");
+        slot_st1 = 32'h00007FFF; mr(R_CFG); check(rv[31:29], 3'b000, "CFG[31] with the file one word short");
+        slot_st1 = 32'h00008000; mr(R_CFG); check(rv[31:29], 3'b100, "CFG[31] with the whole file loaded");
+        slot_st1 = 32'h00038000; mr(R_CFG); check(rv[31:29], 3'b110, "CFG[30] after a cache miss");
+        slot_st2 = 32'h00010000; mr(R_CFG); check(rv[31:29], 3'b111, "CFG[29] after a FIFO overflow");
+        slot_st1 = 32'd0; slot_st2 = 32'd0;
         for (d = 0; d < 4; d = d + 1) begin
             wwr({d[1:0], 21'd0} + 23'h1234, 32'hA0B0C000 + d);
             mr(R_STATUS); // (status readable between window ops)

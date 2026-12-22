@@ -21,6 +21,7 @@
 #include "../transport/sleep_resume.h"
 #include "../ui/views.h"
 #include "../ui/chapters_view.h"
+#include "../transport/ustate.h"
 #include "../ui/nowplaying.h"
 #include "../ui/theme.h"
 #include "../ui/meter.h"
@@ -99,6 +100,7 @@ int main(void)
     }
     views_set_diag(&diag_pages);
     views_init();
+    ustate_boot();
     kr_t kr_pad = { 0 }, kr_vol = { 0 };
     uint32_t sel_used = 0, st_used = 0;
     bl_t blank = { 0 };
@@ -150,6 +152,7 @@ int main(void)
                 if (edge & KEY_L1) mp3play_act(MPA_REPEAT, 0);
                 if (edge & KEY_Y) views_switch(cur == V_FULLSCREEN ? V_NOWPLAYING : V_FULLSCREEN);       /* Select+Y: the fullscreen meter */
                 if (edge & KEY_X) meters_preset_next();                                                    /* Select+X: the next preset of this meter */
+                if ((edge & KEY_A) && mp3play_np()->valid) (void)ustate_fav_toggle(mp3play_np()->id);      /* Select+A: favorite, shown by the FAV tag */
             } else {
                 if (lr_dir) mp3play_act(lr_dir & KEY_RIGHT ? MPA_NEXT : MPA_PREV, 0);
                 if (edge) views_input(edge);

@@ -173,6 +173,24 @@ def add_slot128_probe_slot(core_dir: Path, parameters: str = "0x2") -> None:
     save(core_dir / "data.json", dj)
 
 
+USER_STATE_SIZE = SLOT128_SIZE
+
+
+def add_user_state_slot(core_dir: Path) -> None:
+    """Data slot 12 for the user-state file tau-user.bin (0.9): nonvolatile, core-specific, exactly 131,072 bytes at 0x50000000 (tau_user_slot.sv). The installer creates the zeroed seed when missing and never
+    overwrites it; a zeroed file has no generation, which the firmware reads as empty."""
+    dj = json.loads((core_dir / "data.json").read_text())
+    want = {"name": "User data", "id": SLOT128_ID, "required": False, "nonvolatile": True, "parameters": "0x2", "filename": "tau-user.bin",
+            "size_exact": USER_STATE_SIZE, "size_maximum": USER_STATE_SIZE, "address": SLOT128_ADDRESS}
+    slots = dj["data"]["data_slots"]
+    existing = next((x for x in slots if x["id"] == SLOT128_ID), None)
+    if existing is not None:
+        assert existing == want, f"data slot {SLOT128_ID} already declared, and differently: {existing}"
+        return
+    slots.append(want)
+    save(core_dir / "data.json", dj)
+
+
 def add_save_probe_slot(core_dir: Path, parameters: str = "0x2") -> None:
     """Data slot 11: tau-save-probe.bin, the S1 spike of the meter save file (docs/specs/features/meters/METER_SAVE_FILE_SPEC.md): a `nonvolatile` slot (loaded at boot into the save RAM at `address`, read back from it and
     written over the file at Quit), core-specific (parameter bit 1: Saves/<platform>/<core>/), not deferload, exactly 8,192 bytes (size_exact: a file of any other size is not loaded). The file name is given in the slot

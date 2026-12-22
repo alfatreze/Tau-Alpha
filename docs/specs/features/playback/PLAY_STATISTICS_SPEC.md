@@ -27,3 +27,5 @@ The host writes the slot only at Quit or power-off. The wall clock may be missin
 
 ## 7. Decisions
 Defaults taken (adjust in testing): the 50% / 30 s rule; skips counted (1 byte, taken from the playlist budget if needed); central dense table; the Mac as long-term store. Open for the owner: whether skips matter enough to spend the byte; whether Omega's history should keep counts under the old path for a moved file (proposal: yes, by matching on title, album and duration when the path is new).
+
+**Owner decision, 2026-12-22: skips are dropped.** No skip count is stored (it does not fit, `USER_STATE_FILE_SPEC.md` section 9); this replaces the "skips counted" default above. A track left before the threshold is simply not counted.

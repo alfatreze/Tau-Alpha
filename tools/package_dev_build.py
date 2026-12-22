@@ -62,6 +62,7 @@ def main():
                     "0x30000000) and ships a ZEROED seed file in Saves/<platform>/<core>/ (the installer creates it when missing and never overwrites it). Needs a Diagnostic Build (DIAG=1) and a bitstream built with TAU_SAVE")
     ap.add_argument("--slot128-probe", action="store_true", help="a TEST package for the 128 KiB nonvolatile slot (0.9 user-state file, RTL_BUNDLE_0_9.md section 1a): data slot 12, tau-slot-probe.bin, 131,072 bytes at 0x50000000, a zeroed seed file. Needs --rbf with a fit manifest that lists TAU_SLOT128; read the result with tools/decode_slot_probe.py")
     ap.add_argument("--dock-probe", action="store_true", help="a TEST package for the docked 16:9 raster (RTL_BUNDLE_0_9.md R2, DOCKED_16_9_SPEC.md section 8): video.json gets ONE scaler mode, 640 x 360, aspect 16:9, and the core shows tau_dock_probe's test picture on it (the Pocket's own screen too). Needs --rbf with a fit manifest that lists TAU_DOCKPROBE and TAU_VID24")
+    ap.add_argument("--user-state", action="store_true", help="declare the user-state file (data slot 12, tau-user.bin, 128 KiB; 0.9 favorites). Needs --rbf whose fit manifest lists TAU_USERSLOT")
     ap.add_argument("--userslot-probe", action="store_true", help="a TEST package for the PSRAM-backed user-state slot (RTL_BUNDLE_0_9.md R5): data slot 12, tau-slot-probe.bin, 131,072 bytes at 0x50000000, seeded with the fixed pattern of tools/decode_userslot_probe.py; the file must come back identical after a Quit. Needs --rbf with a fit manifest that lists TAU_USERSLOT")
     ap.add_argument("--save-file", action="store_true", help="declare the REAL meter-settings save slot (data slot 11, tau-meter-settings.bin, 8,192 bytes, address 0x30000000) and ship a ZEROED seed in Saves/<platform>/<core>/ (never overwritten by the installer). "
                     "Needs --rbf with a fit manifest that lists TAU_SAVE, and NO SAVE_PROBE=1 in --build-flags (the probe would overwrite the settings). Works for the normal build (DIAG=0) and the Diagnostic Build")
@@ -136,6 +137,11 @@ def main():
         mac_dp = json.loads(man_dp.read_text()).get("macros", []) if man_dp is not None and man_dp.is_file() else []
         if "TAU_DOCKPROBE" not in mac_dp or "TAU_VID24" not in mac_dp:
             sys.exit("--dock-probe needs --rbf with its fit manifest (<rbf>.json) that lists TAU_DOCKPROBE and TAU_VID24: another bitstream would show the 400 x 360 picture on a 640 x 360 mode")
+    if args.user_state:
+        if args.slot128_probe or args.userslot_probe: sys.exit("--user-state and the slot probes all use data slot 12: pick one")
+        man_st = Path(str(rbf) + ".json") if args.rbf else None
+        if man_st is None or not man_st.is_file() or "TAU_USERSLOT" not in json.loads(man_st.read_text()).get("macros", []):
+            sys.exit("--user-state needs --rbf with its fit manifest (<rbf>.json) that lists TAU_USERSLOT")
     if args.userslot_probe:
         if args.slot128_probe: sys.exit("--userslot-probe and --slot128-probe both use data slot 12: pick one")
         man_us = Path(str(rbf) + ".json") if args.rbf else None
@@ -239,6 +245,8 @@ def main():
         slots_lib.add_save_slot(c, args.save_file_params)                                   # data slot 11 = tau-meter-settings.bin (the real file); its seed is written below
     if args.slot128_probe or args.userslot_probe:
         slots_lib.add_slot128_probe_slot(c)                              # data slot 12 = tau-slot-probe.bin (nonvolatile, 128 KiB at 0x50000000); its zeroed seed is written below
+    if args.user_state:
+        slots_lib.add_user_state_slot(c)                                  # data slot 12 = tau-user.bin; its zeroed seed is written below
     if args.save_probe:
         slots_lib.add_save_probe_slot(c, args.save_probe_params)     # data slot 11 = tau-save-probe.bin (nonvolatile, 8 KB at 0x30000000); its seed file is written below
     slots_lib.add_assets_slot(c)                        # data slot 8 = tau-assets.bin (extra themes; optional file)
@@ -259,6 +267,10 @@ def main():
         sd = out / "Saves" / platform / core_id
         sd.mkdir(parents=True, exist_ok=True)
         (sd / "tau-slot-probe.bin").write_bytes(bytes(slots_lib.SLOT128_SIZE))
+    if args.user_state:
+        sd = out / "Saves" / platform / core_id
+        sd.mkdir(parents=True, exist_ok=True)
+        (sd / "tau-user.bin").write_bytes(bytes(slots_lib.USER_STATE_SIZE))
     if args.userslot_probe:
         import decode_userslot_probe
         sd = out / "Saves" / platform / core_id

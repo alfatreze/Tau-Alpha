@@ -28,7 +28,7 @@
 #define R_PS_CFG     0x800000A0u         /* bit 16: the CPU window to PSRAM is present */
 #define R_PCM_RATE   0x80000038u         /* output tick increment: hz * 2^32 / CLK_HZ */
 #define R_PCM_ST     0x80000034u         /* [11:0] FIFO level, bit 16 empty, 17 full, 18 underrun (sticky) */
-#define R_INPUT      0x8000003Cu         /* [15:0] buttons, active high; [16] OS menu open; [17] in the Dock (0 on a bitstream before 0.9) */
+#define R_INPUT      0x8000003Cu         /* [15:0] buttons, active high */
 #define R_VERSION    0x80000040u         /* CORE_VERSION */
 #define R_FB_ADDR    0x80000048u
 #define R_FB_SIZE    0x8000004Cu         /* {h[17:9], w[8:0]} */

@@ -61,6 +61,6 @@ Code: `fw2/cores/ustate_file_core.h` (firmware, not yet compiled into the player
 - **Writing:** clear the other bank's magic, build the sections there, header last and the magic word last of all. A newer version anywhere in the file: nothing is read or written.
 - **Sections:** `FAVS` 2,048 (bit = track id); `STAT` 49,156 (u32 listened seconds, then per track: play count u8, last day u16); `SOVF` 4,096 (512 records: key u32, count u8, flags u8 with 0x80 used, 0x01 favorite set, 0x02 favorite cleared, day u16); `PLST` variable, at most 10,156 bytes (contents belong to the playlist step). Unknown sections are copied unchanged.
 - **Added to the draft layout:** the `SOVF` flags byte, so a favorite set while the library is stale is not lost (section 4 promised it; the 7-byte record had no room).
-- **Does not fit:** a skip count per track (PLAY_STATISTICS_SPEC section 2 default "skips counted, 1 byte"): 4 bytes per track is 64 KiB, the whole bank. Plays and last day are kept; skips are not. *Owner to confirm.*
+- **Does not fit:** a skip count per track (PLAY_STATISTICS_SPEC section 2 default "skips counted, 1 byte"): 4 bytes per track is 64 KiB, the whole bank. Plays and last day are kept. **Owner decision, 2026-12-22: skips are dropped.**
 - **Not measured:** the time of a scan and a commit on the Pocket (both read the generations through a byte-wise CRC; a commit writes 64 KiB).
 

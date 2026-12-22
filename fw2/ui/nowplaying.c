@@ -21,6 +21,7 @@
 #include "../cores/help_core.h"
 #include "../cores/scrub_core.h"
 #include "../transport/browser.h"
+#include "../transport/ustate.h"
 
 /* The layout is ui_consts.h's NP_* (Figma "now-playing"); one font for all text (the font chosen in Appearance). */
 #define BG   UI_BG_SCREEN
@@ -177,12 +178,15 @@ void nowplaying_draw_head(void)
     const np_info_t *p = mp3play_np();
     const uint32_t fmt = p->valid ? (p->quality[0] == 'F' ? 2u : 1u) : 0u;
     const uint32_t hal = (halcyon_present && halcyon_sel != 0u) ? 1u + halcyon_sel + 256u * halcyon_cmp : 0u;
-    if (fmt + (hal << 2) != pill_sig) {                             /* the tags: the Halcyon preset while an EQ is on (its name: SMOOTH is one of the presets), then the format of the track */
-        pill_sig = fmt + (hal << 2);
+    const uint32_t fav = p->valid ? (uint32_t)ustate_fav(p->id) : 0u;
+    /* the tags: the Halcyon preset while an EQ is on (its name: SMOOTH is one of the presets), then the format of the track */
+    if (fmt + (hal << 2) + (fav << 20) != pill_sig) {
+        pill_sig = fmt + (hal << 2) + (fav << 20);
         gfx_rect(NP_META_X, NP_PILL_Y, NP_META_W, NP_PILL_H, BG);
         uint32_t x = NP_META_X;
         if (hal) { const char *nm = halcyon_name(); x += pill(x, x + gfx_text_width(nm) + 16u + 4u + 48u <= NP_META_X + NP_META_W ? nm : "EQ") + 4u; }      /* the name, or EQ when it would crowd the format tag out */
-        if (fmt) pill(x, fmt == 2u ? "FLAC" : "MP3");
+        if (fmt) x += pill(x, fmt == 2u ? "FLAC" : "MP3") + 4u;
+        if (fav) pill(x, "FAV");   /* Select+A */
     }
     if (!p->valid) {
         if (art_state != 1u) { art_state = 1u; art_gen = UI_NONE32; cover_placeholder(); for (uint32_t i = 1; i < 4u; i++) cache[i].s[0] = 0; }
