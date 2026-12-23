@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright 2026 alfatreze
+#include "../cores/settings_core.h"
 #include "mp3play_internal.h"
 #include "../stream/io_guard.h"
 /* The parts of the unit (mp3play_internal.h). */
@@ -275,13 +276,14 @@ void mp3play_last_restore(const uint32_t *w)
     lastw[0] = w[0]; lastw[1] = w[1];
     np_refresh(0, l.id); np.valid = 1; last_state = 1u;                 /* Now Playing shows it, stopped */
 }
-void mp3play_settings_get(uint32_t *v) { v[0] = mp.volume; v[1] = q.repeat; v[2] = mp.rg_mode; v[3] = halcyon_saved; }
+void mp3play_settings_get(uint32_t *v) { v[0] = mp.volume; v[1] = q.repeat; v[2] = mp.rg_mode; v[3] = halcyon_saved; v[SF_XFEED] = mp3play_xfeed_get(); }
 SMALL void mp3play_settings_set(const uint32_t *v)
 {
     mp.volume = v[0]; q.repeat = (uint8_t)v[1]; lp.repeat = v[1];
     if (mp.rg_mode != v[2]) { mp.rg_mode = v[2]; rg_for_track(lp.cur_id); heard_g = dec_g; }
     gain_apply_heard();
     halcyon_restore(v[3]);                                       /* the saved preset (or one chosen in Core Settings) */
+    mp3play_xfeed_set(v[SF_XFEED]);
 }
 
 /* ---- Now Playing data ---- */

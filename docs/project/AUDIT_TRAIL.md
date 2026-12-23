@@ -17955,3 +17955,7 @@ Evidence: HOST. Up to 256 tracks played before the queue goes on (`fw2/cores/upn
 ## B-1446 (2026-12-23): TAU DEV 271 installed on the card (branch rtl-0.9)
 
 Evidence: CARD INSTALL ONLY, as reported by the session that ran it (Dev 0.8, after the owner approved it there); not yet run on a Pocket. All copies verified identical, nothing removed, `tau-user.bin` seeded at 131,072 bytes, card ejected. Backup `work/card-backups/20261223-105355` (seen on disk). Build of commit `3523e2de`.
+
+## B-1447 (2026-12-23): Crossfeed setting in the menu; fit bundle with the stage (branch rtl-0.9)
+
+Evidence: HOST. Settings > Audio > Crossfeed (Off / Light / Medium / Strong), saved in register-file word 2 bits 17-16; `fw2/cores/xfeed_core.h`, `sim/test_p2_xfeed.py` (also reads the two R_AUDIO_CFG lines of `tau_soc.v`). Found while doing it: the current bitstream (`userfav-s1`) does NOT contain the crossfeed (`TAU_CROSSFEED` was never in its macro bundle), so on it the row reads N/A and cannot be opened. New `tools/userslot_xfeed_qsf_append.txt` = the user-slot bundle plus `TAU_CROSSFEED`. Heap gap DIAG=0 17,760 B, DIAG=1 14,848 B (baseline unchanged). NOT done: any fit, any Pocket run.

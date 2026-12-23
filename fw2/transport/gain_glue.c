@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright 2026 alfatreze
 #include "mp3play_internal.h"
+#include "../cores/xfeed_core.h"
 
 /* The gain of each segment (volume x ReplayGain) is applied when the segment is HEARD; the table (mp3play_internal.h) is keyed by the segment's generation. */
 static void gain_apply_heard(void) { mp.gain_tgt = gain_target(mp.volume, &heard_g); mp.rg_factor = heard_g.factor; mp.rg_cap = heard_g.cap; aout_gain_set(mp.gain_tgt); }
@@ -34,3 +35,15 @@ SMALL void mp3play_a16_set(uint32_t on)
     aout_mute_wait(); REG_WR(R_AUDIO_CFG, on ? 1u : 0u); gain_apply_heard();
 }
 SMALL uint32_t mp3play_a16_get(void) { return REG_RD(R_AUDIO_CFG) & 1u; }
+
+/* Headphone crossfeed: the choice is kept (and saved) on a bitstream without the stage; where it exists a change is made with the gain dipped, as the 16-bit switch is. */
+static uint8_t xf_want;
+SMALL uint32_t mp3play_xfeed_get(void) { return xf_want; }
+P2_COLD_TEXT int mp3play_xfeed_present(void) { return xf_present(REG_RD(R_AUDIO_CFG)); }
+P2_COLD_TEXT __attribute__((noinline)) void mp3play_xfeed_set(uint32_t mode)
+{
+    xf_want = (uint8_t)(mode < XF_MODES ? mode : 0u);
+    const uint32_t cfg = REG_RD(R_AUDIO_CFG);
+    if (!xf_present(cfg) || xf_mode(cfg) == xf_want) return;
+    aout_mute_wait(); REG_WR(R_AUDIO_CFG, xf_word(xf_want, cfg)); gain_apply_heard();
+}

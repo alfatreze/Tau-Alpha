@@ -46,6 +46,7 @@ static void pull(void)
     if (vals[V_ART] != np_art_on) { vals[V_ART] = np_art_on; dirty = 1; }
     { const uint32_t cy = aout_cymo_user_is_off() ? 0u : 1u, a16 = mp3play_a16_get(); if (vals[V_CYMO] != cy) { vals[V_CYMO] = cy; dirty = 1; } if (vals[V_A16] != a16) { vals[V_A16] = a16; dirty = 1; } }
     if (vals[V_BLANK] != blank_sel) { vals[V_BLANK] = blank_sel; dirty = 1; }
+    { const uint32_t xf = mp3play_xfeed_get(); if (vals[V_XFEED] != xf) { vals[V_XFEED] = xf; dirty = 1; } }
     if (vals[V_FONT] != font_cur) { vals[V_FONT] = font_cur; dirty = 1; }
     if (vals[V_ACCEPT_ALL] != mp3play_accept_all) { vals[V_ACCEPT_ALL] = mp3play_accept_all; dirty = 1; }
 }
@@ -60,7 +61,7 @@ static void value_text(const mg_row_t *r, char *o)
     switch (r->kind) {
     case RK_GROUP: s = ">"; break;
     case RK_TOGGLE: s = v ? "ON" : "OFF"; break;
-    case RK_CHOICE: if (r->arg == V_METER) { meterlist_cur_name(o, 24u); return; } s = mg_choices[r->arg].opt[v < mg_choices[r->arg].n ? v : 0u]; break;       /* the meter on screen by its TOC name, whichever row it is */
+    case RK_CHOICE: if (r->arg == V_METER) { meterlist_cur_name(o, 24u); return; } if (r->arg == V_XFEED && !mp3play_xfeed_present()) v = 0; s = mg_choices[r->arg].opt[v < mg_choices[r->arg].n ? v : 0u]; break;       /* the meter on screen by its TOC name, whichever row it is */
     case RK_VOL: put_num(o, v); return;
     case RK_SOON: s = "SOON"; break;
     default: s = ""; break;
@@ -110,6 +111,7 @@ int settings_view_input(uint32_t edge)
         else if (e.id == V_FONT) font_select(e.value);                 /* loads the font into the engine; the main loop repaints the view once (font_changed) */
         else if (e.id == V_CYMO) aout_cymo_user_off(e.value ? 0 : 1);
         else if (e.id == V_A16) mp3play_a16_set(e.value);
+        else if (e.id == V_XFEED) mp3play_xfeed_set(e.value);
         pull();
         break;
     case EF_ACTION: resume = 1; return e.id == ACT_INFO ? V_INFO : e.id == ACT_HALCYON ? V_HALCYON : e.id == ACT_CHECK ? V_CHECK : e.id == ACT_CONTROLS ? V_CONTROLS : e.id == ACT_HELP ? V_HELP : e.id == ACT_ABOUT ? V_ABOUT : V_REPORT;
@@ -157,6 +159,8 @@ void settings_view_init_choices(void)
     for (uint32_t i = 0; i < n; i++) theme_names[i] = theme_name(i);
     mg_set_choice(V_COLOUR, th_palette_name, TC_PALETTE_N);
     mg_set_choice(V_THEME, theme_names, n);
+    static const char *const xf_none[] = { "N/A" };
+    if (!mp3play_xfeed_present()) mg_set_choice(V_XFEED, xf_none, 1);                   /* a bitstream without the stage: the row shows it and cannot be opened */
     mg_set_choice(V_METER, 0, meters_ui_count());                      /* the list draws each name from the TOC (meterlist_view.c): only the count is kept here, up to 64 */
 }
 void settings_view_keep(void) { resume = 1u; }

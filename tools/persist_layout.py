@@ -68,6 +68,7 @@ def _fields():
          ("METER_PRE_POS", 6, 0, 4, 0, 15, 0), ("METER_PRE_ID", 6, 4, 7, 0, 127, 0)]
     for k, w in enumerate((8, 9, 10, 11, 16, 17, 18, 21)):      # two tuning slots of four words (slot A ids 20-23, slot B ids 27-29 and 33)
         t.append(("TUNE%d" % k, w, 0, 31, 0, 0x7FFFFFFF, 0))
+    t.append(("XFEED", 2, 16, 2, 0, 3, 0))                                                        # headphone crossfeed (0.9)
     t += [("LAST0", 19, 0, 31, 0, 0x7FFFFFFF, 0), ("LAST1", 20, 0, 31, 0, 0x7FFFFFFF, 0)]       # the last played track (ids 31, 32: the same in every layout)
     return t
 

@@ -40,6 +40,9 @@ extern uint8_t mp3play_accept_all;               /* Settings > Diagnostics > Acc
 static inline void mp3play_accept_all_set(uint8_t on) { mp3play_accept_all = on; }
 void mp3play_dip_begin(void);                     /* a gain dip around a change that would be heard as a step (Halcyon recall) */
 void mp3play_dip_end(void);
+uint32_t mp3play_xfeed_get(void);                 /* headphone crossfeed, 0 off .. 3 strong; the choice is kept on a bitstream without it */
+void mp3play_xfeed_set(uint32_t mode);
+int mp3play_xfeed_present(void);
 void mp3play_act(uint32_t act, int32_t arg);      /* arg: seconds (seek), source pairs (seek_abs: queued, latest wins), steps (volume, tempo), +1/-1 (album) */
 void mp3play_scrub_set(uint32_t on, uint32_t pos_pairs);   /* a scrub in progress: the clock and bar show pos_pairs; nothing is sought until the release */
 void mp3play_pump(void);
