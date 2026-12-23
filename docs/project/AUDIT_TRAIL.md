@@ -18002,3 +18002,10 @@ Evidence: host tests and firmware builds only; NOT run on a Pocket.
 - Removed the scaffold's stale seven-meter refusal. Tests updated for eight meters; test_p2_lyrics covers wrapping and row numbering (4 mutants).
 - Heap: diag0 19088 B, diag1 16176 B (floors 18112, 15168).
 - Not run: a Pocket; card reads of the words while music plays (they pause the stream for the read, as the other sidecar reads do).
+
+## B-1457 (2026-12-23): DEV 274 installed on the card, with an empty lyrics file
+
+Evidence: card write verified by hash and by the release card check; NOT run on a Pocket.
+
+- `tools/install_dev_core.py` installed alfatreze.TAU DEV 274 (firmware, bitstream and packs verified identical; 0 errors, 0 warnings), removed nothing and ejected. A zeroed `tau-user.bin` seed was created.
+- `tools/tau_lyrics.py build` wrote `Assets/tau/common/tau-lyrics.bin`: 272 tracks, 0 with lyrics (no `.lrc`, `.txt` or tags found), 34 cue tracks skipped, 16 bytes. The LYRICS meter will show title and artist only.
