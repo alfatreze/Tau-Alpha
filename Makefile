@@ -88,7 +88,7 @@ test-host:
 	$(PYTHON) sim/test_cymo_gain_model.py
 	@if command -v node >/dev/null 2>&1; then $(PYTHON) tools/meters/preview/build.py --check && node tools/meters/preview/test.js </dev/null && $(PYTHON) sim/test_p2_meter_golden.py && $(PYTHON) sim/test_layered_wave_golden.py && $(PYTHON) sim/test_layered_wave_wasm.py && $(PYTHON) sim/test_meter_trace.py && $(PYTHON) sim/test_sound_map_twin.py; else echo "node not found: meter preview and golden-frame tests skipped"; fi
 	$(PYTHON) tools/gen_themes.py --check
-	$(PYTHON) sim/test_palette_source.py
+	$(PYTHON) tools/theme_set.py --check
 	$(PYTHON) sim/test_library_check_limits.py
 	$(PYTHON) sim/test_check_heap_gap.py
 	$(PYTHON) sim/test_canvas_clamps.py

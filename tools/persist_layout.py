@@ -64,7 +64,7 @@ def _fields():
     """(name, word, shift, width, min, max, default) in the firmware's order (sf_table). The fifteen layout-1 compatibility entries (METER, MPRE0..6, MPID0..6; no storage) of P2.3 are gone since P2.4: the legacy reader keeps the old index and
     preset positions in local scratch."""
     t = [("VOLUME", 2, 0, 7, 0, 100, 94), ("REPEAT", 2, 7, 2, 0, 2, 0), ("RGMODE", 2, 9, 2, 0, 2, 0), ("HALCYON", 2, 11, 5, 0, 30, 0),
-         ("COLOUR", 1, 0, 5, 0, 18, 1), ("THEME", 1, 5, 6, 0, 31, 0), ("POLARITY", 1, 11, 1, 0, 1, 0), ("METER_HASH", 5, 0, 31, 0, HASH31, 0), ("FONT", 1, 12, 3, 0, 7, 0),
+         ("COLOUR", 1, 15, 4, 0, 15, 0), ("THEME", 1, 19, 6, 0, 31, 0), ("POLARITY", 1, 11, 1, 0, 1, 0), ("METER_HASH", 5, 0, 31, 0, HASH31, 0), ("FONT", 1, 12, 3, 0, 7, 0),
          ("LAYOUT", 0, 27, 4, 0, 15, LAYOUT_VERSION), ("TUNE_NEW", 0, 26, 1, 0, 1, 0),
          ("METER_PRE_POS", 6, 0, 4, 0, 15, 0), ("METER_PRE_ID", 6, 4, 7, 0, 127, 0)]
     for k, w in enumerate((8, 9, 10, 11, 16, 17, 18, 21)):      # two tuning slots of four words (slot A ids 20-23, slot B ids 27-29 and 33)
@@ -77,8 +77,8 @@ def _fields():
 FIELDS = _fields()
 NAMES = [f[0] for f in FIELDS]
 # layout 0 (v0.6.1 .. TAU DEV 181): name -> (word, shift, width, min, max, default); a width of 32 is a whole word
-LEGACY = {"VOLUME": (0, 0, 32, 0, 100, 94), "REPEAT": (2, 0, 32, 0, 2, 0), "RGMODE": (17, 4, 2, 0, 2, 0), "HALCYON": (6, 0, 32, 0, 30, 0), "COLOUR": (1, 0, 32, 0, 18, 1),
-          "THEME": (16, 0, 32, 0, 31, 0), "POLARITY": (17, 0, 1, 0, 1, 0), "METER": (5, 0, 32, 0, 14, 0), "MPRE0": (18, 0, 4, 0, 7, 0), "MPRE1": (18, 4, 4, 0, 7, 0),
+LEGACY = {"VOLUME": (0, 0, 32, 0, 100, 94), "REPEAT": (2, 0, 32, 0, 2, 0), "RGMODE": (17, 4, 2, 0, 2, 0), "HALCYON": (6, 0, 32, 0, 30, 0), 
+          "POLARITY": (17, 0, 1, 0, 1, 0), "METER": (5, 0, 32, 0, 14, 0), "MPRE0": (18, 0, 4, 0, 7, 0), "MPRE1": (18, 4, 4, 0, 7, 0),
           "MPRE2": (18, 8, 4, 0, 7, 0), "MPRE3": (18, 12, 4, 0, 15, 0), "MPRE4": (18, 16, 4, 0, 7, 0), "FONT": (18, 20, 3, 0, 7, 0), "MPRE5": (18, 23, 4, 0, 7, 0),
           "MPRE6": (15, 0, 4, 0, 15, 0), "LAST0": (19, 0, 31, 0, 0x7FFFFFFF, 0), "LAST1": (20, 0, 31, 0, 0x7FFFFFFF, 0)}
 # layout 1 (TAU DEV 182 .. 219, v0.7.0, v0.7.1): the meter parts only (every other word has the same meaning in layout 2): (word, shift, width, min, max)
@@ -132,7 +132,7 @@ def legacy_unpack(words):
     for name, (word, sh, wd, lo, hi, df) in LEGACY.items():
         v = (words[word] >> sh) & _mask(wd)
         leg[name] = v if lo <= v <= hi else df
-    for name in ("VOLUME", "REPEAT", "RGMODE", "HALCYON", "COLOUR", "THEME", "POLARITY", "FONT", "LAST0", "LAST1"): vals[name] = leg[name]
+    for name in ("VOLUME", "REPEAT", "RGMODE", "HALCYON", "POLARITY", "FONT", "LAST0", "LAST1"): vals[name] = leg[name]
     idx = leg["METER"]
     vals["METER_HASH"] = hash31_of_index(idx)
     vals["METER_PRE_POS"] = leg["MPRE%d" % idx] if idx < 7 else 0

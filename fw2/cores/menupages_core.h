@@ -34,7 +34,7 @@ static const mg_row_t mg_home_rows[] = { { "APPEARANCE", RK_GROUP, PG_APPEAR }, 
                                          , { "INFO", RK_ACTION, ACT_INFO }
 #endif
                                          };      /* always the last row, as before */
-static const mg_row_t mg_appear_rows[] = { { "COLOUR", RK_CHOICE, V_COLOUR }, { "THEME", RK_CHOICE, V_THEME }, { "MODE", RK_CHOICE, V_MODE },
+static const mg_row_t mg_appear_rows[] = { { "THEME", RK_CHOICE, V_THEME }, { "ACCENT", RK_CHOICE, V_COLOUR }, { "MODE", RK_CHOICE, V_MODE },
                                            { "ALBUM ART", RK_TOGGLE, V_ART }, { "SCREEN BLANK", RK_CHOICE, V_BLANK }, { "FONT", RK_CHOICE, V_FONT } };
 static const mg_row_t mg_audio_rows[] = { { "VOLUME", RK_VOL, V_VOLUME }, { "REPLAYGAIN", RK_CHOICE, V_RG }, { "HALCYON EQ", RK_ACTION, ACT_HALCYON },
                                           { "CROSSFEED", RK_CHOICE, V_XFEED } };

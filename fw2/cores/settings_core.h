@@ -37,8 +37,8 @@ static const sf_field_t sf_table[SF_COUNT] = {
     { 2u,  7u, 2u,  0u, 2u,   0u  },   /* repeat: 0 off, 1 all, 2 one */
     { 2u,  9u, 2u,  0u, 2u,   0u  },   /* ReplayGain mode: 0 off, 1 track, 2 album (3 is not a mode) */
     { 2u, 11u, 5u,  0u, 30u,  0u  },   /* Halcyon EQ preset: 0 off, 1..8 built-in, 9.. user presets */
-    { 1u,  0u, 5u,  0u, 18u,  1u  },   /* accent colour: the 19 Analogue Pocket colours, default WHITE */
-    { 1u,  5u, 6u,  0u, 31u,  0u  },   /* theme: built-in themes then the file themes */
+    { 1u, 15u, 4u,  0u, 15u,  0u  },   /* accent: its position in the theme's list */
+    { 1u, 19u, 6u,  0u, 31u,  0u  },   /* theme: built-in themes then the file themes (bits 0..10 of this word held the colour and theme before 0.9: left unread) */
     { 1u, 11u, 1u,  0u, 1u,   0u  },   /* mode: 0 dark, 1 light */
     SF_T31(5u),                        /* the selected meter: the low 31 bits of its id_hash (0 = none: Winamp Bars) */
     { 1u, 12u, 3u,  0u, 7u,   0u  },   /* the font: 0 = the font the bitstream powers up with (Tamzen Regular), 1 Tamzen Bold, 2 Space Grotesk SemiBold, 3 Space Grotesk Bold, 4..7 from tau-assets.bin */
@@ -55,7 +55,7 @@ static const sf_field_t sf_table[SF_COUNT] = {
 /* THE MARKS. Bit 30 of words 1 and 2 (a legacy word is converted INTO them from layout 0) and bit 29 of word 6 mark a word as already in layout 2; no field reaches them. Word 5 holds 31 bits of hash and cannot carry one, so word 6
  * keeps, below its fields, the old meter INDEX (bits 16..11, scratch): a migration that loses power between word 6 and word 5 is resumed by rebuilding word 5 from that index. A migration (layout 0 or 1 -> 2) writes the words in
  * sf_write_order, chosen so that a source word is overwritten only after every word built from it:
- *   layout 0: w1 (colour, theme, polarity, font) from legacy w1, w16, w17, w18    w2 (volume, repeat, ReplayGain, Halcyon) from legacy w0, w2, w6, w17
+ *   layout 0: w1 (polarity, font) from legacy w17, w18; the old colour and theme are dropped    w2 (volume, repeat, ReplayGain, Halcyon) from legacy w0, w2, w6, w17
  *             w6 (selected preset + scratch) from legacy w5, w18, w15             w5 (hash) from legacy w5 (or the scratch of w6)
  *   layout 1: w6 (selected preset + scratch) from w5, w6, w15                     w5 (hash) from w5 (or the scratch of w6)     w15 emptied after w6;  tuning slots B (16, 17, 18, 21) and A (8..11) converted slot by slot
  * so w1, w2, w6 first, then w5, w15, the words that become empty or converted (16, 17, 18, 21, 8..11), the last played words (the same meaning in every layout), and word 0 last (the version: a power loss before that leaves the old
@@ -71,7 +71,7 @@ static const uint8_t sf_write_order[] = { 1u, 2u, 6u, 5u, 15u, 16u, 17u, 18u, 21
 typedef struct { uint8_t field, word, shift, width; uint32_t min, max, def; } sf_legacy_t;
 static const sf_legacy_t sf_legacy[] = {
     { SF_VOLUME,  0u,  0u, 32u, 0u, 100u, 94u }, { SF_REPEAT, 2u, 0u, 32u, 0u, 2u, 0u }, { SF_RGMODE, 17u, 4u, 2u, 0u, 2u, 0u }, { SF_HALCYON, 6u, 0u, 32u, 0u, 30u, 0u },
-    { SF_COLOUR,  1u,  0u, 32u, 0u, 18u, 1u }, { SF_THEME, 16u, 0u, 32u, 0u, 31u, 0u }, { SF_POLARITY, 17u, 0u, 1u, 0u, 1u, 0u }, { SF_LG_METER, 5u, 0u, 32u, 0u, 14u, 0u },
+    { SF_POLARITY, 17u, 0u, 1u, 0u, 1u, 0u }, { SF_LG_METER, 5u, 0u, 32u, 0u, 14u, 0u },
     { SF_LG_METER + 1u, 18u, 0u, 4u, 0u, 7u, 0u }, { SF_LG_METER + 1u + 1, 18u, 4u, 4u, 0u, 7u, 0u }, { SF_LG_METER + 1u + 2, 18u, 8u, 4u, 0u, 7u, 0u },
     { SF_LG_METER + 1u + 3, 18u, 12u, 4u, 0u, 15u, 0u }, { SF_LG_METER + 1u + 4, 18u, 16u, 4u, 0u, 7u, 0u },
     { SF_FONT, 18u, 20u, 3u, 0u, 7u, 0u }, { SF_LG_METER + 1u + 5, 18u, 23u, 4u, 0u, 7u, 0u }, { SF_LG_METER + 1u + 6, 15u, 0u, 4u, 0u, 15u, 0u },

@@ -25,7 +25,7 @@
                 "enabled": true,
                 "persist": true,
                 "address": "0x20000004",
-                "defaultval": 1073741825,
+                "defaultval": 1073741824,
                 "graphical": {
                     "signed": false,
                     "min": 0,

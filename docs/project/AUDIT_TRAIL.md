@@ -18063,3 +18063,13 @@ Evidence: design mocks and computed checks only.
 ## B-1466 (2026-12-23): theme decisions recorded (D-R06); YELLOW opens on black in light mode
 
 Evidence: design mocks and computed checks only.
+
+## B-1467 (2026-12-23): the 20 themes are built into the player (D-R06, D-T themes phase 1)
+
+Evidence: host tests and firmware builds only; nothing run on a Pocket, nothing written to the card.
+
+- Each theme is a few seed colours per mode plus its accents (`themes/set/builtin.json` -> `tools/theme_set.py` -> `fw2/cores/theme_seeds.h`); `fw2/cores/theme_gen_core.h` derives every drawn colour with contrast enforced, and the checks run that same code. All 20 themes, 74 accent pairs pass.
+- Settings > Appearance: THEME lists all themes, ACCENT lists the selected theme's own; L1/R1 steps the accents. Choosing a theme opens on its first accent. Both polarities keep the same accent position.
+- Saved settings: accent and theme moved to unused bits 15-24 of word 1, so a pre-0.9 colour or theme is not reread as something else (the old choice is dropped, D-R06). The staged migration captures for Omega were regenerated.
+- Card theme files (THEM) unchanged in size and meaning; `tools/gen_themes.py` now only covers them. `test_palette_source.py` removed with the 19-colour list.
+- Not yet: footer colour roles, lyrics sung line, dark window for fixed colour maps, clip colour in meters, on-device theme editor.

@@ -9,7 +9,7 @@
 #include "../gfx/font.h"
 #include "../cores/menupages_core.h"
 #include "../cores/view_core.h"
-#include "../cores/theme_core.h"      /* TC_PALETTE_N */
+#include "../cores/theme_gen_core.h"  /* TG_ACC_MAX */
 #include "nowplaying.h"
 #include "meterlist_view.h"
 #include "../generated/meter_registry.h"
@@ -37,8 +37,21 @@ _Static_assert(V_VOLUME == PREF_VOLUME && V_RG == PREF_RG && V_STRETCH == PREF_S
 uint8_t blank_sel;                       /* Settings > Appearance > Screen blank: an index into bl_minutes (not persisted: a restart starts from the default) */
 static mg_t menu; static uint32_t vals[V_COUNT], dirty; static uint8_t resume;      /* 1: coming back from Info, Report or the Halcyon page: keep the page you were on */
 
+#define TH_MENU_MAX 32u
+/* the ACCENT list is the selected theme's own */
+P2_COLD_TEXT static void accent_choices(void)
+{
+    static const char *names[TG_ACC_MAX];
+    static uint32_t shown = 0xFFFFFFFFu;
+    if (shown == th_theme) return;
+    shown = th_theme;
+    uint32_t n = theme_accent_count(th_theme); if (n > TG_ACC_MAX) n = TG_ACC_MAX;
+    for (uint32_t i = 0; i < n; i++) names[i] = theme_accent_name(th_theme, i);
+    mg_set_choice(V_COLOUR, names, n);
+}
 static void pull(void)
 {
+    accent_choices();
     const uint32_t cur_vals[4] = { th_pal, th_theme, th_pol, meters_ui_index(meters_cur()) };       /* the METER choice is a position in the list of the rows the TOC shows */
     for (uint32_t k = 0; k < 4u; k++) if (vals[V_COLOUR + k] != cur_vals[k]) { vals[V_COLOUR + k] = cur_vals[k]; dirty = 1; }
     for (uint32_t i = 0; i < PREF_COUNT; i++) { uint32_t v = mp3play_pref_get(i); if (v != vals[i]) { vals[i] = v; dirty = 1; } }
@@ -104,7 +117,7 @@ int settings_view_input(uint32_t edge)
         else if (e.id == V_ART) np_art_on = (uint8_t)e.value;
         else if (e.id == V_ACCEPT_ALL) mp3play_accept_all_set((uint8_t)e.value);
         else if (e.id == V_COLOUR) theme_set(th_theme, th_pol, e.value);
-        else if (e.id == V_THEME) theme_set(e.value, th_pol, th_pal);
+        else if (e.id == V_THEME) theme_set(e.value, th_pol, 0u);       /* a theme opens on its first accent */
         else if (e.id == V_MODE) theme_set(th_theme, e.value, th_pal);
         else if (e.id == V_METER) { }                                  /* picked in meterlist_guard (A on the highlighted row), which has already selected it */
         else if (e.id == V_BLANK) blank_sel = (uint8_t)e.value;
@@ -154,11 +167,11 @@ void settings_view_draw(void)
 /* The option lists that depend on the build and on tau-assets.bin: the colours, the themes (built-in then file themes) and the meters. Called once at boot after the assets are read. */
 void settings_view_init_choices(void)
 {
-    static const char *theme_names[8];
-    uint32_t n = theme_count(); if (n > 8u) n = 8u;
+    static const char *theme_names[TH_MENU_MAX];
+    uint32_t n = theme_count(); if (n > TH_MENU_MAX) n = TH_MENU_MAX;
     for (uint32_t i = 0; i < n; i++) theme_names[i] = theme_name(i);
-    mg_set_choice(V_COLOUR, th_palette_name, TC_PALETTE_N);
     mg_set_choice(V_THEME, theme_names, n);
+    accent_choices();
     static const char *const xf_none[] = { "N/A" };
     if (!mp3play_xfeed_present()) mg_set_choice(V_XFEED, xf_none, 1);                   /* a bitstream without the stage: the row shows it and cannot be opened */
     mg_set_choice(V_METER, 0, meters_ui_count());                      /* the list draws each name from the TOC (meterlist_view.c): only the count is kept here, up to 64 */

@@ -32,7 +32,7 @@ def role_indices():
     body = txt[txt.index("enum {"):txt.index("TR_COUNT")]
     names = re.findall(r"\bTR_[A-Z0-9_]+\b", re.sub(r"/\*.*?\*/", "", body, flags=re.S))
     idx = {n: i for i, n in enumerate(names)}
-    count = len(names)
+    count = idx["TR_ON_CHROME"]        # a file carries the roles up to here; the player derives the newer ones
     return {k: idx[c] for k, c in gt.ROLES}, count
 
 

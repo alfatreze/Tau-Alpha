@@ -9,7 +9,7 @@
 | Word (id) | Area | Fields (bits) | Free |
 |---|---|---|---|
 | 0 (10) | **Playback and layout version** | layout version bits 30-27 (0 = legacy), which tuning slot was saved last bit 26; room for shuffle, stretch, speed | 26 bits |
-| 1 (11) | **Appearance** | colour 5, theme 6, polarity 1, font 3 | about 16 (cover style, blank timeout, ...) |
+| 1 (11) | **Appearance** | bits 0-10 unused since 0.9 (the old colour 5 and theme 6, left unread: D-R06), polarity 11, font 12-14, accent 15-18, theme 19-24 | about 16 (cover style, blank timeout, ...) |
 | 2 (12) | **Audio** | volume 7, repeat 2, ReplayGain mode 2, Halcyon preset 5 | about 15 |
 | 5 (15) | **Meters 1** | selected meter 6, presets of meters 0..5 (4 bits each) | bit 30 mark |
 | 6 (16) | **Meters 2** | the preset position of meter 6, the preset ids of meters 0..2 (7 bits each, id + 1, 0 = none; B-968) | bit 30 mark |

@@ -133,7 +133,7 @@ check("the golden resumed migrations (layout 0 and layout 1) all end at the full
 check("the golden layout-1 cases keep tunings of shipped meters (some slot kept) and drop those of an index that is not one", any(any(c["tuning_slots_kept"]) for c in g["cases_v1"]) and not any(c["tuning_slots_kept"][0] for c in g["cases_v1"] if "not a shipped meter" in c["name"]))
 cap = lambda n: json.loads((ROOT / f"docs/research/persist_layout/captures/dev{n}_interact_persist.json").read_text())
 d181 = pl.describe(cap(181)); d184 = pl.describe(cap(184))
-check("the real capture of TAU DEV 181 decodes as the legacy layout and migrates to a layout-2 register file with the same settings", d181["layout"] == "legacy" and pl.unpack(pl.migrate(pl.words_from_persist(cap(181))))["VOLUME"] == d181["values"]["VOLUME"] == 73 and d181["values"]["COLOUR"] == 7)
+check("the real capture of TAU DEV 181 decodes as the legacy layout and migrates to a layout-2 register file with the same settings", d181["layout"] == "legacy" and pl.unpack(pl.migrate(pl.words_from_persist(cap(181))))["VOLUME"] == d181["values"]["VOLUME"] == 73 and pl.unpack(pl.migrate(pl.words_from_persist(cap(181))))["COLOUR"] == 0)     # the pre-0.9 colour is not carried over (D-R06)
 check("the real captures of TAU DEV 182, 183 and 184 decode as layout 1 (version 1, 16 variables)", all(pl.describe(cap(n))["layout"] == "v1" and len(cap(n)["interact_persist"]["variables"]) == 16 for n in (182, 183, 184)))
 w185 = pl.words_from_persist(json.loads((ROOT / "docs/research/persist_layout/captures/dev185_after_migration_interact_persist.json").read_text()))
 m185 = pl.migrate(w185, pl.fixture_max)

@@ -80,7 +80,7 @@ uint32_t lyrics_row(int32_t row, uint32_t maxw, char *out, uint32_t cap)
 #include "@SRC@"
 int main(int argc, char **argv) {
     FILE *f = fopen(argv[1], "r"); int nframes; if (fscanf(f, "%d %d", &blend_flag, &nframes) != 2) return 2;
-    for (int i = 0; i < TR_COUNT; i++) { unsigned v; if (fscanf(f, "%u", &v) != 1) return 2; th_role[i] = (uint16_t)v; }
+    for (int i = 0; i < TR_ON_CHROME; i++) { unsigned v; if (fscanf(f, "%u", &v) != 1) return 2; th_role[i] = (uint16_t)v; }     /* the roles a meter may use */
     uint16_t params[@NPARAMS@];
     for (int i = 0; i < @NPARAMS@; i++) { unsigned v; if (fscanf(f, "%u", &v) != 1) return 2; params[i] = (uint16_t)v; }
     for (int n = 0; n < nframes; n++) {

@@ -12,10 +12,10 @@ Real persist files from the owner's card and what the migration to **layout 2** 
 | file | SHA-256 |
 |---|---|
 | `input_dev181_layout0_interact_persist.json` | `897677c733d61a0b875d02c8f39f8cf84938a0f4a2d9b44e84d1fc527bd79331` |
-| `expected_layout2_from_dev181_layout0_interact_persist.json` | `fa3005f65081e57407db03813e42ee00a761a27b81acbd76268ab6baecf61bdb` |
-| `interrupted_dev181_layout0_after_03_writes_interact_persist.json` | `124f97096d260d1f424ebb6832383c4b78f19002a49005aaa06ca1b617670460` |
-| `interrupted_dev181_layout0_after_04_writes_interact_persist.json` | `27e497c5625703fa14019ced469195ed386d31091e4f0fa5c16cb83f2af473b4` |
-| `interrupted_dev181_layout0_after_10_writes_interact_persist.json` | `6545143f33cef7584da148ad58ffeeeb4a8dcf4c7e34bc4cbc57db1c63d89501` |
+| `expected_layout2_from_dev181_layout0_interact_persist.json` | `82873ec93eb27b122237df88520ef690ab396a59517da5ebe762dce99617e41f` |
+| `interrupted_dev181_layout0_after_03_writes_interact_persist.json` | `9cfa4f7a0eec40eefa7d264e2c9d14c474ed935df2875c2f34c7748c6721c608` |
+| `interrupted_dev181_layout0_after_04_writes_interact_persist.json` | `7307477833ce8cb726a42d2a75ea7f0a100e3df39a80d35a760405fe2ce0107c` |
+| `interrupted_dev181_layout0_after_10_writes_interact_persist.json` | `83a5c408252fd09d7be4053b73cdc9c263c965f69f0acc52873b94dc217ddd08` |
 | `input_dev185_layout1_interact_persist.json` | `49f503a3a19afad6114e5d7187127ffb8c3c887b3a4b10cf66d0d728b3f50085` |
 | `expected_layout2_from_dev185_layout1_interact_persist.json` | `fa3005f65081e57407db03813e42ee00a761a27b81acbd76268ab6baecf61bdb` |
 | `interrupted_dev185_layout1_after_03_writes_interact_persist.json` | `6f589e10a7a102f4fcb761d626ad256db82189977b91b3193f70a6e3a6d3a3c6` |

@@ -43,7 +43,7 @@ import meter_desc as md
 theme = (ROOT / "fw2/ui/theme.h").read_text()
 fw_roles = [r.lower() for r in re.findall(r"TR_([A-Z0-9_]+)", re.search(r"enum \{(.*?)TR_COUNT", theme, re.S).group(1))]
 sdk_roles = [r.lower() for r in re.findall(r"MTR_ROLE_([A-Z0-9_]+)", re.search(r"enum \{(.*?)MTR_ROLE_COUNT", sdk_h, re.S).group(1))]
-check("the theme roles are the firmware's, in order, and the descriptor tool's", fw_roles == sdk_roles == md.ROLES, (fw_roles, sdk_roles))
+check("the meter theme roles are the firmware's first ones, in order, and the descriptor tool's", fw_roles[:len(sdk_roles)] == sdk_roles == md.ROLES, (fw_roles, sdk_roles))     # the roles after them are the player's own
 from tau_meter import toolchain
 try: tc = toolchain.find()
 except toolchain.ToolchainError as e: tc = None; print("SKIP the layout compile: no LLVM")

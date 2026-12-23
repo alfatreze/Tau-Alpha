@@ -60,6 +60,7 @@ SECTIONS {
 		*/about_page.o(.rodata .rodata.* .srodata .srodata.*)
 		*/assets.o(.rodata .rodata.* .srodata .srodata.*)
 		*/theme_file.o(.rodata .rodata.* .srodata .srodata.*)
+		*/theme.o(.rodata .rodata.* .srodata .srodata.*)
 		*(.cold_data .cold_data.*)
 		. = ALIGN(4);
 		_cold_end = .;

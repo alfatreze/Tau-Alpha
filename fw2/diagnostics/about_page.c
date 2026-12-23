@@ -46,7 +46,7 @@ static void gather(about_in_t *in)
     for (i = 0; i < 31u && p->quality[i]; i++) in->quality[i] = p->quality[i];
     in->quality[i] = 0;
     in->rg_mode = (uint8_t)p->rg_mode; in->eq = halcyon_name(); in->tempo_q8 = p->tempo_q8; in->varispeed = (uint8_t)p->varispeed; in->volume = p->volume;
-    in->theme = theme_name(th_theme); in->light = th_pol; in->colour = th_palette_name[th_pal < 19u ? th_pal : 0u];
+    in->theme = theme_name(th_theme); in->light = th_pol; in->colour = theme_accent_name(th_theme, th_pal);
     in->font = font_names[font_cur < 4u ? font_cur : 0u]; in->meter = meters_def(meters_cur())->name; in->art_on = np_art_on;
     uint32_t run = 0, err = 0, file = 0, seen = 0;
 #if P2_PACKS

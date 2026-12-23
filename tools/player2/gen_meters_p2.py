@@ -114,7 +114,7 @@ reg_text = "\n".join(rout)
 # the previews of the METER list (meters/<key>/thumb.json: 56x32, an 8-colour RGB565 palette, run-length bytes (palette index << 5) | (run - 1)), in table order
 ROLES = ["bg_top", "bg_bottom", "surface", "surface_track", "text_primary", "text_secondary", "accent", "on_accent", "accent2", "ok", "warn", "danger", "base", "chrome", "pill", "error", "faint", "splash_bg", "splash_bar", "fs_red", "fs_track"]
 _th = (ROOT / "fw2/ui/theme.h").read_text(); _enum = re.findall(r"TR_([A-Z0-9_]+)", _th[_th.index("enum {"):_th.index("TR_COUNT")])
-assert [e.lower() for e in _enum] == ROLES, "ROLES must follow the TR_ enum of fw2/ui/theme.h"
+assert [e.lower() for e in _enum][:len(ROLES)] == ROLES, "ROLES must follow the TR_ enum of fw2/ui/theme.h"     # the newer roles are the player's own
 def _col(fixed, spec):
     """one palette entry: {fixed RGB565, role a, role b, t, n}; a = 0xFF means the fixed colour; a ramp with n = 0 is the plain role a"""
     if spec is None: return "{ 0x%04X, 255, 0, 0, 0 }" % fixed

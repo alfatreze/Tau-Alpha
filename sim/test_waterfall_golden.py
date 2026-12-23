@@ -35,7 +35,7 @@ int main(int argc, char **argv) {
     FILE *f = fopen(argv[1], "r"); int nscen; if (fscanf(f, "%d", &nscen) != 1) return 2;
     for (int s = 0; s < nscen; s++) {
         int nframes; if (fscanf(f, "%d", &nframes) != 1) return 2;
-        for (int i = 0; i < TR_COUNT; i++) { unsigned v; if (fscanf(f, "%u", &v) != 1) return 2; th_role[i] = (uint16_t)v; }
+        for (int i = 0; i < TR_ON_CHROME; i++) { unsigned v; if (fscanf(f, "%u", &v) != 1) return 2; th_role[i] = (uint16_t)v; }
         uint16_t params[MPP_WF_N];
         for (int i = 0; i < MPP_WF_N; i++) { unsigned v; if (fscanf(f, "%u", &v) != 1) return 2; params[i] = (uint16_t)v; }
         wf_load(params);
