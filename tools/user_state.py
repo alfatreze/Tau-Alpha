@@ -92,6 +92,46 @@ def make_bank(seq, build, sections):
     return out + bytes(BANK - len(out))
 
 
+# ---- the PLST section: the user playlists ----
+# version u8 (1), playlists u8, next default number u16; each playlist: name length u8, 0 u8, tracks u16, name (Latin-1), 6 bytes of track key per track (tools/track_key.py), little-endian.
+PLST_CAP, PLST_LISTS, PLST_TRACKS, PLST_NAME = 10156, 32, 300, 31
+
+
+def plst_pack(lists, next_no):
+    """lists: [(name, [key, ...])] -> the section's bytes"""
+    if len(lists) > PLST_LISTS:
+        raise ValueError("too many playlists")
+    out = bytearray(struct.pack("<BBH", 1, len(lists), next_no))
+    for name, keys in lists:
+        n = name.encode("latin-1")
+        if not 1 <= len(n) <= PLST_NAME or len(keys) > PLST_TRACKS:
+            raise ValueError("playlist name or length out of range")
+        out += struct.pack("<BBH", len(n), 0, len(keys)) + n + b"".join(int(k).to_bytes(6, "little") for k in keys)
+    if len(out) > PLST_CAP:
+        raise ValueError("playlists do not fit")
+    return bytes(out)
+
+
+def plst_unpack(b):
+    """-> (lists, next number); an empty section is no playlists; ValueError for anything malformed"""
+    if not b:
+        return [], 1
+    ver, n, next_no = struct.unpack_from("<BBH", b, 0)
+    if ver != 1 or n > PLST_LISTS or len(b) > PLST_CAP:
+        raise ValueError("not a playlist section")
+    at, lists = 4, []
+    for _ in range(n):
+        ln, _z, tracks = struct.unpack_from("<BBH", b, at)
+        end = at + 4 + ln + 6 * tracks
+        if not 1 <= ln <= PLST_NAME or tracks > PLST_TRACKS or end > len(b):
+            raise ValueError("bad playlist record")
+        lists.append((b[at + 4:at + 4 + ln].decode("latin-1"), [int.from_bytes(b[k:k + 6], "little") for k in range(at + 4 + ln, end, 6)]))
+        at = end
+    if at != len(b):
+        raise ValueError("bytes left over")
+    return lists, next_no
+
+
 def _apply(e, favs, stat, sovf):
     """One edit; -> 1 if dropped. Edits: ('F', track, on) ('P', track, day) ('L', seconds) ('S', key, plays, favflag, day)."""
     if e[0] == "F":

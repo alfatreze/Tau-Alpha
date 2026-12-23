@@ -64,3 +64,6 @@ Code: `fw2/cores/ustate_file_core.h` (firmware, not yet compiled into the player
 - **Does not fit:** a skip count per track (PLAY_STATISTICS_SPEC section 2 default "skips counted, 1 byte"): 4 bytes per track is 64 KiB, the whole bank. Plays and last day are kept. **Owner decision, 2026-12-22: skips are dropped.**
 - **Not measured:** the time of a scan and a commit on the Pocket (both read the generations through a byte-wise CRC; a commit writes 64 KiB).
 
+
+## 10. The `PLST` section (B-1451)
+version u8 (1), number of playlists u8, next default number u16; then each playlist: name length u8 (1..31), 0 u8, tracks u16, the name (Latin-1), 6 bytes of track key per track (`../../reference/TRACK_KEY.md`). Little-endian, no padding, no bytes left over. Limits: 32 playlists, 300 tracks each, 10,156 bytes in all. An empty section means no playlists. Reference: `plst_pack` / `plst_unpack` in `tools/user_state.py`; player: `fw2/cores/uplist_core.h`; test `sim/test_p2_uplist.py`.

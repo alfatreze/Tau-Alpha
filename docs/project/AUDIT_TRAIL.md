@@ -17971,3 +17971,7 @@ Evidence: HOST. Owner decision (32 bits gave about a 3 % chance of one pair at 1
 ## B-1450 (2026-12-23): On-chip room for playlists; typing rules of the two keyboards (branch rtl-0.9)
 
 Evidence: HOST. `views_init` (runs once) and `mp3play_act` (key presses) moved to the cold image: heap gap DIAG=0 19,216 B, DIAG=1 16,320 B (before: 17,760 / 14,848; recorded baseline 18,112 / 15,168, not changed). Not measured on a Pocket: whether a button action feels any different. `fw2/cores/keyboard_core.h` (owner request): QWERTY grid and T9 multi-tap over one 31-character name; `test_p2_keyboard.py`, 3 mutants caught. The keyboards have no screen yet.
+
+## B-1451 (2026-12-23): User playlists, the saved format and its edits (branch rtl-0.9)
+
+Evidence: HOST. `fw2/cores/uplist_core.h` (create, rename, delete, add, remove, move, validation) and the `PLST` reference in `tools/user_state.py`; `test_p2_uplist.py`: 600 random edits give the same bytes on both sides, limits held, 3 mutants caught. NOT done: the player does not use it yet.
