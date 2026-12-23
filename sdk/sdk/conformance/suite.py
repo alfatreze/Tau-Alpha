@@ -22,7 +22,7 @@ ROBUST = ("small", "tiny")
 STACK_WARN, STACK_FAIL = 2048, 3584          # policy: the player's stack is 5 KiB (0x1400) and its own peak was measured at about 1.7 KiB, so a meter should stay well under 3.5 KiB (Layered Wave, the biggest, uses 3.0 to 3.3 KiB)
 WINDOW_CODE_ORG = 0x24970000
 SCRATCH_ORG, SCRATCH_CAP = 0x26C00, 0x1000
-FW_ABI_MINOR, FW_ABI_MAJOR = 2, 1
+FW_ABI_MINOR, FW_ABI_MAJOR = 3, 1
 
 
 class Result:
@@ -316,10 +316,10 @@ def run_checks(rep, path, pack, man, h, d, presets, profile, quick, preview_path
             for t in res["ticks"]:
                 if t.fault:
                     cid = fault_id(t.fault["msg"])
-                    if t.fault["msg"].startswith("jumps") and t.fault["addr"] == 0 and abi_minor < 2: cid = "RUN-ABI-CALL"
+                    if t.fault["msg"].startswith("jumps") and t.fault["addr"] == 0 and abi_minor < 3: cid = "RUN-ABI-CALL"
                     if cid not in fault_done:
                         fault_done.add(cid)
-                        msg = t.fault["msg"] if cid != "RUN-ABI-CALL" else "calls a host-table entry that does not exist at the ABI it declares (abi 1.%d): scroll_left needs \"abi\": \"1.2\"" % abi_minor
+                        msg = t.fault["msg"] if cid != "RUN-ABI-CALL" else "calls a host-table entry that does not exist at the ABI it declares (abi 1.%d): scroll_left needs \"abi\": \"1.2\", lyric \"1.3\"" % abi_minor
                         det = "scenario %r, tick %d: %s (code +0x%x, address 0x%08x)\n%s" % (nm, t.index, msg, t.fault["pc"], t.fault["addr"], "\n".join(rv.disasm_at(pack[48:], t.fault["pc"], 2)) if t.fault["pc"] < len(pack) else "")
                         rep.add(cid, FAIL, "the meter " + msg.split(" (")[0] if cid != "RUN-ABI-CALL" else msg, det)
                 if t.status == "cut":

@@ -26,6 +26,8 @@ MAP = [
     ("playlists", "fw2/transport/ustate.c", "UL_BUF", 10156),
     ("playlist keys", "fw2/stream/library.c", "UL_WANT", 300 * 8),
     ("playlist ids", "fw2/stream/library.c", "UL_IDS", 300 * 2),
+    ("lyrics words", "fw2/ui/lyrics_host.c", "LY_BUF", 16384),
+    ("lyrics lines", "fw2/ui/lyrics_host.c", "LY_AT", 800),
     ("tempo left", "fw2/transport/mp3play_internal.h", "TEMPO_PS_L", 0x10000),
     ("tempo right", "fw2/transport/mp3play_internal.h", "TEMPO_PS_R", 0x10000),
     ("cold image", "fw2/platform/link.ld", "pcode", 0x100000),

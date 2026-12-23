@@ -1,0 +1,59 @@
+{
+  "key": "lyrics",
+  "id": "3c016eb518cef37b662679b4bad9dc05",
+  "version": "1.0.0",
+  "author": "alfatreze",
+  "licence": "Apache-2.0",
+  "homepage": "https://github.com/alfatreze/Tau-Alpha",
+  "source": "https://github.com/alfatreze/Tau-Alpha/tree/main/fw2/ui",
+  "params_rev": 1,
+  "tau_min": "0.0",
+  "enum": "VIZ_LYRICS",
+  "index": 19,
+  "name": "LYRICS",
+  "selectable": true,
+  "sel_index": 0,
+  "caps": [],
+  "cost_class": 2,
+  "p2_only": true,
+  "considered": "The words of the playing track (tau-lyrics.bin), three or more rows with the current line in the accent colour. The player reads, times and wraps; the meter draws changed rows only.",
+  "params": [
+    {
+      "key": "align",
+      "label": "Align",
+      "type": "enum",
+      "values": [
+        "CENTRE",
+        "LEFT"
+      ],
+      "default": 0
+    }
+  ],
+  "p2": {
+    "pack_only": true,
+    "cmds": 200,
+    "max_cycles": 3000000,
+    "slot": 7,
+    "tag": "LYR",
+    "compose": false,
+    "budget": {
+      "cold": 2048,
+      "hot_ram": 512
+    }
+  },
+  "default_preset": 0,
+  "abi": "1.3",
+  "sources": [
+    "src/fw2/ui/meter_pack_lyrics.c"
+  ],
+  "build": {
+    "include": [
+      "src/fw2/ui",
+      "src/fw2/cores"
+    ],
+    "descriptor": "source",
+    "cflags": [
+      "-w"
+    ]
+  }
+}

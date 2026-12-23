@@ -21,9 +21,9 @@ with tempfile.TemporaryDirectory() as td:
     shutil.copy(ROOT / "Makefile", cp / "Makefile")
     (cp / "docs" / "specs" / "generated").mkdir(parents=True)                                                          # tools/gen_meters.py writes its tables there
     (cp / "dist/Cores/alfatreze.TAU").mkdir(parents=True); shutil.copy(ROOT / "dist/Cores/alfatreze.TAU/interact.json", cp / "dist/Cores/alfatreze.TAU/interact.json")
-    # the seven slots are all in use (the last one is SOUND MAP): the copy gives its slot back so the scaffold has somewhere to go
-    shutil.rmtree(cp / "meters/sound_map")
-    for f in ("fw2/ui/meter_sound_map.c", "fw2/ui/meter_pack_sound_map.c", "fw2/generated/desc_sound_map.h", "tools/meters/preview/wasm/sound_map_wasm.c", "tools/meters/preview/meters/sound_map.js", "tools/meters/preview/meters/sound_map_wasm.js"): (cp / f).unlink()
+    # the eight statistics rows are all in use (the last one is LYRICS): the copy gives its slot back so the scaffold has somewhere to go
+    shutil.rmtree(cp / "meters/lyrics")
+    for f in ("fw2/ui/meter_lyrics.c", "fw2/ui/meter_pack_lyrics.c", "fw2/generated/desc_lyrics.h", "tools/meters/preview/wasm/lyrics_wasm.c", "tools/meters/preview/meters/lyrics.js", "tools/meters/preview/meters/lyrics_wasm.js"): (cp / f).unlink()
     sys.path.insert(0, str(ROOT / "tools")); import toolchain
     env = toolchain.host_env()                                                      # a working SDKROOT; the RISC-V toolchain of the main checkout when this is a worktree
     try: env["RISCV_TOOLCHAIN_BIN"] = str(toolchain.riscv_bin())

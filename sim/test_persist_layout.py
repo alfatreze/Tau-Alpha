@@ -40,7 +40,7 @@ def words_v0(r):
     w[16] = r.randint(0, 31); w[17] = r.randint(0, 1) | (r.randint(0, 2) << 4); w[18] = r.getrandbits(27); w[19] = r.getrandbits(31); w[20] = r.getrandbits(31)
     for k in (8, 9, 10, 11): w[k] = r.choice([0, r.getrandbits(31)])
     return w
-FIX = "".join("M %d %d %s\n" % (i, len(pl.fixture_max(i)), " ".join(map(str, pl.fixture_max(i)))) for i in range(len(pl.SHIPPED)))
+FIX = "".join("M %d %d %s\n" % (i, len(pl.fixture_max(i)), " ".join(map(str, pl.fixture_max(i)))) for i in range(pl.V1_METERS))
 def agree(ref):
     exe = ref["exe"]; r = random.Random(7); cases = [words(r) for _ in range(500)]; bad = []
     table = [tuple(map(int, l.split())) for l in run(exe, "T\n")]
@@ -126,7 +126,7 @@ man = {}
 for mp in (ROOT / "meters").glob("*/meter.json"):
     d = mm.load(mp)
     if "p2" in d and d["p2"].get("slot") is not None: man[d["p2"]["slot"]] = d["id"]
-check("fw2/cores/shipped_meter_ids.h holds the first 32 bits of each shipped meter's id, in manifest slot order", [h for _, h, _ in pl.SHIPPED] == [int(man[i][:8], 16) for i in sorted(man)] and sorted(man) == list(range(7)))
+check("fw2/cores/shipped_meter_ids.h holds the first 32 bits of each shipped meter's id, in manifest slot order", [h for _, h, _ in pl.SHIPPED] == [int(man[i][:8], 16) for i in sorted(man)] and sorted(man) == list(range(8)))
 g = pl.golden()
 check("the committed golden vectors equal a fresh run", json.loads((ROOT / "docs/research/persist_layout/golden_vectors.json").read_text()) == json.loads(json.dumps(g)))
 check("the golden resumed migrations (layout 0 and layout 1) all end at the full migration, except that a cut inside a tuning slot loses that slot", all(c["equals_full_migration"] or c["lost_tuning_slots"] for c in g["resume"] + g["resume_v1"]) and not any(c["lost_tuning_slots"] for c in g["resume"]) and any(c["lost_tuning_slots"] for c in g["resume_v1"]) and len(g["resume"]) >= 30 and len(g["resume_v1"]) >= 45)

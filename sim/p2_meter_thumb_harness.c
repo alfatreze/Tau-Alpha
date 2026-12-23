@@ -30,7 +30,7 @@ int main(int argc, char **argv)
         if (!meters_present(m)) continue;
         meter_thumb_draw(m, 20u + m, 50u + m); meter_thumb_draw(m, 20u + m, 50u + m);       /* twice: the plane is built once */
         printf("m%u ", m);
-        for (uint32_t y = 0; y < 32u; y++) for (uint32_t x = 0; x < 56u; x++) printf("%u", plane[y][m * 56u + x]);
+        for (uint32_t y = 0; y < 32u; y++) for (uint32_t x = 0; x < 56u; x++) printf("%u", plane[y][(m % 7u) * 56u + x]);
         printf(" pal"); for (uint32_t c = 0; c < 8u; c++) printf(" %u", pal[c]);
         printf(" blit %u %u %u %u %u %u\n", bsx, bsy, bdx, bdy, bw, bh);
     }

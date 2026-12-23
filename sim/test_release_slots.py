@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: Apache-2.0
 # Copyright 2026 alfatreze
-"""The release path carries data slot 9 (tau-packs.bin, a v2 bin of the seven shipped meters) and data slot 10 (tau-meters.bin, the user's meter bin) (P2.6, decision D-M24).
+"""The release path carries data slot 9 (tau-packs.bin, a v2 bin of the eight shipped meters) and data slot 10 (tau-meters.bin, the user's meter bin) (P2.6, decision D-M24).
 
 Release-shaped packages are STAGED with the same functions make_release.py --player2 reaches through tools/package_dev_build.py (declare_packs_slots, build_packs_bin; the firmware build is the only step left out: the ROM,
 cold image, loading image and bitstream are dist/'s, the v0.7.1 release firmware). Each staged package is zipped by make_release.make_zip and checked with make_release.verify, tau_compat.read_zip and
 tau_compat.layout, tools/check_fw_bitstream_pair.py and tools/check_tau_package.check_meter_slots. For the normal core, the Diagnostics core and a Preview core:
 
-  1. data slot 9 `tau-packs.bin` core-specific (parameter bit 1), optional, file in the core's own Assets folder, a v2 bin with the seven shipped meters, Winamp Bars the fallback row;
+  1. data slot 9 `tau-packs.bin` core-specific (parameter bit 1), optional, file in the core's own Assets folder, a v2 bin with the eight shipped meters, Winamp Bars the fallback row;
   2. data slot 10 `tau-meters.bin`: NOT core-specific, optional, deferload, parameters 0x0 on the media platform (Preview: platform index 1 = TAU's common/, like slot 5), no file in the zip;
   3. tau-compat.json `layout` has the `role user, slot 10` entry for Assets/tau/common/tau-meters.bin with format TPKB v2 (max_bytes 4456448): the capability Omega reads (D-M24);
   4. tau-meters.bin is never inside a zip, and a zip that ships it is refused by tau_compat.layout (the user's copy would be overwritten);
@@ -27,7 +27,7 @@ def check(name, cond, info=""):
 DIST = ROOT / "dist"
 REV = bytes(int(f"{x:08b}"[::-1], 2) for x in range(256))
 RAW = (DIST / "Cores/alfatreze.TAU/bitstream.rbf_r").read_bytes().translate(REV)       # the raw RBF the release was built from (dist holds it bit-reversed)
-SEVEN = ["WINAMP BARS", "WINAMP SCOPE", "CHLADNI", "LAYERED WAVE", "VU MASTER", "WATERFALL", "SOUND MAP"]
+SEVEN = ["WINAMP BARS", "WINAMP SCOPE", "CHLADNI", "LAYERED WAVE", "VU MASTER", "WATERFALL", "SOUND MAP", "LYRICS"]
 
 
 def stage(root, core_id, channel, slot10=True, slot11=True):
@@ -87,7 +87,7 @@ for label, core_id, channel in (("normal core (alfatreze.TAU)", "alfatreze.TAU",
         packs = [n for n in names if n.endswith("/tau-packs.bin")]
         check("%s: tau-packs.bin is in the core's own Assets folder" % label, packs == ["Assets/%s/%s/tau-packs.bin" % (tau_layout.CHANNELS[channel]["platform"], core_id)], packs)
         info = mb.parse(zf.read(packs[0]))
-        check("%s: tau-packs.bin is a v2 bin of the seven shipped meters, Winamp Bars the fallback" % label, info["version"] == 2 and [r["name"] for r in info["rows"]] == SEVEN and info["rows"][0]["flags"] & mb.FLAG_FALLBACK)
+        check("%s: tau-packs.bin is a v2 bin of the eight shipped meters, Winamp Bars the fallback" % label, info["version"] == 2 and [r["name"] for r in info["rows"]] == SEVEN and info["rows"][0]["flags"] & mb.FLAG_FALLBACK)
         pk = tau_compat.read_zip(z); lay = tau_compat.layout(pk)
         e10 = [e for e in lay if e["path"].endswith("tau-meters.bin")]
         check("%s: tau-compat layout has the role user, slot 10 entry for Assets/tau/common/tau-meters.bin" % label, len(e10) == 1 and e10[0]["path"] == "Assets/tau/common/tau-meters.bin" and e10[0]["role"] == "user" and e10[0]["slot"] == 10 and e10[0]["required"] is False, e10)

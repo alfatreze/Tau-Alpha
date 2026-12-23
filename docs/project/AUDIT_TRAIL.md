@@ -17991,3 +17991,14 @@ Evidence: HOST. `tau-lyrics.bin` version 1 (`docs/specs/reference/LYRICS_FILE.md
 ## B-1455 (2026-12-23): Fix, statistics, Up next and playlist buffers overlapped the meter presets in PSRAM (branch rtl-0.9)
 
 Evidence: SOURCE and HOST. The buffers added on this branch at 0xA4550000..0xA4555258 sat inside the METR region (`PSRAM_METR` 0x24550000, 64 KiB; the meter presets of `tau-assets.bin`), so using MOST PLAYED / RECENT, Up next or playlists could corrupt meter presets until restart, and the reverse. Moved to 0xA4570000..; new `sim/test_p2_psram_map.py` fails on any overlap or unlisted address. Affected DEV builds: 270 to 273 (271 was installed). Released 0.8.0 is not affected (main has none of these buffers). NOT run on a Pocket.
+
+## B-1456 (2026-12-23): LYRICS meter shows the words of the playing track (branch rtl-0.9)
+
+Evidence: host tests and firmware builds only; NOT run on a Pocket.
+
+- New meter LYRICS (slot 7, manifest index 19, tag LYR), one setting ALIGN. The line being sung is highlighted and centred; `.lrc` words follow the time, plain words move evenly with the track; with no words the title and artist show.
+- The words come from `tau-lyrics.bin` in the library folder (`tools/tau_lyrics.py`), read once per track and only while the meter is on screen (`fw2/ui/lyrics_host.c`, PSRAM 0xA4576000). Pack ABI 1.3 adds `lyric(row, maxw, out, cap)`.
+- Eight shipped meters is now the limit (the statistics rows). Found while testing: the firmware used slot 7 for "not a shipped meter", which would have given other meters the LYRICS preset folder; now SHIPPED_METERS_N, with the statistics row clamped.
+- Removed the scaffold's stale seven-meter refusal. Tests updated for eight meters; test_p2_lyrics covers wrapping and row numbering (4 mutants).
+- Heap: diag0 19088 B, diag1 16176 B (floors 18112, 15168).
+- Not run: a Pocket; card reads of the words while music plays (they pause the stream for the read, as the other sidecar reads do).

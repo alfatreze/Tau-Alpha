@@ -20,6 +20,7 @@
 #include "../transport/mp3play.h"
 #include "../transport/sleep_resume.h"
 #include "../transport/browser.h"
+#include "../cores/lyrics_row.h"
 #include "../ui/views.h"
 #include "../ui/chapters_view.h"
 #include "../transport/ustate.h"
@@ -176,6 +177,7 @@ int main(void)
         (void)counters_uptime_tick(now, CLK_HZ);                                             /* every pass: mc_update needs a call at least every 64 s, which the Info and Report pages alone do not give */
         if (theme_take_changed() | font_take_changed()) views_refresh();                                                 /* a colour, theme or mode change repaints the view in place */
         ustate_tick();                                                                      /* play statistics, screen on or off */
+        lyrics_service();                                                                   /* the lyrics meter's words, when it asked */
         if (!blank.blanked) { views_mark(); views_flush(); }                                                       /* the view marks what changed; the dirty regions the beam is not in are drawn */
         uint32_t d = cycles() - t_prev; t_prev = cycles();
         if (d > loop_max) { loop_max = d; counters_publish_loop_max(d); }

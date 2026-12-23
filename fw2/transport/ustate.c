@@ -25,7 +25,7 @@ static us_scan_t us_s;
 static uint32_t us_at;
 static uint8_t us_on;
 #ifndef ST_IDS
-#define ST_IDS   ((volatile uint16_t *)(uintptr_t)0xA4570000u)     /* the MOST PLAYED / RECENT list being built, and its sort keys: free PSRAM above the meter state (not below it: that is the METR region) */
+#define ST_IDS   ((volatile uint16_t *)(uintptr_t)0xA4570000u)     /* the MOST PLAYED / RECENT list and its sort keys: free PSRAM above the meter state (below it is the METR region) */
 #define ST_KEYS  ((volatile uint32_t *)(uintptr_t)0xA4570100u)
 #define ST_RUN_AT 0xA4570200u
 #endif

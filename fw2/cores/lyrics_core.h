@@ -66,6 +66,45 @@ LY_FN int32_t ly_at(const uint8_t *p, const uint16_t *at, uint32_t n, uint32_t m
     while (lo < hi) { const uint32_t mid = (lo + hi) / 2u; if (ly_ms(p, at, mid) <= ms) lo = mid + 1u; else hi = mid; }
     return (int32_t)lo - 1;
 }
+/* ---- wrapping for the screen ---- */
+typedef uint32_t (*ly_width_t)(const char *s);
+/* Cuts s into screen rows no wider than maxw (at a space where there is one) and writes row `want`; -> how many rows s takes (an empty line takes one) */
+LY_FN uint32_t ly_part(const char *s, ly_width_t width, uint32_t maxw, int32_t want, char *out, uint32_t cap)
+{
+    uint32_t parts = 0;
+    do {
+        char t[128]; uint32_t n = 0, space = 0, take;
+        while (s[n] && n + 1u < sizeof t) {
+            t[n] = s[n]; t[n + 1u] = 0;
+            if (n && width(t) > maxw) break;
+            if (s[n] == ' ') space = n;
+            n++;
+        }
+        take = s[n] ? (s[n] == ' ' || !space ? n : space) : n;
+        if (!take && s[0]) take = 1u;
+        if ((int32_t)parts == want) { uint32_t i = 0; for (; i < take && i + 1u < cap; i++) out[i] = s[i]; out[i] = 0; }
+        parts++; s += take; while (*s == ' ') s++;
+    } while (*s);
+    return parts;
+}
+/* Screen row `row`, counted from the first row of line `base`: its words in out; -> the line it belongs to, -1 past either end */
+LY_FN int32_t ly_row(const uint8_t *p, const uint16_t *at, uint32_t n, int32_t base, int32_t row, ly_width_t width, uint32_t maxw, char *out, uint32_t cap)
+{
+    char s[128]; out[0] = 0;
+    for (int32_t i = base; row >= 0 && i < (int32_t)n; i++) {
+        (void)ly_text(p, at, (uint32_t)i, s, sizeof s);
+        const int32_t k = (int32_t)ly_part(s, width, maxw, row, out, cap);
+        if (row < k) return i;
+        row -= k;
+    }
+    for (int32_t i = base - 1; row < 0 && i >= 0; i--) {
+        (void)ly_text(p, at, (uint32_t)i, s, sizeof s);
+        const int32_t k = (int32_t)ly_part(s, width, maxw, -1, out, cap);
+        if (-row <= k) { (void)ly_part(s, width, maxw, k + row, out, cap); return i; }
+        row += k;
+    }
+    return -1;
+}
 /* plain: the words move with the track, evenly */
 LY_FN int32_t ly_even(uint32_t n, uint32_t pos_s, uint32_t dur_s)
 {

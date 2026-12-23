@@ -93,11 +93,16 @@ with tempfile.TemporaryDirectory() as td:
             r[f"a file {name} never crashes and gives no words past it"] = all(o[0] != "crash" for o in out) and (name == "length past the end" or name == "cut short" or all(o == ["none"] for o in out))
         e = subprocess.run([str(exe), "even", "10", "95", "100"], capture_output=True, text=True).stdout.strip()
         r["plain words move evenly with the track"] = e == "9"
+        k = 0x5AF3; lines_ = [(0, "one two three"), (0, ""), (0, "abcdefghij"), (0, "four five")]
+        (td / "w.bin").write_bytes(LY.pack({k: (0, LY.blob(False, lines_)[0])}))
+        o = subprocess.run([str(exe), "rows", str(td / "w.bin"), f"{k:x}", "7", "2", "-4", "4"], capture_output=True, text=True).stdout.splitlines()
+        r["screen rows: wrapped at spaces, long words cut, an empty line takes a row, counted both ways from the line being sung, nothing past either end"] = o == [
+            "row -4 -1 ", "row -3 0 one two", "row -2 0 three", "row -1 1 ", "row 0 2 abcdefg", "row 1 2 hij", "row 2 3 four", "row 3 3 five", "row 4 -1 "]
         return r
 
     build(0)
     for n, ok in results().items(): check(n, ok)
-    for bug in (1, 2, 3):
+    for bug in (1, 2, 3, 4):
         build(bug)
         bad = [n for n, ok in results().items() if not ok]
         check(f"mutant caught: {bug}", bool(bad), "not caught")

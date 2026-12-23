@@ -47,6 +47,35 @@ static int nrd(void *ctx, uint32_t off, uint8_t *dst, uint32_t len)
     return slot_read_blocking(NAMES_SLOT, off, (uint32_t)(uintptr_t)&_tag_start, len, CLK_HZ * 5u);
 }
 
+/* The words of track `id` from <root>/tau-lyrics.bin (cores/lyrics_core.h) into dst; -> their length, 0 = none. A card without the file is asked once. */
+#define LY_FN P2_COLD_TEXT static __attribute__((unused))
+#include "../cores/lyrics_core.h"
+#define TK_FN P2_COLD_TEXT static __attribute__((unused))
+#include "../cores/trackkey_core.h"
+P2_COLD_TEXT static int lrd(void *ctx, uint32_t off, uint8_t *dst, uint32_t len)
+{
+    (void)ctx;
+    if (!slot_read_blocking(NAMES_SLOT, off, (uint32_t)(uintptr_t)&_tag_start, len, CLK_HZ * 2u)) return 0;
+    for (uint32_t i = 0; i < len; i++) dst[i] = LIB_TAGWIN[i];
+    return 1;
+}
+P2_COLD_TEXT uint32_t library_lyrics(uint32_t id, uint8_t *dst, uint32_t cap, uint32_t *flags)
+{
+    static uint8_t no_file;
+    char path[LIBP_MAX_PATH]; uint32_t n = library_root(path, sizeof path - 16u);
+    *flags = 0;
+    if (no_file || !n || id >= lib.n_tracks) return 0;
+    if (path[n - 1u] != '/') path[n++] = '/';
+    for (const char *f = "tau-lyrics.bin"; *f; f++) path[n++] = *f;
+    path[n] = 0;
+    if (!slot_open_path(NAMES_SLOT, path)) { no_file = 1; return 0; }
+    ly_ent_t e;
+    if (!ly_find(lrd, 0, tk_key(&lib, id), &e) || e.len > cap) return 0;
+    for (uint32_t o = 0; o < e.len; o += 4096u) if (!lrd(0, e.off + o, dst + o, e.len - o < 4096u ? e.len - o : 4096u)) return 0;
+    *flags = e.flags;
+    return e.len;
+}
+
 /* The original-name sidecar <root>/tau-names.bin: optional. Absent, damaged, for another index or too big = no sidecar and the index text is shown as before. names_state
  * 0 none tried, 1 loaded, 2 absent or refused (names_err: 0 not on the card, 1 path, else NAMES_E_*). */
 static void names_load_sidecar(void)
@@ -167,8 +196,6 @@ int library_facts(uint32_t id, uint32_t *codec, uint32_t *ch, uint32_t *kbps, ui
 /* ---- user playlists (cores/uplist_core.h): the app hands over the section; tracks are stored by key and found again here ---- */
 #define UL_FN P2_COLD_TEXT static __attribute__((unused))
 #include "../cores/uplist_core.h"
-#define TK_FN P2_COLD_TEXT static __attribute__((unused))
-#include "../cores/trackkey_core.h"
 #ifndef UL_WANT                                                     /* free PSRAM above the playlist copy (transport/ustate.c) */
 #define UL_WANT ((uint64_t *)(uintptr_t)0xA4574000u)
 #define UL_IDS  ((uint16_t *)(uintptr_t)0xA4575000u)

@@ -1,6 +1,6 @@
 # Lyrics file `tau-lyrics.bin` (version 1)
 
-The words of the library's tracks, in one file in the library folder (`Assets/tau/common/`, next to `tau-library.tdb`). Written on a computer (reference: `tools/tau_lyrics.py`; Tau Omega should do the same), read by the player (`fw2/cores/lyrics_core.h`). Test: `sim/test_p2_lyrics.py`. **The player does not show lyrics yet.**
+The words of the library's tracks, in one file in the library folder (`Assets/tau/common/`, next to `tau-library.tdb`). Written on a computer (reference: `tools/tau_lyrics.py`; Tau Omega should do the same), read by the player (`fw2/cores/lyrics_core.h`). Test: `sim/test_p2_lyrics.py`. The player shows them in the LYRICS meter (`fw2/ui/lyrics_host.c`, `fw2/ui/meter_lyrics.c`; 0.9 development, not run on a Pocket).
 
 One file, not one per track: nothing is opened for tracks without words, and no new index version is needed. (This replaces the per-track `tau-lyrics/<key>.tlr` idea of `RELEASE_0_9_SCOPE.md` 3.7.)
 

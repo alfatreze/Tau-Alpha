@@ -56,6 +56,12 @@ static const uint16_t fp_smp[FP_SMP_N][4] = {
     { 2, 120, 6, 1 },
     { 2, 120, 8, 5 },
 };
+#define FP_LYR_N 2u
+static const char *const fp_lyr_name[FP_LYR_N] = { "CENTRED", "LEFT" };
+static const uint16_t fp_lyr[FP_LYR_N][1] = {
+    { 0 },
+    { 1 },
+};
 #define FP_LW_N 16u
 static const char *const fp_lw_name[FP_LW_N] = { "AURORA", "SUNSET", "DEEP OCEAN", "HALO", "NEON", "PULSE", "TIDE", "RIDGE", "SILK [EX]", "GLOW [EX]", "STAINED [EX]", "BELLS [EX]", "RIBBON [EX]", "VELVET [EX]", "INK [EX]", "FULLRES [EX]" };
 static const uint16_t fp_lw[FP_LW_N][38] = {

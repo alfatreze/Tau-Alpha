@@ -4,6 +4,7 @@
 #include "../cores/mpreset_host.h"                                   /* the preset files of the meter on screen */
 /* PACKS=1 (meters.c includes this part instead of meters_builtin.c): the meter bin, its TOC and previews, the ONE window a pack runs in, the watchdog strikes, Configure of a row that is not the set meter. */
 #include "meter_pack.h"
+#include "../cores/lyrics_row.h"
 #include "../cores/meterbin_core.h"
 static ps_t win_strike;                                             /* the loaded pack's overruns of its cycle limit (cores/pack_strike_core.h); a swap is a new start */
 static uint32_t win_row = UI_NONE8;                                    /* the row whose pack is in the window and running (UI_NONE8: none) */
@@ -60,7 +61,7 @@ static int row_hash_of(uint32_t m, uint32_t *h);
 #endif
 static uint32_t pack_stats[MTR_PACK_STATS];
 static mtr_host_api_t pack_api = { MTR_PACK_ABI, gfx_rect, th_role, 0, pack_stats, gfx_text, gfx_rect_stash, gfx_blend_ready, gfx_blend_on, gfx_blend_blit, gfx_blend_off,
-                                   gfx_mb_write, gfx_mb_read, gfx_fence, gfx_blit, gfx_blit_abs, gfx_sblit, gfx_bar, gfx_scroll_down, gfx_clut_load, gfx_cblit, gfx_scroll_left };
+                                   gfx_mb_write, gfx_mb_read, gfx_fence, gfx_blit, gfx_blit_abs, gfx_sblit, gfx_bar, gfx_scroll_down, gfx_clut_load, gfx_cblit, gfx_scroll_left, lyrics_row };
 /* The places that touch the Pocket's address space can be replaced by a host test (sim/p2_meter_window_harness.c): the window (written through the data alias, executed at the instruction alias), the scratch and the call. */
 #ifndef PACK_WINDOW_DATA
 #define PACK_WINDOW_DATA PSRAM_DATA_B(MB_WINDOW)

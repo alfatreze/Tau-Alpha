@@ -59,6 +59,7 @@ uint32_t gfx_text(uint32_t x, uint32_t y, const char *s, uint16_t fg, uint16_t b
 void gfx_bar(uint32_t x, uint32_t y, uint32_t w, uint32_t h, uint32_t lit, uint16_t f, uint16_t b) { tr_bar_hash(x, y, w, h, lit, f, b); }
 void gfx_scroll_down(uint32_t x, uint32_t y, uint32_t w, uint32_t h, uint32_t d) { tr_scroll_hash(x, y, w, h, d); }
 void gfx_scroll_left(uint32_t x, uint32_t y, uint32_t w, uint32_t h, uint32_t d) { tr_scroll_left_hash(x, y, w, h, d); }
+uint32_t lyrics_row(int32_t row, uint32_t maxw, char *out, uint32_t cap) { return tr_lyric(row, maxw, out, cap); }
 #ifdef PACK_LW
 void gfx_blit(uint32_t sx, uint32_t sy, uint32_t dx, uint32_t dy, uint32_t w, uint32_t h) { tr_hash_blit(sx, sy, dx, dy, w, h); }      /* the SCROLL view flowing right is made of blits */
 #endif

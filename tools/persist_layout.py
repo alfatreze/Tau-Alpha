@@ -38,22 +38,23 @@ TUNE_BITS, TUNE_HEAD_V1, TUNE_HEAD_V2, TUNE_SEED_V1, TUNE_SEED_V2 = 124, 24, 39,
 
 
 def shipped_meters():
-    """[(index, id_hash, params_rev)] of the seven shipped meters, read from fw2/cores/shipped_meter_ids.h (the one place; P2.0 overwrites it with the real ids)."""
+    """[(index, id_hash, params_rev)] of the shipped meters, read from fw2/cores/shipped_meter_ids.h (the one place; P2.0 overwrites it with the real ids)."""
     t = (Path(__file__).resolve().parent.parent / "fw2/cores/shipped_meter_ids.h").read_text()
     return [(int(i), int(h, 16), int(r)) for i, h, r in re.findall(r"X\((\d+),\s*0x([0-9A-Fa-f]+)u,\s*(\d+)u\)", t)]
 
 
 SHIPPED = shipped_meters()
+V1_METERS = 7       # layouts 0 and 1 knew these many (SF_METERS_MAX): a later meter has no index there
 
 
 def hash31_of_index(i):
     """The persisted selection (31 bits of id_hash) of a layout-0/1 meter index; 0 (= none, the player falls back to Winamp Bars) for an index that is not a shipped meter."""
-    return SHIPPED[i][1] & HASH31 if 0 <= i < len(SHIPPED) else 0
+    return SHIPPED[i][1] & HASH31 if 0 <= i < V1_METERS else 0
 
 
 def key_of_index(i):
     """The 20-bit key of a tuning record: the low 16 bits of id_hash and the low 4 bits of params_rev; None for an index that is not a shipped meter."""
-    return tune_key(SHIPPED[i][1], SHIPPED[i][2]) if 0 <= i < len(SHIPPED) else None
+    return tune_key(SHIPPED[i][1], SHIPPED[i][2]) if 0 <= i < V1_METERS else None
 
 
 def tune_key(id_hash, params_rev): return (id_hash & 0xFFFF) | ((params_rev & 15) << 16)
@@ -148,7 +149,7 @@ def _get(words, spec):
 def v1_selection(words):
     """(meter index, preset position, preset id + 1) the layout-1 words select; an index that is not a shipped meter selects nothing (0, 0, 0 with idx kept for the record)."""
     idx = _get(words, V1_METER)
-    if idx >= len(SHIPPED): return idx, 0, 0
+    if idx >= V1_METERS: return idx, 0, 0
     return idx, _get(words, V1_MPRE[idx]), _get(words, V1_MPID[idx])
 
 
@@ -303,7 +304,7 @@ def describe(doc):
 # ---- fixtures for the tests and the golden vectors: the parameter tables of the seven shipped meters, as a layout-1 tuning needs them to be read. FIXTURE ONLY: the firmware reads the real ones from its meters ----
 def fixture_max(i):
     """[largest value of each parameter] of shipped meter i (invented, deterministic: 4 + 3 i parameters); None for any other index"""
-    if not 0 <= i < len(SHIPPED): return None
+    if not 0 <= i < V1_METERS: return None
     r = random.Random(1000 + i)
     return [r.choice([1, 3, 7, 15, 100, 255, 1023, 65535]) for _ in range(4 + 3 * i)]
 
@@ -428,7 +429,7 @@ def golden():
             "layout_version": LAYOUT_VERSION, "fields": [dict(zip(("name", "word", "shift", "width", "min", "max", "default"), f)) for f in FIELDS],
             "id_to_word": {str(i): w for i, w in sorted(ID_TO_WORD.items())}, "write_order": list(WRITE_ORDER), "marks": [list(m) for m in MARKS], "scratch": {"word": 6, "shift": SCRATCH_SHIFT, "width": SCRATCH_WIDTH},
             "shipped_meters": [{"index": i, "id_hash": h, "params_rev": rv, "id_hash31": h & HASH31, "tune_key": tune_key(h, rv)} for i, h, rv in SHIPPED],
-            "tune_max_fixture": {str(i): fixture_max(i) for i in range(len(SHIPPED))},
+            "tune_max_fixture": {str(i): fixture_max(i) for i in range(V1_METERS)},
             "cases": cases, "resume": resume, "cases_v1": cases_v1, "resume_v1": resume_v1}
 
 

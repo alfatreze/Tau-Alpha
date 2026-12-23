@@ -102,7 +102,8 @@ void meters_tick(int allowed)
     if (comp) { const uint32_t c0 = cycles(); gfx_compose_present(bx, by, bw, bh); meter_stats.compose_cyc = cycles() - c0; }
     const uint32_t spent = cycles() - t;
     meter_stats.ticks++; meter_stats.last_cyc = spent;
-    if (spent > meter_stats.max_cyc[act.slot]) meter_stats.max_cyc[act.slot] = spent;                         /* the statistics row of a shipped meter (slot 0..6), 7 for any other meter */
+    const uint32_t sr = act.slot < 8u ? act.slot : 7u;            /* the statistics row of a shipped meter (slot 0..7); any other meter shares the last */
+    if (spent > meter_stats.max_cyc[sr]) meter_stats.max_cyc[sr] = spent;
     /* a drawn tick that ends MTR_COMMIT_SECS after the selection, with nothing cut in between: the meter is clean, the saved selection follows it */
     if (pend_on) { const uint32_t el = (cycles() - pend_t0) / CLK_HZ; msel_clean_s = el; if (el >= MTR_COMMIT_SECS) commit_now(); }
 }

@@ -145,6 +145,6 @@ with tempfile.TemporaryDirectory() as td:
     check("mutant (the check ignores the data) is caught", not all(m.values()))
     m2 = scenario(build(td, 2)); check("mutant 2 (tune_key_ambiguous always says unambiguous) is caught", not all(m2.values()))
     sys.path.insert(0, str(ROOT / "tools")); import persist_layout as pl
-    check("the seven shipped meters have distinct low 16 bits of id_hash (so none loses its tuning to the collision rule)", len({h & 0xFFFF for _, h, _ in pl.SHIPPED}) == 7 and not any(int(run(build(td, 0), f"A {h} 7 {' '.join(str(x) for _, x, _ in pl.SHIPPED)}\n")[0]) for _, h, _ in pl.SHIPPED))
+    check("the eight shipped meters have distinct low 16 bits of id_hash (so none loses its tuning to the collision rule)", len({h & 0xFFFF for _, h, _ in pl.SHIPPED}) == 8 and not any(int(run(build(td, 0), f"A {h} 7 {' '.join(str(x) for _, x, _ in pl.SHIPPED)}\n")[0]) for _, h, _ in pl.SHIPPED))
 print("PASSED" if not fails else f"FAILED ({fails})")
 sys.exit(1 if fails else 0)

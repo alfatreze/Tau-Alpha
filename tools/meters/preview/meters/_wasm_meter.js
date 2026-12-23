@@ -23,6 +23,12 @@
       st.inst = new WebAssembly.Instance(compiled, { env: {
         rect: (x, y, w, h, c) => F().rect(x, y, w, h, c),
         bar: (x, y, w, h, lit, fg, bg) => F().bar(x, y, w, h, lit, fg, bg),
+        lyric: (row, maxw, out, cap) => {                                 // the player's lyric row (fw2/cores/lyrics_row.h): sample words in the lab
+          const words = ['Words of the song', 'one line at a time', 'the one being sung', 'sits in the middle', 'and the next waits'], s = words[row + 2] || '';
+          const u = new Uint8Array(mem()), n = Math.min(s.length, cap - 1);
+          for (let i = 0; i < n; i++) u[out + i] = s.charCodeAt(i);
+          u[out + n] = 0;
+          return (n * 9) | (row === 0 ? 0x10000 : 0); },
         text: (x, y, p, fg, bg) => F().text(x, y, cstr(p), fg, bg),
         blit: (sx, sy, dx, dy, w, h) => F().blit(sx, sy, dx, dy, w, h),
         blit_abs: (sx, sy, dx, dy, w, h) => F().blitAbs(sx, sy, dx, dy, w, h),

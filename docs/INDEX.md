@@ -512,6 +512,7 @@ Every Markdown document of the repository outside `third_party/`, `docs/interop/
 | [HOW_IT_WORKS.md](specs/reference/HOW_IT_WORKS.md) | How Tau works |  |
 | [IMAGE_FORMATS.md](specs/reference/IMAGE_FORMATS.md) | Tau image formats: study, tools and how to extend them |  |
 | [LAB_EMBED_CONTRACT.md](specs/reference/LAB_EMBED_CONTRACT.md) | Meter Lab embed contract, version 1 |  |
+| [LYRICS_FILE.md](specs/reference/LYRICS_FILE.md) | Lyrics file `tau-lyrics.bin` (version 1) |  |
 | [MMIO_ALLOCATION.md](specs/reference/MMIO_ALLOCATION.md) | MMIO allocation (mp3_soc, 0x8000_0000 page) |  |
 | [MP3_V2_CONTRACT.md](specs/reference/MP3_V2_CONTRACT.md) | MP3 decoder v2 ("Mera"): output contract and decoder API (WP-10, 2026-11-26) |  |
 | [PERFORMANCE.md](specs/reference/PERFORMANCE.md) | Performance: measured, not assumed |  |

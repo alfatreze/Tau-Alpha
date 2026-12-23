@@ -18,7 +18,7 @@ def check(name, ok, extra=""):
     if not ok: fails += 1
 # ---- the layout, stated independently of the C: (name, word, shift, width, min, max, default) ----
 SHIPPED = [(int(i), int(h, 16), int(r)) for i, h, r in re.findall(r"X\((\d+),\s*0x([0-9A-Fa-f]+)u,\s*(\d+)u\)", (ROOT / "fw2/cores/shipped_meter_ids.h").read_text())]
-def hash31(i): return SHIPPED[i][1] & 0x7FFFFFFF if i < len(SHIPPED) else 0
+def hash31(i): return SHIPPED[i][1] & 0x7FFFFFFF if i < 7 else 0
 def model_table():
     t = [("VOLUME", 2, 0, 7, 0, 100, 94), ("REPEAT", 2, 7, 2, 0, 2, 0), ("RGMODE", 2, 9, 2, 0, 2, 0), ("HALCYON", 2, 11, 5, 0, 30, 0),
          ("COLOUR", 1, 0, 5, 0, 18, 1), ("THEME", 1, 5, 6, 0, 31, 0), ("POLARITY", 1, 11, 1, 0, 1, 0), ("METER_HASH", 5, 0, 31, 0, 0x7FFFFFFF, 0), ("FONT", 1, 12, 3, 0, 7, 0),

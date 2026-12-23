@@ -325,6 +325,13 @@
    "params_rev": 1,
    "id_hash31": 209902064,
    "tune_key": 121328
+  },
+  {
+   "index": 7,
+   "id_hash": 1006726837,
+   "params_rev": 1,
+   "id_hash31": 1006726837,
+   "tune_key": 93877
   }
  ],
  "tune_max_fixture": {

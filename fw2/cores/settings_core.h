@@ -113,11 +113,11 @@ static inline int sf_needs_migration(const uint32_t *words) { return sf_is_legac
 /* the identity of a shipped meter by its layout-0/1 table index: the 31 bits that are persisted (0 = none for an index that is not a shipped meter), and the key of its tunings (TUNE_KEY_NONE for none) */
 static inline uint32_t sf_hash31_of_index(uint32_t i)
 {
-    return i < SHIPPED_METERS_N ? (shipped_meter_hash[i] & 0x7FFFFFFFu) : 0u;
+    return i < SF_METERS_MAX ? (shipped_meter_hash[i] & 0x7FFFFFFFu) : 0u;
 }
 static inline uint32_t sf_key_of_index(uint32_t i)
 {
-    return i < SHIPPED_METERS_N ? tune_key(shipped_meter_hash[i], shipped_meter_rev[i]) : TUNE_KEY_NONE;
+    return i < SF_METERS_MAX ? tune_key(shipped_meter_hash[i], shipped_meter_rev[i]) : TUNE_KEY_NONE;
 }
 typedef const uint16_t *(*sf_max_of_t)(uint32_t meter, uint32_t *np);
 /* The values a LEGACY register file held, every field validated with its own ranges, the other fields at their default. The legacy meter index goes to *idx_out and the per-meter preset positions stay in local scratch (the
