@@ -21,7 +21,7 @@ static void foot_draw(int ch)
     if (foot_ch == ch) return;
     foot_ch = (int8_t)ch;
     gfx_rect(0, 322, GFX_W, 36, BG);
-    gfx_text(20, 322, ch == 4 ? "UP DOWN MOVE" : ch == 5 ? "" : ch == 2 ? "UP DOWN MOVE" : ch == 3 ? "A PLAY  X REMOVE  B BACK" : "UP DOWN MOVE  LEFT RIGHT PAGE  X MENU", DIM, BG);
+    gfx_text(20, 322, ch == 4 ? "UP DOWN MOVE" : ch == 5 ? "" : ch == 2 ? "UP DOWN MOVE" : ch == 3 ? "A PLAY  X REMOVE  Y SAVE  B BACK" : "UP DOWN MOVE  LEFT RIGHT PAGE  X MENU", DIM, BG);
     gfx_text(20, 340, ch == 4 ? "A ADD HERE  B BACK" : ch == 5 ? "" : ch == 2 ? "A CHOOSE  B BACK" :
                            ch == 3 ? "SELECT+UP DOWN SORT  SELECT+X CLEAR" : ch ? "A PLAY  B BACK  L R QUEUE  Y CHAPTERS" : "A OPEN OR PLAY  B BACK  L R QUEUE", DIM, BG);
 }

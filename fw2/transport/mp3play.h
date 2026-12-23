@@ -83,6 +83,7 @@ void     mp3play_pref_set(uint32_t id, uint32_t v);
 enum { UNE_REMOVE, UNE_CLEAR, UNE_UP, UNE_DOWN };
 uint32_t mp3play_upnext_add(const uint16_t *ids, uint32_t n, int next);      /* -> how many fitted */
 const un_t *mp3play_upnext(void);
+const uint16_t *mp3play_queue(uint32_t *n);                       /* the play queue in its current order (for "save as playlist") */
 uint32_t mp3play_upnext_edit(int op, uint32_t i);                           /* -> the entry's place after a move */
 void mp3play_upnext_play(uint32_t i);                                       /* play entry i now; the entries before it are dropped */
 uint32_t mp3play_upnext_then(void);                                         /* the queue's track after Up next, 0xFFFFFFFF = none */

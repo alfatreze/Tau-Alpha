@@ -38,6 +38,7 @@ struct ul_s *ustate_lists(void) { return 0; }
 int ustate_lists_save(void) { return 0; }
 uint64_t library_track_key(uint32_t id) { (void)id; return 0; }
 void library_ulist_changed(void) {}
+const uint16_t *mp3play_queue(uint32_t *n) { *n = 0; return 0; }
 uint32_t library_chapters(uint32_t id, uint32_t *f) { (void)id; *f = 0; return 0; }
 uint32_t library_chapter_start(uint32_t k) { (void)k; return 0; }
 void library_chapter_title(uint32_t k, char *o, uint32_t c) { (void)k; (void)c; o[0] = 0; }

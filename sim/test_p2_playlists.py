@@ -99,6 +99,11 @@ with tempfile.TemporaryDirectory() as td:
     check("delete asks first: B keeps it", o[n + 4]["page"] == 5 and o[-1]["page"] == 0 and o[-1]["lists"] != [], o[n + 4])
     o = run(to_lists + K("x", "down", "down", "down", "a", "a"), plst)
     check("delete asks first: A deletes it", o[-1]["lists"] == [] and o[-1]["rows"] == ["+ NEW PLAYLIST"], o[-1])
+    o = run(to_lists + K("a", "a", "l", "y", "r"), plst)
+    check("Save on the Up next page makes a playlist of the play queue when nothing is queued up", o[-1]["page"] == 2 and o[-1]["head"] == "ADDED TO PLAYLIST"
+          and o[-1]["lists"][-1] == ("Playlist 2", [key[paths[3]], key[paths[0]], key[paths[1]]]), (o[-1], o[-2]["kb"]))
+    o = run(to_lists + K("l", "y"), plst)
+    check("with nothing playing and nothing queued there is nothing to save", o[-1]["page"] == 2 and o[-1]["head"] == "NOTHING TO SAVE", o[-1])
     make_mp3(card / "Aaa/New/01 n.mp3", {"TIT2": "NNN", "TPE1": "Aaa", "TALB": "New", "TRCK": "1"}, frames=20)
     e2, p2, _ = L.scan(card, playlists=True); idx.write_bytes(L.build_index(e2, p2, []))
     o = run(["key down 0"] * rows.index("PLAYLISTS") + K("a", "a"), plst)

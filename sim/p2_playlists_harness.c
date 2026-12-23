@@ -54,9 +54,11 @@ uint32_t mp3play_upnext_edit(int op, uint32_t i) { (void)op; return i; }
 void mp3play_upnext_play(uint32_t i) { (void)i; }
 uint32_t mp3play_upnext_then(void) { return 0xFFFFFFFFu; }
 static char played[512];
+static uint32_t queued;
+const uint16_t *mp3play_queue(uint32_t *n) { *n = queued; return queuemem; }
 void mp3play_play_queue(uint32_t n, uint32_t s, uint32_t k, uint32_t p, int sh, uint32_t seed)
 {
-    (void)sh; (void)seed; int m = snprintf(played, sizeof played, "Q %u %u %u %u:", n, s, k, p);
+    (void)sh; (void)seed; queued = n; int m = snprintf(played, sizeof played, "Q %u %u %u %u:", n, s, k, p);
     for (uint32_t i = 0; i < n && i < 40u; i++) m += snprintf(played + m, sizeof played - (size_t)m, " %u", queuemem[i]);
 }
 const np_info_t *mp3play_np(void) { static np_info_t np; return &np; }

@@ -17979,3 +17979,7 @@ Evidence: HOST. `fw2/cores/uplist_core.h` (create, rename, delete, add, remove, 
 ## B-1452 (2026-12-23): User playlists on the screens, with two keyboards (branch rtl-0.9)
 
 Evidence: HOST. PLAYLISTS lists, create, rename, delete, add, remove, reorder and play in the player; names typed on a grid or a T9 keypad (Select switches). Details and what differs from the draft: PLAYLISTS_EDIT_SPEC section 6. `test_p2_playlists.py` (real `library.c` + `browser.c` driven by key presses, a rebuilt index that renumbers every track included) PASSED; keyboard layouts checked from a computer drawing with stand-in colours. Heap diag0 19,120 B, diag1 16,208 B. NOT run on a Pocket; "Save the queue as a playlist" not built.
+
+## B-1453 (2026-12-23): Save the queue as a playlist (branch rtl-0.9)
+
+Evidence: HOST. Y on the Up next page names and saves the Up next list, or the play queue when nothing is queued up. `test_p2_playlists.py` PASSED. NOT run on a Pocket.

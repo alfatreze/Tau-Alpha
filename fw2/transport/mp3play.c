@@ -328,6 +328,7 @@ P2_COLD_TEXT uint32_t mp3play_upnext_add(const uint16_t *ids, uint32_t n, int ne
     return i;
 }
 P2_COLD_TEXT const un_t *mp3play_upnext(void) { return q.up; }
+P2_COLD_TEXT const uint16_t *mp3play_queue(uint32_t *n) { *n = q.n; return q.ids; }
 P2_COLD_TEXT uint32_t mp3play_upnext_edit(int op, uint32_t i)
 {
     if (op == UNE_REMOVE) un_remove(q.up, i);

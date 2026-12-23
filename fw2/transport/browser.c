@@ -18,7 +18,7 @@ static br_t b; static uint8_t inited; static browser_view_t view;
 /* The X menu and the QUEUE tab draw through the same rows as a list. */
 enum { PG_LIST, PG_MENU, PG_QUEUE, PG_KEYB, PG_PICK, PG_DEL };
 enum { MI_NEXT, MI_ADD, MI_FAV, MI_TOLIST, MI_UNLIST, MI_RENAME, MI_DELETE };
-enum { KF_NEW, KF_NEW_ADD, KF_RENAME };                              /* what the typed name is for */
+enum { KF_NEW, KF_NEW_ADD, KF_RENAME, KF_SAVE };                              /* what the typed name is for */
 static struct { uint8_t page, sel, n_items, items[6], kf, target, layout; uint16_t qsel, qtop; uint32_t sig, ms, last; const char *note; char num[24]; kb_t kb; } ui;
 
 static void cp(char *d, const char *s, uint32_t cap) { uint32_t i = 0; for (; s[i] && i + 1u < cap; i++) d[i] = s[i]; d[i] = 0; }
@@ -132,7 +132,7 @@ P2_COLD_TEXT static void keyb_open(uint32_t kf, uint32_t target)
     const ul_t *u = ustate_lists();
     if (!u) return;
     if (kf == KF_RENAME) (void)ul_name(u, target, name, sizeof name);
-    else if (ul_count(u) >= UL_LISTS) { ui.note = "32 PLAYLISTS IS THE MOST"; ui.page = PG_LIST; return; }
+    else if (ul_count(u) >= UL_LISTS) { ui.note = "32 PLAYLISTS IS THE MOST"; return; }
     kb_open(&ui.kb, name, ui.layout); ui.kf = (uint8_t)kf; ui.target = (uint8_t)target; ui.page = PG_KEYB; ui.last = cycles();
 }
 /* the list changed: write it, forget what was resolved, and fit the cursor to the new length */
@@ -142,14 +142,22 @@ P2_COLD_TEXT static void lists_edited(void)
     library_ulist_changed();
     br_cur(&b)->count = library_br_count(br_cur(&b)->kind, br_cur(&b)->parent); br_fix(&b);
 }
-/* appends the tracks of the row under the cursor to playlist i */
-P2_COLD_TEXT static void add_to(uint32_t i)
+/* appends tracks to playlist i and writes it (a playlist just created is written even when nothing goes in) */
+P2_COLD_TEXT static void add_ids(uint32_t i, const uint16_t *ids, uint32_t n)
 {
-    ul_t *u = ustate_lists(); int track; const uint32_t n = menu_ids(&track); const uint16_t *ids = library_orig_buf();
+    ul_t *u = ustate_lists();
     uint32_t done = 0;
     while (u && done < n && ul_add(u, i, library_track_key(ids[done]))) done++;
     if (done < n) ui.note = "PLAYLIST IS FULL"; else if (n) ui.note = "ADDED TO PLAYLIST";
-    lists_edited();                                                  /* also writes a playlist just created */
+    lists_edited();
+}
+P2_COLD_TEXT static void add_to(uint32_t i) { int track; const uint32_t n = menu_ids(&track); add_ids(i, library_orig_buf(), n); }          /* the row under the cursor */
+/* "Save as playlist": the Up next list when it has anything, else the whole play queue */
+P2_COLD_TEXT static const uint16_t *save_source(uint32_t *n)
+{
+    const un_t *u = mp3play_upnext();
+    if (u->n) { *n = u->n; return u->id; }
+    return mp3play_queue(n);
 }
 P2_COLD_TEXT int browser_typing(void) { return ui.page == PG_KEYB; }     /* Select then switches keyboards: it must not arrive as B as well */
 P2_COLD_TEXT static void keyb_key(uint32_t edge)
@@ -161,17 +169,19 @@ P2_COLD_TEXT static void keyb_key(uint32_t edge)
         if (!(edge & map[m].pad)) continue;
         int r = kb_key(&ui.kb, map[m].key, ui.ms);
         ui.layout = ui.kb.layout;
-        if (r == KBR_CANCEL) { ui.page = PG_LIST; return; }
+        if (r == KBR_CANCEL) { ui.page = ui.kf == KF_SAVE ? PG_QUEUE : PG_LIST; return; }
         if (map[m].key == KBK_DONE && !ui.kb.len && ui.kf != KF_RENAME) r = KBR_DONE;      /* an empty name takes the automatic one */
         if (r != KBR_DONE) continue;
         ul_t *u = ustate_lists(); char name[UL_NAME + 1u];
-        ui.page = PG_LIST;
+        ui.page = ui.kf == KF_SAVE ? PG_QUEUE : PG_LIST;
         if (!u) return;
         if (ui.kb.len) cp(name, ui.kb.text, sizeof name); else ul_default_name(u, name);
         if (ui.kf == KF_RENAME) { if (ul_rename(u, ui.target, name)) lists_edited(); else ui.note = "NO ROOM"; return; }
         const int i = ul_create(u, name);
         if (i < 0) { ui.note = "NO ROOM"; return; }
-        if (ui.kf == KF_NEW_ADD) add_to((uint32_t)i); else { ui.note = "PLAYLIST CREATED"; lists_edited(); }
+        if (ui.kf == KF_NEW_ADD) add_to((uint32_t)i);
+        else if (ui.kf == KF_SAVE) { uint32_t n; const uint16_t *ids = save_source(&n); add_ids((uint32_t)i, ids, n); }
+        else { ui.note = "PLAYLIST CREATED"; lists_edited(); }
     }
 }
 P2_COLD_TEXT static void pick_key(uint32_t edge)
@@ -260,6 +270,11 @@ P2_COLD_TEXT static int queue_key(uint32_t edge, int sel)
 {
     const uint32_t n = mp3play_upnext()->n;
     if (edge & (KEY_B | KEY_L1 | KEY_R1)) { ui.page = PG_LIST; return 0; }
+    if (edge & KEY_Y) {                                                 /* save the list (or, with nothing queued, the play queue) as a new playlist */
+        uint32_t k; (void)save_source(&k);
+        if (k) keyb_open(KF_SAVE, 0); else ui.note = "NOTHING TO SAVE";
+        return 0;
+    }
     if (!n) return 0;
     if (edge & KEY_UP)   { if (sel) ui.qsel = (uint16_t)mp3play_upnext_edit(UNE_UP, ui.qsel); else ui.qsel = (uint16_t)(ui.qsel ? ui.qsel - 1u : n - 1u); }
     if (edge & KEY_DOWN) { if (sel) ui.qsel = (uint16_t)mp3play_upnext_edit(UNE_DOWN, ui.qsel); else ui.qsel = (uint16_t)(ui.qsel + 1u < n ? ui.qsel + 1u : 0u); }

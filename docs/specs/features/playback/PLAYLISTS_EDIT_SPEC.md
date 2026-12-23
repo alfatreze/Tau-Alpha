@@ -30,7 +30,8 @@ Decided (2026-12-20): Omega does all operations. Defaults taken, to adjust in te
 - **Where:** PLAYLISTS on Home (shown whenever the user-state file exists), Omega's lists first, then the user's, then "+ NEW PLAYLIST".
 - **X on a row:** an artist-free row (track, album, list) offers Play next, Add to queue and **Add to playlist** (pick one or make one). X on one of your playlists adds **Rename** and **Delete** (delete asks: A deletes, B keeps). Inside your playlist, X on a track offers **Remove from playlist**; **Select+Up/Down** moves it.
 - **Keyboard:** A presses, B deletes (empty name: cancels), X space, Y case, Select or L1 switches grid and T9, R1 finishes. An empty name takes "Playlist N".
+- **Save the queue:** on the Up next page (L1/R1), **Y** asks for a name and saves the Up next list, or the whole play queue when nothing is queued up (up to 300 tracks).
 - **Missing files** show as "(FILE MISSING)" (or "(TWO FILES MATCH)") and are skipped on play; Remove takes them out.
 - **Storage:** `tau-user.bin` section `PLST`, rewritten after each edit. Keys do not depend on the library build.
-- **Differences from section 1:** remove is in the X menu, not on X directly; no "editable" tag on user lists; "Save the queue as a playlist" and "remove all missing" are **not built**. Deleting a playlist shifts the ones after it: if the deleted or a later one is playing, turning shuffle off afterwards may rebuild from another list.
+- **Differences from section 1:** remove is in the X menu, not on X directly; no "editable" tag on user lists; "remove all missing" is **not built**. Deleting a playlist shifts the ones after it: if the deleted or a later one is playing, turning shuffle off afterwards may rebuild from another list.
 - **Test:** `sim/test_p2_playlists.py` drives the real library and browser code with key presses. NOT covered: drawing on the Pocket, saving across Quit and power-off.
