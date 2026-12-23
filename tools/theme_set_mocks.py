@@ -42,8 +42,10 @@ T = [
  ("PINK", "Classic Pink", ("#1F0812","#FFE9F2","pink:#FF8FC0 blush:#FFC1DB hot:#FF4F9A mint:#8CF0C8"), ("#FFC9DE","#35041B","raspberry:#A30F55 plum:#5E1450 ink:#35041B pine:#0C5A40")),
  ("BERRY", "GBC Berry", ("#1C0311","#FFE4F0","berry:#F0408A punch:#FF7A9C cream:#FFD9A8"), ("#F3C3D6","#2E0018","berry:#8C0F48 currant:#4E0A3A ink:#2E0018")),
  ("GLOW", "Glow in the Dark", ("#020A04","#D9FFD2","glow:#8CFF66 lemon:#F2FF66 aqua:#63E8FF"), ("#D5E8B8","#132308","lcd:#132308 olive:#4A5200 pine:#0A4A48")),
- ("DMG", "the 1989 original's four-green screen", ("#0F380F","#C8E048","lcd:#9BBC0F magenta:#E070A8 blue:#90A8F0","#306230","#D8F070",("#8BAC0F","#D8F070","#FF8AC0")),
-                           ("#9BBC0F","#0F380F","lcd:#0F380F magenta:#70103C blue:#182868","#306230","#C8E048",("#0F380F","#4A3000","#801048"))),
+ ("DMG", "the original four-shade look, crisp", ("#081820","#E0F8D0","lcd:#B4E35A magenta:#F27CB4 blue:#8FB4FF","#346856","#E0F8D0",("#88C070","#E0F8D0","#FF7AAE")),
+                           ("#E0F8D0","#081820","lcd:#285C3C magenta:#951A58 blue:#22348A","#88C070","#081820",("#346856","#8A5A00","#951A58"))),
+ ("CLASSIC GB", "the 1989 screen as it looked: olive, low contrast", ("#203820","#A8B05A","olive:#A8B05A pale:#C4CC78","#34502A","#C4CC78",("#8A9A48","#A8B05A","#D0D888")),
+                           ("#A0A850","#1C3418","ink:#1C3418 moss:#3C5824","#8C9840","#1C3418",("#1C3418","#34501F","#4C6428"))),
  ("CLEAR", "Trans Clear", ("#1B2024","#F3F8F8","frost:#E4F4F4 ice:#9BDCF0 circuit:#7ED957 copper:#F0A050"), ("#E9EDEA","#1C2426","smoke:#3C4648 petrol:#05607A pcb:#1D6B2A copper:#8A4A10")),
  ("SILVER", "Classic Silver, Black and Noir aluminium", ("#14171C","#EEF2F7","chrome:#DDE6F0 cyan:#62E8FF magenta:#FF7AE0 violet:#A98BFF","#C3CBD6","#0C1016",("#62E8FF","#C89BFF","#FF5FC8")),
                            ("#CBD1D9","#0D1117","noir:#0D1117 petrol:#005566 magenta:#900A6C violet:#4B149E","#10141A","#EEF2F7",("#005F73","#5A1FB0","#A0106E"))),
@@ -52,32 +54,36 @@ T = [
  ("SUPREME", "Supreme glossy red", ("#B0001A","#FFFFFF","white:#FFFFFF lemon:#FFE873","#FFFFFF","#B0001A",("#FFFFFF","#FFE14A","#7FF5FF")),
                            ("#FFFFFF","#111111","red:#C2001D black:#111111","#C2001D","#FFFFFF",("#111111","#8A5A00","#C2001D"))),
 ]
+LOW = {"CLASSIC GB": dict(acc=3.0, dim=3.0, zone=2.4, sep=.06, zsep=.05, clip=.08)}
+def floor(t): return {**dict(acc=4.5, dim=4.5, zone=3.0, sep=.075, zsep=.08, clip=.15), **LOW.get(t[0], {})}
 def build(t, mode):
-    spec = t[2 if mode == "dark" else 3]
+    spec = t[2 if mode == "dark" else 3]; L = floor(t)
     bg, tx = q(rgb(spec[0])), q(rgb(spec[1]))
     th = {"bg": bg, "text": fit(tx, bg, 4.5), "surface": q(mix(bg, tx, .13)), "track": q(mix(bg, tx, .2))}
     th["chrome"] = q(rgb(spec[3])) if len(spec) > 3 else q(mix(bg, tx, .09))
     th["onchrome"] = fit(q(rgb(spec[4])) if len(spec) > 3 else tx, th["chrome"], 4.5)
-    dt = next(i/100 for i in range(55, 101) if cr(q(mix(bg, tx, i/100)), bg) >= 4.5)
+    dt = next(i/100 for i in range(55, 101) if cr(q(mix(bg, tx, i/100)), bg) >= L["dim"])
     th["dim"] = q(mix(bg, tx, dt))
     zones = spec[5] if len(spec) > 5 else ("#2FBF71", "#FFB000", "#FF3B30")
-    th["zones"] = [fit(q(rgb(z)), bg, 3.0) for z in zones]
+    th["zones"] = [fit(q(rgb(z)), bg, L["zone"]) for z in zones]
     acc = []
     for n, h in P(spec[2]):
-        c = fit(q(rgb(h)), bg, 4.5)
-        near = [m for m, o, _ in acc if de(c, o) < .075]
+        c = fit(q(rgb(h)), bg, L["acc"])
+        near = [m for m, o, _ in acc if de(c, o) < L["sep"]]
         if near: NOTES.append(f"{t[0]} {mode}: {n} too close to {near[0]}, dropped"); continue
         # clip/alert colour: the one farthest from this accent among those that show on the background
         cands = [th["zones"][2], fit((255, 214, 0), bg, 3), fit((0, 220, 255), bg, 3), th["text"]]
-        clip = cands[0] if de(cands[0], c) >= .15 else max(cands, key=lambda x: de(x, c))
+        clip = cands[0] if de(cands[0], c) >= L["clip"] else max(cands, key=lambda x: de(x, c))
         acc.append((n, c, clip))
+    if t[0] == "CLASSIC GB":                 # monochrome: the clip cell is the other end of the screen's shades, never red or cyan
+        acc = [(n, c, max([th["text"], *th["zones"], q(mix(bg, c, .35))], key=lambda x: de(x, c))) for n, c, _ in acc]
     th["acc"] = acc
     for n, c, clip in acc:
-        if de(c, clip) < .15: NOTES.append(f"{t[0]} {mode}: {n} has no distinct clip colour")
+        if de(c, clip) < L["clip"]: NOTES.append(f"{t[0]} {mode}: {n} has no distinct clip colour")
     z = th["zones"]
-    if min(de(z[0], z[1]), de(z[1], z[2]), de(z[0], z[2])) < .08: NOTES.append(f"{t[0]} {mode}: meter zones too alike")
+    if min(de(z[0], z[1]), de(z[1], z[2]), de(z[0], z[2])) < L["zsep"]: NOTES.append(f"{t[0]} {mode}: meter zones too alike")
     for n in ("text", "dim"):
-        if cr(th[n], bg) < 4.5: NOTES.append(f"{t[0]} {mode}: {n} contrast")
+        if cr(th[n], bg) < (4.5 if n == "text" else L["dim"]): NOTES.append(f"{t[0]} {mode}: {n} contrast")
     return th
 def panel(t, mode, th):
     W, Hh = 400, 212

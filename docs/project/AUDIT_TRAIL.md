@@ -18040,3 +18040,9 @@ Evidence: design mocks and computed colour checks only; no firmware change, noth
 Evidence: design mock and computed checks only.
 
 - A nineteenth theme inspired by the original Game Boy's four greens, with the console's magenta and blue as the other two accents.
+
+## B-1463 (2026-12-23): DMG reworked and CLASSIC GB added (owner request)
+
+Evidence: design mocks and computed checks only.
+
+- DMG uses a crisper four-shade palette with a clearer sung line; CLASSIC GB follows the original screen's muted olive and uses lower contrast floors (accents and dim 3:1, VU zones 2.4:1; monochrome, so no red).
