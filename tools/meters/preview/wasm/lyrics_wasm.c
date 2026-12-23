@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 alfatreze
 /* LYRICS for the meter lab (Tau Omega's Meter Lab, tools/meters/preview/index.html): the pack's OWN drawing source (fw2/ui/meter_lyrics.c, as the pack builds it with P2_PACK) compiled to WebAssembly, so the preview is
  * the firmware's code, not a port that can drift (owner decision D-M15: every Player 2 meter has a module). Scaffolded by tools/player2/new_meter.py: the engine calls the meter makes (gfx_rect, gfx_text and the player's lyric row) become
  * imports of the module and land in the lab's framebuffer (tools/meters/preview/tau_fb.js); a meter that uses another engine call adds its import here, the adapter's environment (meters/_wasm_meter.js) and a model in

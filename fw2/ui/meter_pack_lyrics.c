@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 alfatreze
 /* LYRICS as a loadable meter pack: meter_lyrics.c included under P2_PACK (its real code exists only there), the services redirected to the host table the entry point receives,
  * the descriptor the firmware reads. Scaffolded
  * by tools/player2/new_meter.py: see meter_pack_winamp_bars.c for the pattern. Build: tools/player2/pack_meter.py lyrics. */
