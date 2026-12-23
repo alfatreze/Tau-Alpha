@@ -32,19 +32,18 @@ P2_COLD_TEXT static void key_cell(uint32_t x, uint32_t y, uint32_t w, uint32_t h
     gfx_rect(x + 1u, y + 1u, w - 2u, h - 2u, on ? SELBG : BG);
     gfx_text(x + (w - gfx_text_width(s)) / 2u, y + (h - 16u) / 2u, s, on ? UI_ON_ACCENT : FG, on ? SELBG : BG);
 }
-P2_COLD_TEXT static void keyboard_draw(const browser_view_t *v)
+P2_COLD_TEXT void keyboard_draw_kb(const kb_t *k, const char *head, const char *hint, int clear)
 {
-    const kb_t *k = v->kb;
     static const char *const t9[12] = { "1 .-'&", "2 abc", "3 def", "4 ghi", "5 jkl", "6 mno", "7 pqrs", "8 tuv", "9 wxyz", "Aa", "0 space", "delete" };
     static const char *const cases[3] = { "Abc", "ABC", "abc" };
-    if (foot_ch != -2 - (int)k->layout) { gfx_rect(0, 0, GFX_W, GFX_H, BG); foot_ch = -2 - (int)k->layout; }   /* clear only on arrival and on a layout change */
+    if (clear) gfx_rect(0, 0, GFX_W, GFX_H, BG);
     gfx_rect(0, 0, GFX_W, 32, BG); gfx_rect(0, 70, GFX_W, 32, BG);
-    gfx_text(20, 6, v->head, ACC, BG);
+    gfx_text(20, 6, head, ACC, BG);
     gfx_text(GFX_W - 20 - gfx_text_width(cases[k->shift % 3u]), 6, cases[k->shift % 3u], DIM, BG);
     char line[KB_MAX + 2u]; uint32_t n = 0; for (; k->text[n]; n++) line[n] = k->text[n]; line[n] = 0;
     const char *show = line; while (*show && gfx_text_width(show) > GFX_W - 60u) show++;              /* a long name: its end */
     gfx_rect(16, 34, GFX_W - 32, 30, UI_FAINT); gfx_rect(18, 36, GFX_W - 36, 26, BG);
-    if (n) gfx_text(24, 41, show, FG, BG); else gfx_text(24, 41, v->rows[0], DIM, BG);
+    if (n) gfx_text(24, 41, show, FG, BG); else gfx_text(24, 41, hint, DIM, BG);
     gfx_text(24 + (n ? gfx_text_width(show) : 0u), 41, "_", ACC, BG);
     if (k->layout == KB_T9) {
         if (k->pend && k->len) {                                            /* the pending key's characters, the current one marked */
@@ -60,6 +59,13 @@ P2_COLD_TEXT static void keyboard_draw(const browser_view_t *v)
     }
     gfx_text(20, 322, k->layout == KB_T9 ? "A PRESS  B DELETE  X SPACE  Y CASE" : "A TYPE  B DELETE  X SPACE  Y CASE", DIM, BG);
     gfx_text(20, 340, k->layout == KB_T9 ? "SELECT KEYBOARD  R1 DONE" : "SELECT T9 PAD  R1 DONE", DIM, BG);
+}
+
+P2_COLD_TEXT static void keyboard_draw(const browser_view_t *v)
+{
+    const int8_t mark = (int8_t)(-2 - (int)v->kb->layout);              /* clear only on arrival and on a layout change */
+    keyboard_draw_kb(v->kb, v->head, v->rows[0], foot_ch != mark);
+    foot_ch = mark;
 }
 
 void browser_view_enter(void)

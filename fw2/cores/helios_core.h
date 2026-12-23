@@ -16,7 +16,7 @@
 #define HL_VOFF 4u
 #define HL_VACT 360u
 #define HL_LEAD 3u                      /* lines of margin ahead of the prefetch line */
-#define HL_MAX_REGIONS 16u
+#define HL_MAX_REGIONS 20u
 #define HL_WHOLE 0xFFFFu                /* y1 for a region with no stated extent */
 
 /* vc: the video line counter (0 when outside the picture area counts as blanking); beam_ok: the bitstream has a beam counter. y0 inclusive, y1 exclusive, in framebuffer rows. */

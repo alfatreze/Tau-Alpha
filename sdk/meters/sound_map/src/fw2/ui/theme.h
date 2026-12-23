@@ -42,6 +42,12 @@ uint32_t    theme_accent_count(uint32_t theme);
 const char *theme_accent_name(uint32_t theme, uint32_t acc);
 void        theme_set(uint32_t theme, uint32_t pol, uint32_t acc);   /* validates, applies, sets th_changed */
 void        theme_pick_step(int dir);           /* L1/R1: the next / previous accent of the theme */
+/* User themes (the on-device editor): they sit after the built-in ones, so theme indices run built-in, user, card. */
+struct tg_theme_s;
+void        theme_user_load(void);              /* once, after the saved data is read */
+int         theme_user_save(void);              /* 0 = could not */
+uint32_t    theme_user_first(void);
+void        theme_reapply(void);                /* the colours of the current theme changed */
 /* the THEM section loader (theme_file.c): fills the file themes; the built-in theme 0 supplies the roles a file does not carry */
 void        theme_file_load(const uint8_t *base, uint32_t total);
 uint16_t    theme_file_role(uint32_t file_idx, uint32_t pol, uint32_t role);

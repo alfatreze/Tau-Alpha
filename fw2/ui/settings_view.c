@@ -39,12 +39,12 @@ static mg_t menu; static uint32_t vals[V_COUNT], dirty; static uint8_t resume;  
 
 #define TH_MENU_MAX 32u
 /* the ACCENT list is the selected theme's own */
+static uint32_t accent_shown = 0xFFFFFFFFu;
 P2_COLD_TEXT static void accent_choices(void)
 {
     static const char *names[TG_ACC_MAX];
-    static uint32_t shown = 0xFFFFFFFFu;
-    if (shown == th_theme) return;
-    shown = th_theme;
+    if (accent_shown == th_theme) return;
+    accent_shown = th_theme;
     uint32_t n = theme_accent_count(th_theme); if (n > TG_ACC_MAX) n = TG_ACC_MAX;
     for (uint32_t i = 0; i < n; i++) names[i] = theme_accent_name(th_theme, i);
     mg_set_choice(V_COLOUR, names, n);
@@ -127,7 +127,7 @@ int settings_view_input(uint32_t edge)
         else if (e.id == V_XFEED) mp3play_xfeed_set(e.value);
         pull();
         break;
-    case EF_ACTION: resume = 1; return e.id == ACT_INFO ? V_INFO : e.id == ACT_HALCYON ? V_HALCYON : e.id == ACT_CHECK ? V_CHECK : e.id == ACT_CONTROLS ? V_CONTROLS : e.id == ACT_HELP ? V_HELP : e.id == ACT_ABOUT ? V_ABOUT : V_REPORT;
+    case EF_ACTION: resume = 1; return e.id == ACT_INFO ? V_INFO : e.id == ACT_HALCYON ? V_HALCYON : e.id == ACT_CHECK ? V_CHECK : e.id == ACT_CONTROLS ? V_CONTROLS : e.id == ACT_HELP ? V_HELP : e.id == ACT_ABOUT ? V_ABOUT : e.id == ACT_THEMES ? V_THEMEEDIT : V_REPORT;
     case EF_CLOSE: return V_NOWPLAYING;
     default: break;
     }
@@ -171,6 +171,7 @@ void settings_view_init_choices(void)
     uint32_t n = theme_count(); if (n > TH_MENU_MAX) n = TH_MENU_MAX;
     for (uint32_t i = 0; i < n; i++) theme_names[i] = theme_name(i);
     mg_set_choice(V_THEME, theme_names, n);
+    accent_shown = 0xFFFFFFFFu;
     accent_choices();
     static const char *const xf_none[] = { "N/A" };
     if (!mp3play_xfeed_present()) mg_set_choice(V_XFEED, xf_none, 1);                   /* a bitstream without the stage: the row shows it and cannot be opened */

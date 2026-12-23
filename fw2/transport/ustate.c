@@ -70,6 +70,17 @@ P2_COLD_TEXT uint32_t ustate_fav_word(uint32_t w)
 P2_COLD_TEXT ul_t *ustate_lists(void) { return us_on && !us_s.locked ? &us_ul : 0; }
 P2_COLD_TEXT int ustate_lists_save(void) { return us_on && !us_s.locked && us_commit(&us_io, &us_s, library_build_id(), 0, 0, us_ul.p, us_ul.len) == 0; }
 
+/* ---- user themes: one section, read and written whole ---- */
+P2_COLD_TEXT uint32_t ustate_themes_load(uint8_t *dst, uint32_t cap)
+{
+    uint32_t at = 0, len = 0;
+    if (!us_on || !us_find(&us_io, &us_s, US_UTHM, &at, &len)) return 0;
+    if (len > cap) len = cap;
+    for (uint32_t i = 0; i < len; i++) dst[i] = (uint8_t)us_get8(&us_io, at + i);
+    return len;
+}
+P2_COLD_TEXT int ustate_themes_save(const uint8_t *src, uint32_t len) { return us_on && !us_s.locked && us_commit_blob(&us_io, &us_s, library_build_id(), 0, 0, US_UTHM, src, len) == 0; }
+
 /* ---- play statistics ---- */
 P2_COLD_TEXT static uint32_t today(void)          /* days since 1970 by the Pocket's clock as sent at boot plus the running time; 0 = no clock */
 {

@@ -11,7 +11,7 @@
   "fw2/gfx/gfx.h": "ade7458b47ed684c6464e58cb95e067c6b812f7ba761762ff41dc0091f08881e",
   "fw2/ui/meter.h": "53c43df5e4597ebd0d2478181f9feb7ac50e24fdbe0b21c37795aed3b1ca4854",
   "fw2/ui/meter_winamp_bars.c": "6550ecdf0cac2c6018c51c13b9aa3342830c010a9569cf50885bbe1c12cd5db8",
-  "fw2/ui/theme.h": "c7715743d8e7e7cb22fe9789e2be56b3aca7d9dcc8a9f5fbcc516bfe52ebeb5b",
+  "fw2/ui/theme.h": "bf7d3eb620bc7b798160bf1b1afa20556e660d9eb7feb9ae8b76570f194e1363",
   "tools/meters/preview/wasm/winamp_bars_wasm.c": "10e54cebe6e91f46b1e37c7fa52c49124efb411152495402fa2c1d01ba27664b"
  }
 }META*/

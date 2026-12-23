@@ -18081,3 +18081,11 @@ Evidence: host tests and firmware builds only (DIAG 0/1 heap gap 20144 / 17232 B
 - Bottom bar uses the theme's footer roles. The sung lyric line is drawn in the text colour with an accent marker.
 - Fixed-colour waterfall and VU windows stay dark on light backgrounds; the sound map clip cell uses the theme's clip colour. Meter previews and the SDK copies rebuilt.
 - Still open: the on-device theme editor.
+
+## B-1469 (2026-12-23): on-device theme editor, goal 9.8 phase 3 (branch rtl-0.9)
+
+Evidence: host tests, computer renders and firmware builds only (DIAG 0/1 heap gap 19600 / 16688 B, floors 18112 / 15168); nothing run on a Pocket, nothing written to the card.
+
+- Settings > Appearance > MY THEMES: up to eight user themes, perceptual colour grid with REFINE, accents managed on a strip, colours used as picked with a readable version offered (owner's design choices). Stored as `UTHM` in `tau-user.bin`.
+- `helios_core.h` region limit raised from 16 to 20. The on-screen keyboard is shared with the library (`keyboard_draw_kb`). Meter previews and SDK copies rebuilt.
+- Not checked: how long a picker redraw takes from the cold code, the colours on the Pocket screen, saving across a restart, a core without the user-state slot.

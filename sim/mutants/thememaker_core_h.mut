@@ -1,0 +1,13 @@
+# Mutants of fw2/cores/thememaker_core.h
+file: fw2/cores/thememaker_core.h
+macro: BUG
+=== mutant 1: removing an accent leaves the light mode's list alone
+<<< find
+    for (uint32_t m = 0; m < 2u; m++) { for (uint32_t i = at; i + 1u < t->n_acc; i++) t->m[m].acc[i] = t->m[m].acc[i + 1u]; t->m[m].acc[t->n_acc - 1u] = 0u; }
+>>> replace
+    for (uint32_t m = 0; m < 1u; m++) { for (uint32_t i = at; i + 1u < t->n_acc; i++) t->m[m].acc[i] = t->m[m].acc[i + 1u]; t->m[m].acc[t->n_acc - 1u] = 0u; }
+=== mutant 2: a damaged record is accepted
+<<< find
+    if (!ok) { s->n = 0; }
+>>> replace
+    if (!ok && len < TM_HEAD) { s->n = 0; }

@@ -279,6 +279,7 @@ test-host:
 	$(PYTHON) sim/test_p2_menupages.py
 	$(PYTHON) sim/test_p2_halcyon_sel.py
 	$(PYTHON) sim/test_p2_theme.py
+	$(PYTHON) sim/test_p2_thememaker.py
 	$(PYTHON) sim/test_p2_queue.py
 	$(PYTHON) sim/test_p2_gain.py
 	$(PYTHON) sim/test_p2_flac2.py

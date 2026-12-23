@@ -21,4 +21,7 @@ int ustate_totals(uint32_t n_tracks, uint32_t *listened_s, uint32_t *played);   
 struct ul_s;
 struct ul_s *ustate_lists(void);
 int ustate_lists_save(void);
+/* The user themes' section, whole (cores/thememaker_core.h): the bytes read (0 = none), and writing them back. */
+uint32_t ustate_themes_load(uint8_t *dst, uint32_t cap);
+int ustate_themes_save(const uint8_t *src, uint32_t len);
 #endif

@@ -6,23 +6,38 @@
 #include "../cores/theme_core.h"
 #define TG_FN static __attribute__((unused)) P2_COLD_TEXT
 #include "../cores/theme_seeds.h"           /* th_builtin[] (generated) and theme_gen_core.h */
+#define TM_FN static __attribute__((unused)) P2_COLD_TEXT
+#include "../cores/thememaker_core.h"
+#include "../transport/ustate.h"
+#ifndef TH_USER_AT
+#define TH_USER_AT 0xA457B000u                /* the user themes while the player runs: free PSRAM above the lyrics, not the heap */
+#endif
+#define USER ((tm_set_t *)(uintptr_t)TH_USER_AT)
 
 #define R_TEXT_MODE 0x80000114u   /* write bit 0 = 1 selects the light-polarity text weight table; read bit 31 = the bitstream has it */
 uint16_t th_role[TR_COUNT];
 uint8_t th_theme, th_pol, th_pal, th_file_n, th_file_err, th_changed;
 static uint8_t text_mode_hw;
 
-uint32_t theme_count(void) { return TH_BUILTIN_N + th_file_n; }
-P2_COLD_TEXT const char *theme_name(uint32_t i) { return i < TH_BUILTIN_N ? th_builtin[i].name : theme_file_name(i - TH_BUILTIN_N); }
+static uint32_t user_n(void) { return USER->n; }
+uint32_t theme_count(void) { return TH_BUILTIN_N + user_n() + th_file_n; }
+/* the seeds of a built-in or user theme; 0 for a card theme, which has finished colours instead */
+P2_COLD_TEXT const tg_theme_t *theme_seed(uint32_t i) { return i < TH_BUILTIN_N ? &th_builtin[i] : i - TH_BUILTIN_N < user_n() ? &USER->t[i - TH_BUILTIN_N] : 0; }
+P2_COLD_TEXT const char *theme_name(uint32_t i) { const tg_theme_t *t = theme_seed(i); return t ? t->name : theme_file_name(i - TH_BUILTIN_N - user_n()); }
 /* a card theme (THEM) carries finished roles and no accent list: it has one accent */
-P2_COLD_TEXT uint32_t theme_accent_count(uint32_t i) { return i < TH_BUILTIN_N ? th_builtin[i].n_acc : 1u; }
+P2_COLD_TEXT uint32_t theme_accent_count(uint32_t i) { const tg_theme_t *t = theme_seed(i); return t ? t->n_acc : 1u; }
 P2_COLD_TEXT const char *theme_accent_name(uint32_t i, uint32_t a)
 {
-    if (i >= TH_BUILTIN_N) return "THEME";
+    static const char *const mine[TG_ACC_MAX] = { "ACCENT 1", "ACCENT 2", "ACCENT 3", "ACCENT 4", "ACCENT 5", "ACCENT 6", "ACCENT 7", "ACCENT 8", "ACCENT 9", "ACCENT 10", "ACCENT 11" };
+    if (i >= TH_BUILTIN_N) return theme_seed(i) ? mine[a < TG_ACC_MAX ? a : 0u] : "THEME";
     const char *s = th_builtin_acc[i];
     for (; a && *s; a--) { while (*s) s++; s++; }
     return *s ? s : th_builtin_acc[i];
 }
+uint32_t theme_user_first(void) { return TH_BUILTIN_N; }
+P2_COLD_TEXT tm_set_t *theme_user_set(void) { return ustate_present() ? USER : 0; }
+P2_COLD_TEXT void theme_user_load(void) { tm_load(USER, (const uint8_t *)USER, ustate_themes_load((uint8_t *)USER, TM_BYTES)); }
+P2_COLD_TEXT int theme_user_save(void) { return ustate_themes_save((const uint8_t *)USER, tm_length(USER)); }
 
 P2_COLD_TEXT static void roles_of(const tg_theme_t *t, uint32_t p, uint32_t acc, uint16_t *r)
 {
@@ -44,9 +59,10 @@ P2_COLD_TEXT uint16_t theme_builtin_role(uint32_t pol, uint32_t role)
 P2_COLD_TEXT static void apply(void)
 {
     const uint32_t p = th_pol ? 1u : 0u;
-    if (th_theme < TH_BUILTIN_N) roles_of(&th_builtin[th_theme], p, th_pal, th_role);
+    const tg_theme_t *const seed = theme_seed(th_theme);
+    if (seed) roles_of(seed, p, th_pal, th_role);
     else {                                                    /* a card theme: its own roles; the accent is its splash bar, and the roles newer than the file format follow from them */
-        for (uint32_t i = 0; i < TR_COUNT; i++) th_role[i] = theme_file_role(th_theme - TH_BUILTIN_N, p, i);
+        for (uint32_t i = 0; i < TR_COUNT; i++) th_role[i] = theme_file_role(th_theme - TH_BUILTIN_N - user_n(), p, i);
         const uint16_t acc = tg_fit(th_role[TR_SPLASH_BAR], th_role[TR_BG_BOTTOM], 45u);
         th_role[TR_ACCENT] = acc; th_role[TR_ACCENT2] = th_role[TR_ERROR]; th_role[TR_BG_TOP] = th_role[TR_BG_BOTTOM];
         th_role[TR_CHROME] = th_role[TR_SURFACE]; th_role[TR_ON_CHROME] = th_role[TR_TEXT_PRIMARY]; th_role[TR_ON_CHROME_DIM] = th_role[TR_TEXT_SECONDARY];
@@ -58,6 +74,7 @@ P2_COLD_TEXT static void apply(void)
 void theme_init(void)
 {
     text_mode_hw = (uint8_t)((REG_RD(R_TEXT_MODE) >> 31) & 1u);
+    tm_load(USER, (const uint8_t *)USER, 0u);                       /* none until the saved data is read (theme_user_load) */
     th_theme = 0u; th_pol = 0u; th_pal = 0u; apply();
 }
 void theme_set(uint32_t theme, uint32_t pol, uint32_t acc)
@@ -66,4 +83,6 @@ void theme_set(uint32_t theme, uint32_t pol, uint32_t acc)
     if (theme == th_theme && pol == th_pol && acc == th_pal) return;
     th_theme = (uint8_t)theme; th_pol = (uint8_t)pol; th_pal = (uint8_t)acc; apply();
 }
+/* the theme in use was edited, or the list changed under it */
+void theme_reapply(void) { if (th_theme >= theme_count()) th_theme = 0u; if (th_pal >= theme_accent_count(th_theme)) th_pal = 0u; apply(); }
 void theme_pick_step(int dir) { theme_set(th_theme, th_pol, tc_pick_step(th_pal, theme_accent_count(th_theme), dir)); }

@@ -13,6 +13,7 @@
 #define TG_NAME 12u                          /* including the NUL */
 #define TG_MONO 1u                           /* one hue only: the sound map's clip cell is another shade, never a contrasting hue */
 #define TG_FOOT_TEXT 2u                      /* the lit footer icon takes the footer's text colour, not the accent */
+#define TG_EXACT 4u                          /* a user theme: the picked colours are drawn as picked (the editor suggests a readable one, it does not impose it) */
 typedef struct { uint16_t bg, text, chrome, onchrome, zone[3], acc[TG_ACC_MAX]; } tg_mode_t;
 typedef struct { char name[TG_NAME]; uint8_t flags, n_acc, floor_acc, floor_dim, floor_zone, pad; tg_mode_t m[2]; } tg_theme_t;   /* floors: contrast x 10 */
 typedef struct {
@@ -66,15 +67,17 @@ TG_FN void tg_derive(const tg_theme_t *t, uint32_t mode, uint32_t acc, tg_out_t 
 {
     const tg_mode_t *m = &t->m[mode & 1u];
     const uint32_t n = t->n_acc > TG_ACC_MAX ? TG_ACC_MAX : t->n_acc;
-    const uint16_t bg = m->bg, tx = tg_fit(m->text, bg, 45u);
+    const int exact = (t->flags & TG_EXACT) != 0u;
+    const uint16_t bg = m->bg, tx = exact ? m->text : tg_fit(m->text, bg, 45u);
     o->bg = bg; o->text = tx;
     o->surface = tg_mix(bg, tx, 10u, 100u); o->track = tg_mix(bg, tx, 20u, 100u); o->faint = tg_mix(bg, tx, 40u, 100u); o->base = tg_mix(bg, tx, 6u, 100u);
     o->dim = tx;
     for (uint32_t i = 35u; i <= 100u; i++) { const uint16_t x = tg_mix(bg, tx, i, 100u); if (tg_passes(x, bg, t->floor_dim)) { o->dim = x; break; } }
-    o->chrome = m->chrome; o->on_chrome = tg_fit(m->onchrome, m->chrome, 45u);
+    o->chrome = m->chrome; o->on_chrome = exact ? m->onchrome : tg_fit(m->onchrome, m->chrome, 45u);
     o->on_chrome_dim = tg_fit(tg_mix(o->chrome, o->on_chrome, 1u, 2u), o->chrome, 30u);
-    o->ok = tg_fit(m->zone[0], bg, t->floor_zone); o->warn = tg_fit(m->zone[1], bg, t->floor_zone); o->danger = tg_fit(m->zone[2], bg, t->floor_zone);
-    o->accent = tg_fit(m->acc[acc < n ? acc : 0u], bg, t->floor_acc);
+    o->ok = exact ? m->zone[0] : tg_fit(m->zone[0], bg, t->floor_zone); o->warn = exact ? m->zone[1] : tg_fit(m->zone[1], bg, t->floor_zone);
+        o->danger = exact ? m->zone[2] : tg_fit(m->zone[2], bg, t->floor_zone);
+    o->accent = m->acc[acc < n ? acc : 0u]; if (!exact) o->accent = tg_fit(o->accent, bg, t->floor_acc);
     { const uint16_t c[4] = { 0u, 0xFFFFu, bg, tx };
       uint16_t best = c[0];
       for (uint32_t i = 1; i < 4u; i++) if (tg_contrast10(c[i], o->accent) > tg_contrast10(best, o->accent)) best = c[i];

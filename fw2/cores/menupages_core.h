@@ -19,7 +19,7 @@ enum { PG_HOME = 0, PG_APPEAR, PG_AUDIO, PG_PLAY, PG_DIAG, PG_CHOICE, PG_COUNT }
 #ifndef P2_DIAG
 #define P2_DIAG 1       /* (a host harness that does not say; fw2/build.sh always defines it) 1 = the Diagnostic Build, 0 = the normal build (no DIAGNOSTICS group, no INFO row) */
 #endif
-enum { ACT_INFO = 1, ACT_REPORT = 2, ACT_HALCYON = 3, ACT_CONFIGURE = 4 /* no row uses it since 0.7.5: Configure is reached from the METERS list (X) and Start+X */, ACT_CHECK = 5, ACT_CONTROLS = 6, ACT_HELP = 7, ACT_ABOUT = 8 };
+enum { ACT_INFO = 1, ACT_REPORT = 2, ACT_HALCYON = 3, ACT_CONFIGURE = 4 /* no row uses it since 0.7.5: Configure is reached from the METERS list (X) and Start+X */, ACT_CHECK = 5, ACT_CONTROLS = 6, ACT_HELP = 7, ACT_ABOUT = 8, ACT_THEMES = 9 };
 typedef struct { const char *label; uint8_t kind, arg; } mg_row_t;      /* arg: the page (GROUP), the value id (CHOICE/TOGGLE/VOL), the action (ACTION) */
 typedef struct { const char *title; const mg_row_t *rows; uint8_t n; } mg_page_t;
 typedef struct { const char *const *opt; uint8_t n; } mg_choice_t;       /* the options of a choice value, indexed by value */
@@ -35,7 +35,8 @@ static const mg_row_t mg_home_rows[] = { { "APPEARANCE", RK_GROUP, PG_APPEAR }, 
 #endif
                                          };      /* always the last row, as before */
 static const mg_row_t mg_appear_rows[] = { { "THEME", RK_CHOICE, V_THEME }, { "ACCENT", RK_CHOICE, V_COLOUR }, { "MODE", RK_CHOICE, V_MODE },
-                                           { "ALBUM ART", RK_TOGGLE, V_ART }, { "SCREEN BLANK", RK_CHOICE, V_BLANK }, { "FONT", RK_CHOICE, V_FONT } };
+                                           { "ALBUM ART", RK_TOGGLE, V_ART }, { "SCREEN BLANK", RK_CHOICE, V_BLANK }, { "FONT", RK_CHOICE, V_FONT },
+                                           { "MY THEMES", RK_ACTION, ACT_THEMES } };
 static const mg_row_t mg_audio_rows[] = { { "VOLUME", RK_VOL, V_VOLUME }, { "REPLAYGAIN", RK_CHOICE, V_RG }, { "HALCYON EQ", RK_ACTION, ACT_HALCYON },
                                           { "CROSSFEED", RK_CHOICE, V_XFEED } };
 static const mg_row_t mg_play_rows[] = { { "REPEAT", RK_CHOICE, V_REPEAT }, { "SHUFFLE", RK_TOGGLE, V_SHUFFLE }, { "TIME STRETCH (MP3)", RK_CHOICE, V_STRETCH }, { "SPEED (MP3)", RK_CHOICE, V_SPEED }, { "SEEK STEP", RK_CHOICE, V_SEEKSTEP },

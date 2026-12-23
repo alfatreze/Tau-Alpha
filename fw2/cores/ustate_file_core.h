@@ -28,6 +28,7 @@
 #define US_SEC_HDR     12u
 #define US_MAX_SECS    16u
 #define US_TRACKS      16384u
+#define US_UTHM        0x4D485455u        /* "UTHM": the user themes (cores/thememaker_core.h) */
 #define US_FAVS        0x53564146u        /* "FAVS": bitmap by track id */
 #define US_STAT        0x54415453u        /* "STAT": u32 listened seconds, then per track id { count u8, last day u16 } */
 #define US_SOVF        0x46564F53u        /* "SOVF": records { key u48, count u8, flags u8, day u16 } for a library whose build id differs */
@@ -175,7 +176,8 @@ US_FN int us_apply(const us_io_t *io, const us_edit_t *e, uint32_t favs, uint32_
 }
 /* Builds the next generation from the active one plus the edits, in the other bank, header last. plst: the new playlist section (NULL = keep the old one). lib_build is stored only when there is no
  * generation yet. Returns the number of edits dropped (unknown track id, overflow table full), or -1 = nothing written (a newer file version, or the sections do not fit). `s` is updated. */
-US_FN int us_commit(const us_io_t *io, us_scan_t *s, uint32_t lib_build, const us_edit_t *e, uint32_t n, const uint8_t *plst, uint32_t plst_len)
+/* `blob` replaces one whole section, `blob_id` (0 = none): the playlists or the user themes. A section that is not there yet is added. */
+US_FN int us_commit_blob(const us_io_t *io, us_scan_t *s, uint32_t lib_build, const us_edit_t *e, uint32_t n, uint32_t blob_id, const uint8_t *blob, uint32_t blob_len)
 {
     static const uint32_t known[4] = { US_FAVS, US_STAT, US_SOVF, US_PLST };
     if (s->locked) return -1;
@@ -183,7 +185,7 @@ US_FN int us_commit(const us_io_t *io, us_scan_t *s, uint32_t lib_build, const u
     for (uint32_t k = 0; k < 4u; k++) {
         uint32_t at = 0, l = 0; const int have = us_find(io, s, known[k], &at, &l);
         id[nsec] = known[k]; from[nsec] = have ? at : 0u; old[nsec] = have ? l : 0u;
-        len[nsec] = known[k] == US_PLST ? (plst ? plst_len : old[nsec]) : us_fixed_len(known[k]);
+        len[nsec] = blob && known[k] == blob_id ? blob_len : known[k] == US_PLST ? old[nsec] : us_fixed_len(known[k]);
         nsec++;
     }
     if (s->active >= 0) {
@@ -192,10 +194,14 @@ US_FN int us_commit(const us_io_t *io, us_scan_t *s, uint32_t lib_build, const u
             const uint32_t sid = us_word(io, p), l = us_word(io, p + 4u);
             if (sid != US_FAVS && sid != US_STAT && sid != US_SOVF && sid != US_PLST) {
                 if (nsec >= US_MAX_SECS) return -1;
-                id[nsec] = sid; from[nsec] = p + US_SEC_HDR; old[nsec] = l; len[nsec] = l; nsec++;
+                id[nsec] = sid; from[nsec] = p + US_SEC_HDR; old[nsec] = l; len[nsec] = blob && sid == blob_id ? blob_len : l; nsec++;
             }
             p += US_SEC_HDR + ((l + 3u) & ~3u);
         }
+    }
+    if (blob) {
+        uint32_t have = 0; for (uint32_t i = 0; i < nsec; i++) have |= id[i] == blob_id;
+        if (!have) { if (nsec >= US_MAX_SECS) return -1; id[nsec] = blob_id; from[nsec] = 0u; old[nsec] = 0u; len[nsec] = blob_len; nsec++; }
     }
     for (uint32_t i = 0; i < nsec; i++) {
         if (len[i] > US_BANK_BYTES) return -1;
@@ -209,10 +215,10 @@ US_FN int us_commit(const us_io_t *io, us_scan_t *s, uint32_t lib_build, const u
     uint32_t pos = base + US_HDR_BYTES, pay[4] = { 0, 0, 0, 0 };
     for (uint32_t i = 0; i < nsec; i++) {
         const uint32_t to = pos + US_SEC_HDR, bytes = (len[i] + 3u) & ~3u;
-        const int from_ram = (id[i] == US_PLST) && plst;
+        const int from_ram = blob && id[i] == blob_id;
         for (uint32_t o = 0; o < bytes; o += 4u) {
             uint32_t v = 0;
-            if (from_ram) { for (uint32_t k = 0; k < 4u && o + k < len[i]; k++) v |= (uint32_t)plst[o + k] << (8u * k); }
+            if (from_ram) { for (uint32_t k = 0; k < 4u && o + k < len[i]; k++) v |= (uint32_t)blob[o + k] << (8u * k); }
             else if (o < old[i]) { v = us_word(io, from[i] + o); if (old[i] - o < 4u) v &= (1u << (8u * (old[i] - o))) - 1u; }
             us_word_put(io, to + o, v);
         }
@@ -237,5 +243,9 @@ US_FN int us_commit(const us_io_t *io, us_scan_t *s, uint32_t lib_build, const u
     s->g[dst].valid = 1; s->g[dst].newer = 0; s->g[dst].nsec = (uint16_t)nsec; s->g[dst].seq = seq; s->g[dst].build = build; s->g[dst].used = used;
     s->active = (int)dst;
     return dropped;
+}
+US_FN int us_commit(const us_io_t *io, us_scan_t *s, uint32_t lib_build, const us_edit_t *e, uint32_t n, const uint8_t *plst, uint32_t plst_len)
+{
+    return us_commit_blob(io, s, lib_build, e, n, US_PLST, plst, plst_len);
 }
 #endif

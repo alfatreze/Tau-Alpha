@@ -99,6 +99,7 @@ int main(void)
      * service published the default over the saved one */
     theme_init();
     ustate_boot();                                                   /* before the last-played track is restored: it may come from the favorites list */
+    theme_user_load();                                               /* before the saved theme is applied: it may be one of the user's */
     if (ustate_present()) { library_set_favs(ustate_fav_word); library_set_stats(ustate_top); library_set_ulists(ulists_ro); }
     if (!counters_aout_init) {                                       /* the assets (user Halcyon presets) are read before the saved preset is applied */
         mp3play_init(caps.cymo); assets_load(); hand_out_assets();
@@ -141,9 +142,10 @@ int main(void)
         else if (cur == V_REPORT) { if (edge) views_input(edge); }
         else if ((rel & KEY_START) && !st_used)                                               /* Start: Settings (closes Settings or the library) */
             views_switch(cur == V_SETTINGS || cur == V_LIBRARY || cur == V_CHAPTERS || cur == V_HALCYON ||
-                           cur == V_CONFIGURE || cur == V_CONTROLS || cur == V_HELP || cur == V_ABOUT ? V_NOWPLAYING : V_SETTINGS);
+                           cur == V_CONFIGURE || cur == V_CONTROLS || cur == V_HELP || cur == V_ABOUT || cur == V_THEMEEDIT ? V_NOWPLAYING : V_SETTINGS);
         else if ((rel & KEY_SELECT) && !sel_used) {                                           /* Select: the library (back a level inside it) */
-            if (cur == V_LIBRARY) { if (!browser_typing()) views_input(KEY_B); } else views_switch(np_like ? (nowplaying_fallback() ? V_HELP : V_LIBRARY) : V_NOWPLAYING);
+            if (cur == V_LIBRARY) { if (!browser_typing()) views_input(KEY_B); }
+            else if (cur != V_THEMEEDIT) views_switch(np_like ? (nowplaying_fallback() ? V_HELP : V_LIBRARY) : V_NOWPLAYING);
         }
         else if ((keys & KEY_SELECT) && (edge & KEY_B)) views_switch(np_like ? (P2_DIAG ? V_INFO : V_ABOUT) : V_NOWPLAYING);
         else if (np_like) {

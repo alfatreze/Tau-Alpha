@@ -41,3 +41,12 @@ Firmware work this needs (from the 2026-12-23 review; none built):
 Decided by the owner, 2026-12-23 (D-R06): the free pick of 19 colours is dropped; the name SUPREME is kept (a common English word; no logo is used); YELLOW's first accent is a rich black in light mode (its dark pair stays yellow).
 
 Sections 1, 2 and 6 above say the free 19-colour pick is kept as "Custom" and that saved settings keep their look: both are superseded by this section and D-R06.
+
+## On-device theme editor (built, not yet run on a Pocket)
+
+Settings > Appearance > MY THEMES. Up to eight user themes, each a copy of another theme, then edited: name, background, text, footer, footer text, accents (add, remove, reorder, up to 11) and the three meter colours, separately for dark and light.
+
+- Picker: a 12 x 9 grid in OKLab (a grey row, then twelve hues at eight lightnesses). X opens REFINE: lightness down the rows, purest to grey across, L/R turn the hue.
+- Colours are drawn exactly as picked. When one is hard to read the picker offers a readable version of the same hue (Y).
+- Saved as section `UTHM` of `tau-user.bin` (version, count, then `tg_theme_t` records). Theme indices run built-in, user, card; deleting a user theme moves the indices after it.
+- Code: `fw2/cores/thememaker_core.h`, `fw2/ui/themeedit_view.c`, `sim/test_p2_thememaker.py`.

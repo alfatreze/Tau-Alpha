@@ -15,6 +15,7 @@
 #include "configure_view.h"
 #include "controls_view.h"
 #include "chapters_view.h"
+#include "themeedit_view.h"
 #include "help_view.h"
 #include "meter.h"
 
@@ -77,6 +78,7 @@ static const view_t tab[VIEW_COUNT] = {
     [V_HELP]       = { help_view_enter, 0, help_view_input, help_view_mark, RM(R_HELP), help_view_redraw },
     [V_ABOUT]      = { about_enter, 0, about_input, about_mark, RM(R_ABOUT), about_enter },
     [V_CHAPTERS]   = { chapters_view_enter, 0, chapters_view_input, 0, RM(R_CHAPTERS), chapters_view_enter },
+    [V_THEMEEDIT]  = { themeedit_view_enter, themeedit_view_exit, themeedit_view_input, 0, RM(R_THEMEEDIT), themeedit_view_redraw },
     [V_CHECK]      = { check_enter, check_exit, check_input, check_mark, RM(R_CHECK), check_repaint },
     [V_FULLSCREEN] = { fullscreen_view_enter, 0, nowplaying_input, fullscreen_view_mark, RM(R_FS_FIG) | RM(R_FS_FOOT), fullscreen_view_enter },
 };
@@ -100,6 +102,7 @@ P2_COLD_TEXT void views_init(void)              /* once, after cold_boot: no on-
     helios_region(help_view_draw, 0, HL_WHOLE);                         /* R_HELP */
     helios_region(about_redraw, 0, HL_WHOLE);                           /* R_ABOUT */
     helios_region(chapters_view_draw, 0, HL_WHOLE);                     /* R_CHAPTERS */
+    helios_region(themeedit_view_draw, 0, HL_WHOLE);                    /* R_THEMEEDIT */
     vw_init(&vw, tab, VIEW_COUNT, V_NOWPLAYING);
     vw.overlay = V_REPORT;                                              /* the Report is looked at from Info or Configure: Back from them must not lead into it again */
     vw.frame_begin = view_frame_begin; vw.frame_end = view_frame_end;

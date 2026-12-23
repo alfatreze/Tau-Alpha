@@ -13,7 +13,7 @@
   "fw2/gfx/gfx.h": "ade7458b47ed684c6464e58cb95e067c6b812f7ba761762ff41dc0091f08881e",
   "fw2/ui/meter.h": "53c43df5e4597ebd0d2478181f9feb7ac50e24fdbe0b21c37795aed3b1ca4854",
   "fw2/ui/meter_vu_master.c": "7dd4ae95ee3c8fcae2ba463dbe3ed2ff0b0bba054d90499734686a9d4f3aad65",
-  "fw2/ui/theme.h": "c7715743d8e7e7cb22fe9789e2be56b3aca7d9dcc8a9f5fbcc516bfe52ebeb5b",
+  "fw2/ui/theme.h": "bf7d3eb620bc7b798160bf1b1afa20556e660d9eb7feb9ae8b76570f194e1363",
   "tools/meters/preview/wasm/vu_master_wasm.c": "593e488bb1e8b161292a2996eb42247c2b19c9e5ff9d6f99221de92787ab1bbb"
  }
 }META*/
