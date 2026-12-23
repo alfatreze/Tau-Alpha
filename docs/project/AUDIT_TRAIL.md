@@ -18053,3 +18053,9 @@ Evidence: design mocks and computed checks only; no firmware change, nothing run
 
 - The review found the checks could not fail, a footer role the player does not draw, a sung lyric line indistinct from the dim lines, text-coloured default accents, near-duplicate themes and a GREY that was not low contrast.
 - The generator now exits 1 on a broken rule and checks those; data reworked (20 themes, 75 paired accents); mocks show the footer, a selected row, a fixed colour map and the new sung-line style. Firmware tasks recorded in the theme spec section 7.
+
+## B-1465 (2026-12-23): GREY is greys only; CLEAR redrawn as a clear shell over a circuit board (owner)
+
+Evidence: design mocks and computed checks only.
+
+- GREY accents, VU zones and clip cell are greys. CLEAR is a green circuit board in dark mode and frosted white with a board-green footer in light mode, so the two no longer look alike.

@@ -29,8 +29,8 @@ P = lambda s: [a.split(":") for a in s.split()]
 T = [
  ("TAU", "Black / White", ("#000000","#FFFFFF","blue:#4DA3FF red:#FF4D4D orange:#FF8A1F yellow:#FFD600 lime:#B5F03C green:#2FBF71 teal:#22D3C5 indigo:#8F8BFF grape:#C07CFF pink:#FF8FC0 mono:#FFFFFF"),
                            ("#FAFAFA","#000000","blue:#0057C2 red:#C4001A orange:#B44A00 yellow:#806600 lime:#3A5000 green:#008530 teal:#00707A indigo:#3A2BB0 grape:#7A1FA2 pink:#B5176B mono:#000000")),
- ("GREY", "Smoke / Natural aluminium (low contrast)", ("#2A2C30","#A9ACB0","sage:#86B392 slate:#86A2D8 sand:#CF9E6C mauve:#C792B4"),
-                           ("#C4C5C7","#484B50","sage:#2F6A40 slate:#35569C sand:#84501F mauve:#7C3C6C","#B8B9BC","#303338",("#4E8A60","#6E4A00","#4A0008"))),
+ ("GREY", "Smoke / Natural aluminium: greys only, low contrast", ("#2B2B2B","#A8A8A8","pearl:#DCDCDC ash:#8A8A8A white:#F8F8F8","#353535","#B8B8B8",("#848484","#ACACAC","#E0E0E0")),
+                           ("#C6C6C6","#484848","ink:#141414 graphite:#2E2E2E stone:#5A5A5A","#B9B9B9","#303030",("#5C5C5C","#3C3C3C","#141414"))),
  ("RED", "Trans Red, Classic Red", ("#1A0405","#FFECEC","red:#FF4A4A amber:#FFB52E teal:#3FD8D0 rose:#FF9ABA"), ("#FFE1DD","#2A0404","red:#B50912 amber:#804800 teal:#00606A rose:#A0105C")),
  ("ORANGE", "Trans Orange, Spice Orange", ("#1B0C02","#FFF0E2","spice:#FF8A2A sky:#5FC8FF rose:#FF6F9F"), ("#FFD9B0","#2B1200","rust:#8F3300 cobalt:#1A46A8 plum:#7A1458")),
  ("YELLOW", "Classic Yellow, Dandelion", ("#161200","#FFF8D6","sun:#FFD600 cobalt:#6FA0FF crimson:#FF5A70"), ("#FFDD33","#171200","bronze:#6B4E00 cobalt:#0A3FA8 crimson:#A00020")),
@@ -47,7 +47,8 @@ T = [
                            ("#E0F8D0","#081820","lcd:#285C3C magenta:#951A58 blue:#22348A","#88C070","#081820",("#4C8468","#8A5A00","#70103C"))),
  ("CLASSIC GB", "the 1989 screen as it looked: olive, low contrast", ("#203820","#A8B05A","olive:#A8B05A pale:#C4CC78","#34502A","#C4CC78",("#74863C","#A8B05A","#D0D888")),
                            ("#A0A850","#1C3418","ink:#1C3418 moss:#3C5824","#8C9840","#1C3418",("#50682C","#34501F","#14280F"))),
- ("CLEAR", "Trans Clear", ("#262E32","#F3F8F8","ice:#8CD4F0 circuit:#7ED957 copper:#F0A050 red:#FF6A5A"), ("#E9EDEA","#1C2426","ice:#05607A circuit:#1D6B2A copper:#8A4A10 red:#A81820")),
+ ("CLEAR", "Trans Clear: frosted shell over a green circuit board", ("#0C4024","#F2FFF6","copper:#FFAE60 gold:#FFE066 silk:#8FE8FF solder:#B8F5A0","#072A18","#F2FFF6",("#5FC888","#FFE066","#FF9080")),
+                           ("#F4FCFF","#10242C","pcb:#0E6B36 copper:#98480C gold:#6E5200 ic:#1C3A8C","#0C4024","#E8FFF0",("#2E9A58","#8A5A00","#8C0010"))),
  ("SILVER", "Classic Silver, Black and Noir aluminium", ("#14171C","#EEF2F7","cyan:#62E8FF magenta:#FF7AE0 violet:#A98BFF lime:#B8FF6A","#C3CBD6","#0C1016",("#2AA6C8","#C89BFF","#FF5FC8")),
                            ("#CBD1D9","#0D1117","petrol:#005566 magenta:#900A6C violet:#4B149E lime:#2F5A00","#10141A","#EEF2F7",("#007A90","#5A1FB0","#480030"))),
  ("GOLD", "GBC Gold, 24K Gold", ("#2A1400","#FFF0BD","24k:#FFC93C ruby:#FF6A7A emerald:#4FE0A0 sapphire:#7FA8FF","#D9A82E","#140E00",("#9C7A2A","#FFC93C","#FF4F63")),
@@ -55,8 +56,9 @@ T = [
  ("SUPREME", "Supreme glossy red", ("#B0001A","#FFFFFF","lemon:#FFE873 ice:#66D4FF","#FFFFFF","#B0001A",("#F08C9C","#FFF0A0","#1A0004")),
                            ("#FFFFFF","#111111","red:#C2001D gold:#7A5A00","#C2001D","#FFFFFF",("#8A8A8A","#8A5A00","#A00018"))),
 ]
-MONO_OK = {("TAU", "mono"), ("CLASSIC GB", None)}      # accents that may equal the text colour
-LOW = {"GREY": dict(acc=4.0, dim=3.0, sep=.06, txt=.07), "SUPREME": dict(dim=3.8),
+MONO_OK = {("TAU", "mono"), ("CLASSIC GB", None)}
+MONOCHROME = {"GREY", "CLASSIC GB"}           # one hue only: the clip cell is another shade, never red or cyan      # accents that may equal the text colour
+LOW = {"GREY": dict(acc=3.6, dim=2.6, sep=.05, txt=.05, zstep=1.2, clip=.08, surf=2.8), "SUPREME": dict(dim=3.8),
        "CLASSIC GB": dict(acc=3.0, dim=2.6, zone=2.4, sep=.06, zstep=1.2, clip=.08, surf=2.6)}
 def floor(t): return {**dict(acc=4.5, dim=4.5, zone=3.0, sep=.075, zstep=1.25, clip=.15, txt=.12, surf=3.0), **LOW.get(t[0], {})}
 def build(t, mode):
@@ -81,7 +83,7 @@ def build(t, mode):
         on = max([(0,0,0), (255,255,255), bg, th["text"]], key=lambda x: cr(q(x), c))
         cands = [th["zones"][2], fit((255, 214, 0), bg, 3), fit((0, 220, 255), bg, 3), th["text"], *th["zones"]]
         clip = cands[0] if de(cands[0], c) >= L["clip"] else max(cands, key=lambda x: de(x, c))
-        if t[0] == "CLASSIC GB": clip = max([th["text"], *th["zones"], q(mix(bg, c, .35))], key=lambda x: de(x, c))
+        if t[0] in MONOCHROME: clip = max([th["text"], *th["zones"], q(mix(bg, c, .35))], key=lambda x: de(x, c))
         if de(c, clip) < L["clip"]: bad(f"accent {n} has no distinct clip colour")
         a = {"n": n, "c": c, "on": q(on), "clip": clip, "chrome": fit(c, th["chrome"], 3.0)}
         # where the accent on the footer would turn to mud or pass for "off", the active icon takes the footer's full text colour
