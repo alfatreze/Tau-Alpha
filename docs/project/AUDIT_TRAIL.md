@@ -18046,3 +18046,10 @@ Evidence: design mock and computed checks only.
 Evidence: design mocks and computed checks only.
 
 - DMG uses a crisper four-shade palette with a clearer sung line; CLASSIC GB follows the original screen's muted olive and uses lower contrast floors (accents and dim 3:1, VU zones 2.4:1; monochrome, so no red).
+
+## B-1464 (2026-12-23): theme set reworked after an Opus review
+
+Evidence: design mocks and computed checks only; no firmware change, nothing run on a Pocket.
+
+- The review found the checks could not fail, a footer role the player does not draw, a sung lyric line indistinct from the dim lines, text-coloured default accents, near-duplicate themes and a GREY that was not low contrast.
+- The generator now exits 1 on a broken rule and checks those; data reworked (20 themes, 75 paired accents); mocks show the footer, a selected row, a fixed colour map and the new sung-line style. Firmware tasks recorded in the theme spec section 7.

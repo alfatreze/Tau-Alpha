@@ -28,6 +28,14 @@ Design churn; a migration that surprises a user (mitigated by the test); touches
 ## 7. Theme set (owner direction 2026-12-23; proposal, not built)
 Owner: each theme has its own number of accents; TAU (neutral) covers the main Pocket colours without near repeats; one low-contrast grey; about one theme per dominant colour; gold, silver and Supreme should be fun; check how colours affect the meters; the redesign may break the old saved colour mapping (this replaces the migration promise of section 1).
 Data, rules and mocks: `tools/theme_set_mocks.py`, `img/theme_set_2026-12-23_1.png` to `_3.png`. 20 themes: from the 28 Analogue edition colours, the two Supreme ones and two inspired by the 1989 Game Boy screen (DMG, crisp; CLASSIC GB, olive and low contrast on purpose, with lower floors of its own; owner, 2026-12-23) (edition names from analogue.co and Wikipedia; no official hex values exist, the colours here are our own).
-Rules the generator enforces per theme and polarity: text, dim text, footer text and every accent at least 4.5:1; VU zone colours at least 3:1 and distinct; accents at least 0.075 apart (OKLab); each accent has a clip colour at least 0.15 away from it (sound map); dark and light have the same accent count, paired by index.
-Firmware needs beyond today: a footer text role, per-theme (and per-mode) VU zone roles, a clip colour chosen per accent, a variable accent list per theme. Fixed meter colour maps (waterfall INFERNO/RAINBOW/ICE, Chladni EMBER/OCEAN, VU STANDARD) assume a dark background: on light or coloured themes they must draw on their own dark window.
+Rules the generator enforces per theme and mode (it exits 1 otherwise): text, footer text and accents at least 4.5:1; accents distinct from each other, from the text colour (except TAU's mono and CLASSIC GB), and readable on the surface colour and under their own on-accent text; active and inactive footer icons distinct; VU zones a lightness step apart; sung lyric line at least 1.6:1 against the dim lines; no two themes alike; GREY text at most 6.6:1. GREY, CLASSIC GB and SUPREME have some lower floors, listed in the script. Not checked: colour blindness, font edge weighting, album art.
+
+Firmware work this needs (from the 2026-12-23 review; none built):
+- Footer colour roles (background, text, dim, active): `TR_CHROME` is defined but never drawn today.
+- Lyrics: the sung line in primary text with an accent marker (`meter_lyrics.c` draws it in the accent today).
+- A dark window behind fixed colour maps (waterfall INFERNO/RAINBOW/ICE, VU STANDARD) on anything but black; Chladni EMBER/OCEAN already paint their own field.
+- Per accent: on-accent, clip and footer-active colours; a variable, paired accent list per theme.
+- Every other role (base, pill, error, faint, splash, full-screen seek) still needs a value per theme.
+- The theme menu stops at 8 entries (`settings_view.c`); theme file format v2 (accents); a one-time conversion of the saved theme index; `gen_themes.py` and its test.
+- Font edge weighting is one bit per mode (`theme.c`): dark text on accent rows or on a light footer in dark mode needs a look on the Pocket.
 Open: whether the free pick of 19 colours is dropped (proposed: yes); whether the name SUPREME ships (it is another company's trademark; no logo is used).
