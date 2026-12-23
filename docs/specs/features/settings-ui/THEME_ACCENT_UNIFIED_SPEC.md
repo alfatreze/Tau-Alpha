@@ -24,3 +24,10 @@ Design churn; a migration that surprises a user (mitigated by the test); touches
 
 ## 6. Defaults taken
 6 accents per style; keep the free 19-colour pick as "Custom"; contrast 4.5:1 text, 3:1 graphics; Auto polarity only if the host supplies it (else Dark/Light).
+
+## 7. Theme set (owner direction 2026-12-23; proposal, not built)
+Owner: each theme has its own number of accents; TAU (neutral) covers the main Pocket colours without near repeats; one low-contrast grey; about one theme per dominant colour; gold, silver and Supreme should be fun; check how colours affect the meters; the redesign may break the old saved colour mapping (this replaces the migration promise of section 1).
+Data, rules and mocks: `tools/theme_set_mocks.py`, `img/theme_set_2026-12-23_1.png` to `_3.png`. 18 themes from the 28 Analogue edition colours plus the two Supreme ones (edition names from analogue.co and Wikipedia; no official hex values exist, the colours here are our own).
+Rules the generator enforces per theme and polarity: text, dim text, footer text and every accent at least 4.5:1; VU zone colours at least 3:1 and distinct; accents at least 0.075 apart (OKLab); each accent has a clip colour at least 0.15 away from it (sound map); dark and light have the same accent count, paired by index.
+Firmware needs beyond today: a footer text role, per-theme (and per-mode) VU zone roles, a clip colour chosen per accent, a variable accent list per theme. Fixed meter colour maps (waterfall INFERNO/RAINBOW/ICE, Chladni EMBER/OCEAN, VU STANDARD) assume a dark background: on light or coloured themes they must draw on their own dark window.
+Open: whether the free pick of 19 colours is dropped (proposed: yes); whether the name SUPREME ships (it is another company's trademark; no logo is used).

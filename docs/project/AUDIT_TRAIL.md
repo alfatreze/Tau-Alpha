@@ -18028,3 +18028,9 @@ Evidence: the fault is PRODUCT-HARDWARE-OBSERVED (owner's DEV 274 screenshot: "l
 Evidence: design mocks only (computer renders, not the Pocket font); no code change.
 
 - Four candidate styles (TAU, OCEAN, EMBER, MONO LCD), dark and light, six accents each, in `docs/specs/features/settings-ui/img/theme_style_mocks_2026-12-23.png`. Every accent and text role shown is at least 4.5:1 against its background after RGB565 rounding.
+
+## B-1461 (2026-12-23): full theme set proposed from every Pocket edition (goal 9.8)
+
+Evidence: design mocks and computed colour checks only; no firmware change, nothing run on a Pocket.
+
+- 18 themes with a variable number of paired accents; rules and data in `tools/theme_set_mocks.py`, recorded in the theme spec section 7. Replaces the four-style proposal of B-1460.
