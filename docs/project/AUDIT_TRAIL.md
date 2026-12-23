@@ -17951,3 +17951,7 @@ Evidence: HOST. Owner approved. Core files verified identical, a zeroed `tau-use
 ## B-1445 (2026-12-23): Up next queue, X menu and QUEUE page (branch rtl-0.9)
 
 Evidence: HOST. Up to 256 tracks played before the queue goes on (`fw2/cores/upnext_core.h`, hooked into `queue_next`, so the gapless hand-over sees it); library: X on a track, album or playlist opens Play next / Add to queue / Favorite, Select+X toggles a favorite, L1 or R1 shows the QUEUE page (A play now, X remove, Select+Up/Down move, Select+X clear). Lost at power-off; an Up next track playing at sleep wakes on the queue's own track. `test_p2_upnext.py` runs the real `transport/browser.c` and the queue with key presses (3 mutants caught). On-chip RAM: 244 B more than B-1443's build (heap gap DIAG=0 17,840 B, DIAG=1 14,928 B; within the 512 B tolerance of the recorded 18,112 / 15,168, which is not changed; the rarely used steps are in cold memory). NOT done: any Pocket run (in particular the gapless hand-over into and out of Up next), a JTAG release-suite gate, the Help page line.
+
+## B-1446 (2026-12-23): TAU DEV 271 installed on the card (branch rtl-0.9)
+
+Evidence: CARD INSTALL ONLY, as reported by the session that ran it (Dev 0.8, after the owner approved it there); not yet run on a Pocket. All copies verified identical, nothing removed, `tau-user.bin` seeded at 131,072 bytes, card ejected. Backup `work/card-backups/20261223-105355` (seen on disk). Build of commit `3523e2de`.
