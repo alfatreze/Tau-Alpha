@@ -81,7 +81,7 @@ static const view_t tab[VIEW_COUNT] = {
     [V_FULLSCREEN] = { fullscreen_view_enter, 0, nowplaying_input, fullscreen_view_mark, RM(R_FS_FIG) | RM(R_FS_FOOT), fullscreen_view_enter },
 };
 
-void views_init(void)
+P2_COLD_TEXT void views_init(void)              /* once, after cold_boot: no on-chip RAM */
 {
     helios_init();
     helios_region(nowplaying_draw_head, NP_HEAD_Y0, NP_HEAD_Y1);        /* R_NP_HEAD */

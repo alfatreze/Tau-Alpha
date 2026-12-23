@@ -17967,3 +17967,7 @@ Evidence: HOST. Owner decision: Tau Alpha defines the track key and the plugin a
 ## B-1449 (2026-12-23): Track key widened to 48 bits, with a clash check (branch rtl-0.9)
 
 Evidence: HOST. Owner decision (32 bits gave about a 3 % chance of one pair at 16,384 tracks; 48 bits about 1 in 2 million). Key = FNV-1a 64 folded to 48 bits, 6 bytes stored (`TRACK_KEY.md`, still format 1: nothing had used the 32-bit one). `tk_resolve` never picks between two tracks with one key (`TK_AMBIGUOUS`), tested by narrowing the key to force clashes. The `SOVF` overflow records of `tau-user.bin` now hold the same key (10 bytes, 409 records instead of 512); the player has never written one, so existing files read the same. Playlist room falls to about 1,600 entries in all. NOT done: not yet called by the player, not timed on a Pocket (a resolve computes a key for every track of the library), plugin and Omega not changed.
+
+## B-1450 (2026-12-23): On-chip room for playlists; typing rules of the two keyboards (branch rtl-0.9)
+
+Evidence: HOST. `views_init` (runs once) and `mp3play_act` (key presses) moved to the cold image: heap gap DIAG=0 19,216 B, DIAG=1 16,320 B (before: 17,760 / 14,848; recorded baseline 18,112 / 15,168, not changed). Not measured on a Pocket: whether a button action feels any different. `fw2/cores/keyboard_core.h` (owner request): QWERTY grid and T9 multi-tap over one 31-character name; `test_p2_keyboard.py`, 3 mutants caught. The keyboards have no screen yet.

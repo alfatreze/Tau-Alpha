@@ -130,7 +130,7 @@ P2_COLD_TEXT static void shuffle_set(uint32_t on)
 }
 
 /* The player's commands, called by the input layer (fw2/app/main_player.c) once it has turned presses, taps and holds into intents. */
-SMALL void mp3play_act(uint32_t act, int32_t arg)
+P2_COLD_TEXT void mp3play_act(uint32_t act, int32_t arg)      /* key presses only: a fetch from slow memory is not felt */
 {
     if (lib_state != 1) return;
     switch (act) {
