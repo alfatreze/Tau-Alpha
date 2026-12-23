@@ -18096,3 +18096,9 @@ Evidence: host tests over a simulated screen, and firmware builds; nothing run o
 
 - `fw2/cores/glyphpack_core.h` reads the `TGLP` pack (CRC checked) and decodes UTF-8; `fw2/gfx/cjk.c` keeps drawn glyphs in 190 off-screen cells and colours them with the engine's palette blit, so no new hardware is needed for text (`gfx_cblit_stash` added).
 - Still to do: a pack in `tau-assets.bin` and its loader, the language setting, the UI string tables, a Pocket check of speed and legibility.
+
+## B-1471 (2026-12-23): fullscreen view shows where a seek starts and lands (owner)
+
+Evidence: owner-approved drawing, host tests and firmware builds; nothing run on a Pocket.
+
+- While seeking: a white, taller marker on the target, the stretch between the playing position and the target dimmed (as on Now Playing), and the times in place of the title line. The bar keeps its 2 px.

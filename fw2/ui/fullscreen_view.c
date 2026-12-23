@@ -16,13 +16,13 @@
 #define FS_PROG_X 8u
 #define FS_PROG_W 384u
 #define FS_PROG_Y 350u
-static uint32_t shown_gen = 0xFFFFFFFFu, shown_px = 0xFFFFFFFFu, shown_col = 0xFFFFFFFFu;
+static uint32_t shown_gen = 0xFFFFFFFFu, shown_px = 0xFFFFFFFFu, shown_col = 0xFFFFFFFFu, shown_sx = 0xFFFFFFFFu, shown_secs = 0xFFFFFFFFu;
 
 void fullscreen_view_enter(void)
 {
     gfx_rect(0, 0, GFX_W, GFX_H, th_role[TR_BG_BOTTOM]);
     meters_enter(0, 0, FS_W, FS_FIG_H);
-    shown_gen = shown_px = shown_col = 0xFFFFFFFFu;
+    shown_gen = shown_px = shown_col = shown_sx = shown_secs = 0xFFFFFFFFu;
 }
 void fullscreen_view_mark(void) { helios_dirty_mask(RM(R_FS_FIG) | RM(R_FS_FOOT)); }
 void fullscreen_draw_fig(void) { meters_tick(mp3play_np()->gov < 1u); }
@@ -53,15 +53,38 @@ static void text_line(const np_info_t *p)
         gfx_text(x, FS_TXT_Y, buf[i], col[i], th_role[TR_BG_BOTTOM]); x += wt[i]; drawn++;
     }
 }
+/* while seeking the times stand where the title is: now playing on the left, the target in the middle, the length on the right */
+static void seek_line(const np_info_t *p)
+{
+    char now[16], to[16], len[16];
+    const uint32_t rate = p->rate ? p->rate : 44100u;
+    np_time(now, p->pos, rate); np_time(to, p->pos_shown, rate);
+    if (p->total) np_time(len, p->total, rate); else { len[0] = '-'; len[1] = '-'; len[2] = 0; }
+    gfx_rect(0, FS_TXT_Y - 2u, FS_W, 20u, th_role[TR_BG_BOTTOM]);
+    gfx_text(FS_PROG_X, FS_TXT_Y, now, UI_ACCENT, th_role[TR_BG_BOTTOM]);
+    gfx_text((FS_W - gfx_text_width(to)) / 2u, FS_TXT_Y, to, UI_WHITE, th_role[TR_BG_BOTTOM]);
+    gfx_text(FS_PROG_X + FS_PROG_W - gfx_text_width(len), FS_TXT_Y, len, UI_DIM, th_role[TR_BG_BOTTOM]);
+}
 void fullscreen_draw_foot(void)
 {
     const np_info_t *p = mp3play_np();
-    if (p->valid && p->gen != shown_gen) { shown_gen = p->gen; text_line(p); }
-    const uint32_t px = p->valid ? np_bar(p->pos_shown, p->total, FS_PROG_W) : 0u, col = (p->playing && !p->held) ? UI_ACCENT : UI_FS_RED;
-    if (px == shown_px && col == shown_col) return;
-    shown_px = px; shown_col = col;
-    gfx_rect(FS_PROG_X - 2u, FS_PROG_Y - 4u, FS_PROG_W + 4u, 10u, th_role[TR_BG_BOTTOM]);        /* clear the line and the old tick */
+    const uint32_t seek = p->valid && p->scrub;
+    const uint32_t px = p->valid ? np_bar(p->pos, p->total, FS_PROG_W) : 0u, col = (p->playing && !p->held) ? UI_ACCENT : UI_FS_RED;
+    const uint32_t sx = seek ? np_bar(p->pos_shown, p->total, FS_PROG_W) : 0xFFFFFFFFu;
+    if (seek) {
+        const uint32_t rate = p->rate ? p->rate : 44100u, secs = p->pos / rate << 16 ^ p->pos_shown / rate;
+        if (secs != shown_secs) { shown_secs = secs; shown_gen = 0xFFFFFFFFu; seek_line(p); }          /* the title comes back when the seek ends */
+    } else {
+        if (p->valid && p->gen != shown_gen) { shown_gen = p->gen; text_line(p); }
+        shown_secs = 0xFFFFFFFFu;
+    }
+    if (px == shown_px && col == shown_col && sx == shown_sx) return;
+    shown_px = px; shown_col = col; shown_sx = sx;
+    gfx_rect(FS_PROG_X - 2u, FS_PROG_Y - 6u, FS_PROG_W + 4u, 14u, th_role[TR_BG_BOTTOM]);        /* clear the line and the old marker */
     gfx_rect(FS_PROG_X, FS_PROG_Y, FS_PROG_W, 2u, UI_FS_TRACK);
-    if (px) gfx_rect(FS_PROG_X, FS_PROG_Y, px, 2u, (uint16_t)col);
-    gfx_rect(FS_PROG_X + px - (px ? 1u : 0u), FS_PROG_Y - 3u, 2u, 8u, (uint16_t)col);
+    /* seeking: the colour up to whichever comes first of where playing is and the target, then dimmed to the other; a white, taller marker on the target */
+    const uint32_t lo = seek && sx < px ? sx : px, hi = seek && sx > px ? sx : px, at = seek ? sx : px;
+    if (lo) gfx_rect(FS_PROG_X, FS_PROG_Y, lo, 2u, (uint16_t)col);
+    if (hi > lo) gfx_rect(FS_PROG_X + lo, FS_PROG_Y, hi - lo, 2u, np_blend565(col, UI_FS_TRACK));
+    gfx_rect(FS_PROG_X + at - (at ? 1u : 0u), FS_PROG_Y - (seek ? 6u : 3u), 2u, seek ? 14u : 8u, seek ? UI_WHITE : (uint16_t)col);
 }
