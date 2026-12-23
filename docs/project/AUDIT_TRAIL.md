@@ -18073,3 +18073,11 @@ Evidence: host tests and firmware builds only; nothing run on a Pocket, nothing 
 - Saved settings: accent and theme moved to unused bits 15-24 of word 1, so a pre-0.9 colour or theme is not reread as something else (the old choice is dropped, D-R06). The staged migration captures for Omega were regenerated.
 - Card theme files (THEM) unchanged in size and meaning; `tools/gen_themes.py` now only covers them. `test_palette_source.py` removed with the 19-colour list.
 - Not yet: footer colour roles, lyrics sung line, dark window for fixed colour maps, clip colour in meters, on-device theme editor.
+
+## B-1468 (2026-12-23): themes phase 2, colour roles in the player and meters
+
+Evidence: host tests and firmware builds only (DIAG 0/1 heap gap 20144 / 17232 B, floors 18112 / 15168); nothing run on a Pocket.
+
+- Bottom bar uses the theme's footer roles. The sung lyric line is drawn in the text colour with an accent marker.
+- Fixed-colour waterfall and VU windows stay dark on light backgrounds; the sound map clip cell uses the theme's clip colour. Meter previews and the SDK copies rebuilt.
+- Still open: the on-device theme editor.

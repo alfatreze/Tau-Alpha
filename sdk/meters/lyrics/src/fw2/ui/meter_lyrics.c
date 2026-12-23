@@ -28,16 +28,19 @@ static void lyr_tick(const mtr_in_t *in)
     for (uint32_t i = 0; i < rows; i++) {
         char t[64];
         t[0] = 0;
-        const uint32_t r = lyrics_row((int32_t)i - (int32_t)mid, in->w - 16u, t, sizeof t);   /* gfx drops a glyph that starts in the last 16 px */
-        const uint16_t col = (r & LYR_F_CURRENT) ? UI_ACCENT : (r & LYR_F_PLAIN) ? UI_WHITE : UI_DIM;
-        uint32_t h = 2166136261u ^ col ^ ((uint32_t)cfg.align << 20);
+        const uint32_t r = lyrics_row((int32_t)i - (int32_t)mid, in->w - 28u, t, sizeof t);   /* 16: gfx drops a glyph that starts in the last 16 px; 12: the marker's room */
+        const uint16_t col = (r & (LYR_F_CURRENT | LYR_F_PLAIN)) ? UI_WHITE : UI_DIM;     /* the sung line is text with an accent marker: no accent has to read as text */
+        uint32_t h = 2166136261u ^ col ^ ((uint32_t)cfg.align << 20) ^ ((r & LYR_F_CURRENT) << 8) ^ ((uint32_t)UI_ACCENT << 1);
         for (uint32_t k = 0; t[k]; k++) h = (h ^ (uint8_t)t[k]) * 16777619u;
         if (!t[0]) h = 0;
         if (h == drawn[i]) continue;
         drawn[i] = h;
         const uint32_t y = top + i * LYR_H, wd = r & 0xFFFFu;
         gfx_rect(in->x, y, in->w, LYR_H, in->bg);
-        if (t[0]) (void)gfx_text(in->x + (cfg.align || wd + 8u > in->w ? 4u : (in->w - wd) / 2u), y + (LYR_H - 16u) / 2u, t, col, in->bg);
+        if (!t[0]) continue;
+        const uint32_t x = in->x + (cfg.align || wd + 28u > in->w ? 14u : (in->w - wd) / 2u);
+        if (r & LYR_F_CURRENT) for (uint32_t k = 0; k < 5u; k++) gfx_rect(x - 12u + k, y + LYR_H / 2u - 4u + k, 1u, 9u - 2u * k, UI_ACCENT);      /* a small pointer at the line being sung */
+        (void)gfx_text(x, y + (LYR_H - 16u) / 2u, t, col, in->bg);
     }
 }
 #endif

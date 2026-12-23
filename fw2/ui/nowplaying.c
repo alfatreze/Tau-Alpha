@@ -30,6 +30,10 @@
 #define ACC  UI_ACCENT
 #define TRK  UI_TRACK
 #define PAN  UI_PANEL
+#define BAR  UI_CHROME            /* the bottom bar has its own colours: a theme's footer need not be its panel */
+#define BFG  UI_ON_CHROME
+#define BOFF UI_ON_CHROME_DIM
+#define BON  UI_CHROME_ACTIVE
 
 typedef struct { char s[40]; } field_t;
 /* A string wider than its box scrolls (cores/marquee_core.h): the same text, dropping characters from the left, drawn through put() like any other change. Slots 1..3 = title, artist, album. */
@@ -106,12 +110,12 @@ static void state_glyph(uint32_t playing)                     /* the 14 px play 
 }
 static void bottom_bar_static(void)                          /* the icons are 28 px tall, the height of the bar */
 {
-    gfx_rect(0, NP_BAR_Y0, GFX_W, NP_BAR_H, PAN);
+    gfx_rect(0, NP_BAR_Y0, GFX_W, NP_BAR_H, BAR);
     uint32_t x = NP_BAR_EDGE;
-    icon_draw(ICON_SELECT, x, NP_BAR_Y0, FG, PAN); x += icon_width(ICON_SELECT) + 4u;
-    gfx_text(x, NP_BAR_Y0 + NP_BAR_TEXT_DY, "PLAYLIST", FG, PAN); x += gfx_text_width("PLAYLIST") + 14u;
-    icon_draw(ICON_START, x, NP_BAR_Y0, FG, PAN); x += icon_width(ICON_START) + 4u;
-    gfx_text(x, NP_BAR_Y0 + NP_BAR_TEXT_DY, "MENU", FG, PAN);
+    icon_draw(ICON_SELECT, x, NP_BAR_Y0, BFG, BAR); x += icon_width(ICON_SELECT) + 4u;
+    gfx_text(x, NP_BAR_Y0 + NP_BAR_TEXT_DY, "PLAYLIST", BFG, BAR); x += gfx_text_width("PLAYLIST") + 14u;
+    icon_draw(ICON_START, x, NP_BAR_Y0, BFG, BAR); x += icon_width(ICON_START) + 4u;
+    gfx_text(x, NP_BAR_Y0 + NP_BAR_TEXT_DY, "MENU", BFG, BAR);
 }
 
 /* When there is no usable library the player shows a fallback screen instead of an empty one (help_core.h: no library file, unreadable, empty, files not found). Decided on entry and re-checked every pass. */
@@ -148,10 +152,10 @@ static void fb_static(uint32_t kind)
     for (uint32_t i = 0; i < 2u; i++) if (t->small[i][0]) gfx_text(NP_FB_TEXT_X, NP_METER_Y0 + 92u + i * 16u - (t->small[1][0] ? 0u : 8u), t->small[i], DIM, PAN);
     gfx_rect(NP_METER_X, NP_FB_URL_Y, NP_METER_W, NP_FB_URL_H, PAN);                                     /* the Tau Omega address: on every fallback screen */
     gfx_text(NP_CENTRE_X - gfx_text_width(HP_URL_OMEGA) / 2u, NP_FB_URL_TY, HP_URL_OMEGA, ACC, PAN);
-    gfx_rect(0, NP_BAR_Y0, GFX_W, NP_BAR_H, PAN);
-    icon_draw(ICON_START, NP_BAR_EDGE, NP_BAR_Y0, FG, PAN);
-    gfx_text(NP_BAR_EDGE + icon_width(ICON_START) + 4u, NP_BAR_Y0 + NP_BAR_TEXT_DY, "MENU", FG, PAN);
-    gfx_text(GFX_W - NP_BAR_EDGE - gfx_text_width("A  HELP"), NP_BAR_Y0 + NP_BAR_TEXT_DY, "A  HELP", FG, PAN);
+    gfx_rect(0, NP_BAR_Y0, GFX_W, NP_BAR_H, BAR);
+    icon_draw(ICON_START, NP_BAR_EDGE, NP_BAR_Y0, BFG, BAR);
+    gfx_text(NP_BAR_EDGE + icon_width(ICON_START) + 4u, NP_BAR_Y0 + NP_BAR_TEXT_DY, "MENU", BFG, BAR);
+    gfx_text(GFX_W - NP_BAR_EDGE - gfx_text_width("A  HELP"), NP_BAR_Y0 + NP_BAR_TEXT_DY, "A  HELP", BFG, BAR);
 }
 
 void nowplaying_enter(void)
@@ -242,14 +246,14 @@ void nowplaying_draw_foot(void)
     if (sig != bar_sig) {
         bar_sig = sig;
         const uint32_t ri = p->repeat == 0 ? ICON_PLAY_BOX_S : p->repeat == 1 ? ICON_REPEAT_S : ICON_REPEAT_ONE_S, si = p->shuffle ? ICON_SHUFFLE_S : ICON_SHUFFLE_OFF_S, vi = ctl_vol_icon(p->volume) + 16u;
-        gfx_rect(NP_BAR_R_X, NP_BAR_Y0, NP_BAR_R_W, NP_BAR_H, PAN);
+        gfx_rect(NP_BAR_R_X, NP_BAR_Y0, NP_BAR_R_W, NP_BAR_H, BAR);
         const uint32_t iy = NP_BAR_Y0 + NP_BAR_ICON_DY;                       /* the 14 px icons centred in the bar */
         uint32_t x = NP_BAR_R_X0;
-        icon_draw(ri, x, iy, p->repeat ? ACC : DIM, PAN); x += icon_width(ri) + 12u;
-        icon_draw(si, x, iy, p->shuffle ? ACC : DIM, PAN); x += icon_width(si) + 12u;
-        icon_draw(vi, x, iy, FG, PAN); x += icon_width(vi) + 8u;
-        gfx_rect(x, NP_BAR_Y0 + 13u, 50, 2, TRK);
-        gfx_rect(x, NP_BAR_Y0 + 13u, (p->volume > 100u ? 100u : p->volume) / 2u, 2, ACC);
+        icon_draw(ri, x, iy, p->repeat ? BON : BOFF, BAR); x += icon_width(ri) + 12u;
+        icon_draw(si, x, iy, p->shuffle ? BON : BOFF, BAR); x += icon_width(si) + 12u;
+        icon_draw(vi, x, iy, BFG, BAR); x += icon_width(vi) + 8u;
+        gfx_rect(x, NP_BAR_Y0 + 13u, 50, 2, BOFF);
+        gfx_rect(x, NP_BAR_Y0 + 13u, (p->volume > 100u ? 100u : p->volume) / 2u, 2, BON);
     }
 }
 

@@ -29,9 +29,9 @@ P2_COLD_TEXT static void roles_of(const tg_theme_t *t, uint32_t p, uint32_t acc,
     tg_out_t o;
     tg_derive(t, p, acc, &o);
     r[TR_BG_TOP] = o.bg; r[TR_BG_BOTTOM] = o.bg; r[TR_SURFACE] = o.surface; r[TR_SURFACE_TRACK] = o.track; r[TR_TEXT_PRIMARY] = o.text; r[TR_TEXT_SECONDARY] = o.dim;
-    r[TR_ACCENT] = o.accent; r[TR_ACCENT2] = o.accent; r[TR_ON_ACCENT] = o.on_accent; r[TR_OK] = o.ok; r[TR_WARN] = o.warn; r[TR_DANGER] = o.danger; r[TR_BASE] = o.base;
+    r[TR_ACCENT] = o.accent; r[TR_ACCENT2] = o.clip; r[TR_ON_ACCENT] = o.on_accent; r[TR_OK] = o.ok; r[TR_WARN] = o.warn; r[TR_DANGER] = o.danger; r[TR_BASE] = o.base;
     r[TR_CHROME] = o.chrome; r[TR_PILL] = o.pill; r[TR_ERROR] = o.error; r[TR_FAINT] = o.faint; r[TR_SPLASH_BG] = o.bg; r[TR_SPLASH_BAR] = o.accent; r[TR_FS_RED] = o.accent;
-    r[TR_FS_TRACK] = o.track; r[TR_ON_CHROME] = o.on_chrome; r[TR_ON_CHROME_DIM] = o.on_chrome_dim; r[TR_CHROME_ACTIVE] = o.chrome_active; r[TR_CLIP] = o.clip;
+    r[TR_FS_TRACK] = o.track; r[TR_ON_CHROME] = o.on_chrome; r[TR_ON_CHROME_DIM] = o.on_chrome_dim; r[TR_CHROME_ACTIVE] = o.chrome_active;
 }
 /* what a card theme does not carry comes from the first built-in theme */
 P2_COLD_TEXT uint16_t theme_builtin_role(uint32_t pol, uint32_t role)
@@ -48,9 +48,9 @@ P2_COLD_TEXT static void apply(void)
     else {                                                    /* a card theme: its own roles; the accent is its splash bar, and the roles newer than the file format follow from them */
         for (uint32_t i = 0; i < TR_COUNT; i++) th_role[i] = theme_file_role(th_theme - TH_BUILTIN_N, p, i);
         const uint16_t acc = tg_fit(th_role[TR_SPLASH_BAR], th_role[TR_BG_BOTTOM], 45u);
-        th_role[TR_ACCENT] = acc; th_role[TR_ACCENT2] = acc; th_role[TR_BG_TOP] = th_role[TR_BG_BOTTOM];
+        th_role[TR_ACCENT] = acc; th_role[TR_ACCENT2] = th_role[TR_ERROR]; th_role[TR_BG_TOP] = th_role[TR_BG_BOTTOM];
         th_role[TR_CHROME] = th_role[TR_SURFACE]; th_role[TR_ON_CHROME] = th_role[TR_TEXT_PRIMARY]; th_role[TR_ON_CHROME_DIM] = th_role[TR_TEXT_SECONDARY];
-        th_role[TR_CHROME_ACTIVE] = acc; th_role[TR_CLIP] = th_role[TR_ERROR];
+        th_role[TR_CHROME_ACTIVE] = acc;
     }
     if (text_mode_hw) REG_WR(R_TEXT_MODE, p);                    /* dark text on a light ramp needs its own edge weights */
     th_changed = 1u;

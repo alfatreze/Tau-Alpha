@@ -137,7 +137,7 @@ static void wf_tick(const mtr_in_t *in)
 {
     if (!cg_fit(&wfg.g, in->x, in->y, in->w, in->h, cfg.cell, WF_COLS, WF_ROWS)) return;
     const uint32_t pitch = wfg.g.pitch, cols = wfg.g.cols, rows = wfg.g.rows, gw = cg_w(&wfg.g);
-    const uint16_t bg = in->bg;
+    const uint16_t bg = cfg.palette && ((in->bg >> 5) & 63u) > 10u ? 0u : in->bg;      /* the colour maps are made for black: a theme that is not near black gets a black window */
     wf_palette(&wfg, bg);
     const uint16_t *pal = wfg.pal;
     uint8_t spec[MTR_BANDS];

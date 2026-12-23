@@ -10,7 +10,7 @@ enum {
     TR_BG_TOP = 0, TR_BG_BOTTOM, TR_SURFACE, TR_SURFACE_TRACK, TR_TEXT_PRIMARY, TR_TEXT_SECONDARY,
     TR_ACCENT, TR_ON_ACCENT, TR_ACCENT2, TR_OK, TR_WARN, TR_DANGER,
     TR_BASE, TR_CHROME, TR_PILL, TR_ERROR, TR_FAINT, TR_SPLASH_BG, TR_SPLASH_BAR, TR_FS_RED, TR_FS_TRACK,
-    TR_ON_CHROME, TR_ON_CHROME_DIM, TR_CHROME_ACTIVE, TR_CLIP,      /* the footer's own colours, and the sound map's clip cell */
+    TR_ON_CHROME, TR_ON_CHROME_DIM, TR_CHROME_ACTIVE,      /* the footer's own colours. TR_ACCENT2 is the colour that stands out from the accent (the sound map's clip cell) */
     TR_COUNT
 };
 extern uint16_t th_role[TR_COUNT];
@@ -30,7 +30,6 @@ extern uint16_t th_role[TR_COUNT];
 #define UI_ON_CHROME th_role[TR_ON_CHROME]
 #define UI_ON_CHROME_DIM th_role[TR_ON_CHROME_DIM]
 #define UI_CHROME_ACTIVE th_role[TR_CHROME_ACTIVE]
-#define UI_CLIP    th_role[TR_CLIP]
 #define TH_FILE_MAX 4u
 extern uint8_t th_theme, th_pol, th_pal;        /* the selected theme, mode (0 dark, 1 light) and accent (its position in the theme's list) */
 extern uint8_t th_file_n, th_file_err;          /* themes read from tau-assets.bin, and why not (0 none, else an AS_E_* code) */

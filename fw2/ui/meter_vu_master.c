@@ -44,6 +44,7 @@ void meter_vu_master_preset(uint32_t i)
     meter_vu_master_apply();
 }
 #endif
+static uint8_t window;                                                 /* fixed colours on a theme that is not near black: the meter paints its own black window */
 static uint16_t zone_color(uint32_t zone) { if (fixed) return fixed_c[zone > 2u ? 2u : zone]; return zone == 0u ? th_role[TR_OK] : zone == 1u ? th_role[TR_WARN] : th_role[TR_DANGER]; }
 
 static void ladder(uint32_t ch, uint32_t lx, uint32_t ly, uint32_t lw, uint16_t bg, uint32_t peak, uint32_t force, uint32_t dt)
@@ -73,22 +74,24 @@ static void face(uint32_t x0, uint32_t y0, uint32_t w, uint16_t bg)
 {
     const uint32_t lx = x0 + LABEL_W, lw = (w > LABEL_W) ? w - LABEL_W : 1u;
     gfx_rect(x0, y0, w, ROW_H + ROW2_Y + 4u, bg);
-    gfx_text(x0, y0 - 2u, "L", UI_DIM, bg);
-    gfx_text(x0, y0 + ROW2_Y - 2u, "R", UI_DIM, bg);
+    const uint16_t ink = window ? 0x94B2u : UI_DIM, rule = window ? 0x4A69u : UI_FAINT;
+    gfx_text(x0, y0 - 2u, "L", ink, bg);
+    gfx_text(x0, y0 + ROW2_Y - 2u, "R", ink, bg);
     const uint32_t sy = y0 + SCALE_Y;
-    gfx_rect(lx, sy, lw, 1u, UI_FAINT);
+    gfx_rect(lx, sy, lw, 1u, rule);
     static const int32_t ticks_db[7] = { -40, -30, -20, -12, -6, -3, 0 };
     for (uint32_t t = 0; t < 7u; t++) {
         uint32_t seg = (uint32_t)((ticks_db[t] + 48) / 2); if (seg >= VUM_SEGMENTS) seg = VUM_SEGMENTS - 1u;
         uint32_t seg_w; const uint32_t tx = seg_x(lx, lw, seg, &seg_w);
-        gfx_rect(tx, sy - 2u, (seg_w > 1u) ? 1u : seg_w, 5u, UI_FAINT);
+        gfx_rect(tx, sy - 2u, (seg_w > 1u) ? 1u : seg_w, 5u, rule);
     }
 }
 void meter_vu_master_tick(const mtr_in_t *in)
 {
     /* the ladders sit LABEL_PAD below the box top: the labels' 16 px cells are centred on the 12 px rows and must stay inside the box */
     const uint32_t x0 = in->x, y0 = in->y + LABEL_PAD, w = in->w;
-    const uint16_t bg = in->bg; const uint32_t force = in->force;
+    window = (uint8_t)(fixed && ((in->bg >> 5) & 63u) > 10u);
+    const uint16_t bg = window ? 0u : in->bg; const uint32_t force = in->force;
     if (force) {
         gfx_rect(x0, in->y, w, in->h, bg);
         lit_drawn[0] = lit_drawn[1] = peak_drawn[0] = peak_drawn[1] = 0xFFu;

@@ -47,7 +47,7 @@ static void put_gauge(uint32_t c, uint32_t r, uint32_t step)
 {
     const uint32_t i = r * SMP_COLS + c;
     if (cg_get(state, i) == step) return;
-    cg_set(state, i, step); mgrid_cell(&grid, c, r, step == SMP_STEP_RED ? UI_RED : grid.pal[step & 3u]);
+    cg_set(state, i, step); mgrid_cell(&grid, c, r, step == SMP_STEP_RED ? th_role[TR_ACCENT2] : grid.pal[step & 3u]);
 }
 static void stereo(const mtr_in_t *in, uint32_t cols, uint32_t rows)
 {
