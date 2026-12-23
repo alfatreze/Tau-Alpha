@@ -7,7 +7,7 @@
  "clang": "Apple clang version 21.0.0 (clang-2100.5.3.3)",
  "sources": {
   "fw2/generated/meter_presets.h": "7fccc1c9401d1de6cc59e5a61b812c698836158f5f8feadd2d584655fcc1cf4d",
-  "fw2/gfx/gfx.h": "ade7458b47ed684c6464e58cb95e067c6b812f7ba761762ff41dc0091f08881e",
+  "fw2/gfx/gfx.h": "72db1e970d80d5ab2b435c19187182d59f10d398dbcacb919eb4763337ea5d6a",
   "fw2/platform/mmio.h": "f0741c4de5bc28ef5777dc359d68f3d0a24f549a37dedb2ef124966e6e5fcdb6",
   "fw2/ui/meter.h": "53c43df5e4597ebd0d2478181f9feb7ac50e24fdbe0b21c37795aed3b1ca4854",
   "fw2/ui/meter_winamp_scope.c": "a730390a052ae8f081c7cec7403e86c977632b259d4318358e1da814a2d2d2dd",

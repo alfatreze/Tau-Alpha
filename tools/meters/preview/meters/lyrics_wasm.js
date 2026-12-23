@@ -8,7 +8,7 @@
  "sources": {
   "fw2/cores/lyrics_row.h": "4876c2a2fec4b958a4add2b50231576a7b06bf6daa3b22e4f7631390ebb13d63",
   "fw2/generated/meter_presets.h": "7fccc1c9401d1de6cc59e5a61b812c698836158f5f8feadd2d584655fcc1cf4d",
-  "fw2/gfx/gfx.h": "ade7458b47ed684c6464e58cb95e067c6b812f7ba761762ff41dc0091f08881e",
+  "fw2/gfx/gfx.h": "72db1e970d80d5ab2b435c19187182d59f10d398dbcacb919eb4763337ea5d6a",
   "fw2/ui/meter.h": "53c43df5e4597ebd0d2478181f9feb7ac50e24fdbe0b21c37795aed3b1ca4854",
   "fw2/ui/meter_lyrics.c": "3716429b0c100e95cc2d726b5c6b94d903515b956ae613f4d3f10738a1b62978",
   "fw2/ui/theme.h": "bf7d3eb620bc7b798160bf1b1afa20556e660d9eb7feb9ae8b76570f194e1363",

@@ -18089,3 +18089,10 @@ Evidence: host tests, computer renders and firmware builds only (DIAG 0/1 heap g
 - Settings > Appearance > MY THEMES: up to eight user themes, perceptual colour grid with REFINE, accents managed on a strip, colours used as picked with a readable version offered (owner's design choices). Stored as `UTHM` in `tau-user.bin`.
 - `helios_core.h` region limit raised from 16 to 20. The on-screen keyboard is shared with the library (`keyboard_draw_kb`). Meter previews and SDK copies rebuilt.
 - Not checked: how long a picker redraw takes from the cold code, the colours on the Pocket screen, saving across a restart, a core without the user-state slot.
+
+## B-1470 (2026-12-23): Japanese and Chinese, player side of the glyph drawing (branch rtl-0.9)
+
+Evidence: host tests over a simulated screen, and firmware builds; nothing run on a Pocket. No screen uses it yet.
+
+- `fw2/cores/glyphpack_core.h` reads the `TGLP` pack (CRC checked) and decodes UTF-8; `fw2/gfx/cjk.c` keeps drawn glyphs in 190 off-screen cells and colours them with the engine's palette blit, so no new hardware is needed for text (`gfx_cblit_stash` added).
+- Still to do: a pack in `tau-assets.bin` and its loader, the language setting, the UI string tables, a Pocket check of speed and legibility.

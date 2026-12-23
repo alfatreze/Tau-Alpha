@@ -11,7 +11,7 @@
   "fw2/cores/histring_core.h": "fede06c1e79359c08fd1fc8365946d6c9e77272726d65c7f325a3c03cba8efbf",
   "fw2/cores/ramp_core.h": "a57d70ddd7b8a4d0bf37de11a6b549053e9c101b7aefa8f9a455d45491908034",
   "fw2/generated/meter_presets.h": "7fccc1c9401d1de6cc59e5a61b812c698836158f5f8feadd2d584655fcc1cf4d",
-  "fw2/gfx/gfx.h": "ade7458b47ed684c6464e58cb95e067c6b812f7ba761762ff41dc0091f08881e",
+  "fw2/gfx/gfx.h": "72db1e970d80d5ab2b435c19187182d59f10d398dbcacb919eb4763337ea5d6a",
   "fw2/ui/meter.h": "53c43df5e4597ebd0d2478181f9feb7ac50e24fdbe0b21c37795aed3b1ca4854",
   "fw2/ui/meter_grid.h": "0a433cc97b37ae5df437b165d1862491de05542aad5c148fa033e31a0c49ef1a",
   "fw2/ui/meter_sound_map.c": "573a3034840172dc14d4dfc1c4b00ac7a20fdb2c8cf37651da3146f81b54a477",

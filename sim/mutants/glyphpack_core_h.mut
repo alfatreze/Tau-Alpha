@@ -1,0 +1,13 @@
+# Mutants of fw2/cores/glyphpack_core.h
+file: fw2/cores/glyphpack_core.h
+macro: BUG
+=== mutant 1: the newest cell is reused instead of the oldest
+<<< find
+        if (c->used[i] < c->used[old]) old = i;
+>>> replace
+        if (c->used[i] > c->used[old]) old = i;
+=== mutant 2: the checksum is not checked
+<<< find
+    if (len != data + n * size || gp_crc(p + GP_HEAD, len - GP_HEAD) != gp_le32(p + 12)) return 0;
+>>> replace
+    if (len != data + n * size) return 0;
