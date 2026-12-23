@@ -24,6 +24,7 @@ P2_COLD_TEXT uint32_t mp3play_sleep_get(sleep_rec_t *r)
     r->shuffle = lp.shuffle ? 1u : 0u; r->keep = (r->shuffle && sl_keep) ? 1u : 0u; r->exact = q.wraps == sl_wraps0 ? 1u : 0u;
     r->kind = qsrc_kind; r->parent = qsrc_parent; r->qpos = q.pos; r->qn = q.n; r->seed = r->shuffle ? q.seed : 0u; r->anchor = r->keep ? sl_anchor : 0xFFFFu;
     r->id = started ? lp.cur_id : queue_cur(&q); r->pos = started ? mp.cur_pos : 0u;
+    if (q.over1) { r->id = q.ids[q.pos]; r->pos = 0u; }                  /* an Up next track is not part of the queue and is not kept: wake on the queue's own track */
     r->volume = mp.volume; r->rg_mode = mp.rg_mode; r->rate_mode = mp.rate_mode; r->sel_pitch = mp.sel_pitch; r->sel_stretch = mp.sel_stretch;
     return 1u;
 }

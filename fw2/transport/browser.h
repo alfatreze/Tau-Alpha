@@ -10,6 +10,7 @@ typedef struct {
     char rows[BROWSER_ROWS][44]; uint8_t is_track[BROWSER_ROWS], has_ch[BROWSER_ROWS], is_fav[BROWSER_ROWS];      /* has_ch: chapters (marked CH); is_fav: the star */
     uint32_t sel, top, count, depth, n;    /* n = rows filled */
     uint32_t gen;                          /* changes whenever the content changed */
+    uint8_t page;                          /* 0 a list, 1 the X menu, 2 the QUEUE tab */
 } browser_view_t;
 void browser_enter(void);                  /* open at Home (or where it was left) */
 int  browser_key(uint32_t edge);           /* 1 = leave the browser (Back at Home, or a track was started) */

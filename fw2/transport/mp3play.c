@@ -43,6 +43,7 @@ SMALL void mp3play_init(int cymo_present)
     mp.volume = 94u; mp.rg_mode = RG_TRACK; mp.tempo_idx = TEMPO_IDX_ONE; mp.speed_idx = SPEED_IDX_ONE; mp.sel_pitch = 2u; mp.sel_stretch = 0u; mp.seek_idx = 0u;                              /* the default volume; ReplayGain on Track */
     gain_apply_heard(); REG_WR(R_GAIN_CTRL, 1u | (3u << 4) | 2u);       /* snap to the volume target: no ramp from a stale value */
     aout_snap_t s = aout_snap(); tl_init(&mp_tl, s.cnt); gov_init(&mp_gov, AOUT_USABLE);
+    q.up = (un_t *)(uintptr_t)0xA4550400u; un_clear(q.up);                            /* Up next: in free PSRAM, lost at power-off */
     if (lib_state != 1) return;
     uint16_t *ids = library_queue_buf(), *orig = library_orig_buf();
     for (uint32_t i = 0; i < lib_n_tracks && i < 16384u; i++) ids[i] = orig[i] = (uint16_t)i;
@@ -315,6 +316,35 @@ SMALL const np_info_t *mp3play_np(void)
     np.tempo_q8 = np.varispeed ? (uint32_t)speed_num[mp.speed_idx] * Q8_ONE / speed_den[mp.speed_idx] : tempo_q8[mp.tempo_idx];
     np.gov = mp.gov_mode; np.degrade = mp.degrade;
     return &np;
+}
+
+/* Up next (the library's QUEUE tab). */
+P2_COLD_TEXT uint32_t mp3play_upnext_add(const uint16_t *ids, uint32_t n, int next)
+{
+    uint32_t i = 0;
+    while (i < n && un_add(q.up, ids[i], next)) i++;
+    return i;
+}
+P2_COLD_TEXT const un_t *mp3play_upnext(void) { return q.up; }
+P2_COLD_TEXT uint32_t mp3play_upnext_edit(int op, uint32_t i)
+{
+    if (op == UNE_REMOVE) un_remove(q.up, i);
+    else if (op == UNE_CLEAR) un_clear(q.up);
+    else i = un_move(q.up, i, op == UNE_UP ? -1 : 1);
+    return i;
+}
+P2_COLD_TEXT void mp3play_upnext_play(uint32_t i)
+{
+    if (i >= q.up->n || !q.n) return;
+    un_drop(q.up, i);
+    flush_and_start(queue_next(&q, 0));
+}
+/* the queue's own track that follows once Up next is done; 0xFFFFFFFF at its end */
+P2_COLD_TEXT uint32_t mp3play_upnext_then(void)
+{
+    if (!q.n) return 0xFFFFFFFFu;
+    if (q.pos + 1u < q.n) return q.ids[q.pos + 1u];
+    return q.repeat == RPT_ALL ? q.ids[0] : 0xFFFFFFFFu;
 }
 
 /* The next track to start begins at `pairs` of its file (an ID3 chapter): armed before mp3play_play_queue, used once by begin_track (cue_open). */

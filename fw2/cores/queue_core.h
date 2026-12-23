@@ -8,6 +8,7 @@
 #ifndef QUEUE_CORE_H
 #define QUEUE_CORE_H
 #include <stdint.h>
+#include "upnext_core.h"
 
 #define Q_NONE   0xFFFFu
 #define Q_HIST   32u
@@ -22,21 +23,24 @@ typedef struct {
     uint16_t  hist[Q_HIST];   /* ids played before the current one, most recent last */
     uint32_t  hist_n;
     uint32_t  advances, wraps, backs;
+    un_t     *up;             /* the "Up next" list, played before the queue goes on (NULL = none) */
+    uint32_t  over1;          /* 1 + the Up next track now current, 0 when the current track is the queue's own; `pos` does not move while one plays */
 } queue_t;
 
 static inline uint32_t q_rng(uint32_t *s) { uint32_t x = *s ? *s : 0x9E3779B9u; x ^= x << 13; x ^= x >> 17; x ^= x << 5; *s = x; return x; }
 
 static inline void queue_set(queue_t *q, uint16_t *ids, uint32_t n)
 {
-    q->ids = ids; q->n = n; q->pos = 0; q->shuffled = 0; q->hist_n = 0;
+    q->ids = ids; q->n = n; q->pos = 0; q->shuffled = 0; q->hist_n = 0; q->over1 = 0;
 }
-static inline uint16_t queue_cur(const queue_t *q) { return q->n ? q->ids[q->pos] : Q_NONE; }
+static inline uint16_t queue_cur(const queue_t *q) { return !q->n ? Q_NONE : q->over1 ? (uint16_t)(q->over1 - 1u) : q->ids[q->pos]; }
 
 /* The id `k` entries ahead of the current one (k = 0 is the current), following repeat: RPT_ALL wraps, RPT_ONE always answers the current, RPT_OFF ends. */
 static inline uint16_t queue_peek(const queue_t *q, uint32_t k)
 {
     if (!q->n) return Q_NONE;
-    if (q->repeat == RPT_ONE) return q->ids[q->pos];
+    if (q->repeat == RPT_ONE || !k) return queue_cur(q);
+    if (q->up) { if (k <= q->up->n) return q->up->id[k - 1u]; k -= q->up->n; }
     uint32_t p = q->pos + k;
     if (p >= q->n) { if (q->repeat != RPT_ALL) return Q_NONE; p %= q->n; }
     return q->ids[p];
@@ -69,11 +73,27 @@ static inline void queue_shuffle(queue_t *q, uint32_t seed, int keep_current)
 /* Back to a natural order: the caller rebuilds `orig` (an album, a list, the whole library) and the queue keeps pointing at the same track. */
 static inline void queue_restore(queue_t *q, const uint16_t *orig, uint32_t n)
 {
-    uint16_t cur = queue_cur(q);
+    uint16_t cur = q->n ? q->ids[q->pos] : Q_NONE;                  /* the queue's own track, also while an Up next one plays */
     q->n = n; q->shuffled = 0;
     for (uint32_t i = 0; i < n; i++) q->ids[i] = orig[i];
     q->pos = 0;
     for (uint32_t i = 0; i < n; i++) if (orig[i] == cur) { q->pos = i; break; }
+}
+
+/* The Up next steps are kept out of the callers: the player places them in slow memory (they run only when the list is in use). */
+#ifndef Q_COLD
+#define Q_COLD static inline
+#endif
+Q_COLD uint16_t q_up_take(queue_t *q)                                   /* the head of Up next becomes the current track */
+{
+    if (!q->over1) q_hist_push(q, q->ids[q->pos]);
+    q->over1 = 1u + un_take(q->up); q->advances++;
+    return (uint16_t)(q->over1 - 1u);
+}
+Q_COLD void q_up_leave(queue_t *q)                                      /* back to the queue's own track: drop the history entry made when Up next began */
+{
+    q->over1 = 0;
+    if (q->hist_n && q->hist[q->hist_n - 1u] == q->ids[q->pos]) q->hist_n--;
 }
 
 /* Move forward (auto = the track ended) or manually next. Returns the new current id, or Q_NONE at the end of a non-repeating queue (pos is left on the last track).
@@ -82,7 +102,9 @@ static inline uint16_t queue_next(queue_t *q, int auto_advance)
 {
     if (!q->n) return Q_NONE;
     if (auto_advance && q->repeat == RPT_ONE)
-    { q->advances++; return q->ids[q->pos]; }
+    { q->advances++; return queue_cur(q); }
+    if (q->up && q->up->n) return q_up_take(q);                         /* Up next first; the queue waits where it is */
+    if (q->over1) q_up_leave(q);                                        /* (the history entry is pushed again below) */
     if (q->pos + 1u >= q->n) {
         if (q->repeat == RPT_OFF) return Q_NONE;
         q->wraps++;
@@ -100,6 +122,10 @@ static inline uint16_t queue_next(queue_t *q, int auto_advance)
 static inline uint16_t queue_prev(queue_t *q)
 {
     if (!q->n) return Q_NONE;
+    if (q->over1) {                                                     /* back from an Up next track: the queue's track that was playing before it */
+        q_up_leave(q); q->backs++;
+        return q->ids[q->pos];
+    }
     if (q->shuffled && q->hist_n) {
         uint16_t id = q->hist[--q->hist_n];
         for (uint32_t i = 0; i < q->n; i++) if (q->ids[i] == id) { q->pos = i; q->backs++; return id; }
@@ -115,7 +141,7 @@ static inline uint16_t queue_prev(queue_t *q)
 /* Jump to a specific track already in the queue (the user picked it from the list). */
 static inline int queue_goto(queue_t *q, uint16_t id)
 {
-    for (uint32_t i = 0; i < q->n; i++) if (q->ids[i] == id) { q_hist_push(q, q->ids[q->pos]); q->pos = i; return 1; }
+    for (uint32_t i = 0; i < q->n; i++) if (q->ids[i] == id) { q_hist_push(q, q->ids[q->pos]); q->pos = i; q->over1 = 0; return 1; }
     return 0;
 }
 #endif

@@ -1,0 +1,18 @@
+# Mutants of fw2/cores/upnext_core.h (red-then-green: a host test builds each one and must fail; sim/mutate.py applies them).
+# Each edit's find text must occur exactly once in the source (sim/test_mutants_integrity.py).
+file: fw2/cores/upnext_core.h
+macro: BUG
+=== mutant 1
+<<< find
+    const uint32_t at = next ? u->front : u->n;
+>>> replace
+    const uint32_t at = u->n;
+=== mutant 3
+<<< find
+    if (i < u->front) u->front--;
+>>> replace
+=== mutant 2
+<<< find
+static inline uint16_t un_take(un_t *u) { const uint16_t id = u->id[0]; un_remove(u, 0); return id; }
+>>> replace
+static inline uint16_t un_take(un_t *u) { return u->id[0]; }
