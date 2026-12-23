@@ -48,4 +48,9 @@ uint32_t library_build_queue(uint8_t kind, uint32_t parent, uint32_t pos, uint16
 uint32_t library_cover_path(uint32_t id, char *out, uint32_t cap);
 uint16_t *library_queue_buf(void);
 uint16_t *library_orig_buf(void);                                   /* the natural order, kept to undo a shuffle */                                  /* PSRAM array of LIB_MAX_TRACKS u16 */
+/* User playlists (cores/uplist_core.h): `get` gives the section, or 0 when there is no user-state file. Call library_ulist_changed after every edit. */
+struct ul_s;
+void library_set_ulists(const struct ul_s *(*get)(void));
+void library_ulist_changed(void);
+uint64_t library_track_key(uint32_t id);                 /* cores/trackkey_core.h; 0 = no library or no such track */
 #endif

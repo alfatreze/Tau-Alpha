@@ -8,6 +8,12 @@
 #include "../platform/platform.h"
 #define US_FN P2_COLD_TEXT static __attribute__((unused))    /* the statistics readers have no caller yet */
 #include "../cores/ustate_file_core.h"
+#define UL_FN P2_COLD_TEXT static __attribute__((unused))
+#include "../cores/uplist_core.h"
+#ifndef UL_BUF
+#define UL_BUF ((uint8_t *)(uintptr_t)0xA4551000u)          /* the playlists being edited: UL_CAP bytes of free PSRAM */
+#endif
+static ul_t us_ul;
 #include "../cores/stats_core.h"
 
 /* The slot's 128 KiB live at byte 0xA00000 of the PSRAM (tau_user_slot.sv BASE_WORD), seen here through the uncached data alias. R_PS_CFG bit 31: the bitstream has the slot and the whole file
@@ -37,6 +43,10 @@ P2_COLD_TEXT void ustate_boot(void)
     us_on = (uint8_t)(REG_RD(R_PS_CFG) >> 31);
     if (!us_on) return;
     us_scan(&us_io, &us_s);
+    us_ul.p = UL_BUF; us_ul.len = 0;
+    { uint32_t at = 0, len = 0;
+      if (us_find(&us_io, &us_s, US_PLST, &at, &len) && len <= UL_CAP) { for (uint32_t i = 0; i < len; i++) UL_BUF[i] = (uint8_t)us_get8(&us_io, at + i); us_ul.len = len; } }
+    if (!ul_valid(&us_ul)) ul_clear(&us_ul);                                    /* none yet (the file keeps what it has until the first edit) */
     { uint32_t *p = (uint32_t *)ST_RUN; for (uint32_t i = 0; i < sizeof(st_run_t) / 4u; i++) p[i] = 0; ST_RUN->last = cycles(); }
 }
 /* track ids mean something only for the library build the tables were written for */
@@ -55,6 +65,10 @@ P2_COLD_TEXT uint32_t ustate_fav_word(uint32_t w)
     if (!usable() || w >= US_FAVS_LEN / 4u || !us_find(&us_io, &us_s, US_FAVS, &at, &len)) return 0;
     return us_word(&us_io, at + 4u * w);
 }
+
+/* ---- user playlists: kept by track key, so they do not depend on the library build ---- */
+P2_COLD_TEXT ul_t *ustate_lists(void) { return us_on && !us_s.locked ? &us_ul : 0; }
+P2_COLD_TEXT int ustate_lists_save(void) { return us_on && !us_s.locked && us_commit(&us_io, &us_s, library_build_id(), 0, 0, us_ul.p, us_ul.len) == 0; }
 
 /* ---- play statistics ---- */
 P2_COLD_TEXT static uint32_t today(void)          /* days since 1970 by the Pocket's clock as sent at boot plus the running time; 0 = no clock */

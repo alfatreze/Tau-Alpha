@@ -19,6 +19,7 @@
 #include "../settings/settings.h"
 #include "../transport/mp3play.h"
 #include "../transport/sleep_resume.h"
+#include "../transport/browser.h"
 #include "../ui/views.h"
 #include "../ui/chapters_view.h"
 #include "../transport/ustate.h"
@@ -76,6 +77,7 @@ static const views_diag_t diag_pages = { about_page_init, nodiag_keys, about_pag
                                          nodiag_void, nodiag_void, report_page_set_payload, about_page_init, about_page_key, about_page_draw };
 #endif
 
+P2_COLD_TEXT static const struct ul_s *ulists_ro(void) { return ustate_lists(); }
 int main(void)
 {
     if (!platform_version_ok()) platform_halt_pattern();
@@ -96,7 +98,7 @@ int main(void)
      * service published the default over the saved one */
     theme_init();
     ustate_boot();                                                   /* before the last-played track is restored: it may come from the favorites list */
-    if (ustate_present()) { library_set_favs(ustate_fav_word); library_set_stats(ustate_top); }
+    if (ustate_present()) { library_set_favs(ustate_fav_word); library_set_stats(ustate_top); library_set_ulists(ulists_ro); }
     if (!counters_aout_init) {                                       /* the assets (user Halcyon presets) are read before the saved preset is applied */
         mp3play_init(caps.cymo); assets_load(); hand_out_assets();
         uint32_t sv[SF_COUNT]; settings_init_t(sv, meters_shipped_max_of); mp3play_settings_set(sv); appearance_set(sv); mp3play_last_restore(&sv[SF_LAST0]); settings_view_init_choices();
@@ -140,7 +142,7 @@ int main(void)
             views_switch(cur == V_SETTINGS || cur == V_LIBRARY || cur == V_CHAPTERS || cur == V_HALCYON ||
                            cur == V_CONFIGURE || cur == V_CONTROLS || cur == V_HELP || cur == V_ABOUT ? V_NOWPLAYING : V_SETTINGS);
         else if ((rel & KEY_SELECT) && !sel_used) {                                           /* Select: the library (back a level inside it) */
-            if (cur == V_LIBRARY) views_input(KEY_B); else views_switch(np_like ? (nowplaying_fallback() ? V_HELP : V_LIBRARY) : V_NOWPLAYING);
+            if (cur == V_LIBRARY) { if (!browser_typing()) views_input(KEY_B); } else views_switch(np_like ? (nowplaying_fallback() ? V_HELP : V_LIBRARY) : V_NOWPLAYING);
         }
         else if ((keys & KEY_SELECT) && (edge & KEY_B)) views_switch(np_like ? (P2_DIAG ? V_INFO : V_ABOUT) : V_NOWPLAYING);
         else if (np_like) {

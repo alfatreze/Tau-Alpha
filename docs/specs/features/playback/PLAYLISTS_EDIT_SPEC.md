@@ -1,6 +1,6 @@
 # Edit and create playlists in the player (0.9 goal 9.3): draft spec
 
-Status: **DRAFT, not built.** 2026-12-20. Scope: `RELEASE_0_9_SCOPE.md` section 3.3. Depends on the user-state file (`../build-release/USER_STATE_FILE_SPEC.md`, section `PLST`), the track key (`../../reference/TRACK_KEY.md`, built: B-1448), the Up next view (`UPNEXT_QUEUE_SPEC.md`, whose list view and reorder keys this reuses) and favorites (the same load-and-flag pattern). Largest UI surface of the release.
+Status: **BUILT, not run on a Pocket** (section 6, B-1452). 2026-12-20. Scope: `RELEASE_0_9_SCOPE.md` section 3.3. Depends on the user-state file (`../build-release/USER_STATE_FILE_SPEC.md`, section `PLST`), the track key (`../../reference/TRACK_KEY.md`, built: B-1448), the Up next view (`UPNEXT_QUEUE_SPEC.md`, whose list view and reorder keys this reuses) and favorites (the same load-and-flag pattern). Largest UI surface of the release.
 
 ## 1. Behaviour
 - **Today:** playlists are `.m3u` files packed into the read-only index by Omega (up to 64, ASCII names up to 31 characters), shown in the Home row PLAYLISTS.
@@ -25,3 +25,12 @@ The biggest UI surface of the release; RAM for the key array; two writers of the
 
 ## 5. Decisions
 Decided (2026-12-20): Omega does all operations. Defaults taken, to adjust in testing: 32 user playlists, 300 tracks each, about 2,000 in total (the `PLST` share after the dense statistics table); the context menu is X; user playlists stay in the file and are exported to `.m3u` only on request; "Save the queue as a playlist" is in 0.9.
+
+## 6. As built (B-1452, 2026-12-23)
+- **Where:** PLAYLISTS on Home (shown whenever the user-state file exists), Omega's lists first, then the user's, then "+ NEW PLAYLIST".
+- **X on a row:** an artist-free row (track, album, list) offers Play next, Add to queue and **Add to playlist** (pick one or make one). X on one of your playlists adds **Rename** and **Delete** (delete asks: A deletes, B keeps). Inside your playlist, X on a track offers **Remove from playlist**; **Select+Up/Down** moves it.
+- **Keyboard:** A presses, B deletes (empty name: cancels), X space, Y case, Select or L1 switches grid and T9, R1 finishes. An empty name takes "Playlist N".
+- **Missing files** show as "(FILE MISSING)" (or "(TWO FILES MATCH)") and are skipped on play; Remove takes them out.
+- **Storage:** `tau-user.bin` section `PLST`, rewritten after each edit. Keys do not depend on the library build.
+- **Differences from section 1:** remove is in the X menu, not on X directly; no "editable" tag on user lists; "Save the queue as a playlist" and "remove all missing" are **not built**. Deleting a playlist shifts the ones after it: if the deleted or a later one is playing, turning shuffle off afterwards may rebuild from another list.
+- **Test:** `sim/test_p2_playlists.py` drives the real library and browser code with key presses. NOT covered: drawing on the Pocket, saving across Quit and power-off.

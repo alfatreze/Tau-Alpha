@@ -14,8 +14,11 @@
 #define TK_BYTES 6u                    /* a stored key: little-endian */
 #define TK_MISSING 0xFFFFu             /* no track has the key */
 #define TK_AMBIGUOUS 0xFFFEu           /* more than one has it: the player does not guess */
+#ifndef TK_FN
+#define TK_FN static __attribute__((unused))
+#endif
 static inline uint64_t tk_byte(uint64_t h, uint8_t b) { return (h ^ b) * 0x100000001B3ull; }
-static uint64_t tk_str(uint64_t h, const lib_t *l, uint32_t so, uint32_t *n)        /* one string of the pool, with A-Z lowered; *n = its length */
+TK_FN uint64_t tk_str(uint64_t h, const lib_t *l, uint32_t so, uint32_t *n)        /* one string of the pool, with A-Z lowered; *n = its length */
 {
     const volatile uint8_t *p = l->img + l->off[LIB_S_STRINGS];
     const uint32_t sl = l->len[LIB_S_STRINGS];
@@ -29,7 +32,7 @@ static uint64_t tk_str(uint64_t h, const lib_t *l, uint32_t so, uint32_t *n)    
     return h;
 }
 /* The key of track `id`; 0 when there is no such track. */
-static uint64_t tk_key(const lib_t *l, uint32_t id)
+TK_FN uint64_t tk_key(const lib_t *l, uint32_t id)
 {
     if (id >= l->n_tracks) return 0;
     lib_track_t t; lib_album_t a; lib_cue_t cue;
@@ -46,7 +49,7 @@ static uint64_t tk_key(const lib_t *l, uint32_t id)
     return h ? h : 1u;
 }
 /* ids[i] = the track whose key is want[i], TK_MISSING or TK_AMBIGUOUS. One pass over the library: n_tracks keys and n_tracks x n compares. */
-static void tk_resolve(const lib_t *l, const uint64_t *want, uint32_t n, uint16_t *ids)
+TK_FN void tk_resolve(const lib_t *l, const uint64_t *want, uint32_t n, uint16_t *ids)
 {
     for (uint32_t i = 0; i < n; i++) ids[i] = TK_MISSING;
     for (uint32_t t = 0; t < l->n_tracks; t++) {

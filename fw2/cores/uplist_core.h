@@ -13,9 +13,9 @@
 #define UL_NAME 31u
 #define UL_KEY 6u
 #ifndef UL_FN
-#define UL_FN static
+#define UL_FN static __attribute__((unused))
 #endif
-typedef struct { uint8_t *p; uint32_t len; } ul_t;      /* p: at least UL_CAP bytes */
+typedef struct ul_s { uint8_t *p; uint32_t len; } ul_t;      /* p: at least UL_CAP bytes */
 UL_FN uint32_t ul_u16(const uint8_t *p) { return (uint32_t)p[0] | (uint32_t)p[1] << 8; }
 UL_FN void ul_put16(uint8_t *p, uint32_t v) { p[0] = (uint8_t)v; p[1] = (uint8_t)(v >> 8); }
 UL_FN void ul_clear(ul_t *u) { u->p[0] = 1; u->p[1] = 0; ul_put16(u->p + 2, 1u); u->len = 4u; }

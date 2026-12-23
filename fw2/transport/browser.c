@@ -10,24 +10,28 @@
 #include "../cores/chapters_core.h"
 #include "../cores/nowplaying_core.h"
 #include "ustate.h"
+#define UL_FN P2_COLD_TEXT static __attribute__((unused))
+#include "../cores/uplist_core.h"
 
 static const br_ops_t ops = { library_br_count, library_br_child };
 static br_t b; static uint8_t inited; static browser_view_t view;
 /* The X menu and the QUEUE tab draw through the same rows as a list. */
-enum { PG_LIST, PG_MENU, PG_QUEUE };
-enum { MI_NEXT, MI_ADD, MI_FAV };
-static struct { uint8_t page, sel, n_items; uint16_t qsel, qtop; uint32_t sig; const char *note; char num[24]; } ui;
+enum { PG_LIST, PG_MENU, PG_QUEUE, PG_KEYB, PG_PICK, PG_DEL };
+enum { MI_NEXT, MI_ADD, MI_FAV, MI_TOLIST, MI_UNLIST, MI_RENAME, MI_DELETE };
+enum { KF_NEW, KF_NEW_ADD, KF_RENAME };                              /* what the typed name is for */
+static struct { uint8_t page, sel, n_items, items[6], kf, target, layout; uint16_t qsel, qtop; uint32_t sig, ms, last; const char *note; char num[24]; kb_t kb; } ui;
 
 static void cp(char *d, const char *s, uint32_t cap) { uint32_t i = 0; for (; s[i] && i + 1u < cap; i++) d[i] = s[i]; d[i] = 0; }
 
-static int track_rows(uint8_t k) { return k == BK_TRACKS_OF || k == BK_TRACKS || k == BK_TRACKS_LIST || k == BK_FAVS || k == BK_MOST || k == BK_RECENT; }
+static int track_rows(uint8_t k) { return k == BK_TRACKS_OF || k == BK_TRACKS || k == BK_TRACKS_LIST || k == BK_FAVS || k == BK_MOST || k == BK_RECENT || k == BK_ULIST; }
 
 static void refresh(void);
 static void refresh_list(void)
 {
     br_lv_t *l = br_cur(&b);
-    static const char *const names[11] = { "LIBRARY", "ARTISTS", "ALBUMS", "ALBUMS", "TRACKS", "ALL TRACKS", "PLAYLISTS", "PLAYLIST", "FAVORITES", "MOST PLAYED", "RECENT" };
-    cp(view.head, names[l->kind < 11u ? l->kind : 0u], sizeof view.head);
+    static const char *const names[12] = { "LIBRARY", "ARTISTS", "ALBUMS", "ALBUMS", "TRACKS", "ALL TRACKS", "PLAYLISTS", "PLAYLIST", "FAVORITES", "MOST PLAYED", "RECENT", "PLAYLIST" };
+    cp(view.head, names[l->kind < 12u ? l->kind : 0u], sizeof view.head);
+    if (l->kind == BK_ULIST) { const ul_t *u = ustate_lists(); if (u && l->parent < ul_count(u)) (void)ul_name(u, l->parent, view.head, sizeof view.head); }
     view.sel = l->sel; view.top = l->top; view.count = l->count; view.depth = b.depth; view.n = 0;
     int trk = track_rows(l->kind);
     for (uint32_t i = 0; i < BROWSER_ROWS && l->top + i < l->count; i++, view.n++) {
@@ -52,20 +56,144 @@ P2_COLD_TEXT static uint32_t menu_ids(int *track)
     *track = track_rows(l->kind);
     if (!l->count || l->kind == BK_HOME || l->kind == BK_ARTISTS) return 0;
     const uint32_t id = library_br_child(l->kind, l->parent, l->sel);
-    if (*track) { out[0] = (uint16_t)id; return 1; }
-    return library_build_queue(l->kind == BK_LISTS ? BK_TRACKS_LIST : BK_TRACKS_OF, id, 0, out, 16384u, &start, 0);
+    if (*track) { out[0] = (uint16_t)id; return id < 16384u ? 1u : 0u; }              /* an entry whose file is missing has no id */
+    if (l->kind == BK_LISTS && (id & BL_NEW)) return 0;
+    const uint8_t k = l->kind != BK_LISTS ? BK_TRACKS_OF : (id & BL_USER) ? BK_ULIST : BK_TRACKS_LIST;
+    return library_build_queue(k, id & 0xFFFFu, 0, out, 16384u, &start, 0);
 }
+/* the user playlist under the cursor in PLAYLISTS, or -1 */
+P2_COLD_TEXT static int row_ulist(void)
+{
+    br_lv_t *l = br_cur(&b);
+    if (l->kind != BK_LISTS || !l->count) return -1;
+    const uint32_t c = library_br_child(l->kind, l->parent, l->sel);
+    return (c & BL_USER) ? (int)(c & 0xFFFFu) : -1;
+}
+/* fills ui.items for the row under the cursor; 0 = it has no menu */
+P2_COLD_TEXT static uint32_t menu_build(void)
+{
+    br_lv_t *l = br_cur(&b); int track; const uint32_t n = menu_ids(&track); const int own = row_ulist();
+    uint32_t m = 0;
+    if (n) { ui.items[m++] = MI_NEXT; ui.items[m++] = MI_ADD; }
+    if (n && track && ustate_present()) ui.items[m++] = MI_FAV;
+    if (n && own < 0 && ustate_lists()) ui.items[m++] = MI_TOLIST;
+    if (l->kind == BK_ULIST && l->count) ui.items[m++] = MI_UNLIST;
+    if (own >= 0) { ui.items[m++] = MI_RENAME; ui.items[m++] = MI_DELETE; }
+    ui.n_items = (uint8_t)m;
+    return m;
+}
+P2_COLD_TEXT static void head_row(void)          /* the row's name as the heading */
+{
+    br_lv_t *l = br_cur(&b); char t[44];
+    library_br_text(l->kind, l->parent, l->sel, t, sizeof t);
+    uint32_t i = 0; for (; t[i] && i + 1u < sizeof view.head; i++) view.head[i] = t[i]; view.head[i] = 0;
+}
+P2_COLD_TEXT static void set_head(const char *s) { uint32_t i = 0; for (; s[i] && i + 1u < sizeof view.head; i++) view.head[i] = s[i]; view.head[i] = 0; }
 P2_COLD_TEXT static void refresh_menu(void)
 {
-    int track; const uint32_t n = menu_ids(&track);
-    br_lv_t *l = br_cur(&b);
-    library_br_text(l->kind, l->parent, l->sel, view.rows[BROWSER_ROWS - 1u], sizeof view.rows[0]);       /* the row's name, as the heading */
-    { uint32_t i = 0; for (; view.rows[BROWSER_ROWS - 1u][i] && i + 1u < sizeof view.head; i++) view.head[i] = view.rows[BROWSER_ROWS - 1u][i]; view.head[i] = 0; }
-    ui.n_items = (uint8_t)(track && n && ustate_present() ? 3u : 2u);
-    row_text(0, "", "PLAY NEXT"); row_text(1, "", "ADD TO QUEUE");
-    if (ui.n_items > 2u) row_text(2, "", ustate_fav(library_orig_buf()[0]) ? "UNFAVORITE" : "FAVORITE");
+    static const char *const label[7] = { "PLAY NEXT", "ADD TO QUEUE", "FAVORITE", "ADD TO PLAYLIST", "REMOVE FROM PLAYLIST", "RENAME", "DELETE" };
+    head_row();
+    for (uint32_t i = 0; i < ui.n_items; i++) row_text(i, "", label[ui.items[i]]);
+    for (uint32_t i = 0; i < ui.n_items; i++) if (ui.items[i] == MI_FAV && ustate_fav(library_br_child(br_cur(&b)->kind, br_cur(&b)->parent, br_cur(&b)->sel))) row_text(i, "", "UNFAVORITE");
     view.n = ui.n_items; view.count = ui.n_items; view.sel = ui.sel; view.top = 0; view.depth = 1;
 }
+P2_COLD_TEXT static void refresh_pick(void)          /* which playlist takes the tracks; the last row makes one */
+{
+    const ul_t *u = ustate_lists(); char t[44];
+    const uint32_t n = u ? ul_count(u) + (ul_count(u) < UL_LISTS ? 1u : 0u) : 0u;
+    if (ui.qsel < ui.qtop) ui.qtop = ui.qsel;
+    if (ui.qsel >= ui.qtop + BROWSER_ROWS) ui.qtop = (uint16_t)(ui.qsel - (BROWSER_ROWS - 1u));
+    set_head("ADD TO PLAYLIST");
+    uint32_t r = 0;
+    for (uint32_t i = ui.qtop; i < n && r < BROWSER_ROWS; i++, r++) {
+        if (i < ul_count(u)) (void)ul_name(u, i, t, sizeof t);
+        row_text(r, "", i < ul_count(u) ? t : "+ NEW PLAYLIST");
+    }
+    view.n = r; view.count = n; view.sel = ui.qsel; view.top = ui.qtop; view.depth = 1;
+}
+P2_COLD_TEXT static void refresh_del(void)
+{
+    set_head("DELETE THIS PLAYLIST?");
+    br_lv_t *l = br_cur(&b); char t[44];
+    library_br_text(l->kind, l->parent, l->sel, t, sizeof t);
+    row_text(0, "", t); row_text(1, "", "A DELETE    B KEEP");
+    view.n = 2; view.count = 0; view.sel = 0xFFFFFFFFu; view.top = 0; view.depth = 1;
+}
+P2_COLD_TEXT static void refresh_keyb(void)
+{
+    set_head(ui.kf == KF_RENAME ? "RENAME PLAYLIST" : "NEW PLAYLIST");
+    view.rows[0][0] = 0;
+    { const ul_t *u = ustate_lists(); if (u && ui.kf != KF_RENAME) ul_default_name(u, view.rows[0]); }
+    view.kb = &ui.kb; view.n = 0; view.count = 0; view.sel = 0; view.top = 0; view.depth = 1;
+}
+P2_COLD_TEXT static void keyb_open(uint32_t kf, uint32_t target)
+{
+    char name[UL_NAME + 1u]; name[0] = 0;
+    const ul_t *u = ustate_lists();
+    if (!u) return;
+    if (kf == KF_RENAME) (void)ul_name(u, target, name, sizeof name);
+    else if (ul_count(u) >= UL_LISTS) { ui.note = "32 PLAYLISTS IS THE MOST"; ui.page = PG_LIST; return; }
+    kb_open(&ui.kb, name, ui.layout); ui.kf = (uint8_t)kf; ui.target = (uint8_t)target; ui.page = PG_KEYB; ui.last = cycles();
+}
+/* the list changed: write it, forget what was resolved, and fit the cursor to the new length */
+P2_COLD_TEXT static void lists_edited(void)
+{
+    if (!ustate_lists_save()) ui.note = "COULD NOT SAVE";
+    library_ulist_changed();
+    br_cur(&b)->count = library_br_count(br_cur(&b)->kind, br_cur(&b)->parent); br_fix(&b);
+}
+/* appends the tracks of the row under the cursor to playlist i */
+P2_COLD_TEXT static void add_to(uint32_t i)
+{
+    ul_t *u = ustate_lists(); int track; const uint32_t n = menu_ids(&track); const uint16_t *ids = library_orig_buf();
+    uint32_t done = 0;
+    while (u && done < n && ul_add(u, i, library_track_key(ids[done]))) done++;
+    if (done < n) ui.note = "PLAYLIST IS FULL"; else if (n) ui.note = "ADDED TO PLAYLIST";
+    lists_edited();                                                  /* also writes a playlist just created */
+}
+P2_COLD_TEXT int browser_typing(void) { return ui.page == PG_KEYB; }     /* Select then switches keyboards: it must not arrive as B as well */
+P2_COLD_TEXT static void keyb_key(uint32_t edge)
+{
+    static const struct { uint32_t pad; uint8_t key; } map[11] = { { KEY_UP, KBK_UP }, { KEY_DOWN, KBK_DOWN }, { KEY_LEFT, KBK_LEFT }, { KEY_RIGHT, KBK_RIGHT }, { KEY_A, KBK_PRESS },
+                                                                   { KEY_B, KBK_DEL }, { KEY_X, KBK_SPACE }, { KEY_Y, KBK_CASE }, { KEY_L1, KBK_LAYOUT }, { KEY_R1, KBK_DONE },
+                                                                   { KEY_SELECT, KBK_LAYOUT } };
+    for (uint32_t m = 0; m < 11u && ui.page == PG_KEYB; m++) {
+        if (!(edge & map[m].pad)) continue;
+        int r = kb_key(&ui.kb, map[m].key, ui.ms);
+        ui.layout = ui.kb.layout;
+        if (r == KBR_CANCEL) { ui.page = PG_LIST; return; }
+        if (map[m].key == KBK_DONE && !ui.kb.len && ui.kf != KF_RENAME) r = KBR_DONE;      /* an empty name takes the automatic one */
+        if (r != KBR_DONE) continue;
+        ul_t *u = ustate_lists(); char name[UL_NAME + 1u];
+        ui.page = PG_LIST;
+        if (!u) return;
+        if (ui.kb.len) cp(name, ui.kb.text, sizeof name); else ul_default_name(u, name);
+        if (ui.kf == KF_RENAME) { if (ul_rename(u, ui.target, name)) lists_edited(); else ui.note = "NO ROOM"; return; }
+        const int i = ul_create(u, name);
+        if (i < 0) { ui.note = "NO ROOM"; return; }
+        if (ui.kf == KF_NEW_ADD) add_to((uint32_t)i); else { ui.note = "PLAYLIST CREATED"; lists_edited(); }
+    }
+}
+P2_COLD_TEXT static void pick_key(uint32_t edge)
+{
+    const ul_t *u = ustate_lists();
+    if (!u || (edge & (KEY_B | KEY_X))) { ui.page = PG_LIST; return; }
+    const uint32_t n = ul_count(u) + (ul_count(u) < UL_LISTS ? 1u : 0u);
+    if (edge & KEY_DOWN) ui.qsel = (uint16_t)((ui.qsel + 1u) % n);
+    if (edge & KEY_UP) ui.qsel = (uint16_t)((ui.qsel + n - 1u) % n);
+    if (!(edge & KEY_A)) return;
+    if (ui.qsel >= ul_count(u)) keyb_open(KF_NEW_ADD, 0);
+    else { ui.page = PG_LIST; add_to(ui.qsel); }
+}
+P2_COLD_TEXT static void del_key(uint32_t edge)
+{
+    if (edge & KEY_A) {
+        ul_t *u = ustate_lists(); const int i = row_ulist();
+        ui.page = PG_LIST;
+        if (u && i >= 0 && ul_delete(u, (uint32_t)i)) { ui.note = "PLAYLIST DELETED"; lists_edited(); }
+    } else if (edge & (KEY_B | KEY_X)) ui.page = PG_LIST;
+}
+P2_COLD_TEXT static void fav_note(uint32_t id) { const int f = ustate_fav_toggle(id); ui.note = f < 0 ? "FAVORITES NOT AVAILABLE" : f ? "FAVORITE" : "REMOVED FROM FAVORITES"; }
 P2_COLD_TEXT static uint32_t queue_sig(void)
 {
     const un_t *u = mp3play_upnext();
@@ -92,6 +220,9 @@ static void refresh(void)
 {
     if (ui.page == PG_MENU) refresh_menu();
     else if (ui.page == PG_QUEUE) refresh_queue();
+    else if (ui.page == PG_KEYB) refresh_keyb();
+    else if (ui.page == PG_PICK) refresh_pick();
+    else if (ui.page == PG_DEL) refresh_del();
     else refresh_list();
     if (ui.note) { uint32_t i = 0; for (; ui.note[i] && i + 1u < sizeof view.head; i++) view.head[i] = ui.note[i]; view.head[i] = 0; }
     view.page = ui.page;
@@ -113,13 +244,16 @@ P2_COLD_TEXT static void menu_key(uint32_t edge)
     if (edge & KEY_DOWN) ui.sel = (uint8_t)((ui.sel + 1u) % ui.n_items);
     if (edge & KEY_UP) ui.sel = (uint8_t)((ui.sel + ui.n_items - 1u) % ui.n_items);
     if (edge & (KEY_B | KEY_X)) ui.page = PG_LIST;
-    if (edge & KEY_A) {
-        int track; const uint32_t n = menu_ids(&track);
-        ui.page = PG_LIST;
-        if (!n) return;
-        if (ui.sel == MI_FAV) { const int f = ustate_fav_toggle(library_orig_buf()[0]); ui.note = f < 0 ? "FAVORITES NOT AVAILABLE" : f ? "FAVORITE" : "REMOVED FROM FAVORITES"; }
-        else note_added(mp3play_upnext_add(library_orig_buf(), n, ui.sel == MI_NEXT), ui.sel == MI_NEXT);
-    }
+    if (!(edge & KEY_A)) return;
+    const uint32_t what = ui.items[ui.sel];
+    int track; const uint32_t n = menu_ids(&track); const int own = row_ulist();
+    ui.page = PG_LIST;
+    if (what == MI_NEXT || what == MI_ADD) { if (n) note_added(mp3play_upnext_add(library_orig_buf(), n, what == MI_NEXT), what == MI_NEXT); }
+    else if (what == MI_FAV) { if (n) fav_note(library_orig_buf()[0]); }
+    else if (what == MI_TOLIST) { ui.page = PG_PICK; ui.qsel = ui.qtop = 0; }
+    else if (what == MI_UNLIST) { ul_t *u = ustate_lists(); if (u && ul_remove(u, br_cur(&b)->parent, br_cur(&b)->sel)) { ui.note = "REMOVED"; lists_edited(); } }
+    else if (what == MI_RENAME && own >= 0) keyb_open(KF_RENAME, (uint32_t)own);
+    else if (what == MI_DELETE && own >= 0) ui.page = PG_DEL;
 }
 /* 1 = a track was started (leave to Now Playing) */
 P2_COLD_TEXT static int queue_key(uint32_t edge, int sel)
@@ -136,8 +270,8 @@ P2_COLD_TEXT static int queue_key(uint32_t edge, int sel)
 void browser_enter(void)
 {
     if (!inited) { br_init(&b, &ops, BROWSER_ROWS); inited = 1; }
-    if (ui.page == PG_MENU) ui.page = PG_LIST;
-    ui.note = 0;
+    if (ui.page != PG_QUEUE) ui.page = PG_LIST;
+    ui.note = 0; library_ulist_changed();
     br_cur(&b)->count = library_br_count(br_cur(&b)->kind, br_cur(&b)->parent); br_fix(&b);      /* a favorite may have been set or cleared since */
     refresh();
 }
@@ -147,12 +281,23 @@ int browser_key(uint32_t edge)
     const int sel = (REG_RD(R_INPUT) & KEY_SELECT) != 0;                                     /* Select held: the second meaning of a key */
     ui.note = 0;
     if (ui.page == PG_MENU) { menu_key(edge); refresh(); return 0; }
+    if (ui.page == PG_KEYB) { keyb_key(edge); refresh(); return 0; }
+    if (ui.page == PG_PICK) { pick_key(edge); refresh(); return 0; }
+    if (ui.page == PG_DEL) { del_key(edge); refresh(); return 0; }
+    if (sel && (edge & (KEY_UP | KEY_DOWN)) && br_cur(&b)->kind == BK_ULIST) {          /* Select+Up/Down: move the track in its playlist */
+        ul_t *u = ustate_lists(); br_lv_t *l = br_cur(&b);
+        if (u && l->count) {
+            const uint32_t to = ul_move(u, l->parent, l->sel, (edge & KEY_UP) ? -1 : 1);
+            if (to != l->sel) { lists_edited(); br_move(&b, to > l->sel ? 1 : -1); }
+        }
+        refresh(); return 0;
+    }
     if (ui.page == PG_QUEUE) { leave = queue_key(edge, sel); refresh(); return leave; }
     if (edge & (KEY_L1 | KEY_R1)) { ui.page = PG_QUEUE; ui.qsel = ui.qtop = 0; refresh(); return 0; }
     if (edge & KEY_X) {
         int track; const uint32_t n = menu_ids(&track);
-        if (n && sel && track) { const int f = ustate_fav_toggle(library_orig_buf()[0]); ui.note = f < 0 ? "FAVORITES NOT AVAILABLE" : f ? "FAVORITE" : "REMOVED FROM FAVORITES"; }
-        else if (n && !sel) { ui.page = PG_MENU; ui.sel = 0; }
+        if (sel) { if (n && track) fav_note(library_orig_buf()[0]); }
+        else if (menu_build()) { ui.page = PG_MENU; ui.sel = 0; }
         refresh(); return 0;
     }
     if (edge & KEY_DOWN) br_move(&b, 1);
@@ -163,6 +308,8 @@ int browser_key(uint32_t edge)
     if ((edge & KEY_Y) && chapters_open(0)) return 2;                     /* Y on a track with chapters: its CHAPTERS page */
     if (edge & KEY_A) {
         br_result_t r = br_enter(&b, &ops);
+        if (r.act == BR_NEWLIST) keyb_open(KF_NEW, 0);
+        if (r.act == BR_PLAY && r.kind == BK_ULIST && library_br_child(r.kind, r.parent, r.pos) >= 16384u) { ui.note = "FILE NOT FOUND"; r.act = BR_NONE; }
         if (r.act == BR_PLAY || r.act == BR_SHUFFLE_ALL) {
             uint32_t start = 0, n; uint16_t *qb = library_queue_buf();
             if (r.act == BR_SHUFFLE_ALL) { uint32_t seed = cycles() | 1u; n = library_build_queue(LQ_ALL_SHUFFLED, 0, 0, qb, 16384u, &start, seed); mp3play_play_queue(n, 0, LQ_ALL_NATURAL, 0, 1, seed); }
@@ -176,6 +323,10 @@ int browser_key(uint32_t edge)
 const browser_view_t *browser_view(void)
 {
     if (ui.page == PG_QUEUE && queue_sig() != ui.sig) refresh();                             /* a track ended: the list moved on */
+    if (ui.page == PG_KEYB) {                                                                /* T9: the pending character is applied after a pause */
+        const uint32_t now = cycles(), dt = (now - ui.last) / (CLK_HZ / 1000u);
+        if (dt) { ui.last = now; ui.ms += dt; if (kb_tick(&ui.kb, ui.ms)) refresh(); }
+    }
     return &view;
 }
 

@@ -17,4 +17,8 @@ uint32_t ustate_fav_word(uint32_t w);            /* the favorites of tracks 32w 
 void ustate_tick(void);
 uint32_t ustate_top(int recent, uint32_t n_tracks, const volatile uint16_t **ids);        /* MOST PLAYED (recent 0) or RECENT (1): how many, and their ids */
 int ustate_totals(uint32_t n_tracks, uint32_t *listened_s, uint32_t *played);           /* 0 = no statistics available */
+/* User playlists (cores/uplist_core.h): the copy to edit (0 = not available), and writing it to the file after an edit. */
+struct ul_s;
+struct ul_s *ustate_lists(void);
+int ustate_lists_save(void);
 #endif

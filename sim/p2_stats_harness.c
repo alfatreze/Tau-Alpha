@@ -17,6 +17,8 @@ static uint32_t slot[32768], scratch[256];
 #define ST_IDS ((volatile uint16_t *)scratch)
 #define ST_KEYS ((volatile uint32_t *)(scratch + 64))
 #define ST_RUN_AT (scratch + 128)
+static uint8_t ulbuf[10156];
+#define UL_BUF ulbuf
 #include "../fw2/platform/mmio.h"
 #include "../fw2/platform/platform.h"
 #include "../fw2/transport/mp3play.h"

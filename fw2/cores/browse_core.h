@@ -7,7 +7,10 @@
 #ifndef BROWSE_CORE_H
 #define BROWSE_CORE_H
 #include <stdint.h>
-enum { BK_HOME = 0, BK_ARTISTS, BK_ALBUMS, BK_ALBUMS_OF, BK_TRACKS_OF, BK_TRACKS, BK_LISTS, BK_TRACKS_LIST, BK_FAVS, BK_MOST, BK_RECENT };
+enum { BK_HOME = 0, BK_ARTISTS, BK_ALBUMS, BK_ALBUMS_OF, BK_TRACKS_OF, BK_TRACKS, BK_LISTS, BK_TRACKS_LIST, BK_FAVS, BK_MOST, BK_RECENT, BK_ULIST };
+/* a child of BK_LISTS: an index playlist is its number; a user playlist carries BL_USER; the last row may be BL_NEW ("+ NEW PLAYLIST") */
+#define BL_USER 0x10000u
+#define BL_NEW  0x20000u
 typedef struct {
     uint32_t (*count)(uint8_t kind, uint32_t parent);                   /* rows of a level */
     uint32_t (*child)(uint8_t kind, uint32_t parent, uint32_t pos);     /* the id behind row `pos`: artist, album, track or playlist id */
@@ -16,7 +19,7 @@ typedef struct { uint8_t kind; uint32_t parent; uint32_t sel, top, count; } br_l
 #define BR_DEPTH 4u
 typedef struct { br_lv_t st[BR_DEPTH]; uint8_t depth; uint8_t rows; } br_t;
 /* What Enter did. BR_PLAY carries the level it was pressed on (kind/parent) and the row, for the caller to build a queue from. BR_SHUFFLE_ALL is the Home action row. */
-typedef enum { BR_NONE = 0, BR_PUSHED, BR_PLAY, BR_SHUFFLE_ALL } br_act_t;
+typedef enum { BR_NONE = 0, BR_PUSHED, BR_PLAY, BR_SHUFFLE_ALL, BR_NEWLIST } br_act_t;
 typedef struct { br_act_t act; uint8_t kind; uint32_t parent, pos, id; } br_result_t;
 
 static inline br_lv_t *br_cur(br_t *b) { return &b->st[b->depth]; }
@@ -78,7 +81,9 @@ static inline br_result_t br_enter(br_t *b, const br_ops_t *o)
     case BK_ARTISTS:    next = BK_ALBUMS_OF;  par = o->child(l->kind, l->parent, l->sel); break;
     case BK_ALBUMS:
     case BK_ALBUMS_OF:  next = BK_TRACKS_OF;  par = o->child(l->kind, l->parent, l->sel); break;
-    case BK_LISTS:      next = BK_TRACKS_LIST; par = o->child(l->kind, l->parent, l->sel); break;
+    case BK_LISTS:      par = o->child(l->kind, l->parent, l->sel);
+        if (par & BL_NEW) { r.act = BR_NEWLIST; return r; }
+        next = (par & BL_USER) ? BK_ULIST : BK_TRACKS_LIST; par &= 0xFFFFu; break;
     default:            r.act = BR_PLAY; r.id = o->child(l->kind, l->parent, l->sel); return r;      /* a track row */
     }
     if (b->depth + 1u >= BR_DEPTH) return r;
