@@ -44,7 +44,7 @@ SMALL void mp3play_init(int cymo_present)
     mp.volume = 94u; mp.rg_mode = RG_TRACK; mp.tempo_idx = TEMPO_IDX_ONE; mp.speed_idx = SPEED_IDX_ONE; mp.sel_pitch = 2u; mp.sel_stretch = 0u; mp.seek_idx = 0u;                              /* the default volume; ReplayGain on Track */
     gain_apply_heard(); REG_WR(R_GAIN_CTRL, 1u | (3u << 4) | 2u);       /* snap to the volume target: no ramp from a stale value */
     aout_snap_t s = aout_snap(); tl_init(&mp_tl, s.cnt); gov_init(&mp_gov, AOUT_USABLE);
-    q.up = (un_t *)(uintptr_t)0xA4550400u; un_clear(q.up);                            /* Up next: in free PSRAM, lost at power-off */
+    q.up = (un_t *)(uintptr_t)0xA4570400u; un_clear(q.up);                            /* Up next: in free PSRAM, lost at power-off */
     if (lib_state != 1) return;
     uint16_t *ids = library_queue_buf(), *orig = library_orig_buf();
     for (uint32_t i = 0; i < lib_n_tracks && i < 16384u; i++) ids[i] = orig[i] = (uint16_t)i;

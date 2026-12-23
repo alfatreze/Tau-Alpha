@@ -17987,3 +17987,7 @@ Evidence: HOST. Y on the Up next page names and saves the Up next list, or the p
 ## B-1454 (2026-12-23): Lyrics, the file and its reference writer and reader (branch rtl-0.9)
 
 Evidence: HOST. `tau-lyrics.bin` version 1 (`docs/specs/reference/LYRICS_FILE.md`), one file for the whole library keyed by track key; writer `tools/tau_lyrics.py` (.lrc, .txt, MP3 USLT, FLAC comments), reader `fw2/cores/lyrics_core.h`. `test_p2_lyrics.py` PASSED (3 mutants caught). NOT done: the player does not load or show it yet; not tried on a real music library.
+
+## B-1455 (2026-12-23): Fix, statistics, Up next and playlist buffers overlapped the meter presets in PSRAM (branch rtl-0.9)
+
+Evidence: SOURCE and HOST. The buffers added on this branch at 0xA4550000..0xA4555258 sat inside the METR region (`PSRAM_METR` 0x24550000, 64 KiB; the meter presets of `tau-assets.bin`), so using MOST PLAYED / RECENT, Up next or playlists could corrupt meter presets until restart, and the reverse. Moved to 0xA4570000..; new `sim/test_p2_psram_map.py` fails on any overlap or unlisted address. Affected DEV builds: 270 to 273 (271 was installed). Released 0.8.0 is not affected (main has none of these buffers). NOT run on a Pocket.

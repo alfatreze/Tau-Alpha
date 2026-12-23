@@ -176,6 +176,7 @@ test-host:
 	$(PYTHON) sim/test_p2_uplist.py
 	$(PYTHON) sim/test_p2_playlists.py
 	$(PYTHON) sim/test_p2_lyrics.py
+	$(PYTHON) sim/test_p2_psram_map.py
 	$(PYTHON) sim/test_p2_report.py
 	$(PYTHON) sim/test_p2_stream.py
 	$(PYTHON) sim/test_p2_stream_idle.py

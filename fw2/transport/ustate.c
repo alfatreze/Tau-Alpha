@@ -11,7 +11,7 @@
 #define UL_FN P2_COLD_TEXT static __attribute__((unused))
 #include "../cores/uplist_core.h"
 #ifndef UL_BUF
-#define UL_BUF ((uint8_t *)(uintptr_t)0xA4551000u)          /* the playlists being edited: UL_CAP bytes of free PSRAM */
+#define UL_BUF ((uint8_t *)(uintptr_t)0xA4571000u)          /* the playlists being edited: UL_CAP bytes of free PSRAM */
 #endif
 static ul_t us_ul;
 #include "../cores/stats_core.h"
@@ -25,9 +25,9 @@ static us_scan_t us_s;
 static uint32_t us_at;
 static uint8_t us_on;
 #ifndef ST_IDS
-#define ST_IDS   ((volatile uint16_t *)(uintptr_t)0xA4550000u)     /* the MOST PLAYED / RECENT list being built, and its sort keys: free PSRAM between the PRST copy and the meter state */
-#define ST_KEYS  ((volatile uint32_t *)(uintptr_t)0xA4550100u)
-#define ST_RUN_AT 0xA4550200u
+#define ST_IDS   ((volatile uint16_t *)(uintptr_t)0xA4570000u)     /* the MOST PLAYED / RECENT list being built, and its sort keys: free PSRAM above the meter state (not below it: that is the METR region) */
+#define ST_KEYS  ((volatile uint32_t *)(uintptr_t)0xA4570100u)
+#define ST_RUN_AT 0xA4570200u
 #endif
 /* The listening state sits in PSRAM too: it is touched four times a second, and on-chip RAM is what the heap is made of. */
 typedef struct { st_t st; uint32_t last, up_ms; } st_run_t;          /* up_ms: time since start, counted here */

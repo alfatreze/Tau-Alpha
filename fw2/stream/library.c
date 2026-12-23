@@ -170,8 +170,8 @@ int library_facts(uint32_t id, uint32_t *codec, uint32_t *ch, uint32_t *kbps, ui
 #define TK_FN P2_COLD_TEXT static __attribute__((unused))
 #include "../cores/trackkey_core.h"
 #ifndef UL_WANT                                                     /* free PSRAM above the playlist copy (transport/ustate.c) */
-#define UL_WANT ((uint64_t *)(uintptr_t)0xA4554000u)
-#define UL_IDS  ((uint16_t *)(uintptr_t)0xA4555000u)
+#define UL_WANT ((uint64_t *)(uintptr_t)0xA4574000u)
+#define UL_IDS  ((uint16_t *)(uintptr_t)0xA4575000u)
 #endif
 static const ul_t *(*ul_get)(void);
 static uint32_t ul_cached = 0xFFFFFFFFu;
