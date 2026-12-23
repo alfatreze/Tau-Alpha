@@ -42,6 +42,8 @@ T = [
  ("PINK", "Classic Pink", ("#1F0812","#FFE9F2","pink:#FF8FC0 blush:#FFC1DB hot:#FF4F9A mint:#8CF0C8"), ("#FFC9DE","#35041B","raspberry:#A30F55 plum:#5E1450 ink:#35041B pine:#0C5A40")),
  ("BERRY", "GBC Berry", ("#1C0311","#FFE4F0","berry:#F0408A punch:#FF7A9C cream:#FFD9A8"), ("#F3C3D6","#2E0018","berry:#8C0F48 currant:#4E0A3A ink:#2E0018")),
  ("GLOW", "Glow in the Dark", ("#020A04","#D9FFD2","glow:#8CFF66 lemon:#F2FF66 aqua:#63E8FF"), ("#D5E8B8","#132308","lcd:#132308 olive:#4A5200 pine:#0A4A48")),
+ ("DMG", "the 1989 original's four-green screen", ("#0F380F","#C8E048","lcd:#9BBC0F magenta:#E070A8 blue:#90A8F0","#306230","#D8F070",("#8BAC0F","#D8F070","#FF8AC0")),
+                           ("#9BBC0F","#0F380F","lcd:#0F380F magenta:#70103C blue:#182868","#306230","#C8E048",("#0F380F","#4A3000","#801048"))),
  ("CLEAR", "Trans Clear", ("#1B2024","#F3F8F8","frost:#E4F4F4 ice:#9BDCF0 circuit:#7ED957 copper:#F0A050"), ("#E9EDEA","#1C2426","smoke:#3C4648 petrol:#05607A pcb:#1D6B2A copper:#8A4A10")),
  ("SILVER", "Classic Silver, Black and Noir aluminium", ("#14171C","#EEF2F7","chrome:#DDE6F0 cyan:#62E8FF magenta:#FF7AE0 violet:#A98BFF","#C3CBD6","#0C1016",("#62E8FF","#C89BFF","#FF5FC8")),
                            ("#CBD1D9","#0D1117","noir:#0D1117 petrol:#005566 magenta:#900A6C violet:#4B149E","#10141A","#EEF2F7",("#005F73","#5A1FB0","#A0106E"))),

@@ -18034,3 +18034,9 @@ Evidence: design mocks only (computer renders, not the Pocket font); no code cha
 Evidence: design mocks and computed colour checks only; no firmware change, nothing run on a Pocket.
 
 - 18 themes with a variable number of paired accents; rules and data in `tools/theme_set_mocks.py`, recorded in the theme spec section 7. Replaces the four-style proposal of B-1460.
+
+## B-1462 (2026-12-23): DMG theme added to the proposed set (owner request)
+
+Evidence: design mock and computed checks only.
+
+- A nineteenth theme inspired by the original Game Boy's four greens, with the console's magenta and blue as the other two accents.
