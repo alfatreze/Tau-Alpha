@@ -18015,3 +18015,10 @@ Evidence: card write verified by hash and by the release card check; NOT run on 
 Evidence: card write; `tau_lyrics.py dump` lists both entries; NOT run on a Pocket.
 
 - Added two made-up `.lrc` files (48 lines, one every 5 s, with a long line, accented text and an empty line) next to Daft Punk, Random Access Memories tracks 01 and 02, and rebuilt `tau-lyrics.bin` (2 timed of 272 tracks, 4034 bytes). Card ejected. Delete the two `.lrc` files and rebuild to undo.
+
+## B-1459 (2026-12-23): LYRICS lost the last letter of a full-width row on DEV 274
+
+Evidence: the fault is PRODUCT-HARDWARE-OBSERVED (owner's DEV 274 screenshot: "line tha"); the fix is host tests and builds only, NOT run on a Pocket.
+
+- `gfx_text` draws no glyph that starts in the last 16 px; the meter wrapped to 8 px short of the box, so a centred 49-character row dropped its last letter. It now wraps to 16 px short; SDK copy regenerated; test_p2_lyrics holds it.
+- Same screenshots: timed highlighting at 0:15, 0:40 and 3:25, wrapping, accented letters and the LEFT setting all showed as expected on DEV 274. Scrolling smoothness, the track without words and audio hiccups are not shown by screenshots.

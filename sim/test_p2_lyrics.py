@@ -48,6 +48,10 @@ parts = LY.unpack(LY.pack({1: (1, b)}))[1][1]
 check("a long line is cut at spaces", len(parts) > 1 and all(len(t) <= LY.MAX_LINE and ms == 5 for ms, t in parts) and b" ".join(t for _, t in parts).split() == long.encode().split())
 check("size limits hold", len(LY.blob(False, [(0, "x" * 100)] * 1000)[0]) <= LY.MAX_BLOB)
 
+# gfx_text draws no glyph starting past column GFX_W - 16: a centred row is whole only if it was wrapped 16 px narrower than the box (lost letter on DEV 274)
+check("rows wrap narrow enough that the last letter is drawn", "in->w - 16u, t, sizeof t" in (ROOT / "fw2/ui/meter_lyrics.c").read_text()
+      and "if (x + 16u > GFX_W) break;" in (ROOT / "fw2/gfx/gfx.c").read_text())
+
 with tempfile.TemporaryDirectory() as td:
     td = Path(td); card = td / "common"
     files = ["A/x/01 lrc.mp3", "A/x/02 txt.mp3", "A/x/03 tag.mp3", "A/x/04 none.mp3", "B/y/05 utf8.mp3"]

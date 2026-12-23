@@ -28,7 +28,7 @@ static void lyr_tick(const mtr_in_t *in)
     for (uint32_t i = 0; i < rows; i++) {
         char t[64];
         t[0] = 0;
-        const uint32_t r = lyrics_row((int32_t)i - (int32_t)mid, in->w - 8u, t, sizeof t);
+        const uint32_t r = lyrics_row((int32_t)i - (int32_t)mid, in->w - 16u, t, sizeof t);   /* gfx drops a glyph that starts in the last 16 px */
         const uint16_t col = (r & LYR_F_CURRENT) ? UI_ACCENT : (r & LYR_F_PLAIN) ? UI_WHITE : UI_DIM;
         uint32_t h = 2166136261u ^ col ^ ((uint32_t)cfg.align << 20);
         for (uint32_t k = 0; t[k]; k++) h = (h ^ (uint8_t)t[k]) * 16777619u;
