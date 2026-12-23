@@ -18059,3 +18059,7 @@ Evidence: design mocks and computed checks only; no firmware change, nothing run
 Evidence: design mocks and computed checks only.
 
 - GREY accents, VU zones and clip cell are greys. CLEAR is a green circuit board in dark mode and frosted white with a board-green footer in light mode, so the two no longer look alike.
+
+## B-1466 (2026-12-23): theme decisions recorded (D-R06); YELLOW opens on black in light mode
+
+Evidence: design mocks and computed checks only.

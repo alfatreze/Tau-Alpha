@@ -33,7 +33,7 @@ T = [
                            ("#C6C6C6","#484848","ink:#141414 graphite:#2E2E2E stone:#5A5A5A","#B9B9B9","#303030",("#5C5C5C","#3C3C3C","#141414"))),
  ("RED", "Trans Red, Classic Red", ("#1A0405","#FFECEC","red:#FF4A4A amber:#FFB52E teal:#3FD8D0 rose:#FF9ABA"), ("#FFE1DD","#2A0404","red:#B50912 amber:#804800 teal:#00606A rose:#A0105C")),
  ("ORANGE", "Trans Orange, Spice Orange", ("#1B0C02","#FFF0E2","spice:#FF8A2A sky:#5FC8FF rose:#FF6F9F"), ("#FFD9B0","#2B1200","rust:#8F3300 cobalt:#1A46A8 plum:#7A1458")),
- ("YELLOW", "Classic Yellow, Dandelion", ("#161200","#FFF8D6","sun:#FFD600 cobalt:#6FA0FF crimson:#FF5A70"), ("#FFDD33","#171200","bronze:#6B4E00 cobalt:#0A3FA8 crimson:#A00020")),
+ ("YELLOW", "Classic Yellow, Dandelion", ("#161200","#FFF8D6","sun:#FFD600 cobalt:#6FA0FF crimson:#FF5A70"), ("#FFDD33","#171200","ink:#100C00 cobalt:#0A3FA8 crimson:#A00020")),
  ("KIWI", "GBC Kiwi", ("#0D1402","#F1FFD6","kiwi:#A8E635 skin:#E0A060 leaf:#3FD080"), ("#D3EE7A","#141F00","kiwi:#3F6A00 skin:#7A3E00 leaf:#005C70")),
  ("GREEN", "Trans Green, Classic Green", ("#03130A","#E4FBEA","green:#3FD07A teal:#2FD0D0 lime:#C8E62E"), ("#CDEBD3","#06210F","green:#0B6C30 teal:#006A70 olive:#5C5200")),
  ("TEAL", "GBC Teal", ("#021416","#DDFBFA","teal:#1FD6CF ocean:#5AA8FF coral:#FF8F7A"), ("#BFEAE8","#032426","teal:#00615F ocean:#0B4F9A coral:#A8321E")),
@@ -56,7 +56,7 @@ T = [
  ("SUPREME", "Supreme glossy red", ("#B0001A","#FFFFFF","lemon:#FFE873 ice:#66D4FF","#FFFFFF","#B0001A",("#F08C9C","#FFF0A0","#1A0004")),
                            ("#FFFFFF","#111111","red:#C2001D gold:#7A5A00","#C2001D","#FFFFFF",("#8A8A8A","#8A5A00","#A00018"))),
 ]
-MONO_OK = {("TAU", "mono"), ("CLASSIC GB", None)}
+MONO_OK = {("TAU", "mono"), ("YELLOW", "ink"), ("CLASSIC GB", None)}
 MONOCHROME = {"GREY", "CLASSIC GB"}           # one hue only: the clip cell is another shade, never red or cyan      # accents that may equal the text colour
 LOW = {"GREY": dict(acc=3.6, dim=2.6, sep=.05, txt=.05, zstep=1.2, clip=.08, surf=2.8), "SUPREME": dict(dim=3.8),
        "CLASSIC GB": dict(acc=3.0, dim=2.6, zone=2.4, sep=.06, zstep=1.2, clip=.08, surf=2.6)}
