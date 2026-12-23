@@ -18009,3 +18009,9 @@ Evidence: card write verified by hash and by the release card check; NOT run on 
 
 - `tools/install_dev_core.py` installed alfatreze.TAU DEV 274 (firmware, bitstream and packs verified identical; 0 errors, 0 warnings), removed nothing and ejected. A zeroed `tau-user.bin` seed was created.
 - `tools/tau_lyrics.py build` wrote `Assets/tau/common/tau-lyrics.bin`: 272 tracks, 0 with lyrics (no `.lrc`, `.txt` or tags found), 34 cue tracks skipped, 16 bytes. The LYRICS meter will show title and artist only.
+
+## B-1458 (2026-12-23): placeholder lyrics on the card for testing the LYRICS meter
+
+Evidence: card write; `tau_lyrics.py dump` lists both entries; NOT run on a Pocket.
+
+- Added two made-up `.lrc` files (48 lines, one every 5 s, with a long line, accented text and an empty line) next to Daft Punk, Random Access Memories tracks 01 and 02, and rebuilt `tau-lyrics.bin` (2 timed of 272 tracks, 4034 bytes). Card ejected. Delete the two `.lrc` files and rebuild to undo.
