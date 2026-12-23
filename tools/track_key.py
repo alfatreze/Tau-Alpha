@@ -6,7 +6,7 @@
   track_key.py key PATH [--cue-start SAMPLE]     the key of a file; PATH is relative to the library root (Assets/tau/common/)
   track_key.py index INDEX.tdb                   the key of every track of a library index
   track_key.py golden OUT.json                   the example vectors for other implementations"""
-import json, sys, unicodedata, zlib
+import json, sys, unicodedata
 from pathlib import Path
 
 
@@ -16,7 +16,10 @@ def key(rel_path, cue_start=None):
     b = bytes(x + 32 if 65 <= x <= 90 else x for x in b)
     if cue_start is not None:
         b += b"\x00" + int(cue_start).to_bytes(4, "little")
-    return zlib.crc32(b) & 0xFFFFFFFF or 1
+    h = 0xCBF29CE484222325                                                            # FNV-1a 64
+    for x in b:
+        h = ((h ^ x) * 0x100000001B3) & 0xFFFFFFFFFFFFFFFF
+    return (h ^ (h >> 48)) & 0xFFFFFFFFFFFF or 1                                      # folded to 48 bits; 0 means "no key"
 
 
 GOLDEN = [("song.mp3", None), ("Artist/Album/01 Intro.flac", None), ("ARTIST/album/01 INTRO.FLAC", None), ("Beyoncé/Lemonade/03 Don't Hurt Yourself.mp3", None),
@@ -24,12 +27,12 @@ GOLDEN = [("song.mp3", None), ("Artist/Album/01 Intro.flac", None), ("ARTIST/alb
 
 
 def golden():
-    return {"format": 1, "vectors": [{"path": p, "cue_start": s, "bytes_hex": unicodedata.normalize("NFC", p).encode("cp437").hex(), "key": f"{key(p, s):08x}"} for p, s in GOLDEN]}
+    return {"format": 1, "vectors": [{"path": p, "cue_start": s, "bytes_hex": unicodedata.normalize("NFC", p).encode("cp437").hex(), "key": f"{key(p, s):012x}"} for p, s in GOLDEN]}
 
 
 def main(a):
     if len(a) >= 2 and a[0] == "key":
-        print(f"{key(a[1], int(a[3]) if len(a) == 4 and a[2] == '--cue-start' else None):08x}")
+        print(f"{key(a[1], int(a[3]) if len(a) == 4 and a[2] == '--cue-start' else None):012x}")
     elif len(a) == 2 and a[0] == "index":
         sys.path.insert(0, str(Path(__file__).resolve().parent))
         import tau_library as L
@@ -37,7 +40,7 @@ def main(a):
         for i in range(len(ix.tracks)):
             path = L.track_path(ix, i)[len(ix.root):]
             cue = ix.marks[i][0] if ix.marks and ix.tracks[i][6] & L.TF_CUE else None
-            print(f"{i} {key(path, cue):08x} {path}" + (f" @{cue}" if cue is not None else ""))
+            print(f"{i} {key(path, cue):012x} {path}" + (f" @{cue}" if cue is not None else ""))
     elif len(a) == 2 and a[0] == "golden":
         Path(a[1]).write_text(json.dumps(golden(), indent=1, ensure_ascii=False) + "\n")
     else:

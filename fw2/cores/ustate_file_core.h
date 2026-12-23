@@ -30,11 +30,12 @@
 #define US_TRACKS      16384u
 #define US_FAVS        0x53564146u        /* "FAVS": bitmap by track id */
 #define US_STAT        0x54415453u        /* "STAT": u32 listened seconds, then per track id { count u8, last day u16 } */
-#define US_SOVF        0x46564F53u        /* "SOVF": records { key u32, count u8, flags u8, day u16 } for a library whose build id differs */
+#define US_SOVF        0x46564F53u        /* "SOVF": records { key u48, count u8, flags u8, day u16 } for a library whose build id differs */
 #define US_PLST        0x54534C50u        /* "PLST": user playlists (contents: the playlist core's business) */
 #define US_FAVS_LEN    2048u
 #define US_STAT_LEN    (4u + 3u * US_TRACKS)
 #define US_SOVF_LEN    4096u
+#define US_SOVF_REC    10u                /* the key is the 48-bit track key (cores/trackkey_core.h) */
 #define US_SOVF_USED   0x80u
 #define US_SOVF_FAV    0x01u
 #define US_SOVF_UNFAV  0x02u
@@ -42,7 +43,7 @@ typedef struct { void (*seek)(uint32_t w); uint32_t (*rd)(void); void (*wr)(uint
 typedef struct { uint8_t valid, newer; uint16_t nsec; uint32_t seq, build, used; } us_gen_t;
 typedef struct { us_gen_t g[2]; int active; int locked; } us_scan_t;                 /* active: 0, 1 or -1; locked: a newer version is present, write nothing */
 enum { US_E_FAV = 1, US_E_PLAY, US_E_LISTEN, US_E_SOVF };
-/* FAV a=track flag=on; PLAY a=track day; LISTEN a=seconds; SOVF a=key b=plays flag=0|US_SOVF_FAV|US_SOVF_UNFAV day */
+/* FAV a=track flag=on; PLAY a=track day; LISTEN a=seconds; SOVF a=key bits 0..31, b=plays (low 16) | key bits 32..47 << 16, flag=0|US_SOVF_FAV|US_SOVF_UNFAV day */
 typedef struct { uint8_t kind, flag; uint16_t day; uint32_t a, b; } us_edit_t;
 
 /* ---- bytes of the file; `at` is a byte address from the start of the file ---- */
@@ -151,18 +152,23 @@ US_FN int us_apply(const us_io_t *io, const us_edit_t *e, uint32_t favs, uint32_
         return 0;
     }
     if (e->kind == US_E_SOVF) {
+        const uint32_t hi = e->b >> 16, plays = e->b & 0xFFFFu;
         uint32_t free_at = 0, at = 0;
-        for (uint32_t r = 0; r < US_SOVF_LEN; r += 8u) {
-            const uint32_t fl = us_get8(io, sovf + r + 5u);
-            if (!(fl & US_SOVF_USED)) { if (!free_at) free_at = sovf + r; continue; }
-            if (us_word(io, sovf + r) == e->a) { at = sovf + r; break; }
+        for (uint32_t r = 0; r + US_SOVF_REC <= US_SOVF_LEN; r += US_SOVF_REC) {
+            const uint32_t p = sovf + r;
+            if (!(us_get8(io, p + 7u) & US_SOVF_USED)) { if (!free_at) free_at = p; continue; }
+            if ((us_get16(io, p) | us_get16(io, p + 2u) << 16) == e->a && us_get16(io, p + 4u) == hi) { at = p; break; }
         }
-        if (!at) { if (!free_at) return 1; at = free_at; us_word_put(io, at, e->a); us_word_put(io, at + 4u, (uint32_t)US_SOVF_USED << 8); }
-        uint32_t n = us_get8(io, at + 4u) + (e->b > 255u ? 255u : e->b), fl = us_get8(io, at + 5u);
+        if (!at) {
+            if (!free_at) return 1;
+            at = free_at; us_put16(io, at, e->a); us_put16(io, at + 2u, e->a >> 16); us_put16(io, at + 4u, hi);
+            us_put8(io, at + 6u, 0u); us_put8(io, at + 7u, US_SOVF_USED); us_put16(io, at + 8u, 0u);
+        }
+        uint32_t n = us_get8(io, at + 6u) + (plays > 255u ? 255u : plays), fl = us_get8(io, at + 7u);
         if (e->flag) fl = (fl & ~(US_SOVF_FAV | US_SOVF_UNFAV)) | (e->flag & (US_SOVF_FAV | US_SOVF_UNFAV));
-        us_put8(io, at + 4u, n > 255u ? 255u : n);
-        us_put8(io, at + 5u, fl);
-        if (e->day) us_put16(io, at + 6u, e->day);
+        us_put8(io, at + 6u, n > 255u ? 255u : n);
+        us_put8(io, at + 7u, fl);
+        if (e->day) us_put16(io, at + 8u, e->day);
         return 0;
     }
     return 1;

@@ -8,10 +8,15 @@ macro: BUG
 >>> replace
 === mutant 2
 <<< find
-    if (n) c = tk_byte(c, '/');
+    if (n) h = tk_byte(h, '/');
 >>> replace
 === mutant 3
 <<< find
     if (lib_cue(l, id, &cue)) {
 >>> replace
     if (lib_cue(l, id, &cue) && 0) {
+=== mutant 4
+<<< find
+            if (want[i] == k) ids[i] = (uint16_t)(ids[i] == TK_MISSING ? t : TK_AMBIGUOUS);
+>>> replace
+            if (want[i] == k) ids[i] = (uint16_t)t;

@@ -62,7 +62,7 @@ def rand_edits(rng, n):
         elif k == "L":
             out.append(("L", rng.choice([1, 300, 0xFFFFFF00])))
         else:
-            out.append(("S", rng.choice([1, 2, 3, 0xDEADBEEF, rng.getrandbits(32)]), rng.choice([0, 1, 5, 300]), rng.choice([0, 1, 2]), rng.choice([0, 9000])))
+            out.append(("S", rng.choice([1, 2, 3, 0xDEADBEEF, 0x1234DEADBEEF, rng.getrandbits(48)]), rng.choice([0, 1, 5, 300]), rng.choice([0, 1, 2]), rng.choice([0, 9000])))
     return out
 
 
@@ -167,14 +167,20 @@ def suite(h):
     got, ret = h.commit(ZERO, 1, [], bytes([7]) * largest)
     check(f"the largest playlist section ({largest} bytes) fits", ret == 0 and len(us.parse(got)["sections"][b"PLST"]) == largest and got == us.commit(ZERO, 1, [], bytes([7]) * largest)[0])
     # overflow table full and saturation
-    e = [("S", 1000 + i, 1, 0, 0) for i in range(515)]
+    e = [("S", 1000 + i, 1, 0, 0) for i in range(412)]
     got, ret = h.commit(ZERO, 1, e)
-    check("the overflow table holds 512 tracks; three more are reported dropped", ret == 3 and got == us.commit(ZERO, 1, e)[0], ret)
+    check("the overflow table holds 409 tracks; three more are reported dropped", ret == 3 and got == us.commit(ZERO, 1, e)[0], ret)
     e = [("P", 3, 9)] * 300 + [("L", 0xFFFFFFF0), ("L", 0x100), ("S", 5, 200, 0, 0), ("S", 5, 200, 2, 4)]
     got, ret = h.commit(ZERO, 1, e)
     g = h.get(got, 1, [3])
     sv = us.parse(got)["sections"][b"SOVF"]
-    check("play counts stop at 255, listened seconds at the u32 limit, overflow counts at 255", g["tracks"][3][1] == 255 and g["listen"] == 0xFFFFFFFF and sv[4] == 255 and got == us.commit(ZERO, 1, e)[0], (g, sv[:8]))
+    check("play counts stop at 255, listened seconds at the u32 limit, overflow counts at 255", g["tracks"][3][1] == 255 and g["listen"] == 0xFFFFFFFF and sv[6] == 255 and got == us.commit(ZERO, 1, e)[0], (g, sv[:8]))
+    # 48-bit keys: two that share their low 32 bits are two records
+    e = [("S", 0x1111DEADBEEF, 2, 1, 7), ("S", 0x2222DEADBEEF, 3, 0, 9), ("S", 0x1111DEADBEEF, 1, 0, 0)]
+    got, ret = h.commit(ZERO, 1, e)
+    sv = us.parse(got)["sections"][b"SOVF"]
+    check("overflow records keep all 48 bits of the key",
+          ret == 0 and got == us.commit(ZERO, 1, e)[0] and sv[:6].hex() == "efbeadde1111" and sv[6] == 3 and sv[10:16].hex() == "efbeadde2222" and sv[16] == 3, sv[:20].hex())
     # sequence wrap
     wrap = us.make_bank(0xFFFFFFFF, 1, [(b"PLST", b"old")]) + us.make_bank(0, 1, [(b"PLST", b"new")])
     check("the sequence wraps: 0 is newer than 0xFFFFFFFF", h.get(wrap, 1, [])["active"] == 1)

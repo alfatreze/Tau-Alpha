@@ -523,6 +523,7 @@ Every Markdown document of the repository outside `third_party/`, `docs/interop/
 | [TAU_PACKS_FORMAT.md](specs/reference/TAU_PACKS_FORMAT.md) | `tau-packs.bin`: the meter bin a Player 2 core ships (v2 since P2.2; the v1 bundle below is history that the t |  |
 | [TECHNICAL_SPEC.md](specs/reference/TECHNICAL_SPEC.md) | Tau technical specification |  |
 | [THEME_FILE_FORMAT.md](specs/reference/THEME_FILE_FORMAT.md) | tau-assets.bin: the theme file (step 0d) and the meter preset file (M4), as built |  |
+| [TRACK_KEY.md](specs/reference/TRACK_KEY.md) | Track key, format 1 |  |
 
 ## Stubs (one-line pointers kept so old links keep working)
 

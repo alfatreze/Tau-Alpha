@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright 2026 alfatreze
-/* Loads a library index file with fw2/cores/library_core.h and prints "id key" for every track (fw2/cores/trackkey_core.h). */
+/* Loads a library index file with fw2/cores/library_core.h and prints "id key" for every track (fw2/cores/trackkey_core.h); with keys (hex) as more arguments, prints what
+ * tk_resolve makes of each instead. */
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -14,7 +15,14 @@ int main(int argc, char **argv)
     static uint32_t win[LIB_WIN / 4u]; static lib_t l;
     const int e = lib_load(&l, rd, 0, (uint8_t *)win, malloc(1u << 22), 1u << 22);
     if (e) { fprintf(stderr, "load %d\n", e); return 1; }
-    for (uint32_t i = 0; i < l.n_tracks; i++) printf("%u %08x\n", i, tk_key(&l, i));
-    printf("%u %08x\n", l.n_tracks, tk_key(&l, l.n_tracks));                     /* past the end: no key */
+    if (argc > 2) {
+        static uint64_t want[256]; static uint16_t ids[256]; const uint32_t n = (uint32_t)argc - 2u;
+        for (uint32_t i = 0; i < n && i < 256u; i++) want[i] = strtoull(argv[i + 2], 0, 16);
+        tk_resolve(&l, want, n, ids);
+        for (uint32_t i = 0; i < n; i++) printf("%u %u\n", i, ids[i]);
+        return 0;
+    }
+    for (uint32_t i = 0; i < l.n_tracks; i++) printf("%u %012llx\n", i, (unsigned long long)tk_key(&l, i));
+    printf("%u %012llx\n", l.n_tracks, (unsigned long long)tk_key(&l, l.n_tracks));   /* past the end: no key */
     return 0;
 }

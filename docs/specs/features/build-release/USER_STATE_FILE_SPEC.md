@@ -19,8 +19,8 @@ Two generations of 64 KiB (bank A, bank B), the pattern of `mset_file_core.h`: a
 |---|---|---|
 | `FAVS` | bitmap by track id | 2 KiB |
 | `STAT` | **dense** table by track id: play count u8 (saturating at 255), last-played day u16 = 3 B per track; global listen seconds u32 | 48 KiB |
-| `SOVF` | "overflow": sparse records (track key u32, count u8, day u16) for plays made while the stored build id does not match the library | 4 KiB (about 500 records) |
-| `PLST` | user playlists: lists of track keys, 4 B each | about 8 KiB (about 2,000 entries) |
+| `SOVF` | "overflow": sparse records (track key u48, count u8, flags u8, day u16) for plays made while the stored build id does not match the library | 4 KiB (409 records) |
+| `PLST` | user playlists: lists of track keys, 6 B each | about 10 KB (about 1,600 entries) |
 
 Statistics are dense on purpose: every track of a 16,384-track library has a slot, so **no played track can be lost for lack of room**. The price is playlist space (about 2,000 entries in total, not 3,000).
 
@@ -59,7 +59,7 @@ Track-key fallback for moved files; the statistics-flush moments (the sleep reco
 Code: `fw2/cores/ustate_file_core.h` (firmware, not yet compiled into the player) and `tools/user_state.py` (independent reference); test `sim/test_p2_ustate_file.py`. All values little-endian.
 - **Generation (64 KiB):** 32-byte header: magic `TUSR`, version u16 (1), section count u16, sequence u32 (newer by signed difference), library build id u32, used bytes u32, two zero words, CRC-32 over those seven words and then every section's CRC. Sections follow, each: id (4 characters), length u32, CRC-32 (id, length, payload), payload padded to 4.
 - **Writing:** clear the other bank's magic, build the sections there, header last and the magic word last of all. A newer version anywhere in the file: nothing is read or written.
-- **Sections:** `FAVS` 2,048 (bit = track id); `STAT` 49,156 (u32 listened seconds, then per track: play count u8, last day u16); `SOVF` 4,096 (512 records: key u32, count u8, flags u8 with 0x80 used, 0x01 favorite set, 0x02 favorite cleared, day u16); `PLST` variable, at most 10,156 bytes (contents belong to the playlist step). Unknown sections are copied unchanged.
+- **Sections:** `FAVS` 2,048 (bit = track id); `STAT` 49,156 (u32 listened seconds, then per track: play count u8, last day u16); `SOVF` 4,096 (409 records of 10 bytes: key u48, count u8, flags u8 with 0x80 used, 0x01 favorite set, 0x02 favorite cleared, day u16; key: `TRACK_KEY.md`, B-1449; no record was ever written with the earlier 32-bit layout); `PLST` variable, at most 10,156 bytes (contents belong to the playlist step). Unknown sections are copied unchanged.
 - **Added to the draft layout:** the `SOVF` flags byte, so a favorite set while the library is stale is not lost (section 4 promised it; the 7-byte record had no room).
 - **Does not fit:** a skip count per track (PLAY_STATISTICS_SPEC section 2 default "skips counted, 1 byte"): 4 bytes per track is 64 KiB, the whole bank. Plays and last day are kept. **Owner decision, 2026-12-22: skips are dropped.**
 - **Not measured:** the time of a scan and a commit on the Pocket (both read the generations through a byte-wise CRC; a commit writes 64 KiB).

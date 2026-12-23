@@ -20,6 +20,7 @@ TRACKS = 16384
 KNOWN = (b"FAVS", b"STAT", b"SOVF", b"PLST")
 FIXED = {b"FAVS": 2048, b"STAT": 4 + 3 * TRACKS, b"SOVF": 4096}
 SOVF_USED, SOVF_FAV, SOVF_UNFAV = 0x80, 0x01, 0x02
+SOVF_KEY, SOVF_REC = 6, 10                                       # an overflow record: 48-bit track key (tools/track_key.py), plays u8, flags u8, last day u16
 
 
 def _pad(n):
@@ -111,22 +112,23 @@ def _apply(e, favs, stat, sovf):
     elif e[0] == "S":
         _k, key, plays, flag, day = e
         free = at = None
-        for r in range(0, len(sovf), 8):
-            if not sovf[r + 5] & SOVF_USED:
+        k6, plays = int(key).to_bytes(SOVF_KEY, "little"), min(plays, 255)
+        for r in range(0, len(sovf) - SOVF_REC + 1, SOVF_REC):
+            if not sovf[r + 7] & SOVF_USED:
                 free = r if free is None else free
-            elif struct.unpack_from("<I", sovf, r)[0] == key:
+            elif sovf[r:r + SOVF_KEY] == k6:
                 at = r
                 break
         if at is None:
             if free is None:
                 return 1
             at = free
-            struct.pack_into("<IBBH", sovf, at, key, 0, SOVF_USED, 0)
-        sovf[at + 4] = min(255, sovf[at + 4] + plays)
+            sovf[at:at + SOVF_REC] = k6 + struct.pack("<BBH", 0, SOVF_USED, 0)
+        sovf[at + 6] = min(255, sovf[at + 6] + plays)
         if flag:
-            sovf[at + 5] = (sovf[at + 5] & ~(SOVF_FAV | SOVF_UNFAV)) | (flag & (SOVF_FAV | SOVF_UNFAV))
+            sovf[at + 7] = (sovf[at + 7] & ~(SOVF_FAV | SOVF_UNFAV)) | (flag & (SOVF_FAV | SOVF_UNFAV))
         if day:
-            struct.pack_into("<H", sovf, at + 6, day)
+            struct.pack_into("<H", sovf, at + 8, day)
     else:
         return 1
     return 0
@@ -165,7 +167,7 @@ def main(argv):
         print(f"favorites {sum(bin(b).count('1') for b in favs)}")
         if stat:
             print(f"listened {struct.unpack_from('<I', stat)[0]} s, tracks played {sum(1 for t in range(TRACKS) if stat[4 + 3 * t])}")
-        print(f"overflow records {sum(1 for r in range(0, len(sovf), 8) if sovf[r + 5] & SOVF_USED)}")
+        print(f"overflow records {sum(1 for r in range(0, len(sovf) - SOVF_REC + 1, SOVF_REC) if sovf[r + 7] & SOVF_USED)}")
         print("sections " + ", ".join(f"{s.decode('latin-1')} {len(p['sections'][s])}" for s in p["order"]))
     return 0
 

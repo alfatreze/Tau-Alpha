@@ -39,7 +39,7 @@ int main(int argc, char **argv)
             if (argv[a][0] == 'F') { e->kind = US_E_FAV; e->a = num(&p); e->flag = (uint8_t)num(&p); }
             else if (argv[a][0] == 'P') { e->kind = US_E_PLAY; e->a = num(&p); e->day = (uint16_t)num(&p); }
             else if (argv[a][0] == 'L') { e->kind = US_E_LISTEN; e->a = num(&p); }
-            else { e->kind = US_E_SOVF; e->a = num(&p); e->b = num(&p); e->flag = (uint8_t)num(&p); e->day = (uint16_t)num(&p); }
+            else { e->kind = US_E_SOVF; char *end; const unsigned long long k = strtoull(p, &end, 0); p = *end ? end + 1 : end; e->a = (uint32_t)k; e->b = num(&p) | (uint32_t)(k >> 32) << 16; e->flag = (uint8_t)num(&p); e->day = (uint16_t)num(&p); }
         }
         printf("ret=%d\n", us_commit(&io, &s, lib, ed, n, pl, plen));
     } else if (!strcmp(argv[4], "get")) {

@@ -23,10 +23,10 @@ def check(name, ok, extra=""):
     if not ok: fails += 1
 
 
-def build(d, bug):
-    exe = d / f"h{bug}"
+def build(d, bug, *extra):
+    exe = d / f"h{bug}{len(extra)}"
     r = subprocess.run(mutate.argv(["cc", "-std=gnu11", "-O1", "-Wall", "-Wno-unused-function", "-Wno-unused-variable", "-fsanitize=address,undefined", "-fno-sanitize-recover=undefined",
-                                    "-o", str(exe), str(ROOT / "sim/trackkey_harness.c")], bug), env=toolchain.host_env(), capture_output=True, text=True)
+                                    *extra, "-o", str(exe), str(ROOT / "sim/trackkey_harness.c")], bug), env=toolchain.host_env(), capture_output=True, text=True)
     if r.returncode: print(r.stderr[-1500:]); sys.exit(1)
     return exe
 
@@ -51,6 +51,20 @@ def device(exe, index):
     return [int(x.split()[1], 16) for x in r.stdout.splitlines()]
 
 
+def resolve(exe, index, want):
+    r = subprocess.run([str(exe), str(index)] + [f"{k:x}" for k in want], capture_output=True, text=True)
+    return [int(x.split()[1]) for x in r.stdout.splitlines()]
+
+
+def resolve_ok(exe, index):
+    """every track's key in reverse order, one twice and one unknown -> the single match, TK_MISSING or TK_AMBIGUOUS"""
+    keys = device(exe, index)[:-1]
+    want = keys[::-1] + [keys[0], 0xABCDEF012345]
+    got = resolve(exe, index, want)
+    exp = [(m[0] if len(m) == 1 else 0xFFFF if not m else 0xFFFE) for m in ([i for i, k in enumerate(keys) if k == w] for w in want)]
+    return got == exp, got
+
+
 with tempfile.TemporaryDirectory() as td:
     td = Path(td); card = td / "common"
     nfd = unicodedata.normalize("NFD", "Beyoncé")
@@ -66,7 +80,12 @@ with tempfile.TemporaryDirectory() as td:
     check("one key per track and none past the end", len(keys) == len(ids) + 1 and keys[-1] == 0)
     bad = {p: (f"{keys[i]:08x}", f"{K.key(p, c):08x}") for (p, c), i in ids.items() for p, c in [(p, c)] if keys[i] != K.key(p, c)}
     check("the player's key equals the computer's, from the names on disk (accents composed or not) and the cue times", not bad, bad)
-    check("all keys differ, the cue tracks of one file included", len(set(keys[:-1])) == len(ids))
+    check("all keys differ, the cue tracks of one file included, and are 48 bits", len(set(keys[:-1])) == len(ids) and max(keys) < 1 << 48 and max(keys) > 1 << 32)
+    ok, got = resolve_ok(exe, index)
+    check("keys resolve back to their tracks, a repeated one too; an unknown one is missing", ok and 0xFFFF in got and 0xFFFE not in got, got)
+    narrow = build(td, 0, "-DTK_MASK=7")                                             # nine tracks on at most eight keys: some must collide
+    ok, got = resolve_ok(narrow, index)
+    check("two tracks with one key: the player does not pick either", ok and 0xFFFE in got, got)
     first = {t: keys[i] for t, i in ids.items()}
     make_mp3(card / "Aardvark/new.mp3", {"TIT2": "n", "TPE1": "a", "TALB": "b"}, frames=20)
     make_mp3(card / "Artist/Album/00 New.mp3", {"TIT2": "n", "TPE1": "a", "TALB": "b"}, frames=20)
@@ -79,5 +98,6 @@ with tempfile.TemporaryDirectory() as td:
     for bug, name in ((1, "case not folded"), (2, "no folder separator"), (3, "cue start left out")):
         got = device(build(td, bug), index)
         check(f"mutant {bug} ({name}) is caught", any(got[i] != K.key(p, c) for (p, c), i in ids.items()))
+    check("mutant 4 (first or last match wins) is caught", not resolve_ok(build(td, 4, "-DTK_MASK=7"), index)[0])
 print("FAILED" if fails else "PASSED", fails)
 sys.exit(1 if fails else 0)
