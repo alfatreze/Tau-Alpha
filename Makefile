@@ -171,6 +171,7 @@ test-host:
 	$(PYTHON) sim/test_p2_stats.py
 	$(PYTHON) sim/test_p2_upnext.py
 	$(PYTHON) sim/test_p2_xfeed.py
+	$(PYTHON) sim/test_p2_trackkey.py
 	$(PYTHON) sim/test_p2_report.py
 	$(PYTHON) sim/test_p2_stream.py
 	$(PYTHON) sim/test_p2_stream_idle.py

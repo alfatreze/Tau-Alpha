@@ -25,7 +25,7 @@ Two generations of 64 KiB (bank A, bank B), the pattern of `mset_file_core.h`: a
 Statistics are dense on purpose: every track of a 16,384-track library has a slot, so **no played track can be lost for lack of room**. The price is playlist space (about 2,000 entries in total, not 3,000).
 
 ## 4. Keys and index rebuilds
-Track ids (u16 positions in the index) change when the index is rebuilt. Dense tables (`FAVS`, `STAT`) are by id and carry the index **build id**; playlists and overflow records use the **track key** (P0.2: a 32-bit hash of the track path, plus the cue segment for cue tracks, written by Omega into the index, 4 B per track, index version 3).
+Track ids (u16 positions in the index) change when the index is rebuilt. Dense tables (`FAVS`, `STAT`) are by id and carry the index **build id**; playlists and overflow records use the **track key** (`../../reference/TRACK_KEY.md`, format 1: computed by each side from the path and cue start; the index does not change, B-1448).
 - **Rebuild by Omega or the Pocket Sync plugin (the normal case):** both use `tau-core`, which reads the old state file, maps old id to key and key to new id, and writes the dense tables again for the new index and its build id (same safe write protocol, section 6). Nothing is lost for tracks that still exist; the data of a track that disappeared is kept in a `SOVF`-style "orphan" list in the Omega history (below) rather than dropped.
 - **Index rebuilt by a tool that does not know the file** (an old Omega, a script): the build id no longer matches. The device does **not** delete anything: it ignores the dense tables, shows "Statistics need a sync with Tau Omega", and records new plays and favorites into `SOVF` (sparse, key based). The next Omega sync folds `SOVF` into the right dense slots.
 - A moved or renamed file gets a new key and loses its flag and counts in the file (the Omega history may keep them under the old path; decision below).
@@ -49,7 +49,7 @@ The Python reference (`tools/user_state.py`, next to `tools/meter_settings.py`) 
 1. `fw2/cores/ustate_file_core.h` (pure, stateless like `mset_file_core.h`, cold code) with host tests and mutants; heap cost must fit after P0.3.
 2. `tools/user_state.py` reference and the cross test.
 3. data.json, bridge region, packaging, manifest, installer.
-4. Omega: reader, writer, backup, track key in the index (an Omega-repo task, message to Omega after the owner approves this spec).
+4. Omega: reader, writer, backup, the track key of `TRACK_KEY.md` (an Omega-repo task, message to Omega after the owner approves this spec).
 5. Pocket proof: write, quit, power-cycle, read back (evidence label HARDWARE only when run); sleep and wake; a card swap between Pocket and computer.
 
 ## 8. Not decided

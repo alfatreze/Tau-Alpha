@@ -1,6 +1,6 @@
 # Edit and create playlists in the player (0.9 goal 9.3): draft spec
 
-Status: **DRAFT, not built.** 2026-12-20. Scope: `RELEASE_0_9_SCOPE.md` section 3.3. Depends on the user-state file (`../build-release/USER_STATE_FILE_SPEC.md`, section `PLST`), the track key (P0.2), the Up next view (`UPNEXT_QUEUE_SPEC.md`, whose list view and reorder keys this reuses) and favorites (the same load-and-flag pattern). Largest UI surface of the release.
+Status: **DRAFT, not built.** 2026-12-20. Scope: `RELEASE_0_9_SCOPE.md` section 3.3. Depends on the user-state file (`../build-release/USER_STATE_FILE_SPEC.md`, section `PLST`), the track key (`../../reference/TRACK_KEY.md`, built: B-1448), the Up next view (`UPNEXT_QUEUE_SPEC.md`, whose list view and reorder keys this reuses) and favorites (the same load-and-flag pattern). Largest UI surface of the release.
 
 ## 1. Behaviour
 - **Today:** playlists are `.m3u` files packed into the read-only index by Omega (up to 64, ASCII names up to 31 characters), shown in the Home row PLAYLISTS.
