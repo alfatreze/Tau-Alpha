@@ -18022,3 +18022,9 @@ Evidence: the fault is PRODUCT-HARDWARE-OBSERVED (owner's DEV 274 screenshot: "l
 
 - `gfx_text` draws no glyph that starts in the last 16 px; the meter wrapped to 8 px short of the box, so a centred 49-character row dropped its last letter. It now wraps to 16 px short; SDK copy regenerated; test_p2_lyrics holds it.
 - Same screenshots: timed highlighting at 0:15, 0:40 and 3:25, wrapping, accented letters and the LEFT setting all showed as expected on DEV 274. Scrolling smoothness, the track without words and audio hiccups are not shown by screenshots.
+
+## B-1460 (2026-12-23): theme style mocks for goal 9.8, for the owner to choose
+
+Evidence: design mocks only (computer renders, not the Pocket font); no code change.
+
+- Four candidate styles (TAU, OCEAN, EMBER, MONO LCD), dark and light, six accents each, in `docs/specs/features/settings-ui/img/theme_style_mocks_2026-12-23.png`. Every accent and text role shown is at least 4.5:1 against its background after RGB565 rounding.
