@@ -17983,3 +17983,7 @@ Evidence: HOST. PLAYLISTS lists, create, rename, delete, add, remove, reorder an
 ## B-1453 (2026-12-23): Save the queue as a playlist (branch rtl-0.9)
 
 Evidence: HOST. Y on the Up next page names and saves the Up next list, or the play queue when nothing is queued up. `test_p2_playlists.py` PASSED. NOT run on a Pocket.
+
+## B-1454 (2026-12-23): Lyrics, the file and its reference writer and reader (branch rtl-0.9)
+
+Evidence: HOST. `tau-lyrics.bin` version 1 (`docs/specs/reference/LYRICS_FILE.md`), one file for the whole library keyed by track key; writer `tools/tau_lyrics.py` (.lrc, .txt, MP3 USLT, FLAC comments), reader `fw2/cores/lyrics_core.h`. `test_p2_lyrics.py` PASSED (3 mutants caught). NOT done: the player does not load or show it yet; not tried on a real music library.
