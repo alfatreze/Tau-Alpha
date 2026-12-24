@@ -16,6 +16,7 @@
 static const char *const code[LANG_N] = { "", "ja", "zh", "fr", "de", "es", "it", "pt", "nl", "sv", "da", "no", "fi" };
 static uint8_t want, have, failed, named;
 static uint32_t tried;
+static uint8_t tries;
 static lg_t table;
 
 void ui_lang_set(uint32_t v) { want = (uint8_t)(v < LANG_N ? v : 0u); }
@@ -32,14 +33,17 @@ P2_COLD_TEXT void ui_lang_ensure(void)
 {
     if (!named) { cjk_init(); named = 1u; }
     if (have == want) return;
-    if (failed == want && (uint32_t)(cycles() - tried) < CLK_HZ) return;      /* not there (or the card not read yet): English, try again in a second */
-    gfx_set_tr(0);                                /* the buffer is about to be overwritten */
+    /* not there (or the card not read yet): English; a few more tries, then not until the choice changes */
+    if (failed == want && (tries >= 5u || (uint32_t)(cycles() - tried) < 2u * CLK_HZ)) return;
+    if (failed != want) tries = 0;
+    const uint32_t shown = have;
+    gfx_set_tr(0); have = 0;                      /* the buffer is about to be overwritten */
     if (want) {
         uint8_t *const buf = (uint8_t *)(uintptr_t)LANG_AT;
         char name[] = "tau-lang-xx.bin";
         name[9] = code[want][0]; name[10] = code[want][1];
         const uint32_t len = lang_load(name, buf, LANG_CAP);
-        if (!len || !lg_open(&table, buf, len) || !cjk_open(buf + table.pack, table.pack_len)) { failed = want; tried = cycles(); th_changed = 1u; return; }
+        if (!len || !lg_open(&table, buf, len) || !cjk_open(buf + table.pack, table.pack_len)) { failed = want; tries++; tried = cycles(); if (shown) th_changed = 1u; return; }
         gfx_set_tr(tr);
     }
     have = want; failed = 0;

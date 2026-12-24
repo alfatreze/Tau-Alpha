@@ -176,11 +176,11 @@ def add_slot128_probe_slot(core_dir: Path, parameters: str = "0x2") -> None:
 USER_STATE_SIZE = SLOT128_SIZE
 
 
-def add_user_state_slot(core_dir: Path) -> None:
+def add_user_state_slot(core_dir: Path, parameters: str = "0x2") -> None:
     """Data slot 12 for the user-state file tau-user.bin (0.9): nonvolatile, core-specific, exactly 131,072 bytes at 0x50000000 (tau_user_slot.sv). The installer creates the zeroed seed when missing and never
     overwrites it; a zeroed file has no generation, which the firmware reads as empty."""
     dj = json.loads((core_dir / "data.json").read_text())
-    want = {"name": "User data", "id": SLOT128_ID, "required": False, "nonvolatile": True, "parameters": "0x2", "filename": "tau-user.bin",
+    want = {"name": "User data", "id": SLOT128_ID, "required": False, "nonvolatile": True, "parameters": parameters, "filename": "tau-user.bin",
             "size_exact": USER_STATE_SIZE, "size_maximum": USER_STATE_SIZE, "address": SLOT128_ADDRESS}
     slots = dj["data"]["data_slots"]
     existing = next((x for x in slots if x["id"] == SLOT128_ID), None)

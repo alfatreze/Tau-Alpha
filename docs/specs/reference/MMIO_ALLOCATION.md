@@ -18,7 +18,7 @@ only 8 bits of offset (`mmio_reg`, 64 registers, 4-byte stride); offsets at
 | 0x20-0x30 | TGT_* | W/R | APF target command (id, offset, addr, len, go/status) |
 | 0x34 | PCM_ST | R/W | PCM FIFO status (write = flush) |
 | 0x38 | PCM_RATE | W | PCM rate increment |
-| 0x3C | INPUT | R | menu + controller keys |
+| 0x3C | INPUT | R | [15:0] controller keys, [16] the Pocket's menu is open, [17] docked (APF 00B2) |
 | 0x40 | VERSION | R | RTL interlock (`CORE_VERSION`) |
 | 0x44 | RELOAD | R | slot reload flags |
 | 0x48-0x58 | FB_* | W/R | framebuffer draw engine |
@@ -73,6 +73,7 @@ only 8 bits of offset (`mmio_reg`, 64 registers, 4-byte stride); offsets at
 | 0x158 | CYMO_OUT | R | `{out_r[31:16],out_l[15:0]}` -- this read is itself the ack that clears `CYMO_STATUS` bit 2 (self-test only). |
 | 0x15C | CYMO_STATUS | R | bit 0 = built in, bit 1 = busy, bit 2 = done, bit 3 = pop_req, bit 4 = live_en, bits[7:5] = hand-off queue level (B-527, `tau_cymo_feed.sv`). 0 when off. |
 | 0x160 | CYMO_DIAG | R | B-527 (redefines B-492's single counter): bits[15:0] = saturating count of consumes (an internal `pop_req` falling edge) that found no sample pushed since the previous one -- the resampler repeated an input sample; bits[31:16] = saturating count of `pcm_sample_tick`s that found the hand-off queue full -- an input sample was lost. Both should stay at 0 with the elastic hand-off (the old tick-gated hand-off lost/repeated 9-29% of the samples); both clear on every `cymo_live_en` rising edge and keep their value when it falls. |
+| 0x164 | AUDIO_CFG | R/W | [0] 16-bit I2S slot (sticky, reset 0; B-602); [1] read: the switch is built in. Crossfeed (`TAU_CROSSFEED`, 0.9): write [7] = also load the preset from [3:2] (0 off, 1 light, 2 medium, 3 strong; sticky, reset 0; a write with [7] clear leaves it alone); read [4] = built in, [3:2] = the preset. 0 when not built. |
 | 0x168 | GAIN_CTRL | R/W | B-615 hardware gain stage (`tau_gain_stage.sv`, `TAU_GAIN`). Write: bit 0 ENABLE (sticky, reset 0), bit 1 SNAP (pulse: gain = target now), bit 2 FADE_NOW (pulse), bits [5:4] fade length 256 << n samples (sticky, reset 3 = 2048). Read: bit 31 present, bit 0 enable, bit 2 fading, [5:4] shift. 0 on a bitstream without the stage. |
 | 0x16C | GAIN_TARGET | R/W | Q15 wanted gain, 32768 = unity (values above are capped: the stage only attenuates); sticky, reset 32768. |
 | 0x170 | GAIN_CUR | R | The gain in force (ramping toward the target). |
@@ -84,7 +85,7 @@ only 8 bits of offset (`mmio_reg`, 64 registers, 4-byte stride); offsets at
 | 0x194 | RING_CTRL | R/W | Write bit 0 ENABLE (sticky, reset 0): while 1 the CPU's `R_AUDIO` write is ignored and the pcm_fifo is fed from the ring (one PSRAM read per pair while the FIFO holds fewer than 1,536 pairs); while 0 RIDX follows WPTR. Read: bit 31 present, bit 2 reading, bit 1 empty, bit 0 enable. A write to `R_PCM_ST` (pcm_flush) also drops the unread pairs (RIDX = WPTR; a read in flight is discarded when it completes). |
 | 0x198 | RING_CNT | R | Pairs pushed into the FIFO since reset (free-running; for the heard-position arithmetic). |
 | 0x19C | UNDER | R | Player 2 S1 (P6): free-running underrun record of the PCM FIFO, cleared only by reset (a flush keeps it). [31] present (the ring bitstreams), [30:16] underrun EVENTS (runs of output ticks that found the FIFO empty while primed), [15:0] underrun TICKS (each is one lost sample pair), both saturating. Reads 0 without the ring. |
-| 0x1A0 | FONT_CTRL | R/W | Writable Latin-1 font memory (`TAU_FONT_RAM`, `docs/specs/features/graphics/FONT_SPEC.md`, CORE_VERSION rev 27). Read: [31] present, [27:16] loads completed (the write index passed the last word), [15:0] words (6,112). Write: bit 0 = restart the write index at 0. Reads 0 on a bitstream without the memory. |
+| 0x1A0 | FONT_CTRL | R/W | Writable Latin-1 font memory (`TAU_FONT_RAM`, `docs/specs/features/graphics/FONT_SPEC.md`, CORE_VERSION rev 27). Read: [31] present, [28] the star region (words 6112..6143) exists, [27:16] loads completed (the write index passed the last word), [15:0] words (6,112). Write: bit 0 = restart the write index at 0. Reads 0 on a bitstream without the memory. |
 | 0x1A4 | FONT_IDX | R/W | Write index (word, 0..6111; a larger value goes to 0), sticky. |
 | 0x1A8 | FONT_DATA | W | Writes the 32-bit word at FONT_IDX into the glyph RAM (8 pixels of 4-bit coverage), then FONT_IDX + 1; after word 6111 the index wraps to 0 and the load counter steps. The firmware fences the draw engine first (the engine reads this memory while drawing text). |
 | 0x1AC | STATS_CTL | W | B-819 audio statistics block (`tau_audio_stats.sv`, `TAU_STATS`): bit 0 latches the sums into the read-out and starts a new window, bit 1 clears everything. |
@@ -117,7 +118,7 @@ only 8 bits of offset (`mmio_reg`, 64 registers, 4-byte stride); offsets at
 | 0x94 | PS_CTRL | W | [0] REQ, [1] WE, [5:2] byte enables, [6] CLR |
 | 0x98 | PS_STATUS | R | [0] BUSY [1] DONE [2] TIMEOUT [3] GUARD [4] CE_CONFLICT [5] GUARD_HIT [6] WAIT_LO [7] WAIT_HI [15:8] op counter |
 | 0x9C | PS_RDATA | R | response, loaded at DONE |
-| 0xA0 | PS_CFG | RW | [3:0] extra read clocks, [7:4] extra write clocks; [15:8] read-only build read-sample index `T_ACC` (B-012); [16] read-only: CPU window present (B-016) |
+| 0xA0 | PS_CFG | RW | [3:0] extra read clocks, [7:4] extra write clocks; [15:8] read-only build read-sample index `T_ACC` (B-012); [16] read-only: CPU window present (B-016); [31:29] read-only, the user-state slot (`TAU_USERSLOT`, 0 without it): [31] the last word (32767) of the file was accepted from the bridge, sticky since power-up; [30] at least one bridge read missed the prefetch cache; [29] at least one loaded word was lost (write FIFO full) |
 | 0xA4 | PS_LAST | R | last accepted request (word, WE, byte enables) |
 | 0xA8 | PS_COUNT | R | completed mailbox ops |
 | 0xAC | PS_WCOUNT | R | completed CPU-window ops (B-016) |

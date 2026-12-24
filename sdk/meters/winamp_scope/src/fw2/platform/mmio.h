@@ -25,10 +25,11 @@
 #define R_DT_ADDR    0x80000060u         /* bridge datatable: word address, then data */
 #define R_DT_DATA    0x80000064u
 #define R_PS_ID      0x80000088u         /* 0x50535231 when the PSRAM expansion window is built in */
-#define R_PS_CFG     0x800000A0u         /* bit 16: the CPU window to PSRAM is present */
+#define R_PS_CFG     0x800000A0u         /* read: bit 16 the CPU window to PSRAM is present; user-state slot (0 without it):
+                                            31 the file's last word arrived (sticky since power-up), 30 a bridge read missed the cache, 29 a loaded word was lost (FIFO full) */
 #define R_PCM_RATE   0x80000038u         /* output tick increment: hz * 2^32 / CLK_HZ */
 #define R_PCM_ST     0x80000034u         /* [11:0] FIFO level, bit 16 empty, 17 full, 18 underrun (sticky) */
-#define R_INPUT      0x8000003Cu         /* [15:0] buttons, active high */
+#define R_INPUT      0x8000003Cu         /* [15:0] buttons, active high; bit 16 the Pocket's menu is open, bit 17 docked */
 #define R_VERSION    0x80000040u         /* CORE_VERSION */
 #define R_FB_ADDR    0x80000048u
 #define R_FB_SIZE    0x8000004Cu         /* {h[17:9], w[8:0]} */
@@ -76,8 +77,10 @@
 #define R_LPC_STATUS 0x8000013Cu
 #define R_CYMO_STATUS 0x8000015Cu
 #define R_CYMO_CTRL  0x80000150u         /* bit 2 = LIVE_ENABLE (sticky): hands the real audio path to the resampler */
-#define R_AUDIO_CFG  0x80000164u         /* bit 1 (read) = the bitstream has the switch, bit 0 = 16-bit I2S slot (sticky; 0 = the original 15-bit mapping) */
-#define R_FONT_CTRL  0x800001A0u         /* writable font memory: read [31] present, [27:16] loads completed, [15:0] words; write bit 0 restarts the index */
+#define R_AUDIO_CFG  0x80000164u         /* bit 1 (read) = the bitstream has the switch, bit 0 = 16-bit I2S slot (sticky; 0 = the original 15-bit mapping);
+                                            bit 4 (read) = crossfeed built in, bits 3:2 = its preset (0 off, 1 light, 2 medium, 3 strong), written only when bit 7 of the write is set */
+#define R_FONT_CTRL  0x800001A0u         /* writable font memory: read [31] present, [28] the star glyph's words (6112..6143) exist, [27:16] loads completed,
+                                            [15:0] words; write bit 0 restarts the index */
 #define R_FONT_IDX   0x800001A4u
 #define R_FONT_DATA  0x800001A8u         /* one word into the glyph RAM at FONT_IDX, then FONT_IDX + 1 */
 #define R_GAIN_CTRL  0x80000168u

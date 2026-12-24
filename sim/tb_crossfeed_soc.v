@@ -4,6 +4,9 @@
 // waits for and checks the settled audio output after each step against the constant-input response of the block (the low-pass has unity gain at DC):
 // input L 20000, R -4000, d = R - L = -24000; medium c = -7200 (L 12800, R 3200), light c = -4800 (15200, 800), strong c = -10800 (9200, 6800). HAL=1 puts the
 // Halcyon engine (a unity bank) in front. +ROM=<file>.
+// A constant input cannot show a wrong tick RATE (the filter settles to the same value at any rate), so the bench also counts: over 400 output samples the crossfeed must tick once per
+// output sample. The reference is the resampler's own 48 kHz output tick (CYMO or HAL on) or the FIFO's sample tick (gain stage alone); with the resampler live the track rate is forced to
+// 44.1 kHz, so a crossfeed that ticks at the track rate gives 367 or 368 instead of 400.
 `timescale 1ns/1ps
 `default_nettype none
 module tb_crossfeed_soc;
@@ -60,6 +63,21 @@ module tb_crossfeed_soc;
             $fflush();
         end
     endtask
+    integer n_ref = 0, n_xf = 0;
+    always @(posedge clk) begin
+        if ((CYMO != 0 || HAL != 0) ? u_soc.cymo_tick : u_soc.pcm_sample_tick) n_ref = n_ref + 1;
+        if (u_soc.g_xf.xf_tick) n_xf = n_xf + 1;
+    end
+    task count_ticks;
+        integer r0, x0;
+        begin
+            r0 = n_ref; x0 = n_xf;
+            while (n_ref - r0 < 400) @(posedge clk);
+            if (n_xf - x0 < 399 || n_xf - x0 > 401) begin $display("FAIL: %0d crossfeed ticks in %0d output samples", n_xf - x0, n_ref - r0); errors = errors + 1; end
+            else $display("ok: %0d crossfeed ticks in %0d output samples", n_xf - x0, n_ref - r0);
+            $fflush();
+        end
+    endtask
     task press(input integer b); begin cont_key[b] <= 1; repeat (2000) @(posedge clk); cont_key[b] <= 0; repeat (4000) @(posedge clk); end endtask
     initial begin
         if (!$value$plusargs("ROM=%s", romfile)) romfile = "build/rtl/fw_crossfeed.bin";
@@ -75,7 +93,9 @@ module tb_crossfeed_soc;
         rst <= 0;
         wait (u_soc.pcm_sample_tick); wait (u_soc.fifo_l === 16'sd20000);
         check(20000, -4000, "mode 0: the audio is the input");
+        if (CYMO != 0) force u_soc.pcm_rate = 32'd3156801;      // 44.1 kHz at 60 MHz
         press(4); check(12800, 3200, "medium");
+        count_ticks;
         press(5); check(15200, 800, "light");
         press(6); check(9200, 6800, "strong");
         press(7); check(9200, 6800, "a legacy write leaves the preset alone");

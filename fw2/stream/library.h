@@ -52,6 +52,8 @@ uint16_t *library_orig_buf(void);                                   /* the natur
 struct ul_s;
 void library_set_ulists(const struct ul_s *(*get)(void));
 void library_ulist_changed(void);
+void library_ulist_moved(uint32_t i, uint32_t from, uint32_t to);      /* two tracks of playlist i swapped */
+void library_ulist_removed(uint32_t i, uint32_t k, uint32_t left);     /* track k of playlist i removed, `left` remain */
 uint64_t library_track_key(uint32_t id);                 /* cores/trackkey_core.h; 0 = no library or no such track */
 uint32_t library_lyrics(uint32_t id, uint8_t *dst, uint32_t cap, uint32_t *flags);      /* the track's words (cores/lyrics_core.h), 0 = none */
 uint32_t library_lang(const char *name, uint8_t *dst, uint32_t cap);      /* a language file of the library folder into dst -> its length, 0 = none or too big */

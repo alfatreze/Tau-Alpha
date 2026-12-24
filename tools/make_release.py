@@ -123,6 +123,9 @@ def check_save_slot(names, read, core_id):
     assert s is not None, "data slot 11 (the meter-settings save slot) is missing"
     for k, v in want.items(): assert s.get(k) == v, f"data slot 11: {k} is {s.get(k)!r}, must be {v!r}"
     assert not s.get("deferload"), "data slot 11 must not be deferload (the Pocket loads it by itself)"
+    u = next((x for x in slots if x["id"] == 12), None)
+    assert u is not None, "data slot 12 (the user-state file: favorites, playlists, statistics, themes) is missing"
+    for k, v in {"filename": "tau-user.bin", "nonvolatile": True, "parameters": "0x22", "size_exact": 131072, "address": "0x50000000"}.items(): assert u.get(k) == v, f"data slot 12: {k} is {u.get(k)!r}, must be {v!r}"
     assert not any(n.startswith("Saves/") for n in names), "the zip ships a Saves/ file: a hand update would overwrite the user's settings"
 
 
@@ -205,7 +208,8 @@ def main():
         # TWO cores, as the standing rule says (docs/project/DECISIONS.md D-U01/D-U02): the normal build (DIAG=0: About, the support Report, no Check) and the Diagnostic Build (DIAG=1: everything).
         # PACKS=1: the loadable meters; the packager then builds tau-packs.bin (data slot 9) next to tau.rom. Each is built and packaged in turn (both write work/diagnostics/player2/).
         base_args = [sys.executable, "tools/package_dev_build.py", "--variant", "player2", "--semver", full, "--rbf", str(rbf), "--rbf-sha256", args.rbf_sha256,
-                     "--save-file", "--save-file-params", "0x22", "--save-file-no-seed"]          # data slot 11, the meter-settings file: no seed (the Pocket creates it, D-M27); the rbf's fit manifest must list TAU_SAVE
+                     "--save-file", "--save-file-params", "0x22", "--save-file-no-seed",
+                     "--user-state", "--user-state-no-seed"]          # data slot 12, the user-state file, the same way          # data slot 11, the meter-settings file: no seed (the Pocket creates it, D-M27); the rbf's fit manifest must list TAU_SAVE
         sh(base_args + ["--build-flags", "PLAYER2=1,FLAC2=1,LPC=1,PACKS=1,DIAG=0"])
         sh(base_args + ["--diagnostic-core", "--build-flags", "PLAYER2=1,FLAC2=1,LPC=1,PACKS=1,DIAG=1"])
         normal_src = ROOT / f"work/diagnostics/tau-{channel}-{full}/pocket"

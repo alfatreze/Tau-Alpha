@@ -43,6 +43,8 @@ const char *(*gfx_tr)(const char *s);                    /* cores/trstr_core.h; 
 static uint8_t plmem[UL_CAP]; static ul_t pl = { plmem, 0 }; static int saves;
 ul_t *ustate_lists(void) { return &pl; }
 int ustate_lists_save(void) { saves++; return 1; }
+int ustate_stale(void) { return 0; }
+void mp3play_ulist_deleted(uint32_t i) { (void)i; }
 static const ul_t *lists_ro(void) { return &pl; }
 int ustate_present(void) { return 1; }
 int ustate_fav(uint32_t t) { (void)t; return 0; }

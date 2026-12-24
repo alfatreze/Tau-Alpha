@@ -254,7 +254,7 @@ START + X	START + X
 START + Y	START + Y
 MENU > METERS	メニュー>メーター
 SEL + START	SEL + START
-MENU > SHUFFLE	メニュー>シャッフル
+MENU > SHUFFLE	MENU>シャッフル
 LIBRARY: Y	ライブラリ: Y
 A / RIGHT	A / 右
 B / LEFT	B / 左
@@ -370,3 +370,5 @@ ACCENT 8	アクセント 8
 ACCENT 9	アクセント 9
 ACCENT 10	アクセント 10
 ACCENT 11	アクセント 11
+MILD	ライト
+SYNC WITH TAU OMEGA	TAU OMEGAで同期

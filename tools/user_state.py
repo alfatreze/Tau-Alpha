@@ -95,6 +95,7 @@ def make_bank(seq, build, sections):
 # ---- the PLST section: the user playlists ----
 # version u8 (1), playlists u8, next default number u16; each playlist: name length u8, 0 u8, tracks u16, name (Latin-1), 6 bytes of track key per track (tools/track_key.py), little-endian.
 PLST_CAP, PLST_LISTS, PLST_TRACKS, PLST_NAME = 10156, 32, 300, 31
+PLST_GROW = 9420                                                    # the longest a writer may make it: room stays for the user themes
 
 
 def plst_pack(lists, next_no):
@@ -107,7 +108,7 @@ def plst_pack(lists, next_no):
         if not 1 <= len(n) <= PLST_NAME or len(keys) > PLST_TRACKS:
             raise ValueError("playlist name or length out of range")
         out += struct.pack("<BBH", len(n), 0, len(keys)) + n + b"".join(int(k).to_bytes(6, "little") for k in keys)
-    if len(out) > PLST_CAP:
+    if len(out) > PLST_GROW:
         raise ValueError("playlists do not fit")
     return bytes(out)
 
@@ -190,7 +191,7 @@ def commit(data, lib_build, edits, plst=None):
         return None, -1
     dst = 0 if p["active"] is None else 1 - p["active"]
     try:
-        bank = make_bank(p["seq"] + 1 if p["active"] is not None else 1, p["build"] if p["active"] is not None else lib_build, secs)
+        bank = make_bank(p["seq"] + 1 if p["active"] is not None else 1, p["build"] if p["active"] is not None and p["build"] else lib_build, secs)
     except ValueError:
         return None, -1
     return data[:dst * BANK] + bank + data[(dst + 1) * BANK:], dropped

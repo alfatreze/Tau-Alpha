@@ -631,7 +631,8 @@ test-rtl-halcyon-soc: $(RTL_BUILD_DIR)/tau_soc_sim.v
 	@set -e; for wide in 0 1; do $(IVERILOG) -g2012 -Isrc/fpga/core -Ptb_halcyon_soc.WIDE=$$wide -o $(RTL_BUILD_DIR)/tb_halcyon_soc.vvp $(HALCYON_SOC_SRC); \
 	  $(VVP) $(RTL_BUILD_DIR)/tb_halcyon_soc.vvp +ROM=$(RTL_BUILD_DIR)/fw_halcyon.bin | tee $(RTL_BUILD_DIR)/halcyon_soc.log | tail -13; grep -q "^PASSED" $(RTL_BUILD_DIR)/halcyon_soc.log; done
 
-# 0.9 goal 9.1: the crossfeed glue in tau_soc.v (CROSSFEED_ENABLE) with the real CPU (firmware sim/fw_crossfeed/main.c), behind the gain stage or the live resampler, each with and without the Halcyon engine.
+# 0.9 goal 9.1: the crossfeed glue in tau_soc.v (CROSSFEED_ENABLE) with the real CPU (firmware sim/fw_crossfeed/main.c), behind the gain stage or the live resampler, each with and without the Halcyon engine;
+# it also counts the crossfeed's ticks against the output samples. The mutant ticks at the track rate with the resampler live (the audio levels stay right, only the count sees it).
 CROSSFEED_SOC_SRC = $(subst sim/tb_halcyon_soc.v,sim/tb_crossfeed_soc.v,$(HALCYON_SOC_SRC)) src/fpga/core/tau_crossfeed.sv
 test-rtl-crossfeed:
 	$(PYTHON) sim/test_crossfeed_rtl.py
@@ -639,7 +640,12 @@ test-rtl-crossfeed-soc: $(RTL_BUILD_DIR)/tau_soc_sim.v
 	$(RV_BIN)/riscv-none-elf-gcc -march=rv32im -mabi=ilp32 -mno-relax -O2 -ffreestanding -nostdlib -nostartfiles -Wl,--no-warn-rwx-segments -T sim/fw_ifetch/link.ld sim/fw_ifetch/start.S sim/fw_crossfeed/main.c -o $(RTL_BUILD_DIR)/fw_crossfeed.elf
 	$(RV_BIN)/riscv-none-elf-objcopy -O binary $(RTL_BUILD_DIR)/fw_crossfeed.elf $(RTL_BUILD_DIR)/fw_crossfeed.bin
 	@set -e; for cfg in "0 0" "1 0" "0 1" "1 1"; do set -- $$cfg; $(IVERILOG) -g2012 -Isrc/fpga/core -Ptb_crossfeed_soc.HAL=$$1 -Ptb_crossfeed_soc.CYMO=$$2 -o $(RTL_BUILD_DIR)/tb_crossfeed_soc.vvp $(CROSSFEED_SOC_SRC); \
-	  $(VVP) $(RTL_BUILD_DIR)/tb_crossfeed_soc.vvp +ROM=$(RTL_BUILD_DIR)/fw_crossfeed.bin | tee $(RTL_BUILD_DIR)/crossfeed_soc.log | tail -9; grep -q "^PASSED" $(RTL_BUILD_DIR)/crossfeed_soc.log; done
+	  $(VVP) $(RTL_BUILD_DIR)/tb_crossfeed_soc.vvp +ROM=$(RTL_BUILD_DIR)/fw_crossfeed.bin | tee $(RTL_BUILD_DIR)/crossfeed_soc.log | tail -10; grep -q "^PASSED" $(RTL_BUILD_DIR)/crossfeed_soc.log; done
+	sed 's/(cymo_busy_d & ~cymo_busy) : pcm_sample_tick/pcm_sample_tick : pcm_sample_tick/' $(RTL_BUILD_DIR)/tau_soc_sim.v > $(RTL_BUILD_DIR)/tau_soc_xfmut.v
+	@if cmp -s $(RTL_BUILD_DIR)/tau_soc_sim.v $(RTL_BUILD_DIR)/tau_soc_xfmut.v; then echo "MUTANT NOT APPLIED: crossfeed tick source"; exit 1; fi
+	@set -e; $(IVERILOG) -g2012 -Isrc/fpga/core -Ptb_crossfeed_soc.CYMO=1 -o $(RTL_BUILD_DIR)/tb_crossfeed_soc_mut.vvp $(subst tau_soc_sim.v,tau_soc_xfmut.v,$(CROSSFEED_SOC_SRC)); \
+	  $(VVP) $(RTL_BUILD_DIR)/tb_crossfeed_soc_mut.vvp +ROM=$(RTL_BUILD_DIR)/fw_crossfeed.bin > $(RTL_BUILD_DIR)/crossfeed_soc_mut.log; \
+	  if grep -q "^PASSED" $(RTL_BUILD_DIR)/crossfeed_soc_mut.log; then echo "MUTANT SURVIVED: crossfeed tick at the track rate"; exit 1; else grep "FAIL" $(RTL_BUILD_DIR)/crossfeed_soc_mut.log; echo "mutant killed: crossfeed tick at the track rate"; fi
 
 # 0.9: the 128 KiB nonvolatile slot probe (tau_slot_probe.sv, TAU_SLOT128): the RTL bench with a model of the Pocket's load and Quit, four boots, 3 mutants, then the decoder on the bench's file.
 test-rtl-slot-probe:
@@ -648,13 +654,15 @@ test-rtl-slot-probe:
 	  if $(VVP) $(RTL_BUILD_DIR)/tb_slot_mut.vvp | grep -q "^PASSED"; then echo "MUTANT SURVIVED: tau_slot_probe BUG=$$b"; exit 1; else echo "mutant killed: tau_slot_probe BUG=$$b"; fi; done
 
 # 0.9 R5: the 128 KiB user-state slot in PSRAM (tau_user_slot.sv, TAU_USERSLOT) behind the real PSRAM controller and the strict chip model: boot write, firmware access through the CPU window, Quit read-out
-# with the prefetch (75 and 40 cycles per read), a jump; mutants 4 (prefetch overwrites a needed bank), 5 (a miss is reported as a hit), 6 (a miss restarts the prefetch at every strobe). Each run is long (about 15 minutes).
+# with the prefetch (75 and 40 cycles per read), a jump; the cases of the review of 2026-12-24 (second delivery, read with the CPU running, re-read, short reset pulses, read at sleep);
+# mutants 4 (prefetch overwrites a needed bank), 5 (a miss is reported as a hit), 6 (a miss restarts the prefetch at every strobe), 7 (a fetch launched as the reset begins is not dropped), 8 (block 0 has no store of its own),
+# 9 (00A0 does not open the read phase), 10 (the file-loaded flag is not sticky), 11 (the slot gets no priority over a busy CPU at sleep). Each mutant runs the case that shows it (number:CASES below). The whole target is long (more than half an hour).
 USERSLOT_SRC = sim/tb_tau_user_slot.v src/fpga/core/tau_user_slot.sv src/fpga/core/tau_cdc_gray_ctr.sv src/fpga/core/tau_psram_probe.sv src/fpga/core/tau_psram_async.sv sim/psram_chip_model.v
 test-rtl-user-slot: | $(RTL_BUILD_DIR)
 	$(PYTHON) sim/test_userslot_probe.py
 	@set -e; for cfg in "" "-Ptb_tau_user_slot.RGAP=40"; do $(IVERILOG) -g2012 $$cfg -o $(RTL_BUILD_DIR)/tb_user_slot.vvp $(USERSLOT_SRC); \
 	  $(VVP) $(RTL_BUILD_DIR)/tb_user_slot.vvp | tee $(RTL_BUILD_DIR)/user_slot.log | tail -6; grep -q "^PASSED" $(RTL_BUILD_DIR)/user_slot.log; done
-	@set -e; for b in 4 5 6; do $(IVERILOG) -g2012 -Ptb_tau_user_slot.BUG=$$b -o $(RTL_BUILD_DIR)/tb_user_slot_mut.vvp $(USERSLOT_SRC); \
+	@set -e; for m in 4:0 5:0 6:0 7:8 8:4 9:16 10:1 11:16; do b=$${m%%:*}; $(IVERILOG) -g2012 -Ptb_tau_user_slot.BUG=$$b -Ptb_tau_user_slot.CASES=$${m##*:} -o $(RTL_BUILD_DIR)/tb_user_slot_mut.vvp $(USERSLOT_SRC); \
 	  if $(VVP) $(RTL_BUILD_DIR)/tb_user_slot_mut.vvp | grep -q "^PASSED"; then echo "MUTANT SURVIVED: tau_user_slot BUG=$$b"; exit 1; else echo "mutant killed: tau_user_slot BUG=$$b"; fi; done
 
 # Talos 2 T3: the status registers in tau_soc.v (R_FB_GO bit 1, 0x1B8/0x1BC/0x1C0) with the real CPU reading them (firmware sim/fw_gfxstat/main.c); swapped inputs (SWAP=1) must fail it.

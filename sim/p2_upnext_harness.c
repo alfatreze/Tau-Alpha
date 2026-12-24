@@ -37,6 +37,8 @@ void library_meta(uint32_t id, char *t, uint32_t tc, char *a, uint32_t ac, char 
 struct ul_s;                                                    /* user playlists: none here (sim/test_p2_playlists.py) */
 struct ul_s *ustate_lists(void) { return 0; }
 int ustate_lists_save(void) { return 0; }
+int ustate_stale(void) { return 0; }
+void mp3play_ulist_deleted(uint32_t i) { (void)i; }
 uint64_t library_track_key(uint32_t id) { (void)id; return 0; }
 void library_ulist_changed(void) {}
 const uint16_t *mp3play_queue(uint32_t *n) { *n = 0; return 0; }

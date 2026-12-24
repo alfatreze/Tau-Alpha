@@ -49,7 +49,7 @@ static const mg_page_t mg_pages[PG_COUNT] = {
     { "MENU", mg_home_rows, MG_N(mg_home_rows) }, { "APPEARANCE", mg_appear_rows, MG_N(mg_appear_rows) }, { "AUDIO", mg_audio_rows, MG_N(mg_audio_rows) },
     { "PLAYBACK", mg_play_rows, MG_N(mg_play_rows) }, { "DIAGNOSTICS", mg_diag_rows, MG_N(mg_diag_rows) }, { "", 0, 0 } };
 static const char *const mg_rg_opt[] = { "OFF", "TRACK", "ALBUM" }, *const mg_rp_opt[] = { "OFF", "ALL", "ONE" },
-                         *const mg_xf_opt[] = { "OFF", "LIGHT", "MEDIUM", "STRONG" },
+                         *const mg_xf_opt[] = { "OFF", "MILD", "MEDIUM", "STRONG" },
                          *const mg_ft_opt[] = { "TAMZEN", "TAMZEN BOLD", "GROTESK SEMIBOLD", "GROTESK BOLD" },       /* the Appearance font list: the order of fw2/generated/font_data.c */
                          *const mg_st_opt[] = { "NORMAL", "PITCH", "STRETCH" },
                          *const mg_sp_normal[] = { "1.00X" },                                                                       /* Normal has one speed and its row cannot be opened (a choice with one option) */

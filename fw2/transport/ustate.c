@@ -32,16 +32,33 @@ static uint8_t us_on;
 /* The listening state sits in PSRAM too: it is touched four times a second, and on-chip RAM is what the heap is made of. */
 typedef struct { st_t st; uint32_t last, up_ms; } st_run_t;          /* up_ms: time since start, counted here */
 #define ST_RUN   ((st_run_t *)(uintptr_t)ST_RUN_AT)
+#define US_SLOT_ID 12u                                                 /* data slot 12 (tools/tau_data_slots.py SLOT128_ID) */
 
 P2_COLD_TEXT static void io_seek(uint32_t w) { us_at = w; }
 P2_COLD_TEXT static uint32_t io_rd(void) { return US_PSRAM[us_at++ & (2u * US_BANK_WORDS - 1u)]; }
 P2_COLD_TEXT static void io_wr(uint32_t v) { US_PSRAM[us_at++ & (2u * US_BANK_WORDS - 1u)] = v; }
 static const us_io_t us_io = { io_seek, io_rd, io_wr };
 
+/* A release ships no seed file (parameters 0x22): the Pocket fills the memory with 0xFF, and writes the file back only when the slot's size-table entry is set (as for the meter settings, D-M27). */
+#ifndef P2_HOST
+P2_COLD_TEXT static void size_entry(void)
+{
+    for (uint32_t i = 0; i < 32u; i++) {
+        REG_WR(R_DT_ADDR, 2u * i); (void)REG_RD(R_STAT0);
+        if (REG_RD(R_DT_DATA) != US_SLOT_ID) continue;
+        REG_WR(R_DT_ADDR, 2u * i + 1u); (void)REG_RD(R_STAT0);
+        if (!REG_RD(R_DT_DATA)) { REG_WR(R_DT_ADDR, 2u * i + 1u); REG_WR(R_DT_DATA, 2u * US_BANK_BYTES); }
+        return;
+    }
+}
+#endif
 P2_COLD_TEXT void ustate_boot(void)
 {
     us_on = (uint8_t)(REG_RD(R_PS_CFG) >> 31);
     if (!us_on) return;
+#ifndef P2_HOST
+    size_entry();
+#endif
     us_scan(&us_io, &us_s);
     us_ul.p = UL_BUF; us_ul.len = 0;
     { uint32_t at = 0, len = 0;
@@ -51,10 +68,25 @@ P2_COLD_TEXT void ustate_boot(void)
 }
 /* track ids mean something only for the library build the tables were written for */
 P2_COLD_TEXT static int usable(void) { const uint32_t b = library_build_id(); return us_on && !us_s.locked && b && !us_stale(&us_s, b); }
-P2_COLD_TEXT int ustate_fav(uint32_t track) { return usable() && us_fav_get(&us_io, &us_s, track); }
+/* another build of the library (the index was rebuilt without Omega): the tables stay as they are and new favorites and plays go to overflow records by track key */
+P2_COLD_TEXT int ustate_stale(void) { const uint32_t b = library_build_id(); return us_on && !us_s.locked && b && us_stale(&us_s, b); }
+P2_COLD_TEXT static int sovf_write(uint32_t track, uint32_t flag, uint32_t plays, uint32_t day)
+{
+    const uint64_t key = library_track_key(track);
+    if (!key) return -1;
+    us_edit_t e; e.kind = US_E_SOVF; e.flag = (uint8_t)flag; e.day = (uint16_t)day; e.a = (uint32_t)key; e.b = plays | (uint32_t)(key >> 32) << 16;
+    return us_commit(&us_io, &us_s, library_build_id(), &e, 1u, 0, 0);
+}
+P2_COLD_TEXT int ustate_fav(uint32_t track)
+{
+    if (ustate_stale()) return (us_sovf_flags(&us_io, &us_s, library_track_key(track)) & US_SOVF_FAV) != 0;
+    return usable() && us_fav_get(&us_io, &us_s, track);
+}
 P2_COLD_TEXT int ustate_fav_toggle(uint32_t track)
 {
-    if (!usable() || track >= US_TRACKS) return -1;
+    if (track >= US_TRACKS) return -1;
+    if (ustate_stale()) { const int on = !ustate_fav(track); return sovf_write(track, on ? US_SOVF_FAV : US_SOVF_UNFAV, 0, 0) == 0 ? on : -1; }
+    if (!usable()) return -1;
     us_edit_t e; e.kind = US_E_FAV; e.flag = (uint8_t)!us_fav_get(&us_io, &us_s, track); e.day = 0; e.a = track; e.b = 0;
     return us_commit(&us_io, &us_s, library_build_id(), &e, 1u, 0, 0) == 0 ? e.flag : -1;
 }
@@ -89,7 +121,8 @@ P2_COLD_TEXT static uint32_t today(void)          /* days since 1970 by the Pock
 P2_COLD_TEXT static void st_write(int played, uint32_t track)
 {
     us_edit_t e[2]; uint32_t n = 0; const uint32_t secs = ST_RUN->st.acc_ms / 1000u;
-    if (played) { e[n].kind = US_E_PLAY; e[n].flag = 0; e[n].day = (uint16_t)today(); e[n].a = track; e[n].b = 0; n++; }
+    if (played && ustate_stale()) (void)sovf_write(track, 0, 1u, today());
+    else if (played) { e[n].kind = US_E_PLAY; e[n].flag = 0; e[n].day = (uint16_t)today(); e[n].a = track; e[n].b = 0; n++; }
     if (secs) { e[n].kind = US_E_LISTEN; e[n].flag = 0; e[n].day = 0; e[n].a = secs; e[n].b = 0; n++; ST_RUN->st.acc_ms -= secs * 1000u; }
     if (n) (void)us_commit(&us_io, &us_s, library_build_id(), e, n, 0, 0);
 }
@@ -101,7 +134,7 @@ P2_COLD_TEXT void ustate_tick(void)
     if (dt < 250u) return;
     r->last = now; r->up_ms += dt;
     const np_info_t *np = mp3play_np();
-    if (!usable() || !np->valid || np->id >= US_TRACKS) return;
+    if ((!usable() && !ustate_stale()) || !np->valid || np->id >= US_TRACKS) return;
     const int playing = np->playing && !np->held && !np->scrub;
     if (st_step(&r->st, np->id, np->pos, np->rate, playing, dt, library_secs(np->id))) st_write(1, np->id);
     else if (np->held && r->st.acc_ms >= 10000u) st_write(0, 0);                        /* paused: nothing to disturb, keep the listened time */

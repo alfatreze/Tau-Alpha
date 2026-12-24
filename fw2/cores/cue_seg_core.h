@@ -102,10 +102,10 @@ typedef int (*cseg_lookup_fn)(void *ctx, uint32_t id, uint32_t *start, uint32_t 
 typedef int (*cseg_same_fn)(void *ctx, uint32_t a, uint32_t b);
 
 /* Does the queue's next entry continue this segment? Only a cue segment with an end, whose next entry (without a wrap, and not repeat-one: those are another track) is a cue
- * track of the same file that starts exactly there. */
+ * track of the same file that starts exactly there. Up next comes first: with an entry waiting or playing, nothing continues. */
 static inline int cseg_peek(const cseg_t *c, const queue_t *q, cseg_lookup_fn lk, cseg_same_fn same, void *ctx)
 {
-    if (!c->cue || !c->end || c->lim != c->end || !q->n || q->repeat == RPT_ONE || q->pos + 1u >= q->n) return 0;
+    if (!c->cue || !c->end || c->lim != c->end || !q->n || q->repeat == RPT_ONE || q->pos + 1u >= q->n || q->over1 || (q->up && q->up->n)) return 0;
     uint32_t s = 0u, e = 0u;
     const uint32_t cur = q->ids[q->pos], nx = q->ids[q->pos + 1u];
     return lk(ctx, nx, &s, &e) && s == c->end && same(ctx, cur, nx);

@@ -34,6 +34,6 @@ macro: BUG
         us_put8(io, at, n + 1u);
 === mutant 7
 <<< find
-    const uint32_t build = (s->active < 0) ? lib_build : s->g[s->active].build;
+    const uint32_t build = (s->active < 0 || !s->g[s->active].build) ? lib_build : s->g[s->active].build;
 >>> replace
     const uint32_t build = lib_build;

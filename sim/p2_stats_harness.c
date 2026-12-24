@@ -27,6 +27,7 @@ static uint8_t ulbuf[10156];
 static np_info_t np; static uint32_t n_tracks, secs;
 const np_info_t *mp3play_np(void) { return &np; }
 uint32_t library_build_id(void) { return 0x1234u; }
+uint64_t library_track_key(uint32_t id) { return 0x1000u + id; }
 uint32_t library_secs(uint32_t id) { (void)id; return secs; }
 static void hear(uint32_t ms) { for (uint32_t t = 0; t < ms; t += 100u) { ms_now += 100u; if (np.playing && !np.held) np.pos += np.rate / 10u; ustate_tick(); } }
 int main(void)

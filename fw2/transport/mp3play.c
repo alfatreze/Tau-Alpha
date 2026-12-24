@@ -325,7 +325,15 @@ P2_COLD_TEXT uint32_t mp3play_upnext_add(const uint16_t *ids, uint32_t n, int ne
 {
     uint32_t i = 0;
     while (i < n && un_add(q.up, ids[i], next)) i++;
+    cue_repeek();
     return i;
+}
+P2_COLD_TEXT void mp3play_ulist_deleted(uint32_t i)
+{
+    if (qsrc_kind != BK_ULIST || qsrc_parent < i) return;
+    if (qsrc_parent > i) qsrc_parent--;
+    else { qsrc_kind = LQ_ALL_NATURAL; qsrc_parent = 0; }              /* the list being played is gone: the queue goes on, shuffle off rebuilds from the whole library */
+    lastp_t l; if (lastp_unpack(lastw, &l)) { l.kind = qsrc_kind; l.parent = qsrc_parent; lastp_pack(&l, lastw); }
 }
 P2_COLD_TEXT const un_t *mp3play_upnext(void) { return q.up; }
 P2_COLD_TEXT const uint16_t *mp3play_queue(uint32_t *n) { *n = q.n; return q.ids; }
@@ -334,6 +342,7 @@ P2_COLD_TEXT uint32_t mp3play_upnext_edit(int op, uint32_t i)
     if (op == UNE_REMOVE) un_remove(q.up, i);
     else if (op == UNE_CLEAR) un_clear(q.up);
     else i = un_move(q.up, i, op == UNE_UP ? -1 : 1);
+    cue_repeek();
     return i;
 }
 P2_COLD_TEXT void mp3play_upnext_play(uint32_t i)

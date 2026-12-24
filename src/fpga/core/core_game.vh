@@ -588,7 +588,7 @@ tau_soc #(.SDRAM_BUSY_ENABLE(`TAU_SDR_BUSY_EN), .BLIT_ENABLE(`TAU_BLIT_EN), .VBL
 // the expansion-MMIO window. Without the macro the pins stay tied idle in
 // core_top.v and the window reads as zero.
 // The PSRAM controller is reset by the CPU reset, as before, unless the bridge user-state slot (TAU_USERSLOT) uses it while the CPU is in reset (boot load, Quit read-out): then only the power-up reset.
-wire        slot_psram_req, slot_psram_we, slot_psram_done, slot_psram_idle;
+wire        slot_psram_req, slot_psram_burst, slot_psram_we, slot_psram_done, slot_psram_idle;
 wire [22:0] slot_psram_word;
 wire [31:0] slot_psram_wdata, slot_psram_rdata;
 wire [3:0]  slot_psram_be;
@@ -599,14 +599,14 @@ wire [3:0]  slot_psram_be;
 wire        psram_rst_ctl = (reset_ctr != 8'h0);
 wire [31:0] slot_us_st1, slot_us_st2;
 tau_user_slot #(.REGION(4'h5), .BASE_WORD(23'h280000), .NB(4)) u_user_slot (
-    .clk_74a(clk_74a), .bridge_addr(bridge_addr), .bridge_rd(bridge_rd), .bridge_wr(bridge_wr), .bridge_wr_data(bridge_wr_data), .bridge_rdata(userslot_bridge_rd_data),
-    .clk_sys(clk_sys), .cpu_reset(cpu_reset), .s_req(slot_psram_req), .s_we(slot_psram_we), .s_word(slot_psram_word), .s_wdata(slot_psram_wdata), .s_be(slot_psram_be),
+    .clk_74a(clk_74a), .bridge_addr(bridge_addr), .bridge_rd(bridge_rd), .bridge_wr(bridge_wr), .bridge_wr_data(bridge_wr_data), .bridge_rdata(userslot_bridge_rd_data), .savestate_start(savestate_start),
+    .clk_sys(clk_sys), .cpu_reset(cpu_reset), .s_req(slot_psram_req), .s_burst(slot_psram_burst), .s_we(slot_psram_we), .s_word(slot_psram_word), .s_wdata(slot_psram_wdata), .s_be(slot_psram_be),
     .s_done(slot_psram_done), .s_rdata(slot_psram_rdata), .mem_idle(slot_psram_idle), .status(slot_us_st1), .status2(slot_us_st2)
 );
 `else
 wire        psram_rst_ctl = cpu_reset;
 wire [31:0] slot_us_st1 = 32'd0, slot_us_st2 = 32'd0;
-assign slot_psram_req = 1'b0, slot_psram_we = 1'b0, slot_psram_word = 23'd0, slot_psram_wdata = 32'd0, slot_psram_be = 4'd0;
+assign slot_psram_req = 1'b0, slot_psram_burst = 1'b0, slot_psram_we = 1'b0, slot_psram_word = 23'd0, slot_psram_wdata = 32'd0, slot_psram_be = 4'd0;
 `endif
 `ifdef TAU_PSRAM_PROBE
 tau_psram_probe #(.WIN_PRESENT(`TAU_PSRAM_WIN_EN)) u_psram (
@@ -615,7 +615,7 @@ tau_psram_probe #(.WIN_PRESENT(`TAU_PSRAM_WIN_EN)) u_psram (
     .win_req(soc_psram_req), .win_we(soc_psram_we), .win_word(soc_psram_word),
     .win_wdata(soc_psram_wdata), .win_be(soc_psram_be),
     .win_done(soc_psram_done), .win_rdata(soc_psram_rdata), .win_guard(soc_psram_guard),
-    .slot_req(slot_psram_req), .slot_we(slot_psram_we), .slot_word(slot_psram_word), .slot_wdata(slot_psram_wdata), .slot_be(slot_psram_be),
+    .slot_req(slot_psram_req), .slot_burst(slot_psram_burst), .slot_we(slot_psram_we), .slot_word(slot_psram_word), .slot_wdata(slot_psram_wdata), .slot_be(slot_psram_be),
     .slot_done(slot_psram_done), .slot_rdata(slot_psram_rdata), .ctl_idle(slot_psram_idle), .slot_st1(slot_us_st1), .slot_st2(slot_us_st2),
     .cram0_a(cram0_a), .cram0_dq(cram0_dq), .cram0_wait(cram0_wait), .cram0_clk(cram0_clk),
     .cram0_adv_n(cram0_adv_n), .cram0_cre(cram0_cre),

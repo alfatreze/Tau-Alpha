@@ -40,6 +40,7 @@ def stage(root, core_id, channel, slot10=True, slot11=True):
     sl.add_library_slot(c, persist_words=False); sl.add_cold_slot(c)
     if slot10: pdb.declare_packs_slots(c)
     else: sl.add_packs_slot(c)                                                              # the v0.7.1 release: slot 9 only
+    if slot11: sl.add_user_state_slot(c, "0x22")                                            # the user-state file, the same way
     if slot11: sl.add_save_slot(c, "0x22")                                                  # the meter-settings file: parameters 0x22, no seed (D-M27)
     sl.add_assets_slot(c); sl.add_cover_slot(c)
     if len(platforms) > 1: (c / "data.json").write_text(json.dumps(tau_layout.read_shared_media(json.loads((c / "data.json").read_text())), indent=4) + "\n")

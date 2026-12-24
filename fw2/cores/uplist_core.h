@@ -7,7 +7,8 @@
 #ifndef UPLIST_CORE_H
 #define UPLIST_CORE_H
 #include <stdint.h>
-#define UL_CAP 10156u                  /* the section's room in a generation of the file */
+#define UL_CAP 10156u                  /* the longest section read back */
+#define UL_GROW 9420u                  /* the longest an edit may make it: the rest of a generation stays free for the user themes (cores/thememaker_core.h) */
 #define UL_LISTS 32u
 #define UL_TRACKS 300u
 #define UL_NAME 31u
@@ -59,7 +60,7 @@ UL_FN uint64_t ul_key(const ul_t *u, uint32_t i, uint32_t k)
 UL_FN int ul_shift(ul_t *u, uint32_t at, int32_t n)
 {
     if (n > 0) {
-        if (u->len + (uint32_t)n > UL_CAP) return 0;
+        if (u->len + (uint32_t)n > UL_GROW) return 0;
         for (uint32_t i = u->len; i-- > at; ) u->p[i + (uint32_t)n] = u->p[i];
     } else {
         for (uint32_t i = at + (uint32_t)-n; i < u->len; i++) u->p[i - (uint32_t)-n] = u->p[i];

@@ -47,13 +47,13 @@ class Model:
         L = self.lists
         if c[0] == "c":
             name = c[1][:31]
-            if len(L) >= 32 or self.size(4 + len(name)) > us.PLST_CAP: return f"c {c[1]}", -1
+            if len(L) >= 32 or self.size(4 + len(name)) > us.PLST_GROW: return f"c {c[1]}", -1
             L.append([name, []]); self.next += 1
             return f"c {c[1]}", len(L) - 1
         i = c[1]
         if c[0] == "r":
             name = c[2][:31]
-            ok = i < len(L) and self.size(len(name) - len(L[i][0])) <= us.PLST_CAP
+            ok = i < len(L) and self.size(len(name) - len(L[i][0])) <= us.PLST_GROW
             if ok: L[i][0] = name
             return f"r {i} {c[2]}", int(ok)
         if c[0] == "d":
@@ -61,7 +61,7 @@ class Model:
             if ok: del L[i]
             return f"d {i}", int(ok)
         if c[0] == "a":
-            ok = i < len(L) and len(L[i][1]) < 300 and self.size(6) <= us.PLST_CAP
+            ok = i < len(L) and len(L[i][1]) < 300 and self.size(6) <= us.PLST_GROW
             if ok: L[i][1].append(c[2])
             return f"a {i} {c[2]:x}", int(ok)
         k = c[2]
@@ -109,7 +109,7 @@ def results(exe):
     fill = [("c", f"l{i}") for i in range(6)] + [("a", i, i * 1000 + k) for i in range(6) for k in range(300)]
     ok, m = agrees(exe, fill + [("r", 0, "a much longer name than before"), ("c", "more")])
     total = sum(len(k) for _n, k in m.lists)
-    r["the section's room is the limit: about 1,600 tracks, and nothing is written past it"] = ok and 1600 < total < 1700 and m.size() <= us.PLST_CAP
+    r["the section's room is the limit: about 1,500 tracks, and nothing is written past it"] = ok and 1480 < total < 1600 and m.size() <= us.PLST_GROW
     good = us.plst_pack([("Road", [1, 2])], 2)
     bad = [good[:-1], good + b"\0", b"\x02" + good[1:], good[:1] + b"\x02" + good[2:], good[:4] + b"\x00" + good[5:], good[:6] + b"\xff\x00" + good[8:], b""]
     got = run(exe, ["v " + good.hex()] + ["v " + b.hex() for b in bad])

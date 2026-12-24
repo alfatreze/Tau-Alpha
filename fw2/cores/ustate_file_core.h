@@ -115,8 +115,19 @@ US_FN int us_find(const us_io_t *io, const us_scan_t *s, uint32_t id, uint32_t *
     }
     return 0;
 }
-/* 1 = the dense tables belong to another library build: do not use them by id. */
-US_FN int us_stale(const us_scan_t *s, uint32_t lib_build) { return s->active >= 0 && s->g[s->active].build != lib_build; }
+/* 1 = the dense tables belong to another library build: do not use them by id. Build 0 = written with no library loaded, not bound to one yet. */
+US_FN int us_stale(const us_scan_t *s, uint32_t lib_build) { return s->active >= 0 && s->g[s->active].build && s->g[s->active].build != lib_build; }
+/* the overflow record flags of a track key (US_SOVF_FAV / US_SOVF_UNFAV), 0 = no record */
+__attribute__((unused)) US_FN uint32_t us_sovf_flags(const us_io_t *io, const us_scan_t *s, uint64_t key)
+{
+    uint32_t at, len;
+    if (!us_find(io, s, US_SOVF, &at, &len)) return 0;
+    for (uint32_t r = 0; r + US_SOVF_REC <= len && r + US_SOVF_REC <= US_SOVF_LEN; r += US_SOVF_REC) {
+        const uint32_t p = at + r;
+        if ((us_get8(io, p + 7u) & US_SOVF_USED) && (us_get16(io, p) | us_get16(io, p + 2u) << 16) == (uint32_t)key && us_get16(io, p + 4u) == (uint32_t)(key >> 32)) return us_get8(io, p + 7u);
+    }
+    return 0;
+}
 US_FN int us_fav_get(const us_io_t *io, const us_scan_t *s, uint32_t track)
 {
     uint32_t at, len; if (track >= US_TRACKS || !us_find(io, s, US_FAVS, &at, &len)) return 0;
@@ -210,7 +221,7 @@ US_FN int us_commit_blob(const us_io_t *io, us_scan_t *s, uint32_t lib_build, co
     if (used > US_BANK_BYTES - US_HDR_BYTES) return -1;
     const uint32_t dst = (s->active < 0) ? 0u : (uint32_t)(1 - s->active), base = dst * US_BANK_BYTES;
     const uint32_t seq = (s->active < 0) ? 1u : s->g[s->active].seq + 1u;
-    const uint32_t build = (s->active < 0) ? lib_build : s->g[s->active].build;
+    const uint32_t build = (s->active < 0 || !s->g[s->active].build) ? lib_build : s->g[s->active].build;
     us_word_put(io, base, 0);                                                         /* this bank is not a generation until the last write */
     uint32_t pos = base + US_HDR_BYTES, pay[4] = { 0, 0, 0, 0 };
     for (uint32_t i = 0; i < nsec; i++) {

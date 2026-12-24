@@ -12,6 +12,7 @@ strings/limits.txt holds every built-in string and the widest its translation ma
 a key, has one that is not listed, or is too wide is refused."""
 import argparse
 import struct
+import unicodedata
 import sys
 import zlib
 from pathlib import Path
@@ -45,8 +46,29 @@ def read_table(path):
     return rows
 
 
+FONTS = ("SpaceGrotesk-SemiBold.tfnt", "SpaceGrotesk-Bold.tfnt", "Tamzen8x16r.tfnt", "Tamzen8x16b.tfnt")
+_advances = []
+
+
+def advances():
+    """the advance tables of the selectable fonts (fw2/generated/fonts, the records tools/gen_font_atlases.py writes), from the space on"""
+    if not _advances:
+        for name in FONTS:
+            body = (LIMITS.parent.parent / "fw2/generated/fonts" / name).read_bytes()[12:]
+            off = 24 + 4 * body[20]
+            n = sum(b - a + 1 for a, b in (struct.unpack_from("<HH", body, 24 + 4 * i) for i in range(body[20])))
+            _advances.append(list(body[off:off + n]))
+    return _advances
+
+
 def width(text):
-    return sum(8 if ord(c) <= 0xFF else 16 for c in text)
+    """pixels in the widest of the fonts: a wide character is 16, an accented letter is as its base letter"""
+    def adv(font, c):
+        if ord(c) > 0xFF:
+            return 16
+        o = ord(unicodedata.normalize("NFD", c)[0])
+        return font[o - 0x20 if 0x20 <= o <= 0x7E else ord("N") - 0x20]
+    return max(sum(adv(f, c) for c in text) for f in advances())
 
 
 def read_limits(path=LIMITS):
@@ -59,7 +81,8 @@ def check(rows, limits):
     have = dict(rows)
     bad = ["missing: %r" % k for k in limits if k not in have]
     bad += ["not a listed string: %r" % k for k in have if k not in limits]
-    bad += ["too wide (%d > %d px): %r -> %r" % (width(v), limits[k], k, v) for k, v in have.items() if k in limits and width(v) > limits[k]]
+    # a limit is the room of the place; where the English text itself is wider in some font, the translation may be as wide as that
+    bad += ["too wide (%d > %d px): %r -> %r" % (width(v), max(limits[k], width(k)), k, v) for k, v in have.items() if k in limits and width(v) > max(limits[k], width(k))]
     return bad
 
 

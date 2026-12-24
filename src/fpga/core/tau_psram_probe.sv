@@ -19,7 +19,8 @@
 //   0x9C RDATA  R   read response, loaded at DONE and held until the next DONE
 //   0xA0 CFG    RW  [3:0] extra read-capture clocks, [7:4] extra write clocks;
 //                   [15:8] read-only: the build's read-sample index T_ACC;
-//                   [16] read-only: CPU window present in this build
+//                   [16] read-only: CPU window present in this build;
+//                   [31:29] read-only: the user-state slot (see the read mux)
 //   0xA4 LAST   R   [22:0] word, [23] WE, [27:24] byte enables of the last
 //                   accepted request (latched when it was accepted)
 //   0xA8 COUNT  R   completed mailbox ops, 32 bits
@@ -68,8 +69,11 @@ module tau_psram_probe #(
     output wire [31:0] win_rdata,
     output wire        win_guard,
 
-    // bridge user-state slot client (tau_user_slot.sv; tie slot_req low when unused): level request held until slot_done; served after the window and the mailbox
+    // bridge user-state slot client (tau_user_slot.sv; tie slot_req low when unused): level request held until slot_done; served after the window and the mailbox,
+    // except while slot_burst is high (a block is being fetched for the Pocket): then two slot operations go first after each window operation, or a CPU that keeps the window
+    // busy (a commit of the user file) starves the read-out at sleep: one word is needed every 67 clocks, and a window and a slot operation together take about 72
     input  wire        slot_req,
+    input  wire        slot_burst,     // the slot has more requests coming at once (it must keep making them while this is high); tie low when unused
     input  wire        slot_we,
     input  wire [22:0] slot_word,
     input  wire [31:0] slot_wdata,
@@ -123,6 +127,8 @@ module tau_psram_probe #(
 
     // ---- controller ownership: window (priority) or mailbox ------------------
     reg  [1:0]  owner;                       // 0 free, 1 mailbox, 2 window, 3 slot
+    reg  [1:0]  slot_run = 2'd2;             // slot operations since the last window operation, up to 2
+    wire        slot_first = slot_burst && slot_run != 2'd2;
     wire        ctl_req = (owner != 2'd0);
     wire        own_win = (owner == 2'd2);
     wire        own_slot = (owner == 2'd3);
@@ -138,10 +144,12 @@ module tau_psram_probe #(
     assign win_rdata = c_rdata;
     assign win_guard = c_guard;
     always @(posedge clk) begin
+        if (c_done) begin if (own_win) slot_run <= 2'd0; else if (own_slot && slot_run != 2'd2) slot_run <= slot_run + 2'd1; end
         if (rst_ctl)                     owner <= 2'd0;
         else if (c_done)                 owner <= 2'd0;
         else if (owner == 2'd0 && !c_busy) begin
-            if (win_req)      owner <= 2'd2;
+            if (slot_first) begin if (slot_req) owner <= 2'd3; end
+            else if (win_req) owner <= 2'd2;
             else if (req)     owner <= 2'd1;
             else if (slot_req) owner <= 2'd3;
         end
@@ -229,7 +237,8 @@ module tau_psram_probe #(
             R_STATUS: xm_rdata = {16'd0, count[7:0], wait_hi, wait_lo, sgh, sce,
                                   guard_l, timeout_l, done_l, (req | c_busy)};
             R_RDATA:  xm_rdata = rdata_l;
-            // bits 31:29: the user-state slot (0.9; all 0 without it). 31 the whole 128 KiB file was loaded (32,768 words from the bridge), 30 a read missed the prefetch cache, 29 the write FIFO overflowed.
+            // bits 31:29: the user-state slot (0.9; all 0 without it). 31 sticky since power-up: the last word (32767) of the file was accepted from the bridge; 30 at least one bridge read missed the
+            // prefetch cache (a 16-bit counter since power-up is not zero); 29 at least one bridge word was lost because the write FIFO was full (the same kind of counter). 31 alone does not prove that every word arrived.
             R_CFG:    xm_rdata = {slot_st1[15], |slot_st1[31:16], |slot_st2[31:16], 12'd0, WIN_PRESENT[0], T_ACC[7:0], cfg_r};
             R_LAST:   xm_rdata = {4'd0, last_be, last_we, last_word};
             R_COUNT:  xm_rdata = count;

@@ -80,7 +80,7 @@ P2_COLD_TEXT uint32_t library_lyrics(uint32_t id, uint8_t *dst, uint32_t cap, ui
 P2_COLD_TEXT uint32_t library_lang(const char *name, uint8_t *dst, uint32_t cap)
 {
     char path[LIBP_MAX_PATH]; uint32_t n = library_root(path, sizeof path - 24u);
-    if (!n) return 0;
+    if (!n) for (const char *d = "/Assets/tau/common"; *d; d++) path[n++] = *d;            /* no library, or a damaged one: where a release puts the files */
     if (path[n - 1u] != '/') path[n++] = '/';
     for (const char *f = name; *f; f++) path[n++] = *f;
     path[n] = 0;
@@ -132,7 +132,7 @@ void library_load(void)
     int e = lib_load(&lib, rd, 0, win, LIB_IMG, LIB_CAP);
     lib_ms = (cycles() - t0) / (CLK_HZ / 1000u);
     if (e) { lib_state = 2; lib_err = (uint8_t)e; return; }
-    lib_state = 1; lib_n_tracks = lib.n_tracks;
+    lib_state = 1; lib_n_tracks = lib.n_tracks; library_ulist_changed();
     names_load_sidecar();
 }
 uint32_t library_path(uint32_t id, char *out, uint32_t cap) { return lib_state == 1 && id < lib.n_tracks ? lib_path(&lib, id, out, cap) : 0; }
@@ -222,6 +222,17 @@ static const ul_t *(*ul_get)(void);
 static uint32_t ul_cached = 0xFFFFFFFFu;
 void library_set_ulists(const ul_t *(*get)(void)) { ul_get = get; }
 void library_ulist_changed(void) { ul_cached = 0xFFFFFFFFu; }
+/* a move or a removal inside one playlist: the resolved ids follow, without hashing the whole library again while music plays */
+P2_COLD_TEXT void library_ulist_moved(uint32_t i, uint32_t from, uint32_t to)
+{
+    if (ul_cached != i) return;
+    const uint16_t t = UL_IDS[from]; UL_IDS[from] = UL_IDS[to]; UL_IDS[to] = t;
+}
+P2_COLD_TEXT void library_ulist_removed(uint32_t i, uint32_t k, uint32_t left)
+{
+    if (ul_cached != i) return;
+    for (; k < left; k++) UL_IDS[k] = UL_IDS[k + 1u];
+}
 P2_COLD_TEXT static const ul_t *ulists(void) { return ul_get ? ul_get() : 0; }
 P2_COLD_TEXT uint64_t library_track_key(uint32_t id) { return lib_state == 1 ? tk_key(&lib, id) : 0u; }
 /* the ids of user playlist i (TK_MISSING / TK_AMBIGUOUS where a key finds no single track), -> how many entries */
@@ -276,7 +287,7 @@ P2_COLD_TEXT static uint32_t fav_walk(uint32_t want, uint16_t *q, uint32_t cap)
             n++;
         }
     }
-    return n;
+    return q || want == 0xFFFFFFFFu ? n : TK_MISSING;          /* past the last favorite: no track, never the count used as an id */
 }
 static uint32_t (*stat_top)(int recent, uint32_t n_tracks, const volatile uint16_t **ids);
 void library_set_stats(uint32_t (*top)(int recent, uint32_t n_tracks, const volatile uint16_t **ids)) { stat_top = top; }
@@ -365,7 +376,7 @@ uint32_t library_build_queue(uint8_t kind, uint32_t parent, uint32_t pos, uint16
     case BK_TRACKS_LIST: { lib_list_t l; lib_list(&lib, parent, &l); n = l.n < cap ? l.n : cap; for (uint32_t i = 0; i < n; i++) q[i] = (uint16_t)lib_list_item(&lib, parent, i); *start = pos; break; }
     case BK_FAVS: n = fav_walk(0, q, cap); *start = pos; break;
     case BK_ULIST: n = ul_queue(parent, pos, q, cap, start); break;
-    case BK_MOST: case BK_RECENT: { const volatile uint16_t *ids; n = stat_list(kind, 1, &ids); if (n > cap) n = cap; for (uint32_t i = 0; i < n; i++) q[i] = ids[i]; *start = pos; break; }
+    case BK_MOST: case BK_RECENT: { const volatile uint16_t *ids; n = stat_list(kind, 0, &ids); if (n > cap) n = cap; for (uint32_t i = 0; i < n; i++) q[i] = ids[i]; *start = pos; break; }
     case LQ_ALL_NATURAL: n = lib.n_tracks < cap ? lib.n_tracks : cap; for (uint32_t i = 0; i < n; i++) q[i] = (uint16_t)i; break;
     case LQ_ALL_SHUFFLED: n = lib_queue_shuffle_all(&lib, q, seed); break;
     }

@@ -9,7 +9,7 @@
   "fw2/cores/trstr_core.h": "afa8a15275ccd547caf00e1151d68662f8ce1a0c4423353f226fe2923bcd9a56",
   "fw2/generated/meter_presets.h": "7fccc1c9401d1de6cc59e5a61b812c698836158f5f8feadd2d584655fcc1cf4d",
   "fw2/gfx/gfx.h": "4c60eeaa9a4f0675e4b2f845092c9289e5f0cf77d34289eb6284c76a5e2f1f20",
-  "fw2/platform/mmio.h": "f0741c4de5bc28ef5777dc359d68f3d0a24f549a37dedb2ef124966e6e5fcdb6",
+  "fw2/platform/mmio.h": "aaeccdf6bc5c32ce393043518b6b3230abfd2b6365da1e0907520c01938d6d5d",
   "fw2/ui/meter.h": "53c43df5e4597ebd0d2478181f9feb7ac50e24fdbe0b21c37795aed3b1ca4854",
   "fw2/ui/meter_winamp_scope.c": "a730390a052ae8f081c7cec7403e86c977632b259d4318358e1da814a2d2d2dd",
   "fw2/ui/theme.h": "649f05bb997b77b24d8362127962aa9593ab73c2b5475e538b1928953f1c5835",

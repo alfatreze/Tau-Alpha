@@ -18186,3 +18186,13 @@ Evidence: HOST (tests, build); NOT run on a Pocket; translations are drafts by a
 - Languages: ja zh fr de es it pt nl sv da no fi (`strings/*.tsv`, complete against `strings/limits.txt`, the width of every place). Setting widened to 4 bits (word 2, bits 18-21).
 - Japanese/Chinese: the FONT row and About show NOTO SANS. Chinese uses Noto Sans CJK SC (owner approved the download; `work/fonts/noto-sc/`).
 - Release: `tools/build_lang.py`; `make_release.py` puts the files and the OFL text in `Assets/tau/common/`. Diagnostics pages (Info, Check, Report), accent and theme names stay English.
+
+## B-1482 (2026-12-24): fixes from a three-part Opus review of rtl-0.9
+
+Evidence: HOST and SIM; NOT run on a Pocket; the RTL fixes are not in any bitstream yet.
+
+- Slot RTL (data loss): a prefetch could outlive the start of the Quit read-out (whole file BADBAD01); the slot was only readable in CPU reset (sleep); a second read-out damaged bank A; the "loaded" flag wrapped. Fixed with benches that fail on the old code.
+- Saved data: a rebuilt index now writes favorites and plays to overflow records and says SYNC WITH TAU OMEGA; a theme saved with no library no longer binds build 0; playlists leave room for themes; unfavorite inside FAVORITES, A in MOST/RECENT, deleting the playing playlist and long-playlist reordering fixed; Up next comes first during cue albums.
+- Release: data slot 12 is in the release with no seed file (parameters 0x22; the firmware sets the size entry, as for slot 11, UNVERIFIED for 128 KiB on hardware); language files have a layout role.
+- Language: translations measured with the widest font (135 shortened by a model, not natively reviewed); retries bounded; fallback screens translated; LIGHT/MILD split.
+- Not covered by a new test: overflow records from the player, the playlist in-place edits, the language retry.

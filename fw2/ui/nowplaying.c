@@ -133,7 +133,8 @@ static uint32_t fb_cur(void)
 uint32_t nowplaying_fallback(void) { return fb_cur(); }
 static void fb_meta(uint32_t y, const char *s, uint16_t fg)      /* a line beside the cover, cut to the 240 px the widest font allows */
 {
-    char b[40]; uint32_t n = 0;
+    char b[48]; uint32_t n = 0;
+    s = gfx_str(s);                                   /* before the copy: only built-in addresses are translated */
     for (; s[n] && n + 1u < sizeof b; n++) b[n] = s[n];
     b[n] = 0;
     while (n && gfx_text_width(b) > NP_META_W) b[--n] = 0;
@@ -143,8 +144,8 @@ static void fb_static(uint32_t kind)
 {
     const fb_text_t *t = &fb_texts[kind];
     cover_placeholder();
-    char pill_txt[24]; uint32_t n = 0;
-    for (const char *s = t->pill; *s && n < 14u; s++) pill_txt[n++] = *s;
+    char pill_txt[48]; uint32_t n = 0;
+    for (const char *s = gfx_str(t->pill); *s && n < 36u; s++) pill_txt[n++] = *s;
     if (kind == FB_UNREADABLE) { uint32_t e, c; mp3play_library(&e, &c); pill_txt[n++] = ' '; num(pill_txt, &n, e); }
     pill_txt[n] = 0;
     { const uint32_t w = gfx_text_width(pill_txt) + 16u;

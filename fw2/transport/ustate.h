@@ -15,6 +15,7 @@ int ustate_present(void);                        /* the bitstream has the slot a
 uint32_t ustate_fav_word(uint32_t w);            /* the favorites of tracks 32w .. 32w + 31, one bit each; 0 when not available */
 /* Play statistics (cores/stats_core.h). Call once per pass of the main loop: it counts listening time and writes the file when a play counts, and at a pause. */
 void ustate_tick(void);
+int ustate_stale(void);                          /* the tables belong to another build of the library: Tau Omega has to sync them */
 uint32_t ustate_top(int recent, uint32_t n_tracks, const volatile uint16_t **ids);        /* MOST PLAYED (recent 0) or RECENT (1): how many, and their ids */
 int ustate_totals(uint32_t n_tracks, uint32_t *listened_s, uint32_t *played);           /* 0 = no statistics available */
 /* User playlists (cores/uplist_core.h): the copy to edit (0 = not available), and writing it to the file after an edit. */
