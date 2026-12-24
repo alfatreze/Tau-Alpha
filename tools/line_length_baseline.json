@@ -45,7 +45,6 @@
     "fw2/cores/spectrum_core.h": 1,
     "fw2/cores/stream_core.h": 1,
     "fw2/cores/tempo_core.h": 1,
-    "fw2/cores/theme_core.h": 1,
     "fw2/cores/tune_core.h": 14,
     "fw2/cores/view_core.h": 2,
     "fw2/decode/flac2_unit.c": 2,

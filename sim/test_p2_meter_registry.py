@@ -284,7 +284,7 @@ with tempfile.TemporaryDirectory() as td:
     check("a refused row ('!') and the current row ('*') are on their own rows, right of the icon column, in the widest-advance font", [t[4] for t in mk].count("!") == 1 and all(int(t[1]) >= 316 for t in mk), mk)
     # the hint line: A sets, X configures
     vs = (ROOT / "fw2/ui/meterlist_view.c").read_text()
-    check("the hint line says what the keys do: A SET and X CONFIGURE (not 'A PICK')", "UP DOWN  A SET  X CONFIGURE" in vs and "A PICK" not in vs)
+    check("the hint line says what the keys do: A SET and X CONFIGURE (not 'A PICK')", "A SET  X CONFIGURE  Y GRID" in vs and "A PICK" not in vs)
     # Configure of a row that is not the set one: a preview of THAT meter, the set meter comes back, nothing is committed
     def sc(*cmds): return "user %s\nboot\nselect 5\n%s" % (ONEGO, CL) + "\n".join(cmds) + "\n"
     o = run(exe, sc("cstat", "cbegin 12", "advance 6", "tick 0", "save", "cend", "tick 0", "save", "cstat"))

@@ -222,6 +222,7 @@ void gfx_blit_abs(uint32_t sx, uint32_t sy, uint32_t dx, uint32_t dy, uint32_t w
 void gfx_sblit(uint32_t sx, uint32_t sy, uint32_t dx, uint32_t dy, uint32_t w, uint32_t h, uint32_t scale)
 {
     const uint32_t s = scale == 3u ? 3u : scale == 2u ? 2u : 0u;                                  /* the engine's scale field: 0 = 1x, 2 = 2x, 3 = 3x */
+    gt_note(&gfx_touch, dy, h * (s ? s : 1u));                                                    /* blit_op counts the source rows only */
     blit_op(sx, sy, dx, dy, w, h, OP_SBLIT | (s << 10) | (s << 12), 0u, buf_base(cpu_buf));
 }
 uint32_t gfx_cur_buf(void) { return cpu_buf; }

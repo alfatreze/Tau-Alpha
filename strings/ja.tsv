@@ -3,14 +3,10 @@ UP DOWN  A OPEN  LEFT RIGHT CHANGE	上下  A 開く  左右 変更
 UP DOWN  A PICK  B BACK	上下  A 決定  B 戻る
 B BACK  START CLOSE	B 戻る  START 閉じる
 B OR START CLOSE	B か START で閉じる
-UP DOWN MOVE	上下 移動
 A PLAY  X REMOVE  Y SAVE  B BACK	A 再生  X 削除  Y 保存  B 戻る
-UP DOWN MOVE  LEFT RIGHT PAGE  X MENU	上下 移動  左右 ページ  X メニュー
 A ADD HERE  B BACK	A ここに追加  B 戻る
 A CHOOSE  B BACK	A 選択  B 戻る
 SELECT+UP DOWN SORT  SELECT+X CLEAR	SELECT+上下 並替  SELECT+X 消去
-A PLAY  B BACK  L R QUEUE  Y CHAPTERS	A 再生  B 戻る  L R キュー  Y 章
-A OPEN OR PLAY  B BACK  L R QUEUE	A 開く/再生  B 戻る  L R キュー
 A PRESS  B DELETE  X SPACE  Y CASE	A 押す  B 削除  X 空白  Y 大小
 A TYPE  B DELETE  X SPACE  Y CASE	A 入力  B 削除  X 空白  Y 大小
 SELECT KEYBOARD  R1 DONE	SELECT キーボード  R1 完了
@@ -29,7 +25,6 @@ A OK  B CANCEL	A OK  B 取消
 ANY KEY  BACK	どれかのボタン  戻る
 UP DOWN  LEFT RIGHT CHANGE	上下  左右 変更
 A RESET OR PICK  X EXPORT  B BACK	A 初期化/決定  X 書出し  B 戻る
-UP DOWN  A SET  X CONFIGURE	上下  A 決定  X 詳細設定
 NEEDS A NEWER TAU: CANNOT PICK	新しいTAUが必要: 選べません
 NEEDS A NEWER TAU: NO SETTINGS	新しいTAUが必要: 設定なし
 THIS METER HAS NO SETTINGS	このメーターに設定はありません
@@ -372,3 +367,13 @@ ACCENT 10	アクセント 10
 ACCENT 11	アクセント 11
 MILD	ライト
 SYNC WITH TAU OMEGA	TAU OMEGAで同期
+A OPEN  B BACK  L R QUEUE	A 開く  B 戻る  L R キュー
+A OPEN  B BACK  X MENU  L R QUEUE	A 開く  B 戻る  X メニュー  L R キュー
+A PLAY  B BACK  X MENU  L R QUEUE	A 再生  B 戻る  X メニュー  L R キュー
+A PLAY  B BACK  X MENU  Y CHAPTERS	A 再生  B 戻る  X メニュー  Y 章
+NOW PLAYING	再生中
+PAUSED	一時停止
+A PICK  X ACCENTS  Y LIST	A 決定  X アクセント色  Y リスト
+A PICK  X ACCENTS  Y GRID	A 決定  X アクセント色  Y グリッド
+A SET  X CONFIGURE  Y LIST	A 決定  X 詳細設定  Y リスト
+A SET  X CONFIGURE  Y GRID	A 決定  X 詳細設定  Y グリッド

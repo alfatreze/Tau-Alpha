@@ -116,7 +116,9 @@ with tempfile.TemporaryDirectory() as td:
     h, f, q = home_and_favs(None)
     check("without the user-state file Home has no FAVORITES row and the list is empty", b"FAVORITES" not in [t for _i, t in h] and not f and q == [1], (h, f, q))
     h, f, q = home_and_favs("")
-    check("with it, Home ends with FAVORITES, MOST PLAYED, RECENT; favorites empty at first", h[-3:] == [(5, b"FAVORITES"), (6, b"MOST PLAYED"), (7, b"RECENT")] and not f and q == [1], (h[-3:], f, q))
+    check("with it, Home starts with the listener's lists (FAVORITES, then RECENT, MOST PLAYED) and ends with the collection and SHUFFLE ALL; favorites empty at first",
+          h[0] == (5, b"FAVORITES") and [x for x in h if x[0] in (6, 7)] == [(7, b"RECENT"), (6, b"MOST PLAYED")] and
+          h[-4:] == [(0, b"ARTISTS"), (1, b"ALBUMS"), (2, b"ALL TRACKS"), (3, b"SHUFFLE ALL")] and not f and q == [1], (h, f, q))
     check("MOST PLAYED and RECENT answer the lists the player built", lists == [[2, 0, 1], [0, 1]], lists)
     last = n_t - 1
     h, f, q = home_and_favs(f"{last},0,33,2,{n_t},16383")

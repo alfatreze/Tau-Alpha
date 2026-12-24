@@ -55,6 +55,7 @@ uint32_t mp3play_upnext_add(const uint16_t *v, uint32_t n, int next) { (void)v; 
 const un_t *mp3play_upnext(void) { return &up; }
 uint32_t mp3play_upnext_edit(int op, uint32_t i) { (void)op; return i; }
 void mp3play_upnext_play(uint32_t i) { (void)i; }
+uint32_t mp3play_queue_src(uint32_t *p) { *p = 0; return LQ_ALL_NATURAL; }
 uint32_t mp3play_upnext_then(void) { return 0xFFFFFFFFu; }
 static char played[512];
 static uint32_t queued;

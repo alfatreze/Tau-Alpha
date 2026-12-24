@@ -300,13 +300,17 @@ P2_COLD_TEXT static uint32_t stat_list(uint8_t kind, int fresh, const volatile u
     return stat_top ? n : 0u;
 }
 P2_COLD_TEXT static uint32_t stat_child(uint8_t kind, uint32_t pos) { const volatile uint16_t *ids; return pos < stat_list(kind, 0, &ids) ? ids[pos] : 0u; }
-/* which Home item row `pos` is (browse_core.h): PLAYLISTS only with playlists, FAVORITES, MOST PLAYED and RECENT only with the user-state file */
+/* which Home item row `pos` is (browse_core.h): the listener's own lists first (FAVORITES, PLAYLISTS, RECENT, MOST PLAYED: PLAYLISTS only with playlists, the others only with the
+ * user-state file), then the collection, then SHUFFLE ALL */
 P2_COLD_TEXT static uint32_t home_item(uint32_t pos)
 {
-    if (pos < 4u) return pos;
-    uint32_t q = pos - 4u;
-    if (lib.n_lists || ulists()) { if (!q) return 4u; q--; }
-    return 5u + q;
+    static const uint8_t order[8] = { 5, 4, 7, 6, 0, 1, 2, 3 };
+    for (uint32_t i = 0; i < 8u; i++) {
+        const uint32_t it = order[i];
+        if (it == 5u ? !fav_word : it == 4u ? !(lib.n_lists || ulists()) : it >= 6u ? !stat_top : 0) continue;
+        if (!pos--) return it;
+    }
+    return 3u;
 }
 uint32_t library_br_count(uint8_t kind, uint32_t parent)
 {
@@ -364,6 +368,32 @@ void library_br_text(uint8_t kind, uint32_t parent, uint32_t pos, char *out, uin
     default: { uint32_t ti = library_br_child(kind, parent, pos); lib_track_t t;
         if (ti >= lib.n_tracks) { ul_cp(out, ti == TK_AMBIGUOUS ? "(TWO FILES MATCH)" : "(FILE MISSING)", cap); break; } lib_track(&lib, ti, &t); lib_str(&lib, t.title, out, cap); if (names_state == 1) names_display(&nms, NAMES_TRACK, ti, NF_TITLE, out, cap); break; }
     }
+}
+/* the name of what a level shows: an album's title, an artist, a playlist; 0 when the level has only its general name (ALL TRACKS, FAVORITES, ...) */
+P2_COLD_TEXT int library_src_name(uint8_t kind, uint32_t parent, char *out, uint32_t cap)
+{
+    out[0] = 0;
+    if (lib_state != 1) return 0;
+    if (kind == BK_TRACKS_OF && parent < lib.n_albums) {
+        lib_album_t a; lib_album(&lib, parent, &a); lib_str(&lib, a.title, out, cap);
+        if (names_state == 1) names_display(&nms, NAMES_ALBUM, parent, NF_ALBUM_TITLE, out, cap);
+    } else if (kind == BK_ALBUMS_OF && parent < lib.n_artists) {
+        lib_artist_t r; lib_artist(&lib, parent, &r); lib_str(&lib, r.name, out, cap);
+        if (names_state == 1) names_display(&nms, NAMES_ARTIST, parent, 0, out, cap);
+    } else if (kind == BK_TRACKS_LIST && parent < lib.n_lists) { lib_list_t l; lib_list(&lib, parent, &l); lib_str(&lib, l.name, out, cap); }
+    else if (kind == BK_ULIST) { const ul_t *u = ulists(); if (u && parent < ul_count(u)) (void)ul_name(u, parent, out, cap); }
+    return out[0] != 0;
+}
+/* an album's artist, year (0 unknown), tracks and total length in seconds */
+P2_COLD_TEXT void library_album_facts(uint32_t album, char *artist, uint32_t cap, uint32_t *year, uint32_t *n, uint32_t *secs)
+{
+    artist[0] = 0; *year = *n = *secs = 0;
+    if (lib_state != 1 || album >= lib.n_albums) return;
+    lib_album_t a; lib_artist_t r; lib_album(&lib, album, &a); lib_artist(&lib, a.artist, &r);
+    lib_str(&lib, r.name, artist, cap);
+    if (names_state == 1) names_display(&nms, NAMES_ARTIST, a.artist, 0, artist, cap);
+    *year = a.year; *n = a.n_tracks;
+    for (uint32_t i = 0; i < a.n_tracks; i++) *secs += library_secs((uint32_t)a.first_track + i);
 }
 uint32_t library_build_id(void) { return lib_state == 1 ? lib.build_id : 0u; }
 uint32_t library_build_queue(uint8_t kind, uint32_t parent, uint32_t pos, uint16_t *q, uint32_t cap, uint32_t *start, uint32_t seed)

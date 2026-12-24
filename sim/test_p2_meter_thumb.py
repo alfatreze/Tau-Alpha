@@ -49,16 +49,18 @@ def decode(t):
     return "".join(str(v) for v in px)
 mans = sorted((mm.load(p) for p in (ROOT / "meters").glob("*/meter.json")), key=lambda m: m.get("p2", {}).get("slot", 99))
 mans = [m for m in mans if "p2" in m]
-out = run(False)
+allout = run(False); out = [l for l in allout if l[0] != "B"]; bigs = [l for l in allout if l[0] == "B"]
 ok_all = True
 for m, d in enumerate(mans):
     t = json.loads((ROOT / "meters" / d["key"] / "thumb.json").read_text())
     ln = out[m].split()
-    ok = ln[1] == decode(t) and [int(v) for v in ln[3:11]] == expected_palette(t) and ln[11:] == ["blit", str((m % 7) * 56), "740", str(20 + m), str(50 + m), "56", "32"]
+    ok = ln[1] == decode(t) and [int(v) for v in ln[3:11]] == expected_palette(t) and ln[11:] == ["blit", str((m % 7) * 56), str(740 + m // 7 * 32), str(20 + m), str(50 + m), "56", "32"]
     ok_all &= ok; check(f"{d['key']}: the plane equals the decoded preview, its own palette, the blit to its position", ok)
 check("every call stayed inside the plane and the palette starts at index 0", out[-1] == "calls %d bad 0" % (2 * 0 + len(mans) * 2), out[-1])
-bad = run(True)
+check("the grid's picture: the same plane in finished colours beside the tiny cover, then twice the size to its place", len(bigs) == len(mans) and
+      all(l.split()[1:] == [str(v) for v in ((m % 7) * 56, 740 + m // 7 * 32, 100, 810, 56, 32, 100, 810, 9, 11, 112, 64)] for m, l in enumerate(bigs)), bigs[:2])
+bad = [l for l in run(True) if l[0] != "B"]
 check("mutant (runs not wrapped at the row end) is caught", bad != out)
-check("mutant (a ramp ignores its second role) is caught", run("ramp") != out)
+check("mutant (a ramp ignores its second role) is caught", [l for l in run("ramp") if l[0] != "B"] != out)
 check("the previews really follow the theme: every meter has at least one role-driven colour", all(any(sp is not None for sp in json.loads((ROOT / "meters" / d["key"] / "thumb.json").read_text()).get("palette_roles", [])) for d in mans))
 print("PASSED" if not fails else "FAILED (%d)" % fails); sys.exit(1 if fails else 0)

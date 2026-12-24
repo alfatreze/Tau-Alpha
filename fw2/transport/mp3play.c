@@ -328,6 +328,7 @@ P2_COLD_TEXT uint32_t mp3play_upnext_add(const uint16_t *ids, uint32_t n, int ne
     cue_repeek();
     return i;
 }
+P2_COLD_TEXT uint32_t mp3play_queue_src(uint32_t *parent) { *parent = qsrc_parent; return qsrc_kind; }
 P2_COLD_TEXT void mp3play_ulist_deleted(uint32_t i)
 {
     if (qsrc_kind != BK_ULIST || qsrc_parent < i) return;

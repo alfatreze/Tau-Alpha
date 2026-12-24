@@ -113,16 +113,48 @@
       "name": "meter previews",
       "rows": [
         740,
-        772
+        804
       ],
       "cols": [
         0,
-        280
+        392
       ],
       "const": [
         "fw2/ui/meterlist_thumb.c",
         "THUMB_PLANE_Y",
         740
+      ]
+    },
+    {
+      "name": "tiny cover (library)",
+      "rows": [
+        810,
+        852
+      ],
+      "cols": [
+        0,
+        42
+      ],
+      "const": [
+        "fw2/art/art.c",
+        "TINY_Y",
+        810
+      ]
+    },
+    {
+      "name": "meter preview in finished colours (grid)",
+      "rows": [
+        810,
+        842
+      ],
+      "cols": [
+        100,
+        156
+      ],
+      "const": [
+        "fw2/ui/meterlist_thumb.c",
+        "BIG_Y",
+        810
       ]
     },
     {

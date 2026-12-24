@@ -42,6 +42,8 @@ void     library_br_text(uint8_t kind, uint32_t parent, uint32_t pos, char *out,
 /* Fills q (u16 track ids) with the queue for Play on row `pos` of a level; *start is where playback begins in it. Returns the length. */
 void     library_set_favs(uint32_t (*word)(uint32_t w));  /* favorites by track id, 32 a word: gives Home its FAVORITES row (the app wires it: stream does not know the user-state file) */
 void     library_set_stats(uint32_t (*top)(int recent, uint32_t n_tracks, const volatile uint16_t **ids));   /* MOST PLAYED and RECENT, wired the same way */
+int      library_src_name(uint8_t kind, uint32_t parent, char *out, uint32_t cap);      /* the album's, artist's or playlist's own name for a level; 0 = it has none */
+void     library_album_facts(uint32_t album, char *artist, uint32_t cap, uint32_t *year, uint32_t *n, uint32_t *secs);
 uint32_t library_build_id(void);                     /* the loaded library's build id (a record of another build is not trusted), 0 when none is loaded */
 uint32_t library_build_queue(uint8_t kind, uint32_t parent, uint32_t pos, uint16_t *q, uint32_t cap, uint32_t *start, uint32_t seed);
 /* The track's pre-converted cover file (album folder + tau-art/cover_128.pal256.timg), 0 when the index says the album has no such sidecar. */

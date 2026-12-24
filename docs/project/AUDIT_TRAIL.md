@@ -18232,3 +18232,18 @@ Evidence: DESIGN ONLY; no firmware changed.
 
 - Owner asked for the playing album or playlist as the first library row (own look, tiny cover), a better organised library, and grid views for themes and meters.
 - `tools/library_grid_mocks.py` draws `docs/specs/features/library/img/library_mocks_2026-12-24.png` and `grid_mocks_2026-12-24.png`; the owner's choice is open.
+
+## B-1488 (2026-12-24): the library's new layout and picture grids for themes and meters (branch rtl-0.9)
+
+Evidence: HOST-ONLY (host tests, both firmware builds, and pictures of the player's own screen code in a software model of the drawing engine). NOT run on a Pocket; firmware only, no FPGA change.
+
+- Library home, the owner's layout A: a NOW PLAYING row (or PAUSED) on top with a small cover, the album or playlist and the track's place in it; A opens that list on the playing track. Below it three groups with icons and
+  counts: FAVORITES, PLAYLISTS, RECENT, MOST PLAYED; ARTISTS, ALBUMS, ALL TRACKS; SHUFFLE ALL. An opened album shows its artist, year, tracks and length; lists show lengths or counts and mark the playing track.
+- The "UP DOWN MOVE ... X MENU" line is gone; one hint line is left (the Up next page keeps two).
+- THEME and METERS open as a grid, three across, with one highlight for both; Y switches to the list (not kept across restarts), X on a theme picks it and opens its accents. In a grid Left and Right move the cursor, only B goes back.
+- The small cover is a 42 x 42 average made while the cover loads (`fw2/art/art.c`). Opening the library loads the playing track's cover when another one is held (about 150 ms, not while the player is short of time).
+- New pictures for VU MASTER, LAYERED WAVE and LYRICS. All 12 language files have the new texts (machine translation, no native review) and must be copied again.
+- Found by the new test before any build was installed: a cover whose height does not end on a group of three rows left a black line at the bottom of the small cover.
+- Pictures: `docs/specs/features/library/img/library_built_2026-12-24.png` and `grid_built_2026-12-24.png`. They come from the screen preview of main (`tools/screens`) with stand-ins for the 0.9 functions, kept in the git-ignored
+  `work/screens`; the committed preview needs the same additions when main and rtl-0.9 are merged.
+- To check on a Pocket: a glitch in the sound when the library loads a cover, the speed of the two grids, the star glyph.

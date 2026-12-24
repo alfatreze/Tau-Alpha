@@ -12,11 +12,19 @@ typedef struct {
     uint32_t sel, top, count, depth, n;    /* n = rows filled */
     uint32_t gen;                          /* changes whenever the content changed */
     uint8_t page;                          /* 0 a list, 1 the X menu, 2 the QUEUE tab, 3 the keyboard, 4 pick a playlist, 5 delete? */
+    uint8_t level;                         /* page 0: the level's kind (BK_* of cores/browse_core.h) */
     const kb_t *kb;                        /* page 3: the name being typed; rows[0] = what an empty name becomes */
 } browser_view_t;
 void browser_enter(void);                  /* open at Home (or where it was left) */
 int  browser_key(uint32_t edge);           /* 1 = leave the browser (Back at Home, or a track was started) */
 const browser_view_t *browser_view(void);
+/* What a list's rows show besides their names, read when the view draws them (the view keeps no copy). */
+int  browser_right(uint32_t i, char *o);   /* the count or length at the right of window row i (o: 12 bytes, "" = none); 1 = the row is the track that is playing */
+uint32_t browser_item(uint32_t i);         /* Home: which item window row i is (cores/browse_core.h, BR_ITEM_NOW = the NOW PLAYING row) */
+typedef struct { char name[44]; uint32_t pos, n, running; } browser_now_t;      /* the list being played, the track's place in it (0 = not in it) */
+void browser_now(browser_now_t *o);
+int  browser_album(char *artist, uint32_t cap, char *facts);                    /* an open album: its artist and facts line (48 bytes); 1 = the playing track is in it */
+uint32_t browser_queued(void);             /* tracks waiting in Up next */
 /* The CHAPTERS page of a track with ID3 chapters (docs/specs/features/library/CUE_CHAPTERS_SCOPE.md 5.5): opened from the library (Y on a track row) or from the playing track. */
 typedef struct {
     uint32_t sel, top, count, n, gen;      /* n = rows filled */

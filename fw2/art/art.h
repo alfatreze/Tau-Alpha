@@ -20,6 +20,11 @@ void art_draw(uint32_t dx, uint32_t dy);          /* the loaded cover at (dx,dy)
 int  art_stage(uint16_t fill, uint16_t bg);
 void art_fade_step(uint32_t dx, uint32_t dy, uint32_t a);
 void art_round(uint32_t dx, uint32_t dy, uint16_t bg);
+/* A tiny copy of the loaded cover for the library, made while the cover loads: each pixel the average of 3 x 3. art_key: the caller's name for the cover it holds (0 = none, or a load failed). */
+#define ART_TINY 42u
+extern uint32_t art_key;
+void art_key_set(uint32_t k);
+void art_tiny_draw(uint32_t dx, uint32_t dy);
 extern uint32_t art_probe_raw;                      /* what the probe read back (diagnostics) */
 extern uint32_t art_loaded, art_failed, art_last_err, art_ms, art_probe_state, art_clut_start;
 #endif

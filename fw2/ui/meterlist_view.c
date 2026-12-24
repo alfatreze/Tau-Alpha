@@ -53,6 +53,8 @@ static void fit(char *s, uint32_t maxw)
     while (n > 1u && gfx_text_width(s) > maxw) { s[n - 2u] = '.'; s[n - 1u] = 0; n--; }
 }
 const char *meterlist_cur_name(char *o, uint32_t n) { meters_row_name(meters_cur(), o, n); fit(o, VALUE_MAXW); return o; }
+static const char *const refusal[4] = { "NEEDS A NEWER TAU: CANNOT PICK", "NEEDS A NEWER TAU: NO SETTINGS", "THIS METER HAS NO SETTINGS", "CANNOT OPEN THIS METER" };
+const char *meterlist_msg_text(void) { return ml_msg && ml_msg < 5u ? refusal[ml_msg - 1u] : 0; }
 uint32_t meterlist_msg(void) { return ml_msg; }
 void meterlist_msg_clear(void) { ml_msg = 0u; }
 uint32_t meterlist_guard(uint32_t i, uint32_t what)
@@ -87,8 +89,6 @@ void meterlist_draw(const char *title, uint32_t top, uint32_t sel, uint32_t n, u
         if (i == cur) gfx_text(GFX_W - 24 - gfx_text_width("*"), y + 12, "*", on ? UI_ON_ACCENT : DIM, bg);
     }
     { const uint32_t ye = TOP_Y + VIS * ROW_H; gfx_rect(0, ye, GFX_W, GFX_H - ye, BG); }       /* from the last row to the bottom edge: the gaps and the hint lines are drawn over this (else a strip of the previous screen stays here) */
-    { static const char *const msg[5] = { "UP DOWN  A SET  X CONFIGURE", "NEEDS A NEWER TAU: CANNOT PICK", "NEEDS A NEWER TAU: NO SETTINGS", "THIS METER HAS NO SETTINGS",
-                                          "CANNOT OPEN THIS METER" };
-      gfx_text(20, 322, msg[ml_msg < 5u ? ml_msg : 0u], ml_msg ? ACC : DIM, BG); }
+    { const char *const msg = meterlist_msg_text(); gfx_text(20, 322, msg ? msg : "A SET  X CONFIGURE  Y GRID", msg ? ACC : DIM, BG); }
     gfx_text(20, 340, "B BACK  START CLOSE", DIM, BG);
 }

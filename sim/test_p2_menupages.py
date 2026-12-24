@@ -122,6 +122,29 @@ with tempfile.TemporaryDirectory() as td:
     m4 = build(td, 4)
     sc4 = "n 64 v 13 0 " + to("METERS") + " D D D D D D D"
     check("mutant 4 (the METER list scrolls for 8 rows instead of 7: its last row is off screen) is caught", run(m4, sc4) != run(g, sc4))
+    # ---------- the METER list as a grid of pictures (g): three across, nine visible
+    def grid(e, n, cur, keys): return run(e, "g n %d v 13 %d %s %s" % (n, cur, to("METERS"), keys))[1]
+    def twin(n, sel, keys):
+        for k in keys:
+            row, col, last = sel // 3, sel % 3, (n - 1) // 3
+            if k == "R": sel = (sel + 1) % n
+            elif k == "L": sel = (sel - 1) % n
+            else: sel = min(((row + (1 if k == "D" else -1)) % (last + 1)) * 3 + col, n - 1)
+            yield sel
+    import random; rnd = random.Random(5); gerr = []
+    for n in (1, 2, 3, 7, 9, 10, 11, 25, 64):
+        ks = [rnd.choice("UDLR") for _ in range(120)]; r = grid(g, n, n // 2, " ".join(ks))[NK:]
+        want = list(twin(n, n // 2, ks))
+        if [x[3] for x in r] != want: gerr.append((n, "walk", [x[3] for x in r][:8], want[:8]))
+        if not all(x[1] == 1 and x[4] % 3 == 0 and x[4] <= x[3] < x[4] + 9 and x[4] <= max(0, (n + 2) // 3 * 3 - 9) for x in r): gerr.append((n, "window"))
+    check("grid: Left and Right walk every tile and wrap (they do not go back), Up and Down keep the column and wrap, the tile is always on screen and the page moves by whole rows", not gerr, gerr)
+    r = grid(g, 25, 13, "R A"); check("grid: A picks the tile", r[-1][5:] == (1, 13, 14) and r[-1][1] == 0, r[-1])
+    r = grid(g, 25, 13, "B"); check("grid: B goes back without a change", r[-1][1] == 0 and r[-1][5] == 0, r[-1])
+    r = grid(g, 25, 13, "R g D"); check("grid: switching to the list keeps the tile, and Down is one row there", r[-1][3] == 15 and r[-1][4] <= 15 < r[-1][4] + 7, r[-1])
+    _, r = run(g, "g " + to("AUDIO") + " D A L"); check("other option lists stay lists: Left goes back", r[-1][1:4] == (1, 2, 1), r[-1])
+    for bug, what in ((5, "a short last row leaves the cursor past the end"), (6, "the page is not moved by whole rows")):
+        m = build(td, bug); sc = "g n 25 v 13 20 " + to("METERS") + " D D U U D R D D"
+        check(f"mutant {bug} ({what}) is caught", run(m, sc) != run(g, sc))
     AU = to("AUDIO")
     for bug, what, scen in ((1, "Left on the volume goes back", AU + " v 0 0 L"), (2, "an option sets the wrong value id", AU + " D A D A"), (3, "backing out of an option list applies it", AU + " D A D B")):
         m = build(td, bug)

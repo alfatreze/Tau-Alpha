@@ -17,9 +17,11 @@ typedef struct {
 } br_ops_t;
 typedef struct { uint8_t kind; uint32_t parent; uint32_t sel, top, count; } br_lv_t;
 #define BR_DEPTH 4u
+#define BR_ITEM_NOW 8u
 typedef struct { br_lv_t st[BR_DEPTH]; uint8_t depth; uint8_t rows; } br_t;
 /* What Enter did. BR_PLAY carries the level it was pressed on (kind/parent) and the row, for the caller to build a queue from. BR_SHUFFLE_ALL is the Home action row. */
-typedef enum { BR_NONE = 0, BR_PUSHED, BR_PLAY, BR_SHUFFLE_ALL, BR_NEWLIST } br_act_t;
+/* BR_NOW: the now playing row; the caller opens what is playing with br_push. */
+typedef enum { BR_NONE = 0, BR_PUSHED, BR_PLAY, BR_SHUFFLE_ALL, BR_NEWLIST, BR_NOW } br_act_t;
 typedef struct { br_act_t act; uint8_t kind; uint32_t parent, pos, id; } br_result_t;
 
 static inline br_lv_t *br_cur(br_t *b) { return &b->st[b->depth]; }
@@ -65,6 +67,15 @@ static inline int br_back(br_t *b)
     b->depth--;
     return 1;
 }
+/* open a level below the current one with row `sel` under the cursor; 0 when the stack is full */
+static inline int br_push(br_t *b, const br_ops_t *o, uint8_t kind, uint32_t parent, uint32_t sel)
+{
+    if (b->depth + 1u >= BR_DEPTH) return 0;
+    b->depth++;
+    br_open(b, o, kind, parent);
+    br_cur(b)->sel = sel; br_fix(b);
+    return 1;
+}
 static inline br_result_t br_enter(br_t *b, const br_ops_t *o)
 {
     br_result_t r = { BR_NONE, 0, 0, 0, 0 };
@@ -73,8 +84,9 @@ static inline br_result_t br_enter(br_t *b, const br_ops_t *o)
     r.kind = l->kind; r.parent = l->parent; r.pos = l->sel;
     uint8_t next = 0xFF; uint32_t par = 0;
     switch (l->kind) {
-    case BK_HOME: {                                        /* child = the item: 0 artists, 1 albums, 2 tracks, 3 shuffle all, 4 playlists, 5 favorites, 6 most played, 7 recent */
+    case BK_HOME: {                                        /* child = the item: 0 artists, 1 albums, 2 tracks, 3 shuffle all, 4 playlists, 5 favorites, 6 most played, 7 recent, 8 now playing */
         const uint32_t item = o->child(BK_HOME, 0, l->sel);
+        if (item == BR_ITEM_NOW) { r.act = BR_NOW; return r; }
         if (item == 3u) { r.act = BR_SHUFFLE_ALL; return r; }
         next = item == 0u ? BK_ARTISTS : item == 1u ? BK_ALBUMS : item == 2u ? BK_TRACKS : item == 5u ? BK_FAVS : item == 6u ? BK_MOST : item == 7u ? BK_RECENT : BK_LISTS;
         break; }
@@ -86,9 +98,7 @@ static inline br_result_t br_enter(br_t *b, const br_ops_t *o)
         next = (par & BL_USER) ? BK_ULIST : BK_TRACKS_LIST; par &= 0xFFFFu; break;
     default:            r.act = BR_PLAY; r.id = o->child(l->kind, l->parent, l->sel); return r;      /* a track row */
     }
-    if (b->depth + 1u >= BR_DEPTH) return r;
-    b->depth++;
-    br_open(b, o, next, par);
+    if (!br_push(b, o, next, par, 0u)) return r;
     r.act = BR_PUSHED; r.kind = next; r.parent = par;
     return r;
 }

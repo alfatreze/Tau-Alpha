@@ -56,8 +56,44 @@ static int probe(void)
     return 0;
 }
 
+/* the tiny cover: 42 x 42 finished colours in the stash (tools/sdram_map.json) */
+#define TINY_Y 810u
+uint32_t art_key;
+void art_key_set(uint32_t k) { art_key = k; }
+typedef struct { uint16_t lut[256], r[ART_TINY], g[ART_TINY], b[ART_TINY]; uint32_t x0, y0; } tiny_t;       /* on art_load's stack */
+static void tiny_begin(tiny_t *t, uint32_t w, uint32_t h)
+{
+    for (uint32_t i = 0; i < ART_TINY; i++) t->r[i] = t->g[i] = t->b[i] = 0;
+    t->x0 = w < 128u ? (128u - w) / 2u : 0u; t->y0 = h < 128u ? (128u - h) / 2u : 0u;
+    gfx_rect_stash(0u, TINY_Y, ART_TINY, ART_TINY, 0u);
+}
+static void tiny_row(tiny_t *t, uint32_t y)                    /* three rows are in: one row of averages */
+{
+    uint32_t prev = 0;
+    for (uint32_t i = 0; i < ART_TINY; i++) {
+        const uint32_t c = (uint32_t)(t->r[i] / 9u) << 11 | (uint32_t)(t->g[i] / 9u) << 5 | t->b[i] / 9u;
+        t->r[i] = t->g[i] = t->b[i] = 0;
+        if (i & 1u) (void)gfx_mb_write((TINY_Y + y) * GFX_STRIDE + (i & ~1u), timg_pair(prev, c, swap)); else prev = c;
+    }
+}
+static void tiny_end(tiny_t *t, uint32_t row, uint32_t last)   /* a cover row is in: the third of its group, or the cover's last, writes the group */
+{
+    const uint32_t r = row + t->y0;
+    if (r && r <= 126u && (last || r % 3u == 0u)) tiny_row(t, (r - 1u) / 3u);
+}
+static inline void tiny_px(tiny_t *t, uint32_t col, uint32_t row, uint32_t idx)      /* the cover's pixels in order; the outer pixel of the 128 is left out (126 = 3 x 42) */
+{
+    const uint32_t x = col + t->x0 - 1u, y = row + t->y0 - 1u;
+    if (y >= 126u) return;
+    if (x < 126u) { const uint32_t c = t->lut[idx], i = x / 3u;
+        t->r[i] = (uint16_t)(t->r[i] + (c >> 11)); t->g[i] = (uint16_t)(t->g[i] + ((c >> 5) & 63u)); t->b[i] = (uint16_t)(t->b[i] + (c & 31u)); }
+}
+void art_tiny_draw(uint32_t dx, uint32_t dy) { gfx_blit_stash(0u, TINY_Y, dx, dy, ART_TINY, ART_TINY); }
+
 int art_load(const char *path)
 {
+    tiny_t tn;
+    art_key = 0;
     const uint32_t t0 = cycles();
     int e = 0;
     if (!probed) {
@@ -74,7 +110,8 @@ int art_load(const char *path)
     if (tint)                                                  /* a theme that redraws covers changes the 256 palette entries, nothing else */
         { ar_begin(&ramp); for (uint32_t i = 0; i < 256u; i++) ar_see(&ramp, (uint16_t)(TAGB[2u * i] | ((uint32_t)TAGB[2u * i + 1u] << 8))); }
     gfx_clut_begin(clut_start);
-    for (uint32_t i = 0; i < 256u; i++) { const uint16_t c = (uint16_t)(TAGB[2u * i] | ((uint32_t)TAGB[2u * i + 1u] << 8)); gfx_clut_put(tint ? ar_map(&ramp, c) : c); }
+    for (uint32_t i = 0; i < 256u; i++) { const uint16_t c = (uint16_t)(TAGB[2u * i] | ((uint32_t)TAGB[2u * i + 1u] << 8)); tn.lut[i] = tint ? ar_map(&ramp, c) : c; gfx_clut_put(tn.lut[i]); }
+    tiny_begin(&tn, h.w, h.h); gfx_fence();
     const uint32_t total = (uint32_t)h.w * h.h;
     uint32_t pos = 0, col = 0, row = 0, pend = 0;
     while (pos < total) {
@@ -82,12 +119,13 @@ int art_load(const char *path)
         if (!slot_read_blocking(ART_SLOT, TIMG_HDR_BYTES + TIMG_CLUT_BYTES + pos, TAG_OFF, n, CLK_HZ * 2u)) { e = TIMG_E_READ; goto fail; }
         for (uint32_t i = 0; i < n; i++) {
             const uint32_t b = TAGB[i];
+            tiny_px(&tn, col, row, b);
             if (!(col & 1u)) pend = b;
             if ((col & 1u) || col + 1u == h.w) {
                 uint32_t w32 = (col & 1u) ? timg_pair(pend, b, swap) : timg_pair(pend, 0u, swap);
                 if (gfx_mb_write((PLANE_Y + row) * GFX_STRIDE + (col & ~1u), w32)) { e = TIMG_E_READ; goto fail; }
             }
-            if (++col == h.w) { col = 0u; row++; }
+            if (++col == h.w) { tiny_end(&tn, row, row + 1u == h.h); col = 0u; row++; }
         }
         pos += n;
     }

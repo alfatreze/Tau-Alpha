@@ -83,6 +83,30 @@ static uint32_t pill(uint32_t x, const char *s)             /* a rounded-ish tag
  * bytes of heap instead of 120) */
 static uint32_t cov_key;
 static uint32_t cov_hash(const char *s) { uint32_t h = 2166136261u; for (; *s; s++) h = (h ^ (uint8_t)*s) * 16777619u; return h | 1u; }
+/* a theme may recolour covers: the small copy belongs to both */
+static uint32_t tiny_id(uint32_t key) { return (key ^ ((uint32_t)th_theme << 16 | (uint32_t)th_pol << 8 | th_pal) * 0x9E3779B1u) | 1u; }
+static int cover_load(const char *path, uint32_t key)       /* blocks for about 150 ms: only with the governor NORMAL */
+{
+    ar_t shades;
+    mp3play_io_quiesce();
+    art_tint(theme_art_ramp(&shades) ? &shades : 0);
+    if (art_load(path) != TIMG_OK) return 0;
+    art_key_set(tiny_id(key));
+    return 1;
+}
+/* the library's small cover: 1 = art_tiny_draw shows the playing track's. Loads it when another cover is held, once per cover; *loaded = a load was tried (the caller redraws) */
+int nowplaying_cover_small(int *loaded)
+{
+    static uint32_t tried;
+    const np_info_t *p = mp3play_np();
+    *loaded = 0;
+    if (!p->valid || !p->cover[0] || !np_art_on) return 0;
+    const uint32_t key = cov_hash(p->cover), id = tiny_id(key);
+    if (art_key == id) return 1;
+    if (tried == id || p->gov >= 1u) return 0;
+    tried = id; *loaded = 1;
+    return cover_load(p->cover, key);
+}
 static void cover_placeholder(void)                          /* no cover, or no track: the surface square with the note icon */
 {
     cov_key = 0;
@@ -208,9 +232,7 @@ void nowplaying_draw_head(void)
         const uint32_t key = p->cover[0] ? cov_hash(p->cover) : 0u;
         if (key && np_art_on && key == cov_key) { /* the next track of the same album: the cover on screen is already this file, so no load and no fade */ }
         else if (p->cover[0] && np_art_on) {
-            mp3play_io_quiesce();
-            { ar_t shades; art_tint(theme_art_ramp(&shades) ? &shades : 0); }
-            if (art_load(p->cover) != TIMG_OK) cover_placeholder();
+            if (!cover_load(p->cover, key)) cover_placeholder();
             else if (art_stage(TRK, BG)) { cf_step = 1u; cf_t = cycles(); cov_key = key; }                 /* the old cover stays until the first step blends the new one over it */
             else { gfx_rect(NP_COV_X, NP_COV_Y, NP_COV_S, NP_COV_S, TRK); art_draw(NP_COV_X, NP_COV_Y); art_round(NP_COV_X, NP_COV_Y, BG); cov_key = key; }
         } else cover_placeholder();

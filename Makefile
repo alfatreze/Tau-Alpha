@@ -274,6 +274,7 @@ test-host:
 	$(PYTHON) sim/test_p2_chladni_dbuf.py
 	$(PYTHON) sim/test_p2_xfade.py
 	$(PYTHON) sim/test_p2_art_probe.py
+	$(PYTHON) sim/test_p2_art_tiny.py
 	$(PYTHON) sim/test_p2_helios.py
 	$(PYTHON) sim/test_p2_views.py
 	$(PYTHON) sim/test_p2_menupages.py

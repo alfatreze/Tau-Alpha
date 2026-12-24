@@ -55,7 +55,12 @@ uint32_t mp3play_upnext_edit(int op, uint32_t i) { if (op == UNE_REMOVE) un_remo
 void mp3play_upnext_play(uint32_t i) { un_drop(&up, i); played = queue_next(&q, 0); }
 uint32_t mp3play_upnext_then(void) { return q.pos + 1u < q.n ? q.ids[q.pos + 1u] : q.repeat == RPT_ALL ? q.ids[0] : 0xFFFFFFFFu; }
 void mp3play_play_queue(uint32_t n, uint32_t s, uint32_t k, uint32_t p, int sh, uint32_t seed) { (void)k; (void)p; (void)sh; (void)seed; queue_set(&q, ids, n); q.pos = s; }
-const np_info_t *mp3play_np(void) { static np_info_t np; return &np; }
+static np_info_t np; static uint32_t src_kind = LQ_ALL_NATURAL, src_parent;
+const np_info_t *mp3play_np(void) { return &np; }
+uint32_t mp3play_queue_src(uint32_t *p) { *p = src_parent; return src_kind; }
+uint32_t library_secs(uint32_t id) { return 60u + id; }
+int library_src_name(uint8_t k, uint32_t p, char *o, uint32_t c) { o[0] = 0; if (k != BK_TRACKS_OF) return 0; snprintf(o, c, "album %u", p); return 1; }
+void library_album_facts(uint32_t a, char *o, uint32_t c, uint32_t *y, uint32_t *n, uint32_t *s) { (void)a; snprintf(o, c, "band"); *y = 2019; *n = 4; *s = 47u * 60u; }
 void mp3play_act(uint32_t a, int32_t v) { (void)a; (void)v; }
 void mp3play_mark_arm(uint32_t p) { (void)p; }
 static void show(uint32_t ret)
@@ -80,6 +85,13 @@ int main(void)
         else if (!strcmp(c, "shuffle")) queue_shuffle(&q, 7, 1);
         else if (!strcmp(c, "restore")) { for (uint32_t i = 0; i < 12; i++) orig[i] = (uint16_t)i; queue_restore(&q, orig, 12); }
         else if (!strcmp(c, "enter")) browser_enter();
+        else if (!strcmp(c, "now") && scanf("%u %u %u", &np.id, &src_kind, &src_parent) == 3) { np.valid = np.id != 99u; np.playing = np.valid; if (!np.valid) np.id = 0; }      /* id 99: nothing is loaded */
+        else if (!strcmp(c, "card")) {                          /* the NOW PLAYING row, the cursor and what the screen puts at the right of each row */
+            char t[12], a1[24], f[48]; browser_now_t w; const browser_view_t *v = browser_view(); browser_now(&w);
+            printf("H %s|%u/%u|%d|sel %u of %u|level %u\n", w.name, w.pos, w.n, w.running, v->sel, v->count, v->level);
+            for (uint32_t i = 0; i < v->n; i++) { const int p = browser_right(i, t); printf("R %s|%s|%d\n", v->rows[i], t, p); }
+            if (v->level == BK_TRACKS_OF) { const int p = browser_album(a1, sizeof a1, f); printf("R %s|%s|%d\n", a1, f, p); }
+        }
         else if (!strcmp(c, "key") && scanf("%15s %u", k, &a) == 2) {
             const uint32_t e = !strcmp(k, "up") ? KEY_UP : !strcmp(k, "down") ? KEY_DOWN : !strcmp(k, "a") ? KEY_A : !strcmp(k, "b") ? KEY_B : !strcmp(k, "x") ? KEY_X : !strcmp(k, "l") ? KEY_L1 : 0u;
             pad = a ? KEY_SELECT : 0u; ret = (uint32_t)browser_key(e);

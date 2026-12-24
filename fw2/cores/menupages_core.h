@@ -9,6 +9,7 @@
 #define MENUPAGES_CORE_H
 #include <stdint.h>
 #include "helios_core.h"
+#include "grid_core.h"
 /* METERS is its own row of Home, directly below APPEARANCE; it is a CHOICE row of the V_METER value, so A or Right opens the METER list on the ACTIVE meter (and
  * even over one row: the only meter must still be configurable). The list is handled by ui/settings_view.c
  * (A sets the meter, X configures the highlighted one); Appearance has no METER or METER: CONFIGURE rows. */
@@ -79,9 +80,14 @@ typedef struct { uint8_t kind, id; uint32_t value; } mg_effect_t;
 typedef struct { uint8_t page[MG_DEPTH], sel[MG_DEPTH], top[MG_DEPTH], choice_val[MG_DEPTH]; uint8_t depth; } mg_t;       /* depth 0 = Home; entry i is the page shown at level i */
 #define MG_VIS 8u                                              /* rows visible at once */
 #define MG_VIS_METER 7u                                        /* the METER list draws taller rows (a 56 x 32 preview each): seven fit. The list's size comes from the TOC (mg_set_choice, up to 64): there is no static meter name or count here. */
+/* The THEME and METER lists can be shown as a grid of pictures, three across (mg_grid; Y switches): Left and Right then move the cursor and only B goes back. */
+static uint8_t mg_grid;
+static inline uint32_t mg_can_grid(const mg_t *m, uint32_t d) { return m->page[d] == PG_CHOICE && (m->choice_val[d] == V_METER || m->choice_val[d] == V_THEME); }
+static inline uint32_t mg_is_grid(const mg_t *m, uint32_t d) { return mg_grid && mg_can_grid(m, d); }
 /* The rows visible on level d: the METER list shows fewer than any other page, so its scroll window must be that size (with 8 the seventh row below the top was selected but off screen). */
 static inline uint32_t mg_vis(const mg_t *m, uint32_t d)
 {
+    if (mg_is_grid(m, d)) return m->choice_val[d] == V_METER ? MG_VIS_MGRID : MG_VIS_TGRID;
     return m->page[d] == PG_CHOICE && m->choice_val[d] == V_METER ? MG_VIS_METER : MG_VIS;
 }
 
@@ -95,6 +101,13 @@ static inline uint32_t mg_rows(const mg_t *m)
 static inline void mg_fix(mg_t *m)
 {
     uint32_t n = mg_rows(m), d = m->depth, sel = m->sel[d], top = m->top[d], vis = mg_vis(m, d);
+    if (mg_is_grid(m, d)) {                                    /* whole rows of tiles */
+        const uint32_t rows = (n + MG_COLS - 1u) / MG_COLS, vr = vis / MG_COLS, r = sel / MG_COLS; uint32_t t = top / MG_COLS;
+        if (r < t) t = r;
+        if (r >= t + vr) t = r + 1u - vr;
+        if (t > (rows > vr ? rows - vr : 0u)) t = rows > vr ? rows - vr : 0u;
+        m->top[d] = (uint8_t)(t * MG_COLS); return;
+    }
     if (sel < top) top = sel;
     if (sel >= top + vis) top = sel + 1u - vis;
     uint32_t maxtop = n > vis ? n - vis : 0u;
@@ -112,6 +125,9 @@ static inline mg_effect_t mg_input(mg_t *m, uint32_t edge, const uint32_t *vals)
     mg_effect_t e = { EF_NONE, 0, 0 };
     enum { UP = 1u << 0, DOWN = 1u << 1, LEFT = 1u << 2, RIGHT = 1u << 3, A = 1u << 4, B = 1u << 5 };
     uint32_t d = m->depth, n = mg_rows(m);
+    if (mg_is_grid(m, d) && (edge & (UP | DOWN | LEFT | RIGHT))) {
+        m->sel[d] = (uint8_t)mg_grid_step(m->sel[d], n, (edge & RIGHT) ? 1 : (edge & LEFT) ? -1 : 0, (edge & DOWN) ? 1 : -1); mg_fix(m); return e;
+    }
     if (edge & (UP | DOWN)) { m->sel[d] = (uint8_t)hl_wrap(m->sel[d], n, (edge & UP) != 0); mg_fix(m); return e; }
     int back = (edge & (B | LEFT)) != 0, fwd = (edge & (A | RIGHT)) != 0;
     if (m->page[d] == PG_CHOICE) {                                       /* an option list: A picks, B or Left backs out without a change */

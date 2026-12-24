@@ -94,6 +94,7 @@ P2_COLD_TEXT static void round_rect(uint32_t x, uint32_t y, uint32_t w, uint32_t
     }
     gfx_rect(x, y + r, w, h - 2u * r, c);
 }
+P2_COLD_TEXT void ui_round(uint32_t x, uint32_t y, uint32_t w, uint32_t h, uint32_t r, uint16_t c) { round_rect(x, y, w, h, r, c); }
 /* a colour chip: one that all but matches its ground gets a thin rim, or it could not be seen at all */
 P2_COLD_TEXT void ui_chip(uint32_t x, uint32_t y, uint32_t w, uint32_t h, uint32_t r, uint16_t c, uint16_t on)
 {

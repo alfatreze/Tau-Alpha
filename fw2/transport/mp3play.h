@@ -87,5 +87,6 @@ const uint16_t *mp3play_queue(uint32_t *n);                       /* the play qu
 uint32_t mp3play_upnext_edit(int op, uint32_t i);    /* -> the entry's place after a move */
 void mp3play_ulist_deleted(uint32_t i);        /* user playlist i was removed: the queue's source and the last-played word follow */
 void mp3play_upnext_play(uint32_t i);                                       /* play entry i now; the entries before it are dropped */
+uint32_t mp3play_queue_src(uint32_t *parent);                               /* the browser level (BK_*) the play queue was made from, or LQ_ALL_NATURAL */
 uint32_t mp3play_upnext_then(void);                                         /* the queue's track after Up next, 0xFFFFFFFF = none */
 #endif

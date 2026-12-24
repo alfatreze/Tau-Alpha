@@ -77,6 +77,23 @@ def results(exe):
     r["Select+X clears the list; B goes back to the library"] = o[3]["up"] == [5] and o[4]["up"] == [] and o[4]["rows"][0].startswith("NOTHING QUEUED") and o[5]["rows"][0] == "ARTISTS"
     o = run(exe, ["enter", "key x 0"])
     r["X on a Home row does nothing"] = o[1]["rows"][0] == "ARTISTS"
+    # the NOW PLAYING row: album 1 (kind 4 = BK_TRACKS_OF), its third track (id 6)
+    TO = 4
+    o = run(exe, ["enter", "card", "now 6 4 1", "card", "enter", "card"])
+    r["with nothing loaded Home has no NOW PLAYING row"] = o[1]["rows"][0].startswith("ARTISTS|") and "sel 0 of 4" in o[1]["head"]
+    r["a track loads: the row appears on top with its album and place, the cursor stays on its item"] = o[3]["head"] == "album 1|3/4|1|sel 1 of 5|level 0" and o[3]["rows"][1].startswith("ARTISTS|")
+    r["Home's items show how much each holds, SHUFFLE ALL nothing"] = o[5]["rows"] == ["||0", "ARTISTS|0|0", "ALBUMS|3|0", "ALL TRACKS|12|0", "SHUFFLE ALL||0"]
+    o = run(exe, ["now 6 4 1", "enter", "key a 0", "card", "now 5 4 1", "card", "key b 0", "key up 0", "key a 0"])
+    r["A on it opens the album on the playing track, marked, with its length and the album's facts"] = o[3]["head"].endswith("sel 2 of 4|level 4") and o[3]["rows"] == \
+        ["track 4|1:04|0", "track 5|1:05|0", "track 6|1:06|1", "track 7|1:07|0", "band|2019  4 TRACKS  47 MIN|1"]
+    r["the next track moves the mark, not the cursor"] = o[5]["head"].endswith("sel 2 of 4|level 4") and [x[-1] for x in o[5]["rows"][:4]] == ["0", "1", "0", "0"]
+    r["B goes back to it; the row above it is the last (SHUFFLE ALL), which plays"] = o[6]["rows"][0] == "" and o[8]["ret"] == 1
+    o = run(exe, ["now 6 4 1", "enter", "now 99 254 0", "card", "now 11 254 0", "enter", "card"])
+    r["the track is gone: so is the row, the cursor stays in the list"] = "sel 0 of 4" in o[3]["head"] and o[3]["rows"][0].startswith("ARTISTS|")
+    r["a queue of the whole library is ALL TRACKS"] = o[6]["head"].startswith("ALL TRACKS|12/12|1|")
+    o = run(exe, ["now 11 4 0", "enter", "card", "key a 0", "card"])
+    r["a track from Up next that is not in the album: no place, A opens the album at its top, nothing marked"] = o[2]["head"].startswith("album 0|0/4") and o[4]["head"].endswith("sel 0 of 4|level 4") and \
+        all(x.endswith("|0") for x in o[4]["rows"])
     return r
 
 
