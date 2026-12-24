@@ -37,7 +37,7 @@ with tempfile.TemporaryDirectory() as td:
     nh = len(HOME)
     check("Home: APPEARANCE first and METERS DIRECTLY BELOW it (D-M25), then AUDIO and PLAYBACK; CONTROLS HELP ABOUT (INFO last in the Diagnostic Build)", HOME[:4] == ["APPEARANCE", "METERS", "AUDIO", "PLAYBACK"] and HOME[-4:] == ["CONTROLS", "HELP", "ABOUT", "INFO"], HOME)
     check("METERS is a CHOICE row of the METER value (it opens the list), nothing else on Home changed kind", rows(g, 0)[1] == ("METERS", "1", "13") and rows(g, 0)[0] == ("APPEARANCE", "0", "1"), rows(g, 0)[:2])
-    check("Appearance has THEME ACCENT MODE ALBUM ART SCREEN BLANK FONT LANGUAGE and no METER and no METER: CONFIGURE row", APP == ["THEME", "ACCENT", "MODE", "ALBUM ART", "SCREEN BLANK", "FONT", "MY THEMES", "LANGUAGE"], APP)
+    check("Appearance has THEME ACCENT MY THEMES MODE ALBUM ART SCREEN BLANK FONT LANGUAGE and no METER and no METER: CONFIGURE row", APP == ["THEME", "ACCENT", "MY THEMES", "MODE", "ALBUM ART", "SCREEN BLANK", "FONT", "LANGUAGE"], APP)
     head, r = run(g, "U D D D D D D")
     check("Home opens on the first row; Up wraps to the last (INFO), Down wraps back", head.endswith("page=0 sel=0") and r[0][3] == nh - 1 and r[1][3] == 0 and r[-1][3] == 5 and r[3][3] == 2, r[:3])
     _, r = run(g, "R B B")

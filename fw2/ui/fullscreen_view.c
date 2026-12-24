@@ -80,11 +80,11 @@ void fullscreen_draw_foot(void)
     }
     if (px == shown_px && col == shown_col && sx == shown_sx) return;
     shown_px = px; shown_col = col; shown_sx = sx;
-    gfx_rect(FS_PROG_X - 2u, FS_PROG_Y - 6u, FS_PROG_W + 4u, 14u, th_role[TR_BG_BOTTOM]);        /* clear the line and the old marker */
+    gfx_rect(FS_PROG_X - 2u, FS_PROG_Y - 3u, FS_PROG_W + 4u, 8u, th_role[TR_BG_BOTTOM]);        /* clear the line and the old marker */
     gfx_rect(FS_PROG_X, FS_PROG_Y, FS_PROG_W, 2u, UI_FS_TRACK);
-    /* seeking: the colour up to whichever comes first of where playing is and the target, then dimmed to the other; a white, taller marker on the target */
+    /* seeking: the colour up to whichever comes first of where playing is and the target, then dimmed to the other; the marker turns white and moves to the target, the same size */
     const uint32_t lo = seek && sx < px ? sx : px, hi = seek && sx > px ? sx : px, at = seek ? sx : px;
     if (lo) gfx_rect(FS_PROG_X, FS_PROG_Y, lo, 2u, (uint16_t)col);
     if (hi > lo) gfx_rect(FS_PROG_X + lo, FS_PROG_Y, hi - lo, 2u, np_blend565(col, UI_FS_TRACK));
-    gfx_rect(FS_PROG_X + at - (at ? 1u : 0u), FS_PROG_Y - (seek ? 6u : 3u), 2u, seek ? 14u : 8u, seek ? UI_WHITE : (uint16_t)col);
+    gfx_rect(FS_PROG_X + at - (at ? 1u : 0u), FS_PROG_Y - 3u, 2u, 8u, seek ? UI_WHITE : (uint16_t)col);
 }

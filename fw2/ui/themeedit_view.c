@@ -96,7 +96,7 @@ P2_COLD_TEXT static void round_rect(uint32_t x, uint32_t y, uint32_t w, uint32_t
     gfx_rect(x, y + r, w, h - 2u * r, c);
 }
 /* a colour chip: one that all but matches its ground gets a thin rim, or it could not be seen at all */
-P2_COLD_TEXT static void chip(uint32_t x, uint32_t y, uint32_t w, uint32_t h, uint32_t r, uint16_t c, uint16_t on)
+P2_COLD_TEXT void ui_chip(uint32_t x, uint32_t y, uint32_t w, uint32_t h, uint32_t r, uint16_t c, uint16_t on)
 {
     if (tg_contrast10(c, on) < 150u) { round_rect(x, y, w, h, r, UI_FAINT); round_rect(x + 1u, y + 1u, w - 2u, h - 2u, r - 1u, c); }
     else round_rect(x, y, w, h, r, c);
@@ -111,7 +111,7 @@ P2_COLD_TEXT static void line(uint32_t y, const char *s, const char *value, int 
 }
 P2_COLD_TEXT static void swatch(uint32_t y, uint16_t c, uint16_t on)
 {
-    chip(GFX_W - 58, y + 2, 38, ROW_H - 4, 5, c, on);
+    ui_chip(GFX_W - 58, y + 2, 38, ROW_H - 4, 5, c, on);
 }
 P2_COLD_TEXT static void head(const char *title)
 {
@@ -138,7 +138,7 @@ P2_COLD_TEXT static void draw_strip(const tg_theme_t *t, uint32_t y, int on)
         const int here = on && (ed.plus ? i == t->n_acc : i == th_pal);
         if (here) { round_rect(x + 1u, y + 1u, 28, 28, 5, FG); round_rect(x + 3u, y + 3u, 24, 24, 4, BG); }
         if (i == t->n_acc) gfx_text(x + 11u, y + 7u, "+", here ? FG : DIM, BG);
-        else chip(x + 5u, y + 5u, 20, 20, 4, *tm_colour((tg_theme_t *)t, th_pol, TM_ACC, i), BG);
+        else ui_chip(x + 5u, y + 5u, 20, 20, 4, *tm_colour((tg_theme_t *)t, th_pol, TM_ACC, i), BG);
     }
 }
 P2_COLD_TEXT static void draw_edit(void)
@@ -189,15 +189,15 @@ P2_COLD_TEXT static void draw_pick(void)
             const int on = c == ed.col && r == ed.line;
             gfx_rect(x, y, CELL_W, CELL_H, BG);
             if (on) { round_rect(x + 1u, y, 28, 26, 5, FG); round_rect(x + 3u, y + 2u, 24, 22, 4, BG); }
-            chip(x + 5u, y + 4u, 20, 18, 4, ed.cells[r * TM_COLS + c], BG);
+            ui_chip(x + 5u, y + 4u, 20, 18, 4, ed.cells[r * TM_COLS + c], BG);
         }
     const uint16_t raw = *tm_colour(t, th_pol, ed.which, th_pal), idea = tm_suggest(t, th_pol, ed.which, th_pal);
     gfx_rect(0, 270, GFX_W, 62, BG);
     (void)ui_text(20, 274, "SELECTED", DIM, BG);
-    if (idea == raw) chip(20, 294, GFX_W - 40, 32, 5, raw, BG);
+    if (idea == raw) ui_chip(20, 294, GFX_W - 40, 32, 5, raw, BG);
     else {
         (void)ui_text(208, 274, "Y  EASIER TO READ", DIM, BG);
-        chip(20, 294, 176, 32, 5, raw, BG); chip(204, 294, 176, 32, 5, idea, BG);
+        ui_chip(20, 294, 176, 32, 5, raw, BG); ui_chip(204, 294, 176, 32, 5, idea, BG);
     }
     footer(ed.refine ? "A USE  B GRID  L R HUE" : "A USE  B CANCEL  X REFINE");
 }

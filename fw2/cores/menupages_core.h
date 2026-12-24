@@ -35,9 +35,9 @@ static const mg_row_t mg_home_rows[] = { { "APPEARANCE", RK_GROUP, PG_APPEAR }, 
                                          , { "INFO", RK_ACTION, ACT_INFO }
 #endif
                                          };      /* always the last row, as before */
-static const mg_row_t mg_appear_rows[] = { { "THEME", RK_CHOICE, V_THEME }, { "ACCENT", RK_CHOICE, V_COLOUR }, { "MODE", RK_CHOICE, V_MODE },
+static const mg_row_t mg_appear_rows[] = { { "THEME", RK_CHOICE, V_THEME }, { "ACCENT", RK_CHOICE, V_COLOUR }, { "MY THEMES", RK_ACTION, ACT_THEMES },
+                                           { "MODE", RK_CHOICE, V_MODE },
                                            { "ALBUM ART", RK_TOGGLE, V_ART }, { "SCREEN BLANK", RK_CHOICE, V_BLANK }, { "FONT", RK_CHOICE, V_FONT },
-                                           { "MY THEMES", RK_ACTION, ACT_THEMES },
                                            { "LANGUAGE", RK_CHOICE, V_LANG } };
 static const mg_row_t mg_audio_rows[] = { { "VOLUME", RK_VOL, V_VOLUME }, { "REPLAYGAIN", RK_CHOICE, V_RG }, { "HALCYON EQ", RK_ACTION, ACT_HALCYON },
                                           { "CROSSFEED", RK_CHOICE, V_XFEED } };
@@ -56,7 +56,7 @@ static const char *const mg_rg_opt[] = { "OFF", "TRACK", "ALBUM" }, *const mg_rp
                          *const mg_sp_pitch[] = { "0.85X", "0.95X", "1.10X", "1.20X", "1.30X", "1.50X", "1.75X", "2.00X" },        /* Pitch: varispeed, the pitch follows */
                          *const mg_sp_stretch[] = { "1.10X", "1.25X", "1.50X", "1.75X", "2.00X" },                                 /* Stretch: pitch-preserving time stretch */
                          *const mg_sk_opt[] = { "10 S", "30 S", "60 S", "120 S" },
-                         *const mg_lg_opt[] = { "ENGLISH", "JAPANESE", "CHINESE" };
+                         *const mg_lg_opt[] = { "ENGLISH", "日本語", "中文" };          /* each language in its own name (gfx/cjk.c has these glyphs built in) */
 static const char *const mg_mode_opt[] = { "DARK", "LIGHT" }, *const mg_bl_opt[] = { "OFF", "1 MIN", "5 MIN", "10 MIN", "30 MIN" };
 /* The option lists of THEME, COLOUR and METER depend on the build and the files on the card: the firmware sets them (mg_set_choice) before the first draw. */
 static mg_choice_t mg_choices[V_COUNT] = { [V_RG] = { mg_rg_opt, 3 }, [V_REPEAT] = { mg_rp_opt, 3 }, [V_STRETCH] = { mg_st_opt, 3 }, [V_FONT] = { mg_ft_opt, 4 }, [V_XFEED] = { mg_xf_opt, 4 },

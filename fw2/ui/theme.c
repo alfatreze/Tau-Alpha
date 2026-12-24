@@ -63,6 +63,15 @@ P2_COLD_TEXT uint16_t theme_builtin_role(uint32_t pol, uint32_t role)
     return r[role < TR_COUNT ? role : 0u];
 }
 
+P2_COLD_TEXT uint16_t theme_accent_color(uint32_t theme, uint32_t acc)
+{
+    const tg_theme_t *const t = theme_seed(theme);
+    if (!t) return th_role[TR_ACCENT];                        /* a card theme has one accent, the one in use */
+    uint16_t r[TR_COUNT];
+    roles_of(t, th_pol ? 1u : 0u, acc, r);
+    return r[TR_ACCENT];
+}
+
 P2_COLD_TEXT static void apply(void)
 {
     const uint32_t p = th_pol ? 1u : 0u;

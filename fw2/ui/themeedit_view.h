@@ -9,5 +9,7 @@ void themeedit_view_exit(void);               /* writes the themes if anything c
 int  themeedit_view_input(uint32_t edge);
 void themeedit_view_draw(void);
 void themeedit_view_redraw(void);
+/* a small rounded colour swatch, rimmed when it would not show on `on` (also Settings > ACCENT) */
+void ui_chip(uint32_t x, uint32_t y, uint32_t w, uint32_t h, uint32_t r, uint16_t c, uint16_t on);
 int  themeedit_typing(void);                  /* the name keyboard is up: Select switches keyboards */
 #endif

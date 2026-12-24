@@ -25,10 +25,17 @@ P2_COLD_TEXT void ui_lang_ensure(void)
     if (!len) { have = 0xFFu; return; }       /* not there (or the card not read yet): English, and try again next time */
     ready = lg_open(&table, buf, len) && cjk_open(buf + table.pack, table.pack_len);
 }
+/* a string with its own CJK characters (a language's name) needs the glyph path even in English */
+P2_COLD_TEXT static int wide(const char *s)
+{
+    for (; *s; s++) if (((uint8_t)s[0] & 0xF0u) == 0xE0u && ((uint8_t)s[1] & 0xC0u) == 0x80u && ((uint8_t)s[2] & 0xC0u) == 0x80u) return 1;
+    return 0;
+}
 P2_COLD_TEXT uint32_t ui_text(uint32_t x, uint32_t y, const char *en, uint16_t fg, uint16_t bg)
 {
     if (ready) return cjk_text(x, y, lg_tr(&table, en), fg, bg);
+    if (wide(en)) return cjk_text(x, y, en, fg, bg) - x;
     gfx_text(x, y, en, fg, bg);
     return gfx_text_width(en);
 }
-P2_COLD_TEXT uint32_t ui_text_width(const char *en) { return ready ? cjk_width(lg_tr(&table, en)) : gfx_text_width(en); }
+P2_COLD_TEXT uint32_t ui_text_width(const char *en) { return ready ? cjk_width(lg_tr(&table, en)) : wide(en) ? cjk_width(en) : gfx_text_width(en); }

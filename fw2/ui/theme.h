@@ -40,6 +40,7 @@ uint32_t    theme_count(void);                  /* built-in + file themes */
 const char *theme_name(uint32_t i);
 uint32_t    theme_accent_count(uint32_t theme);
 const char *theme_accent_name(uint32_t theme, uint32_t acc);
+uint16_t    theme_accent_color(uint32_t theme, uint32_t acc);      /* what that accent looks like in the current mode */
 void        theme_set(uint32_t theme, uint32_t pol, uint32_t acc);   /* validates, applies, sets th_changed */
 void        theme_pick_step(int dir);           /* L1/R1: the next / previous accent of the theme */
 /* User themes (the on-device editor): they sit after the built-in ones, so theme indices run built-in, user, card. */

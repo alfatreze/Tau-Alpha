@@ -18168,3 +18168,12 @@ Evidence: SOC-IN-THE-LOOP (real VexRiscv, iverilog), red before and green after;
 - Cause: in live-resampler mode the tick came from `cymo_done`, a held flag nothing acknowledges; the delay reloaded every clock, the block never ran and every preset output zero.
 - Fix (`tau_soc.v`): tick on the fall of `cymo_busy`. `tb_crossfeed_soc` gained CYMO=1 (with and without Halcyon): 0,0 before, the model values after.
 - On DEV 276: keep Crossfeed OFF (a Halcyon preset or CYMO RESAMPLER off would also give it a tick; not tried on a Pocket).
+
+## B-1480 (2026-12-24): owner fixes from TAU DEV 276: seek marker, native language names, accent swatches, My Themes row (branch rtl-0.9)
+
+Evidence: HOST; not run on a Pocket.
+
+- Fullscreen seek: the marker stays 8 px (it grew to 14 px).
+- Language list: ENGLISH, 日本語, 中文. The five CJK glyphs are built in (`tools/gen_lang_names.py` -> `fw2/generated/lang_names.h`, 696 bytes, OFL-1.1), so they read before any language file loads; the three rows left `strings/ja.tsv`, `zh.tsv`.
+- ACCENT: a swatch of the colour on its Appearance row and on every row of its list (a ring when highlighted).
+- Appearance order: THEME, ACCENT, MY THEMES, then the rest (read from the owner: "my themes should be after themes and accent").

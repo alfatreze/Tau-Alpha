@@ -17,6 +17,7 @@
 #include "views.h"
 #include "regions.h"
 #include "theme.h"
+#include "themeedit_view.h"
 #include "meter.h"
 #include "meters_toc.h"
 #include "../platform/platform.h"
@@ -159,7 +160,15 @@ void settings_view_draw(void)
         const int soon = pg != PG_CHOICE && mg_pages[pg].rows[i].kind == RK_SOON;
         gfx_rect(0, y, GFX_W, ROW_H, bg);
         (void)ui_text(24, y + 9, label, on ? UI_ON_ACCENT : (soon ? OFFC : FG), bg);
-        if (v[0]) (void)ui_text(GFX_W - 24 - ui_text_width(v), y + 9, v, on ? UI_ON_ACCENT : (soon ? OFFC : DIM), bg);
+        const uint32_t vx = v[0] ? GFX_W - 24 - ui_text_width(v) : GFX_W - 24u;
+        if (v[0]) (void)ui_text(vx, y + 9, v, on ? UI_ON_ACCENT : (soon ? OFFC : DIM), bg);
+        /* the accent's colour beside its name: on the ACCENT row, and on every row of the ACCENT list */
+        const int list = pg == PG_CHOICE && menu.choice_val[d] == V_COLOUR;
+        if (list || (pg != PG_CHOICE && mg_pages[pg].rows[i].kind == RK_CHOICE && mg_pages[pg].rows[i].arg == V_COLOUR)) {
+            const uint32_t x = list ? GFX_W - 58u : vx - 26u;
+            if (on) ui_chip(x - 2u, y + 7u, 20, 20, 5, UI_ON_ACCENT, bg);          /* a ring: the highlight is the accent itself */
+            ui_chip(x, y + 9u, 16, 16, 4, theme_accent_color(th_theme, list ? i : th_pal), on ? UI_ON_ACCENT : bg);
+        }
     }
     /* the gap under the last row too: eight rows end at y 306, the hints start at 322, and the 16 px between kept a strip of the old screen (owner's screenshot
      * 2026-11-12) */

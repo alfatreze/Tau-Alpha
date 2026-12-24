@@ -11,7 +11,7 @@
   "fw2/gfx/gfx.h": "72db1e970d80d5ab2b435c19187182d59f10d398dbcacb919eb4763337ea5d6a",
   "fw2/ui/meter.h": "53c43df5e4597ebd0d2478181f9feb7ac50e24fdbe0b21c37795aed3b1ca4854",
   "fw2/ui/meter_lyrics.c": "3716429b0c100e95cc2d726b5c6b94d903515b956ae613f4d3f10738a1b62978",
-  "fw2/ui/theme.h": "2d372a3edb907e109e182222dad5f39b712d6046dec4ba9b8d0ff6ef17d02c42",
+  "fw2/ui/theme.h": "649f05bb997b77b24d8362127962aa9593ab73c2b5475e538b1928953f1c5835",
   "tools/meters/preview/wasm/lyrics_wasm.c": "acab26e87a32385b585c65829e75c0babe140a1526dc064090c2a2a6e68020d7"
  }
 }META*/
