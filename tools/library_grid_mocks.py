@@ -108,13 +108,13 @@ def lib_now():
 
 
 def lib_a(sel=0):
-    im, d = page("LIBRARY", tabs=True); card(im, d, sel == 0); y = 91
+    im, d = page("LIBRARY", tabs=True); card(im, d, sel == 0); y = 92
     for i, (k, t, n) in enumerate(ITEMS):
-        if i in (4, 7): d.rectangle([20, y + 3, 379, y + 3], fill=LINE); y += 7
+        if i in (4, 7): d.rectangle([20, y + 3, 379, y + 3], fill=LINE); y += 8
         on = sel == i + 1
-        if on: d.rectangle([0, y, 399, y + 25], fill=ACC)
-        icon(im, 22, y + 4, k, ONA if on else ACC); F.text(im, 52, y + 5, t, ONA if on else FG); right(im, 380, y + 5, n, ONA if on else DIM); y += 26
-    foot(im, "UP DOWN MOVE  X MENU", "A OPEN  B BACK  L R QUEUE"); return im
+        if on: d.rectangle([0, y, 399, y + 27], fill=ACC)
+        icon(im, 22, y + 5, k, ONA if on else ACC); F.text(im, 52, y + 6, t, ONA if on else FG); right(im, 380, y + 6, n, ONA if on else DIM); y += 28
+    foot(im, "", "A OPEN  B BACK  L R QUEUE"); return im
 
 
 def lib_b(sel=0):
@@ -132,14 +132,14 @@ def lib_b(sel=0):
 def lib_album():
     im, d = page("Paper Lanterns", "4/12"); im.paste(cover(40), (20, 32)); F.text(im, 72, 34, "The Quiet Harbour", FG); F.text(im, 72, 53, "2019   12 TRACKS   47 MIN", DIM)
     d.rectangle([20, 79, 379, 79], fill=LINE)
-    for i, (t, n) in enumerate((("First Light", "3:41"), ("Tidewater", "4:05"), ("Salt and Copper", "3:28"), ("Paper Lanterns", "5:12"), ("Northbound", "2:57"), ("Low Season", "4:44"), ("The Ferryman's Radio", "3:36"), ("Half a Moon", "4:19"))):
-        y = 84 + i * 29; on = i == 4; play = i == 3
-        if on: d.rectangle([0, y, 399, y + 28], fill=ACC)
+    for i, (t, n) in enumerate((("First Light", "3:41"), ("Tidewater", "4:05"), ("Salt and Copper", "3:28"), ("Paper Lanterns", "5:12"), ("Northbound", "2:57"), ("Low Season", "4:44"), ("The Ferryman's Radio", "3:36"), ("Half a Moon", "4:19"), ("Slow Tide", "3:52"))):
+        y = 83 + i * 28; on = i == 4; play = i == 3
+        if on: d.rectangle([0, y, 399, y + 27], fill=ACC)
         if play:
             for j, b in enumerate((9, 14, 6)): d.rectangle([24 + j * 4, y + 21 - b, 26 + j * 4, y + 21], fill=ACC)
-        else: right(im, 40, y + 7, str(i + 1), ONA if on else DIM)
-        F.text(im, 52, y + 7, t, ONA if on else ACC if play else FG, 260); right(im, 380, y + 7, n, ONA if on else DIM)
-    foot(im, "UP DOWN MOVE  LEFT RIGHT PAGE  X MENU", "A PLAY  B BACK  L R QUEUE"); return im
+        else: right(im, 40, y + 6, str(i + 1), ONA if on else DIM)
+        F.text(im, 52, y + 6, t, ONA if on else ACC if play else FG, 260); right(im, 380, y + 6, n, ONA if on else DIM)
+    foot(im, "", "A PLAY  B BACK  X MENU  L R QUEUE"); return im
 
 
 def thumb(key):
@@ -154,31 +154,34 @@ def bars_thumb():
     return im
 
 
+def tile(im, d, x, y, ph, name, on, cur):
+    """One cell of either grid: picture 114 x ph with the name under it. Selected = the accent fills the cell behind both; the one in use has a star."""
+    if on: d.rounded_rectangle([x - 5, y - 4, x + 118, y + ph + 17], 6, fill=ACC)
+    F.text(im, x + 1, y + ph + 1, name, ONA if on else FG, 98 if cur else 112)
+    if cur: right(im, x + 113, y + ph + 1, "*", ONA if on else ACC)
+
+
 def meters(sel=4, cur=1):
     ks = [("bars", "BARS"), ("chladni", "CHLADNI"), ("layered_wave", "LAYERED WAVE"), ("lyrics", "LYRICS"), ("sound_map", "SOUND MAP"), ("vu_master", "MASTER VU"), ("waterfall_grid", "WATERFALL"), ("winamp_bars", "WINAMP BARS"), ("winamp_scope", "WINAMP SCOPE")]
     im, d = page("METERS", "%s  %d/9" % (ks[sel][1], sel + 1))
     for i, (k, n) in enumerate(ks):
-        x, y = 14 + (i % 3) * 126, 36 + (i // 3) * 94
-        if i == sel: d.rounded_rectangle([x - 5, y - 5, x + 124 - 5, y + 86], 6, fill=ACC)
-        im.paste((bars_thumb() if k == "bars" else thumb(k)).resize((112, 64), Image.NEAREST), (x + 1, y + 1))
-        d.rectangle([x, y, x + 113, y + 65], outline=ACC if i == sel else LINE)
-        F.text(im, x + 1, y + 69, n, ONA if i == sel else FG, 98 if i == cur else 112)
-        if i == cur: right(im, x + 113, y + 69, "*", ONA if i == sel else ACC)
+        x, y = 14 + (i % 3) * 128, 36 + (i // 3) * 95
+        tile(im, d, x, y, 66, n, i == sel, i == cur)
+        im.paste((bars_thumb() if k == "bars" else thumb(k)).resize((112, 64), Image.NEAREST), (x + 1, y + 1)); d.rectangle([x, y, x + 113, y + 65], outline=LINE)
     foot(im, "A SET  X CONFIGURE  Y LIST", "B BACK  START CLOSE"); return im
 
 
 def themes(sel=5, cur=0, first=0):
-    im, d = page("THEME", "%d/20" % (sel + 1))
+    im, d = page("THEME", "%s  %d/20" % (THEMES[sel]["name"], sel + 1))
     for i, t in enumerate(THEMES[first:first + 12]):
-        i += first; x, y = 14 + ((i - first) % 3) * 126, 37 + ((i - first) // 3) * 71
-        if i == sel: d.rounded_rectangle([x - 5, y - 5, x + 119, y + 66], 7, fill=FG); d.rounded_rectangle([x - 2, y - 2, x + 116, y + 63], 5, fill=BG)
-        d.rectangle([x, y, x + 114, y + 61], fill=t["bg"], outline=None if i == sel else mix(t["bg"], t["text"], .3))
-        F.text(im, x + 6, y + 4, t["name"], t["text"])
-        if i == cur: right(im, x + 109, y + 4, "*", t["acc"][0])
-        for j, h in enumerate((7, 12, 18, 10, 20, 15, 9, 14)): d.rectangle([x + 7 + j * 6, y + 45 - h, x + 10 + j * 6, y + 45], fill=t["acc"][0])
-        for j, a in enumerate(t["acc"][:4]): d.rectangle([x + 62 + j * 12, y + 29, x + 70 + j * 12, y + 37], fill=a)
-        for j in range(12): d.rectangle([x + 62 + j * 4, y + 42, x + 64 + j * 4, y + 45], fill=t["zones"][0 if j < 7 else 1 if j < 10 else 2])
-        d.rectangle([x + 1, y + 50, x + 113, y + 60], fill=t["chrome"]); d.rectangle([x + 7, y + 54, x + 107, y + 55], fill=mix(t["chrome"], t["on"], .4)); d.rectangle([x + 7, y + 54, x + 50, y + 55], fill=t["on"])
+        i += first; x, y = 14 + ((i - first) % 3) * 128, 36 + ((i - first) // 3) * 71
+        tile(im, d, x, y, 46, t["name"], i == sel, i == cur)
+        d.rectangle([x, y, x + 113, y + 45], fill=t["bg"], outline=mix(t["bg"], t["text"], .3))
+        F.text(im, x + 62, y + 1, "Abc", t["text"])
+        for j, h in enumerate((9, 15, 23, 12, 26, 19, 11, 17)): d.rectangle([x + 7 + j * 6, y + 33 - h, x + 10 + j * 6, y + 33], fill=t["acc"][0])
+        for j, a in enumerate(t["acc"][:4]): d.rectangle([x + 62 + j * 12, y + 19, x + 70 + j * 12, y + 26], fill=a)
+        for j in range(12): d.rectangle([x + 62 + j * 4, y + 30, x + 64 + j * 4, y + 33], fill=t["zones"][0 if j < 7 else 1 if j < 10 else 2])
+        d.rectangle([x + 1, y + 37, x + 112, y + 44], fill=t["chrome"]); d.rectangle([x + 7, y + 40, x + 107, y + 41], fill=mix(t["chrome"], t["on"], .4)); d.rectangle([x + 7, y + 40, x + 50, y + 41], fill=t["on"])
     foot(im, "A PICK  X ACCENTS  Y LIST", "B BACK  START CLOSE"); return im
 
 
@@ -192,5 +195,5 @@ def sheet(path, shots, cols):
 
 if __name__ == "__main__":
     out = Path(sys.argv[1])
-    sheet(out / "library_mocks_2026-12-24.png", [("TODAY", lib_now()), ("A: GROUPED LIST", lib_a(0)), ("B: TWO COLUMNS", lib_b(0)), ("AN ALBUM, OPENED FROM NOW PLAYING", lib_album())], 2)
-    sheet(out / "grid_mocks_2026-12-24.png", [("METERS", meters()), ("THEMES", themes())], 2)
+    sheet(out / "library_chosen_2026-12-24.png", [("LIBRARY", lib_a(0)), ("AN ALBUM, OPENED FROM NOW PLAYING", lib_album())], 2)
+    sheet(out / "grid_chosen_2026-12-24.png", [("METERS", meters()), ("THEMES", themes())], 2)
