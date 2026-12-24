@@ -18211,3 +18211,10 @@ Evidence: HOST; NOT installed, NOT run on a Pocket.
 
 - Bitstream of B-1483, DIAG=1 firmware of 3f2e609b, user-state slot with a zeroed seed; package and firmware/bitstream checks pass.
 - Dry run: adds the core, removes nothing, stages the twelve language files and their licence into `Assets/tau/common` (ja and zh replaced, old ones backed up).
+
+## B-1485 (2026-12-24): TAU DEV 277 installed on the card (branch rtl-0.9)
+
+Evidence: INSTALL (HOST); the Pocket run is NOT done.
+
+- Owner approved. `install_dev_core.py --card /Volumes/Pock --stage`: DEV 277 added, nothing removed, `tau-user.bin` seeded, 13 language files placed, 0 errors, 0 warnings, ejected. Backup `work/card-backups/20261224-171926`.
+- To check: crossfeed on headphones, favorites across Quit and sleep, languages for cut-off text.
