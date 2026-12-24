@@ -18218,3 +18218,10 @@ Evidence: INSTALL (HOST); the Pocket run is NOT done.
 
 - Owner approved. `install_dev_core.py --card /Volumes/Pock --stage`: DEV 277 added, nothing removed, `tau-user.bin` seeded, 13 language files placed, 0 errors, 0 warnings, ejected. Backup `work/card-backups/20261224-171926`.
 - To check: crossfeed on headphones, favorites across Quit and sleep, languages for cut-off text.
+
+## B-1486 (2026-12-24): owner's first run of TAU DEV 277
+
+Evidence: PRODUCT-HARDWARE-OBSERVED (owner report on a Pocket).
+
+- Owner: "seems fine". Which of the favorites, sleep and language checks were run was not stated, so none of them is confirmed.
+- Crossfeed tried on headphones: a very small glitch when switching it, and no difference the owner could hear. Its effect is NOT confirmed; next, a tone in the left channel only (OFF must leave the right ear silent, STRONG must not).
