@@ -18153,3 +18153,10 @@ Evidence: FIT and HOST; not installed, not run on a Pocket.
 
 - `apdt` job `fit-1798068276-userslot-xfeed-s1` (`tools/userslot_xfeed_qsf_append.txt`, seed 1, RTL of `7af13aa5`, unchanged since): ALMs 16,330 / 18,480 (88 %), M10K 287 / 308, DSP 32, lowest slack +0.114 ns, setup +0.327 ns, timing met. RBF SHA-256 `e38a51c397805b43c011e41fffe3d21dbc3408a20612a3213a92a3132e55ebab`, `work/userslot-xfeed-s1/`. The only macro added over `userfav-s1` is `TAU_CROSSFEED`.
 - TAU DEV 276 (firmware of `14de3d8b`, DIAG=1, user-state slot) packaged; `check_tau_package.py` passes; install dry run adds it and removes nothing.
+
+## B-1478 (2026-12-24): TAU DEV 276 installed with the Japanese and Chinese language files (branch rtl-0.9)
+
+Evidence: CARD (files written and SHA-256 verified); not run on a Pocket.
+
+- Owner approved. `install_dev_core.py` with `--stage`: DEV 276 added, nothing removed; `tau-lang-ja.bin` and `tau-lang-zh.bin` placed in `Assets/tau/common`.
+- Card check against v0.8.0-dev.276: 0 errors, 0 warnings. Catalog caches deleted (backed up first), card ejected. Backup `work/card-backups/20261224-083621`.
