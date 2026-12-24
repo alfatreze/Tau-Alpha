@@ -18266,3 +18266,15 @@ Evidence: PRODUCT-HARDWARE-OBSERVED (owner report on a Pocket, four screenshots,
   (cover load, grid speed, favorites after Quit and after sleep); the owner did not report on each one separately.
 - The save file on the card is sound after the session: 1 favorite, 319 s listened, 4 tracks played, bound to the new index.
 - Seen in the screenshots: a long playlist name is cut after 31 characters although the row has room for more.
+
+## B-1491 (2026-12-24): favorites and statistics follow a rebuilt library (branch rtl-0.9 and the Pocket Sync plugin)
+
+Evidence: HOST-ONLY. No moved file has been loaded by a Pocket, and the plugin has not been run in Pocket Sync itself.
+
+- Found while checking what the plugin needs for 0.9: every rebuild changes the build id, so the player sets the favorites and statistics aside; no tool could move them, and once the old index is gone they cannot be matched.
+- The rule: `USER_STATE_FILE_SPEC.md` section 11; reference `rebase` in `tools/user_state.py`; example files `docs/research/user_state/`; `sim/test_p2_ustate_rebase.py` (40 random libraries against a model, the firmware's
+  own reader on each result, refusals, the 300-record limit).
+- Plugin commit 7c90b0e (repository tau-alpha-pocket-sync, branch `claude/nostalgic-almeida-135dcb`, not merged, not released): Rebuild copies the files and the old index off the card, then moves every core's file; Check reports
+  `tau-user.bin`, missing menu languages and the lyrics file. 50 core tests, 5 key and 1 index comparison, 19 + 2 with the compiled plugin.
+- Copies of the owner's real files of DEV 274 to 277 came out the same from both programs (nothing written to the card).
+- Release order: the plugin (and a Tau Omega with the same rule) must be out before TAU 0.9. Tau Omega has not been told yet.

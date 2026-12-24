@@ -6,7 +6,8 @@
 Written independently of the firmware's C code (fw2/cores/ustate_file_core.h); sim/test_p2_ustate_file.py checks the two against each other byte for byte. A Mac-side tool may read a file with `parse`, and may
 write one only as a NEW generation (`commit`, seq + 1, in the other bank), never by rebuilding the file from its own copy of the data.
 
-    python3 tools/user_state.py FILE            # print the active generation
+    python3 tools/user_state.py FILE                               # print the active generation
+    python3 tools/user_state.py rebase FILE OLD.tdb NEW.tdb OUT    # move favorites and statistics to a rebuilt library index
 """
 import struct, sys, zlib
 
@@ -197,7 +198,88 @@ def commit(data, lib_build, edits, plst=None):
     return data[:dst * BANK] + bank + data[(dst + 1) * BANK:], dropped
 
 
+REBASE_KEEP = 300                                                # overflow records a rebase may leave: the other 109 stay free for the player
+
+
+def index_keys(data):
+    """-> (track key of every track, build id) of a library index"""
+    import track_key
+    import tau_library as L
+    ix = L.parse(data)
+    return [track_key.key(L.track_path(ix, i)[len(ix.root):], ix.marks[i][0] if ix.marks and ix.tracks[i][6] & L.TF_CUE else None) for i in range(len(ix.tracks))], ix.build_id
+
+
+def rebase(data, old_keys, new_keys, new_build):
+    """Moves the state to another build of the library index (USER_STATE_FILE_SPEC.md section 11). old_keys: the track keys of the index the file belongs to (its build id), None when that index is not known.
+    -> (new file, info), (data, None) when there is nothing to do, (None, reason) when it must not be written."""
+    p = parse(data)
+    if p["status"] in ("locked", "size"):
+        return None, p["status"]
+    if p["status"] == "none" or not p["build"]:
+        return data, None
+    old = p["sections"]
+    favs, stat, sovf = (bytearray(old.get(s, bytes(FIXED[s]))) for s in (b"FAVS", b"STAT", b"SOVF"))
+    at = {}
+    for i, k in enumerate(new_keys):
+        at[k] = None if k in at else i                           # None: two tracks have the key, neither is chosen
+    recs = [(int.from_bytes(sovf[r:r + 6], "little"), sovf[r + 6], sovf[r + 7], struct.unpack_from("<H", sovf, r + 8)[0]) for r in range(0, len(sovf) - SOVF_REC + 1, SOVF_REC) if sovf[r + 7] & SOVF_USED]
+    same = p["build"] == new_build
+    if same and not any(at.get(k) is not None for k, _n, _f, _d in recs):
+        return data, None
+    aside, moved = {}, 0                                          # key -> [favorite, plays, day]
+    if not same:
+        if old_keys is None:
+            return None, "unknown"
+        f2, s2 = bytearray(len(favs)), bytearray(len(stat))
+        s2[:4] = stat[:4]
+        for i in range(TRACKS):
+            v = [favs[i // 8] >> i % 8 & 1, stat[4 + 3 * i], struct.unpack_from("<H", stat, 5 + 3 * i)[0]]
+            if not v[0] and not v[1]:
+                continue
+            if i >= len(old_keys) or old_keys.count(old_keys[i]) > 1:
+                return None, "unclear"
+            t = at.get(old_keys[i])
+            if t is None:
+                aside[old_keys[i]] = v
+                continue
+            moved += 1
+            f2[t // 8] |= v[0] << t % 8
+            struct.pack_into("<BH", s2, 4 + 3 * t, v[1], v[2])
+        favs, stat = f2, s2
+    for k, plays, flag, day in recs:                              # newer than the tables: the favorite mark wins, plays add up
+        t = at.get(k)
+        v = aside.setdefault(k, [0, 0, 0]) if t is None else [favs[t // 8] >> t % 8 & 1, stat[4 + 3 * t], struct.unpack_from("<H", stat, 5 + 3 * t)[0]]
+        if flag & (SOVF_FAV | SOVF_UNFAV):
+            v[0] = 1 if flag & SOVF_FAV else 0
+        v[1], v[2] = min(255, v[1] + plays), day or v[2]
+        if t is not None:
+            favs[t // 8] = favs[t // 8] & ~(1 << t % 8) | v[0] << t % 8
+            struct.pack_into("<BH", stat, 4 + 3 * t, v[1], v[2])
+    keep = sorted((k for k, v in aside.items() if v[0] or v[1]), key=lambda k: (-aside[k][0], -aside[k][1], k))
+    table = b"".join(k.to_bytes(6, "little") + struct.pack("<BBH", aside[k][1], SOVF_USED | (SOVF_FAV if aside[k][0] else 0), aside[k][2]) for k in keep[:REBASE_KEEP])
+    secs = [(b"FAVS", bytes(favs)), (b"STAT", bytes(stat)), (b"SOVF", table + bytes(FIXED[b"SOVF"] - len(table))), (b"PLST", old.get(b"PLST", b""))]
+    secs += [(s, old[s]) for s in p["order"] if s not in KNOWN]
+    if len(secs) > MAX_SECS:
+        return None, "room"
+    try:
+        bank = make_bank(p["seq"] + 1, new_build, secs)
+    except ValueError:
+        return None, "room"
+    dst = 1 - p["active"]
+    return data[:dst * BANK] + bank + data[(dst + 1) * BANK:], {"moved": moved, "folded": sum(at.get(k) is not None for k, *_ in recs), "aside": len(keep[:REBASE_KEEP]), "dropped": len(keep[REBASE_KEEP:])}
+
+
 def main(argv):
+    if len(argv) == 5 and argv[0] == "rebase":
+        (ok, ob), (nk, nb) = index_keys(open(argv[2], "rb").read()), index_keys(open(argv[3], "rb").read())
+        data = open(argv[1], "rb").read()
+        out, info = rebase(data, ok if parse(data)["build"] == ob else None, nk, nb)
+        if out is None:
+            print(f"not written: {info}")
+            return 1
+        open(argv[4], "wb").write(out)
+        print(info or "nothing to do")
+        return 0
     if len(argv) != 1:
         print(__doc__)
         return 2

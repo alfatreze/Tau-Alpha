@@ -67,3 +67,15 @@ Code: `fw2/cores/ustate_file_core.h` (firmware, not yet compiled into the player
 
 ## 10. The `PLST` section (B-1451)
 version u8 (1), number of playlists u8, next default number u16; then each playlist: name length u8 (1..31), 0 u8, tracks u16, the name (Latin-1), 6 bytes of track key per track (`../../reference/TRACK_KEY.md`). Little-endian, no padding, no bytes left over. Limits: 32 playlists, 300 tracks each, 10,156 bytes in all. An empty section means no playlists. Reference: `plst_pack` / `plst_unpack` in `tools/user_state.py`; player: `fw2/cores/uplist_core.h`; test `sim/test_p2_uplist.py`.
+
+## 11. Rebasing the file onto a rebuilt index (B-1491): the rule for the Pocket Sync plugin and Tau Omega
+**Every tool that replaces `tau-library.tdb` must do this**, for every `Saves/<platform>/<core>/tau-user.bin` on the card. **It needs the old index: read and keep it before replacing it.** Without it the tables can never be matched again (the device keeps them, but they stay unused). Every rebuild that changes a byte of the index changes its build id.
+
+Reference: `rebase` in `tools/user_state.py`; test `sim/test_p2_ustate_rebase.py`; example files `docs/research/user_state/` (the result must match byte for byte).
+1. **Do not write** when: another size than 131,072; a newer version in either bank; no valid generation; build id 0 (not bound to a library, the device binds it). When the build id is already the new one, write only if an overflow record names a track of the library.
+2. The file's build id differs: take the index with that build id (the one just replaced, or a kept copy). None: leave the file as it is and say so.
+3. For each old track id with a favorite or plays: its key (`TRACK_KEY.md`) in the old index; the track with that key in the new index gets the values. No such track, or two of them: the values are **set aside** as an overflow record. Two old tracks with one key, or data on an id past the old index: write nothing.
+4. Then the overflow records, in file order: they are newer than the tables. A favorite mark replaces the value, plays add up (at most 255), a day other than 0 replaces the day. A record whose track is not in the library is merged with what was set aside for the same key.
+5. Records set aside without a favorite and without plays go. The rest are written favorites first, then more plays first, then by key, **at most 300** (109 stay free for the device); how many did not fit is reported, and the backup has them. When such a file comes back, the next rebase puts its values back.
+6. Listened seconds, `PLST` and every other section are copied unchanged. New generation: other bank, sequence + 1, the new build id, magic word last (section 6).
+7. Order on the computer: back up the files and the old index off the card, replace the index, then rebase the files. If it stops in between, the next run finds the old index in the backup.

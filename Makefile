@@ -168,6 +168,7 @@ test-host:
 	$(PYTHON) sim/test_p2_mset_backend.py
 	$(PYTHON) sim/test_p2_mset_vectors.py
 	$(PYTHON) sim/test_p2_ustate_file.py
+	$(PYTHON) sim/test_p2_ustate_rebase.py
 	$(PYTHON) sim/test_p2_stats.py
 	$(PYTHON) sim/test_p2_upnext.py
 	$(PYTHON) sim/test_p2_xfeed.py
