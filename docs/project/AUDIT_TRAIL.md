@@ -18146,3 +18146,10 @@ Evidence: host tests and firmware builds; nothing run on a Pocket.
 - Noto Sans CJK (OFL 1.1): `third_party/font/OFL-NotoSansCJK.txt` and an ATTRIBUTIONS row. Source: the notofonts/noto-cjk repository, `Sans/OTF/Japanese/NotoSansCJKjp-Regular.otf`, SHA-256 starts 68a3fc98800b2a27, downloaded with the owner's approval to the main checkout's ignored `work/fonts/`.
 - Language files built into `work/lang/` (not committed). Both use the Japanese-region font, so the Chinese file draws some characters the Japanese way; a Simplified-region font is still needed for release.
 - The licence text must also ship with any release that carries the language files (not yet in the packager).
+
+## B-1477 (2026-12-24): crossfeed bitstream meets timing; TAU DEV 276 packaged (branch rtl-0.9)
+
+Evidence: FIT and HOST; not installed, not run on a Pocket.
+
+- `apdt` job `fit-1798068276-userslot-xfeed-s1` (`tools/userslot_xfeed_qsf_append.txt`, seed 1, RTL of `7af13aa5`, unchanged since): ALMs 16,330 / 18,480 (88 %), M10K 287 / 308, DSP 32, lowest slack +0.114 ns, setup +0.327 ns, timing met. RBF SHA-256 `e38a51c397805b43c011e41fffe3d21dbc3408a20612a3213a92a3132e55ebab`, `work/userslot-xfeed-s1/`. The only macro added over `userfav-s1` is `TAU_CROSSFEED`.
+- TAU DEV 276 (firmware of `14de3d8b`, DIAG=1, user-state slot) packaged; `check_tau_package.py` passes; install dry run adds it and removes nothing.
