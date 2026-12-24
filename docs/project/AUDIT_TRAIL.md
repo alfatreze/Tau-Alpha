@@ -17815,3 +17815,15 @@ Evidence: **host** (tests and browser), live site checked over the network; NOTH
 ## B-1486 (2026-12-24): the browser-screen comparison runs in `make test-host`
 
 Evidence: **host**. `sim/test_screens_preview.py` is part of `test-host` (and so of `test-host-fast`); without Node only the freshness check runs. In a worktree it takes the release zip from the main checkout. Red cases shown: a changed `fw2/ui/nowplaying.c` is reported as STALE, one changed pixel in a reference capture fails. Consequence: after a change to any of the 145 player sources it uses, run `python3 tools/screens/build.py` and commit the result (then `tau-web/tools/sync-tau.py` for the website). Full `make test-host-fast`: **EXIT 2, 2 of 264 lines failed, neither from this change**: `tools/player2/baseline.py --check` fails the same way on main (`core.json` and `tau.json` changed with 0.8.0, the reference was not renewed), and `sim/test_mp3_landing.py` failed under the loaded pool and passes alone on this branch and on main (cause not looked for).
+
+## B-1487 (2026-12-24): website review: specifications completed, realistic Pocket previews, one menu
+
+[HOST TEST] and browser checks only; nothing run on a Pocket, no card written, no firmware or RTL change. Work is in the `tau-web` repository, published on alpha. and www.
+
+- **Specifications** rewritten against 0.8.0: Mera, Cymo and Halcyon have their own sections beside Talos and Helios; formats, library, card files, controls and limits completed.
+- **Corrected claims:** the page said the player decodes embedded JPEG covers (it shows only the pre-made `cover_128` file) and listed earlier third-party code as still in use.
+- **Previews:** the Meters page and the theme editor show the live player inside a render of the MIT Pocket model (`tools/render-pocket.py`). The homepage's 3D Pocket runs the same player code (`screens.wasm`) instead of a drawn imitation; its meters follow the browser's audio, which only approximates the hardware taps.
+- **Navigation:** one header and footer source for every page; homepage shortened and reordered.
+- **Checked:** 56 of 56 site tests, build, 36 external links, internal links and anchors, every page at 375 px for overflow and broken images, main pages viewed at 1440 px, colour picking, one meter submission on a local server, live pages answer on both addresses.
+- **Not checked:** installing a meter or a theme on a real Pocket from the site.
+- **Correction to B-1486:** `sim/test_mp3_landing.py` failed in the parallel run because two tests linked the same file (`build/mp3seek/p2_mp3_seek_harness`) at once; it passes alone. Not fixed.
