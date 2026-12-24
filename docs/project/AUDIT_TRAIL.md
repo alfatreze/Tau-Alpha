@@ -18225,3 +18225,10 @@ Evidence: PRODUCT-HARDWARE-OBSERVED (owner report on a Pocket).
 
 - Owner: "seems fine". Which of the favorites, sleep and language checks were run was not stated, so none of them is confirmed.
 - Crossfeed tried on headphones: a very small glitch when switching it, and no difference the owner could hear. Its effect is NOT confirmed; next, a tone in the left channel only (OFF must leave the right ear silent, STRONG must not).
+
+## B-1487 (2026-12-24): mocks for the library page and the theme and meter grids (branch rtl-0.9)
+
+Evidence: DESIGN ONLY; no firmware changed.
+
+- Owner asked for the playing album or playlist as the first library row (own look, tiny cover), a better organised library, and grid views for themes and meters.
+- `tools/library_grid_mocks.py` draws `docs/specs/features/library/img/library_mocks_2026-12-24.png` and `grid_mocks_2026-12-24.png`; the owner's choice is open.
