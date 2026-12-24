@@ -18204,3 +18204,10 @@ Evidence: FIT-ONLY; NOT packaged, NOT run on a Pocket.
 - Job `fit-1798124178-userslot-xfeed3`, `tools/userslot_xfeed_qsf_append.txt`, seed 1, source of 88731521; succeeded, pulled to `work/userslot-xfeed3-s1/`.
 - Timing: 92 entries, none negative (worst setup +0.620 ns, worst hold +0.081 ns). ALMs 16,326 of 18,480 (88%), M10K 287 of 308.
 - Still open: package, card test of the slot fixes and crossfeed, a second seed before release.
+
+## B-1484 (2026-12-24): TAU DEV 277 packaged; install dry run only (branch rtl-0.9)
+
+Evidence: HOST; NOT installed, NOT run on a Pocket.
+
+- Bitstream of B-1483, DIAG=1 firmware of 3f2e609b, user-state slot with a zeroed seed; package and firmware/bitstream checks pass.
+- Dry run: adds the core, removes nothing, stages the twelve language files and their licence into `Assets/tau/common` (ja and zh replaced, old ones backed up).
