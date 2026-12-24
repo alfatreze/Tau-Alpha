@@ -17827,3 +17827,15 @@ Evidence: **host**. `sim/test_screens_preview.py` is part of `test-host` (and so
 - **Checked:** 56 of 56 site tests, build, 36 external links, internal links and anchors, every page at 375 px for overflow and broken images, main pages viewed at 1440 px, colour picking, one meter submission on a local server, live pages answer on both addresses.
 - **Not checked:** installing a meter or a theme on a real Pocket from the site.
 - **Correction to B-1486:** `sim/test_mp3_landing.py` failed in the parallel run because two tests linked the same file (`build/mp3seek/p2_mp3_seek_harness`) at once; it passes alone. Not fixed.
+
+## B-1490 (2026-12-24): website themes moved to the 0.9 model; white-background fault in the drawing code
+
+(B-1488 and B-1489 are used on rtl-0.9, which also has its own B-1485 to B-1487: resolve the double numbers when it merges.)
+
+- **Why:** the owner saw that the site's themes (TAU, OCEAN, SUNSET, a free pick of 19 accents) do not match 0.9 and chose to replace them now.
+- **Site:** the gallery shows the 20 built-in 0.9 themes, each with its own accents (74 pairs), in dark and light. The editor edits what the player's own editor edits: background, text, footer, footer text, three meter colours, 1 to 11 paired accents, cover recolouring; its advice is the player's `tm_suggest`. Submissions take the new form only and refuse 0.8 files. The 0.8 themes and theme install are removed. Every page says 0.9 is not released.
+- **Preview:** a second build of `tools/screens` from rtl-0.9 (fe8f678f), on branch `web-themes-09`, with the meters of TAU DEV 278. The homepage and Meters page keep the 0.8.0 player. **SIMULATED:** the screens have not been compared with Pocket captures of 0.9; there are none yet.
+- **No way to install:** 0.9 has no file for sharing this kind of theme (the card's `THEM` section holds finished colours and one accent). One is needed before the site or Tau Omega can put themes on a card.
+- **Fault found in the player (HOST-TESTED, not on a Pocket):** `gfx.c` marked "colour unknown" with 0xFFFFFFFF, which is also white on white. On a pure white background (SUPREME light, or a listener's own theme) the first fill after a block copy kept the wrong colour. Fixed on `web-themes-09` (commit b26fddee), with a check that fails on the old code and passes on the new. The same code is in 0.8 and main, where it is not fixed.
+- **Tests:** site 56 of 56, including the JavaScript records against the player's own bytes; on `web-themes-09` the preview test passes. Browser: 1440 and 375 px, edit, submit, review and gallery run locally; the live pages checked after publishing.
+- **Site fault found while publishing, fixed:** built files were marked to be kept for a year, and that mark also went out with "not found" answers during the seconds of a deploy, so a visitor at that moment kept a broken page. Files are now checked again on every visit, from a new folder, with a test. After the second deploy all 31 files answer on both addresses.
