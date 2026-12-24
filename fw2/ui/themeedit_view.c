@@ -24,13 +24,13 @@ const tg_theme_t *theme_seed(uint32_t i);
 #define DIM  ink(UI_DIM, BG)
 #define ACC  ink(UI_ACCENT, BG)
 #define TOP_Y 34u
-#define ROW_H 22u
+#define ROW_H 21u
 
 enum { PG_LIST, PG_EDIT, PG_PICK, PG_NAME };
-enum { R_NAME, R_MODE, R_BG, R_TEXT, R_CHROME, R_ONCHROME, R_ACCENT, R_OK, R_WARN, R_DANGER, R_DELETE, ROWS };
+enum { R_NAME, R_MODE, R_BG, R_TEXT, R_CHROME, R_ONCHROME, R_ACCENT, R_OK, R_WARN, R_DANGER, R_ART, R_DELETE, ROWS };
 static const char *const row_name[ROWS] = { "NAME", "MODE", "BACKGROUND", "TEXT", "FOOTER", "FOOTER TEXT", "ACCENTS",
-                                            "METER LOW", "METER MIDDLE", "METER HIGH", "DELETE THEME" };
-static const uint8_t row_colour[ROWS] = { 255, 255, TM_BG, TM_TEXT, TM_CHROME, TM_ONCHROME, TM_ACC, TM_ZONE_OK, TM_ZONE_WARN, TM_ZONE_DANGER, 255 };
+                                            "METER LOW", "METER MIDDLE", "METER HIGH", "RECOLOR COVERS", "DELETE THEME" };
+static const uint8_t row_colour[ROWS] = { 255, 255, TM_BG, TM_TEXT, TM_CHROME, TM_ONCHROME, TM_ACC, TM_ZONE_OK, TM_ZONE_WARN, TM_ZONE_DANGER, 255, 255 };
 #define CELL_W 30u
 #define CELL_H 26u
 #define GRID_X 20u
@@ -151,6 +151,7 @@ P2_COLD_TEXT static void draw_edit(void)
         char v[12];
         if (r == R_MODE) val = th_pol ? "LIGHT" : "DARK";
         if (r == R_ACCENT) { uint32_t n = put_num(v, th_pal + 1u); v[n++] = '/'; (void)put_num(v + n, t->n_acc); val = v; }
+        if (r == R_ART) val = (t->flags & TG_ART) ? "ON" : "OFF";
         if (r == R_DELETE && on && ed.armed) val = "A AGAIN";
         line(y, row_name[r], val, on);
         if (r != R_ACCENT && row_colour[r] != 255) swatch(y, *tm_colour(t, th_pol, row_colour[r], th_pal), on ? ACC : BG);
@@ -158,7 +159,7 @@ P2_COLD_TEXT static void draw_edit(void)
         if (r == R_ACCENT) { draw_strip(t, y + 2u, on); y += STRIP_H + 2u; }
     }
     if (ed.row == R_ACCENT) footer(ed.plus ? "A NEW ACCENT  B DONE" : ed.armed ? "X AGAIN TO REMOVE" : "A EDIT  X REMOVE  L R MOVE");
-    else footer(ed.row == R_MODE ? "< > CHOOSE  B DONE" : "A CHANGE  B DONE");
+    else footer(ed.row == R_MODE || ed.row == R_ART ? "< > CHOOSE  B DONE" : "A CHANGE  B DONE");
 }
 P2_COLD_TEXT static uint16_t cell_colour(uint32_t col, uint32_t row) { return ed.refine ? tm_refine(ed.lch, ed.ds, col, row) : tm_grid(col, row); }
 P2_COLD_TEXT static void cells_fill(void)
@@ -303,6 +304,7 @@ P2_COLD_TEXT static void edit_key(uint32_t edge)
     if (edge & (KEY_UP | KEY_DOWN)) { ed.row = (uint8_t)((ed.row + ((edge & KEY_DOWN) ? 1u : ROWS - 1u)) % ROWS); ed.armed = 0u; ed.plus = 0u; return; }
     if (ed.row == R_ACCENT) { accent_key(t, edge); return; }
     if (ed.row == R_MODE && (edge & (KEY_LEFT | KEY_RIGHT | KEY_A))) { theme_set(th_theme, th_pol ^ 1u, th_pal); ed.full = 1u; return; }
+    if (ed.row == R_ART && (edge & (KEY_LEFT | KEY_RIGHT | KEY_A))) { t->flags ^= TG_ART; changed(); return; }
     if (!(edge & KEY_A)) return;
     if (ed.row == R_NAME) { kb_open(&ed.kb, t->name, ed.layout); go(PG_NAME); return; }
     if (ed.row == R_DELETE) {

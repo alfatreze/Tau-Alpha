@@ -18119,3 +18119,11 @@ Evidence: HOST and a picture drawn on the Mac; nothing run on a Pocket, no scree
 - Differs from LOCALIZATION_SPEC: strings are keyed by a hash of the English text, not by numbered ids (no code renumbering; a reworded English string falls back to English and the test catches it).
 - The preview used the Simplified Chinese Noto file found inside an installed application, for Japanese too; nothing from it is in the repository. The shipped Japanese file needs the Japanese-region font.
 - NOT done: loading the file from the card, the language setting, drawing the menus with it, the other screens.
+
+## B-1474 (2026-12-24): covers in theme shades; CJK characters no longer cut off (owner, branch rtl-0.9)
+
+Evidence: host tests and firmware builds; nothing run on a Pocket.
+
+- A theme can redraw album covers in its own shades: only the cover's 256 palette entries change at load (`fw2/cores/artrecolor_core.h`, `sim/test_p2_artrecolor.py`). On by default for DMG and CLASSIC GB (four flat shades); elsewhere off; the theme editor has RECOLOR COVERS (smooth, or four shades in a copy of a handheld theme).
+- `tools/tau_glyphpack.py` placed glyphs too low in the 16 x 16 cell and cut the bottom off 162 of 163 menu characters; all glyphs now share one baseline (row 14).
+- Theme editor rows are 21 px (was 22) to fit the new row.

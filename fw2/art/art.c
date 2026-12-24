@@ -5,6 +5,7 @@
 #include "../gfx/gfx.h"
 #include "../platform/mmio.h"
 #include "../stream/slot.h"
+#include "../cores/artrecolor_core.h"
 
 #define PLANE_Y 400u                       /* 128 rows of index words, below the visible 360 */
 #define PROBE_ROW 1022u
@@ -16,6 +17,8 @@
 
 uint32_t art_loaded, art_failed, art_last_err, art_ms, art_probe_state, art_clut_start;
 static uint8_t probed, swap, clut_start; static uint16_t img_w, img_h;
+static ar_t ramp; static uint8_t tint;
+void art_tint(const ar_t *a) { tint = a != 0; if (a) ramp = *a; }
 
 /* One known-answer probe settles both unknowns of this bitstream: (1) which half of a mailbox word is the lower-address pixel, (2) whether a palette load starting at index 0 lands entry n in slot n
  * (the registered address) or in slot n + 1 (older bitstreams). The palette entry i holds 0x1000 + i; the source word carries index 5 in its high half and 7 in its low half; one palette blit of one
@@ -68,8 +71,10 @@ int art_load(const char *path)
     uint8_t hb[16]; for (uint32_t i = 0; i < 16u; i++) hb[i] = TAGB[i];
     e = timg_parse(hb, &h); if (e) goto fail;
     if (!slot_read_blocking(ART_SLOT, TIMG_HDR_BYTES, TAG_OFF, TIMG_CLUT_BYTES, CLK_HZ * 2u)) { e = TIMG_E_READ; goto fail; }
+    if (tint)                                                  /* a theme that redraws covers changes the 256 palette entries, nothing else */
+        { ar_begin(&ramp); for (uint32_t i = 0; i < 256u; i++) ar_see(&ramp, (uint16_t)(TAGB[2u * i] | ((uint32_t)TAGB[2u * i + 1u] << 8))); }
     gfx_clut_begin(clut_start);
-    for (uint32_t i = 0; i < 256u; i++) gfx_clut_put((uint16_t)(TAGB[2u * i] | ((uint32_t)TAGB[2u * i + 1u] << 8)));
+    for (uint32_t i = 0; i < 256u; i++) { const uint16_t c = (uint16_t)(TAGB[2u * i] | ((uint32_t)TAGB[2u * i + 1u] << 8)); gfx_clut_put(tint ? ar_map(&ramp, c) : c); }
     const uint32_t total = (uint32_t)h.w * h.h;
     uint32_t pos = 0, col = 0, row = 0, pend = 0;
     while (pos < total) {

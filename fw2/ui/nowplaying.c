@@ -9,6 +9,7 @@
 #include "../cores/nowplaying_core.h"
 #include "../cores/marquee_core.h"
 #include "meter.h"
+#include "../cores/artrecolor_core.h"
 #include "../art/art.h"
 #include "helios.h"
 #include "theme.h"
@@ -205,6 +206,7 @@ void nowplaying_draw_head(void)
         if (key && np_art_on && key == cov_key) { /* the next track of the same album: the cover on screen is already this file, so no load and no fade */ }
         else if (p->cover[0] && np_art_on) {
             mp3play_io_quiesce();
+            { ar_t shades; art_tint(theme_art_ramp(&shades) ? &shades : 0); }
             if (art_load(p->cover) != TIMG_OK) cover_placeholder();
             else if (art_stage(TRK, BG)) { cf_step = 1u; cf_t = cycles(); cov_key = key; }                 /* the old cover stays until the first step blends the new one over it */
             else { gfx_rect(NP_COV_X, NP_COV_Y, NP_COV_S, NP_COV_S, TRK); art_draw(NP_COV_X, NP_COV_Y); art_round(NP_COV_X, NP_COV_Y, BG); cov_key = key; }

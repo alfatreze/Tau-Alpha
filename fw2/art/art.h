@@ -7,6 +7,8 @@
 #define P2_ART_H
 #include <stdint.h>
 #include "../cores/timg_core.h"
+struct ar_s;
+void art_tint(const struct ar_s *ramp);           /* the shades the next art_load draws in (cores/artrecolor_core.h); 0 = as the cover was made */
 #define ART_SLOT 7u
 int  art_load(const char *path);                  /* TIMG_OK or a TIMG_E_* code; nothing is drawn on an error */
 void art_draw(uint32_t dx, uint32_t dy);          /* the loaded cover at (dx,dy), centred in a 128 x 128 box */

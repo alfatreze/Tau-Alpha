@@ -13,7 +13,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 SRC = ROOT / "themes" / "set" / "builtin.json"
 OUT = ROOT / "fw2" / "cores" / "theme_seeds.h"
-FLAGS = {"mono": 1, "foot_text": 2}
+FLAGS = {"mono": 1, "foot_text": 2, "art": 8, "art4": 16}
 FIELDS = "bg surface track text dim faint accent on_accent chrome on_chrome on_chrome_dim chrome_active ok warn danger clip error pill base".split()
 MODES = ("dark", "light")
 ACC_MAX, NAME = 11, 12

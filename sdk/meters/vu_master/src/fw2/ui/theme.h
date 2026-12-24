@@ -47,6 +47,8 @@ struct tg_theme_s;
 void        theme_user_load(void);              /* once, after the saved data is read */
 int         theme_user_save(void);              /* 0 = could not */
 uint32_t    theme_user_first(void);
+struct ar_s;
+int         theme_art_ramp(struct ar_s *a);     /* 1 = the theme in use redraws album covers in its shades (cores/artrecolor_core.h) */
 void        theme_reapply(void);                /* the colours of the current theme changed */
 /* the THEM section loader (theme_file.c): fills the file themes; the built-in theme 0 supplies the roles a file does not carry */
 void        theme_file_load(const uint8_t *base, uint32_t total);

@@ -8,6 +8,7 @@
 #include "../cores/theme_seeds.h"           /* th_builtin[] (generated) and theme_gen_core.h */
 #define TM_FN static __attribute__((unused)) P2_COLD_TEXT
 #include "../cores/thememaker_core.h"
+#include "../cores/artrecolor_core.h"
 #include "../transport/ustate.h"
 #ifndef TH_USER_AT
 #define TH_USER_AT 0xA457B000u                /* the user themes while the player runs: free PSRAM above the lyrics, not the heap */
@@ -35,6 +36,12 @@ P2_COLD_TEXT const char *theme_accent_name(uint32_t i, uint32_t a)
     return *s ? s : th_builtin_acc[i];
 }
 uint32_t theme_user_first(void) { return TH_BUILTIN_N; }
+/* 1 and *a filled when the theme in use redraws album covers in its own shades (a card theme never does) */
+P2_COLD_TEXT int theme_art_ramp(ar_t *a)
+{
+    const tg_theme_t *const t = theme_seed(th_theme);
+    return t && ar_ramp(a, t, th_pol ? 1u : 0u, th_role[TR_ACCENT]);
+}
 P2_COLD_TEXT tm_set_t *theme_user_set(void) { return ustate_present() ? USER : 0; }
 P2_COLD_TEXT void theme_user_load(void) { tm_load(USER, (const uint8_t *)USER, ustate_themes_load((uint8_t *)USER, TM_BYTES)); }
 P2_COLD_TEXT int theme_user_save(void) { return ustate_themes_save((const uint8_t *)USER, tm_length(USER)); }

@@ -13,6 +13,8 @@
 #define TG_NAME 12u                          /* including the NUL */
 #define TG_MONO 1u                           /* one hue only: the sound map's clip cell is another shade, never a contrasting hue */
 #define TG_FOOT_TEXT 2u                      /* the lit footer icon takes the footer's text colour, not the accent */
+#define TG_ART 8u                            /* album covers are redrawn in the theme's shades (cores/artrecolor_core.h) */
+#define TG_ART4 16u                          /* ... in four flat shades, the handheld look */
 #define TG_EXACT 4u                          /* a user theme: the picked colours are drawn as picked (the editor suggests a readable one, it does not impose it) */
 typedef struct { uint16_t bg, text, chrome, onchrome, zone[3], acc[TG_ACC_MAX]; } tg_mode_t;
 typedef struct { char name[TG_NAME]; uint8_t flags, n_acc, floor_acc, floor_dim, floor_zone, pad; tg_mode_t m[2]; } tg_theme_t;   /* floors: contrast x 10 */
