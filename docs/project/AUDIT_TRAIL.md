@@ -18247,3 +18247,12 @@ Evidence: HOST-ONLY (host tests, both firmware builds, and pictures of the playe
 - Pictures: `docs/specs/features/library/img/library_built_2026-12-24.png` and `grid_built_2026-12-24.png`. They come from the screen preview of main (`tools/screens`) with stand-ins for the 0.9 functions, kept in the git-ignored
   `work/screens`; the committed preview needs the same additions when main and rtl-0.9 are merged.
 - To check on a Pocket: a glitch in the sound when the library loads a cover, the speed of the two grids, the star glyph.
+
+## B-1489 (2026-12-24): DEV 278 installed, with a left-ear-only track for the crossfeed (branch rtl-0.9)
+
+Evidence: HOST-ONLY (package, card copy verified by SHA-256). DEV 278 has NOT been run on a Pocket yet.
+
+- DEV 278 = firmware fe8f678f (B-1488) with the bitstream of DEV 277 (no new fit). Installed on the card Pock at the owner's request with the 12 language files; backup `work/card-backups/20261224-183002`.
+- Test track `ZZ Tau Test/01 Left Ear Only.flac`: two minutes, 300 and 600 Hz in the left channel, the right channel silent (checked after encoding). Expected: OFF leaves the right ear silent, STRONG puts the tone there more quietly.
+- The shared library index was rebuilt with `tools/tau_library.py` (first proven to reproduce the card's old index byte for byte): one track more, no existing track id moved. The index has a new build id, so favorites and
+  statistics kept by DEV 277 and older ask for a sync with Tau Omega; DEV 278 starts with its own empty file.
