@@ -249,6 +249,7 @@ test-host:
 	$(PYTHON) sim/test_release_factory_presets.py
 	$(PYTHON) sim/test_waterfall_golden.py
 	$(PYTHON) sim/test_meter_wasm_golden.py
+	@if command -v node >/dev/null 2>&1; then $(PYTHON) sim/test_screens_preview.py; else echo "SKIP screen preview comparison: node is not installed"; $(PYTHON) tools/screens/build.py --check; fi
 	$(PYTHON) sim/test_toolchain.py
 	$(PYTHON) sim/test_p2_name_paths.py
 	$(PYTHON) sim/test_name_matrix.py

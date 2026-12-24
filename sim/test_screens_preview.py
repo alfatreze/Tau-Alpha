@@ -10,7 +10,8 @@ from PIL import Image
 ROOT = Path(__file__).resolve().parents[1]; T = ROOT / "tools/screens"
 NAMES = ("menu", "meters_dark", "meters_light", "configure_bars", "nowplaying_text", "nowplaying_foot")
 def release_bin(td):
-    zips = sorted((ROOT / "release").glob("alfatreze.TAU_[0-9]*.zip"), key=lambda p: p.name)
+    git = subprocess.run(["git", "-C", str(ROOT), "rev-parse", "--path-format=absolute", "--git-common-dir"], capture_output=True, text=True).stdout.strip()   # a worktree has no zips: use the main checkout's
+    zips = [z for d in [ROOT] + ([Path(git).parent] if git else []) for z in sorted((d / "release").glob("alfatreze.TAU_[0-9]*.zip"), key=lambda p: [int(n) for n in p.name.split("_")[1].split(".")])][-1:]
     if not zips: return None
     p = Path(td) / "tau-packs.bin"; p.write_bytes(zipfile.ZipFile(zips[-1]).read("Assets/tau/alfatreze.TAU/tau-packs.bin")); return p
 fails = subprocess.run([sys.executable, str(T / "build.py"), "--check"]).returncode
