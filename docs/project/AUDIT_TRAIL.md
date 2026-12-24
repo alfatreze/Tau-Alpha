@@ -18256,3 +18256,13 @@ Evidence: HOST-ONLY (package, card copy verified by SHA-256). DEV 278 has NOT be
 - Test track `ZZ Tau Test/01 Left Ear Only.flac`: two minutes, 300 and 600 Hz in the left channel, the right channel silent (checked after encoding). Expected: OFF leaves the right ear silent, STRONG puts the tone there more quietly.
 - The shared library index was rebuilt with `tools/tau_library.py` (first proven to reproduce the card's old index byte for byte): one track more, no existing track id moved. The index has a new build id, so favorites and
   statistics kept by DEV 277 and older ask for a sync with Tau Omega; DEV 278 starts with its own empty file.
+
+## B-1490 (2026-12-24): DEV 278 on a Pocket: crossfeed confirmed, library approved (branch rtl-0.9)
+
+Evidence: PRODUCT-HARDWARE-OBSERVED (owner report on a Pocket, four screenshots, the save file read back from the card).
+
+- Crossfeed CONFIRMED by the owner with the left-ear-only track of B-1489. This closes the open effect check of B-1486.
+- Library: "perfect" (owner). The screenshots show the NOW PLAYING row with the small cover, the counts, a playlist opened on its playing track, and the favorites star. "Everything else working as expected" covers the list handed over
+  (cover load, grid speed, favorites after Quit and after sleep); the owner did not report on each one separately.
+- The save file on the card is sound after the session: 1 favorite, 319 s listened, 4 tracks played, bound to the new index.
+- Seen in the screenshots: a long playlist name is cut after 31 characters although the row has room for more.
