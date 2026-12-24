@@ -18102,3 +18102,10 @@ Evidence: host tests over a simulated screen, and firmware builds; nothing run o
 Evidence: owner-approved drawing, host tests and firmware builds; nothing run on a Pocket.
 
 - While seeking: a white, taller marker on the target, the stretch between the playing position and the target dimmed (as on Now Playing), and the times in place of the title line. The bar keeps its 2 px.
+
+## B-1472 (2026-12-24): TAU DEV 275 installed on the card; crossfeed fit queued (branch rtl-0.9)
+
+Evidence: card write verified by hash and by the card check; FIT queued, not finished; NOT run on a Pocket.
+
+- `tools/install_dev_core.py` installed alfatreze.TAU DEV 275 (themes and editor, fullscreen seek; bitstream `userfav-s1`, DIAG=1 firmware) after the owner approved it: 0 errors, 0 warnings, nothing removed, `tau-user.bin` seeded, ejected. Backup `work/card-backups/20261224-000117`.
+- `apdt` job `fit-1798068276-userslot-xfeed-s1` (`tools/userslot_xfeed_qsf_append.txt`, seed 1, sources of `7af13aa5`) queued behind another job.
