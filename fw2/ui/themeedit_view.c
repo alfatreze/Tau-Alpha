@@ -4,6 +4,7 @@
 #include "themeedit_view.h"
 #include "../platform/mmio.h"
 #include "theme.h"
+#include "lang.h"
 #include "views.h"
 #include "regions.h"
 #include "helios.h"
@@ -80,7 +81,7 @@ P2_COLD_TEXT static void save(void)
 P2_COLD_TEXT static void footer(const char *hint)          /* the hints sit on the theme's own footer, with its lit and unlit colours beside them */
 {
     gfx_rect(0, 332, GFX_W, 28, UI_CHROME);
-    gfx_text(12, 338, hint, ink(UI_ON_CHROME, UI_CHROME), UI_CHROME);
+    (void)ui_text(12, 338, hint, ink(UI_ON_CHROME, UI_CHROME), UI_CHROME);
     gfx_rect(GFX_W - 48, 340, 12, 12, UI_ON_CHROME_DIM);          /* an unlit and a lit footer icon */
     gfx_rect(GFX_W - 24, 340, 12, 12, UI_CHROME_ACTIVE);
 }
@@ -105,8 +106,8 @@ P2_COLD_TEXT static void line(uint32_t y, const char *s, const char *value, int 
     const uint16_t bg = on ? ACC : BG;
     gfx_rect(8, y, GFX_W - 16, ROW_H, BG);
     if (on) round_rect(8, y, GFX_W - 16, ROW_H, 5, bg);
-    gfx_text(20, y + 3, s, on ? UI_ON_ACCENT : FG, bg);
-    if (value) gfx_text(GFX_W - 20 - gfx_text_width(value), y + 3, value, on ? UI_ON_ACCENT : DIM, bg);
+    (void)ui_text(20, y + 3, s, on ? UI_ON_ACCENT : FG, bg);
+    if (value) (void)ui_text(GFX_W - 20 - ui_text_width(value), y + 3, value, on ? UI_ON_ACCENT : DIM, bg);
 }
 P2_COLD_TEXT static void swatch(uint32_t y, uint16_t c, uint16_t on)
 {
@@ -115,14 +116,15 @@ P2_COLD_TEXT static void swatch(uint32_t y, uint16_t c, uint16_t on)
 P2_COLD_TEXT static void head(const char *title)
 {
     gfx_rect(0, 0, GFX_W, TOP_Y, BG);
-    gfx_text(20, 8, title, ACC, BG);
-    if (ed.note) gfx_text(GFX_W - 20 - gfx_text_width(ed.note), 8, ed.note, UI_RED, BG);
+    ui_lang_ensure();
+    (void)ui_text(20, 8, title, ACC, BG);
+    if (ed.note) (void)ui_text(GFX_W - 20 - ui_text_width(ed.note), 8, ed.note, UI_RED, BG);
 }
 P2_COLD_TEXT static void draw_list(void)
 {
     const tm_set_t *s = theme_user_set();
     head("MY THEMES");
-    if (!s) { gfx_text(20, 60, "NOT AVAILABLE ON THIS CORE", DIM, BG); footer("B BACK"); return; }
+    if (!s) { (void)ui_text(20, 60, "NOT AVAILABLE ON THIS CORE", DIM, BG); footer("B BACK"); return; }
     line(TOP_Y, "NEW FROM THE CURRENT THEME", 0, ed.sel == 0u);
     for (uint32_t i = 0; i < s->n; i++) line(TOP_Y + (i + 1u) * ROW_H, s->t[i].name, 0, ed.sel == i + 1u);
     footer(ed.sel ? "A EDIT  B BACK" : "A NEW  B BACK");
@@ -191,10 +193,10 @@ P2_COLD_TEXT static void draw_pick(void)
         }
     const uint16_t raw = *tm_colour(t, th_pol, ed.which, th_pal), idea = tm_suggest(t, th_pol, ed.which, th_pal);
     gfx_rect(0, 270, GFX_W, 62, BG);
-    gfx_text(20, 274, "SELECTED", DIM, BG);
+    (void)ui_text(20, 274, "SELECTED", DIM, BG);
     if (idea == raw) chip(20, 294, GFX_W - 40, 32, 5, raw, BG);
     else {
-        gfx_text(208, 274, "Y  EASIER TO READ", DIM, BG);
+        (void)ui_text(208, 274, "Y  EASIER TO READ", DIM, BG);
         chip(20, 294, 176, 32, 5, raw, BG); chip(204, 294, 176, 32, 5, idea, BG);
     }
     footer(ed.refine ? "A USE  B GRID  L R HUE" : "A USE  B CANCEL  X REFINE");

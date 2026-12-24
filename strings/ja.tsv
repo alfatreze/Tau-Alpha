@@ -57,3 +57,32 @@ LANGUAGE	言語
 ENGLISH	英語
 JAPANESE	日本語
 CHINESE	中国語
+NAME	名前
+BACKGROUND	背景
+TEXT	文字
+FOOTER	下部バー
+FOOTER TEXT	下部の文字
+ACCENTS	アクセント色一覧
+METER LOW	メーター低
+METER MIDDLE	メーター中
+METER HIGH	メーター高
+RECOLOR COVERS	ジャケットの色変え
+DELETE THEME	テーマを削除
+COULD NOT SAVE	保存できません
+NOT AVAILABLE ON THIS CORE	このコアでは使えません
+NEW FROM THE CURRENT THEME	今のテーマから新規作成
+B BACK	B 戻る
+A EDIT  B BACK	A 編集  B 戻る
+A NEW  B BACK	A 新規  B 戻る
+A AGAIN	もう一度 A
+A NEW ACCENT  B DONE	A 色を追加  B 完了
+X AGAIN TO REMOVE	もう一度 X で削除
+A EDIT  X REMOVE  L R MOVE	A 編集  X 削除  L R 移動
+< > CHOOSE  B DONE	< > 選択  B 完了
+A CHANGE  B DONE	A 変更  B 完了
+SELECTED	選択中
+Y  EASIER TO READ	Y  読みやすく
+A USE  B GRID  L R HUE	A 決定  B 一覧  L R 色相
+A USE  B CANCEL  X REFINE	A 決定  B 取消  X 微調整
+8 THEMES IS THE MOST	テーマは8個まで
+THE LAST ONE STAYS	最後の1色は残ります

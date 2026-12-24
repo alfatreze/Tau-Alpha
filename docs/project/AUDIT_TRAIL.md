@@ -18137,3 +18137,12 @@ Evidence: host tests and firmware builds; nothing run on a Pocket; no language f
 - Only the Settings menu is drawn translated. The METERS list, theme editor, browser, Now Playing, Help and About are still English.
 - Heap: diag0 19248 B, diag1 16288 B (floors 18112, 15168).
 - Not run: the card read on a Pocket, drawing on real hardware, the packaging of the two language files.
+
+## B-1476 (2026-12-24): theme editor in Japanese and Chinese; Noto licence recorded (branch rtl-0.9)
+
+Evidence: host tests and firmware builds; nothing run on a Pocket.
+
+- The theme editor's titles, rows, values and hints go through `ui/lang.c`; 29 more strings per language (DRAFT, not reviewed by a native reader). The name keyboard is still English.
+- Noto Sans CJK (OFL 1.1): `third_party/font/OFL-NotoSansCJK.txt` and an ATTRIBUTIONS row. Source: the notofonts/noto-cjk repository, `Sans/OTF/Japanese/NotoSansCJKjp-Regular.otf`, SHA-256 starts 68a3fc98800b2a27, downloaded with the owner's approval to the main checkout's ignored `work/fonts/`.
+- Language files built into `work/lang/` (not committed). Both use the Japanese-region font, so the Chinese file draws some characters the Japanese way; a Simplified-region font is still needed for release.
+- The licence text must also ship with any release that carries the language files (not yet in the packager).

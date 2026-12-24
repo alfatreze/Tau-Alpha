@@ -102,6 +102,7 @@ No endorsement by HarpMudd, RealNetworks, Rasmus Andersson, Analogue, or other u
 | Tau (Apache-2.0; releases up to v0.7.5: MIT) | [LICENSE](../../LICENSE) |
 | HarpMudd MP3 Player (MIT; its code was replaced by 2026-12) | the upstream repository's `LICENSE` ([HarpMudd.mp3player](https://github.com/harpmudd/HarpMudd.mp3player)) |
 | Space Grotesk (OFL 1.1) | `third_party/font/OFL-SpaceGrotesk.txt` |
+| Noto Sans CJK (OFL 1.1): glyphs drawn from it are in the language files `tau-lang-ja.bin` / `tau-lang-zh.bin`; the font itself is not in the repository | `third_party/font/OFL-NotoSansCJK.txt` |
 | Tamzen / Tamsyn | `third_party/font/LICENSE-Tamzen` |
 | VexRiscv (MIT) | `third_party/vexriscv/LICENSE` |
 | agg23 analogue-pocket-utils (MIT, 2022) | `third_party/agg23/LICENSE-analogue-pocket-utils` |
