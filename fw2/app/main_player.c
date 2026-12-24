@@ -21,6 +21,7 @@
 #include "../transport/sleep_resume.h"
 #include "../transport/browser.h"
 #include "../cores/lyrics_row.h"
+#include "../ui/lang.h"
 #include "../ui/views.h"
 #include "../ui/chapters_view.h"
 #include "../transport/ustate.h"
@@ -177,6 +178,7 @@ int main(void)
 #endif
         loops++; counters_publish_pass(loops, keys);
         (void)counters_uptime_tick(now, CLK_HZ);                                             /* every pass: mc_update needs a call at least every 64 s, which the Info and Report pages alone do not give */
+        ui_lang_ensure();
         if (theme_take_changed() | font_take_changed()) views_refresh();                                                 /* a colour, theme or mode change repaints the view in place */
         ustate_tick();                                                                      /* play statistics, screen on or off */
         lyrics_service();                                                                   /* the lyrics meter's words, when it asked */

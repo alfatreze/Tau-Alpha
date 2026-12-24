@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright 2026 alfatreze
 #pragma GCC optimize ("Os")   /* not on a hot path: smaller code is what the 192 KB link needs */
+#include "../cores/trstr_core.h"
 #include "browser.h"
 #include "../platform/mmio.h"
 #include "../platform/platform.h"
@@ -30,7 +31,7 @@ static void refresh_list(void)
 {
     br_lv_t *l = br_cur(&b);
     static const char *const names[12] = { "LIBRARY", "ARTISTS", "ALBUMS", "ALBUMS", "TRACKS", "ALL TRACKS", "PLAYLISTS", "PLAYLIST", "FAVORITES", "MOST PLAYED", "RECENT", "PLAYLIST" };
-    cp(view.head, names[l->kind < 12u ? l->kind : 0u], sizeof view.head);
+    cp(view.head, gfx_str(names[l->kind < 12u ? l->kind : 0u]), sizeof view.head);
     if (l->kind == BK_ULIST) { const ul_t *u = ustate_lists(); if (u && l->parent < ul_count(u)) (void)ul_name(u, l->parent, view.head, sizeof view.head); }
     view.sel = l->sel; view.top = l->top; view.count = l->count; view.depth = b.depth; view.n = 0;
     int trk = track_rows(l->kind);
@@ -45,6 +46,7 @@ P2_COLD_TEXT static void title_of(uint32_t id, char *out, uint32_t cap) { char x
 P2_COLD_TEXT static void row_text(uint32_t i, const char *pre, const char *s)
 {
     uint32_t n = 0;
+    pre = gfx_str(pre); s = gfx_str(s);
     for (; *pre && n + 1u < sizeof view.rows[0]; pre++) view.rows[i][n++] = *pre;
     for (; *s && n + 1u < sizeof view.rows[0]; s++) view.rows[i][n++] = *s;
     view.rows[i][n] = 0; view.is_track[i] = view.has_ch[i] = view.is_fav[i] = 0;
@@ -88,7 +90,7 @@ P2_COLD_TEXT static void head_row(void)          /* the row's name as the headin
     library_br_text(l->kind, l->parent, l->sel, t, sizeof t);
     uint32_t i = 0; for (; t[i] && i + 1u < sizeof view.head; i++) view.head[i] = t[i]; view.head[i] = 0;
 }
-P2_COLD_TEXT static void set_head(const char *s) { uint32_t i = 0; for (; s[i] && i + 1u < sizeof view.head; i++) view.head[i] = s[i]; view.head[i] = 0; }
+P2_COLD_TEXT static void set_head(const char *s) { uint32_t i = 0; s = gfx_str(s); for (; s[i] && i + 1u < sizeof view.head; i++) view.head[i] = s[i]; view.head[i] = 0; }
 P2_COLD_TEXT static void refresh_menu(void)
 {
     static const char *const label[7] = { "PLAY NEXT", "ADD TO QUEUE", "FAVORITE", "ADD TO PLAYLIST", "REMOVE FROM PLAYLIST", "RENAME", "DELETE" };
@@ -217,7 +219,7 @@ P2_COLD_TEXT static void refresh_queue(void)
     if (ui.qsel >= u->n) ui.qsel = (uint16_t)(u->n ? u->n - 1u : 0u);
     if (ui.qsel < ui.qtop) ui.qtop = ui.qsel;
     if (ui.qsel >= ui.qtop + BROWSER_ROWS - 1u) ui.qtop = (uint16_t)(ui.qsel - (BROWSER_ROWS - 2u));     /* one row is kept for "THEN" */
-    { static const char q[] = "UP NEXT"; uint32_t i = 0; for (; q[i]; i++) view.head[i] = q[i]; view.head[i] = 0; }
+    { const char *const q = gfx_str("UP NEXT"); uint32_t i = 0; for (; q[i]; i++) view.head[i] = q[i]; view.head[i] = 0; }
     uint32_t r = 0;
     for (uint32_t i = ui.qtop; i < u->n && r < BROWSER_ROWS - 1u; i++, r++) { title_of(u->id[i], t, sizeof t); row_text(r, "", t); }
     if (!u->n) row_text(r++, "", "NOTHING QUEUED: X ON A TRACK");
@@ -234,7 +236,7 @@ static void refresh(void)
     else if (ui.page == PG_PICK) refresh_pick();
     else if (ui.page == PG_DEL) refresh_del();
     else refresh_list();
-    if (ui.note) { uint32_t i = 0; for (; ui.note[i] && i + 1u < sizeof view.head; i++) view.head[i] = ui.note[i]; view.head[i] = 0; }
+    if (ui.note) set_head(ui.note);
     view.page = ui.page;
     view.gen++;
 }
@@ -243,10 +245,10 @@ P2_COLD_TEXT static void note_added(uint32_t n, int next)
 {
     if (!n) { ui.note = "QUEUE FULL (256)"; return; }
     if (n == 1u) { ui.note = next ? "PLAYING NEXT" : "ADDED TO QUEUE"; return; }
-    char *o = ui.num; const char *a = "ADDED "; while (*a) *o++ = *a++;
+    char *o = ui.num; const char *a = gfx_str("ADDED "); while (*a) *o++ = *a++;
     char d[6]; uint32_t k = 0; do { d[k++] = (char)('0' + n % 10u); n /= 10u; } while (n);
     while (k) *o++ = d[--k];
-    a = " TRACKS"; while (*a) *o++ = *a++; *o = 0;
+    a = gfx_str(" TRACKS"); while (*a) *o++ = *a++; *o = 0;
     ui.note = ui.num;
 }
 P2_COLD_TEXT static void menu_key(uint32_t edge)
@@ -355,7 +357,7 @@ void chapters_row(uint32_t i, char *title, uint32_t cap, char *time)
     const uint32_t k = cl.first + cl.top + i, rate = library_rate(ch_track) ? library_rate(ch_track) : 44100u;
     library_chapter_title(k, title, cap);
     if (!title[0]) {                                                                         /* no title: CHAPTER n */
-        uint32_t n = 0, v = cl.top + i + 1u, d = 1u; static const char w[] = "CHAPTER ";
+        uint32_t n = 0, v = cl.top + i + 1u, d = 1u; const char *const w = gfx_str("CHAPTER ");
         for (; w[n]; n++) title[n] = w[n];
         while (v / d >= 10u) d *= 10u;
         for (; d; d /= 10u) title[n++] = (char)('0' + (v / d) % 10u);

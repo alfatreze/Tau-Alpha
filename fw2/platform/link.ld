@@ -121,7 +121,7 @@ SECTIONS {
 	.psram_state (NOLOAD) : { __psram_state_start = .; *(.psram_state .psram_state.*) . = ALIGN(4); __psram_state_end = .; } > psram_state
 	/* .text.mp3v2_hot.*: the MP3 decoder's hot loops (fw2/decode/mp3v2/spectrum.h MP3V2_HOT), sorted by key so each loop is one contiguous run in the I$ */
 	.text   : { KEEP(*(.text._start)) *(SORT_BY_NAME(.text.mp3v2_hot.*)) *(.text .text.*) } > ram
-	.rodata : { *(.rodata .rodata.*) *(.srodata .srodata.*) } > ram
+	.rodata : { _rodata_start = .; *(.rodata .rodata.*) *(.srodata .srodata.*) _rodata_end = .; } > ram
 	.data   : { *(.data .data.*) *(.sdata .sdata.*) } > ram
 	.bss    : { __bss_start = .; *(.bss .bss.*) *(.sbss .sbss.*) *(COMMON) __bss_end = .; } > ram
 	. = ALIGN(16);

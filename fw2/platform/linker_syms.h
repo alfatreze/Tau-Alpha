@@ -10,6 +10,7 @@ extern char _stack_top, _stack_size;            /* top of on-chip RAM and the st
 extern char _ring_start;                        /* the audio ring's buffer (on-chip, below the stack) */
 extern char _tag_start;                         /* the 4 KB tag zone (below the ring): the target of every card read into on-chip RAM */
 extern char _cold_start, _cold_end;             /* the cold image's load range (PSRAM, fw2/stream/cold.c) */
+extern char _rodata_start, _rodata_end;         /* the constants in BRAM; with the cold range, where built-in strings live (ui/lang.c) */
 extern char _cold_img_size;                     /* the cold image's size in bytes (the address IS the size) */
 extern uint32_t __psram_state_start[], __psram_state_end[];   /* the PSRAM state section (MTR_STATE, never initialised by the image) */
 #endif

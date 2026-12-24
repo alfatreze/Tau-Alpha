@@ -49,7 +49,7 @@ static const sf_field_t sf_table[SF_COUNT] = {
     /* the tuning pool: slot A = words 8..11 (persist ids 20..23), slot B = words 16, 17, 18, 21 (ids 27, 28, 29 and 33); 31 bits each (cores/tune_core.h) */
     SF_T31(8u), SF_T31(9u), SF_T31(10u), SF_T31(11u), SF_T31(16u), SF_T31(17u), SF_T31(18u), SF_T31(21u),
     { 2u, 16u, 2u,  0u, 3u,   0u  },   /* headphone crossfeed: 0 off, 1 light, 2 medium, 3 strong (cores/xfeed_core.h) */
-    { 2u, 18u, 2u,  0u, 2u,   0u  },   /* menu language: 0 English, 1 Japanese, 2 Chinese (ui/lang.c) */
+    { 2u, 18u, 4u,  0u, 12u,  0u  },   /* menu language: 0 English, then ja zh fr de es it pt nl sv da no fi (ui/lang.h) */
     /* the last played track (cores/lastplayed_core.h): words 19 and 20 = persist ids 31 and 32 (a record that fails its check is ignored) */
     SF_T31(19u), SF_T31(20u),
 };

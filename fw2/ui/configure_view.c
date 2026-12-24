@@ -40,7 +40,7 @@ static void rebuild(void) { cf_build(&cf, (const cf_pd_t *)def()->pd, def()->np,
 static void paint_all(void)
 {
     gfx_rect(0, 0, GFX_W, GFX_H, BG);
-    char t[32] = "CONFIGURE: "; uint32_t n = 11; for (const char *s = def()->name; *s && n < 30u; s++) t[n++] = *s; t[n] = 0;
+    char t[56]; uint32_t n = 0; for (const char *h = gfx_str("CONFIGURE: "); *h && n < 30u; h++) t[n++] = *h; for (const char *s = def()->name; *s && n < 54u; s++) t[n++] = *s; t[n] = 0;
     gfx_text(20, 4, t, UI_ACCENT, BG);
     meters_enter(PREV_X, PREV_Y, PREV_W, PREV_H);
     dirty = 1;

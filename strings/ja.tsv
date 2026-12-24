@@ -1,6 +1,49 @@
-# SPDX-License-Identifier: Apache-2.0
-# Copyright 2026 alfatreze
-# ja menu text: English (the key, exactly as in the firmware) <TAB> translation. DRAFT, not reviewed by a native reader.
+# ja: menu text (tools/gen_strings.py). Draft, not reviewed by a native reader. English key, a tab, the translation.
+UP DOWN  A OPEN  LEFT RIGHT CHANGE	上下  A 開く  左右 変更
+UP DOWN  A PICK  B BACK	上下  A 決定  B 戻る
+B BACK  START CLOSE	B 戻る  START 閉じる
+B OR START CLOSE	B か START で閉じる
+UP DOWN MOVE	上下 移動
+A PLAY  X REMOVE  Y SAVE  B BACK	A 再生  X 削除  Y 保存  B 戻る
+UP DOWN MOVE  LEFT RIGHT PAGE  X MENU	上下 移動  左右 ページ  X メニュー
+A ADD HERE  B BACK	A ここに追加  B 戻る
+A CHOOSE  B BACK	A 選択  B 戻る
+SELECT+UP DOWN SORT  SELECT+X CLEAR	SELECT+上下 並替  SELECT+X 消去
+A PLAY  B BACK  L R QUEUE  Y CHAPTERS	A 再生  B 戻る  L R キュー  Y 章
+A OPEN OR PLAY  B BACK  L R QUEUE	A 開く/再生  B 戻る  L R キュー
+A PRESS  B DELETE  X SPACE  Y CASE	A 押す  B 削除  X 空白  Y 大小
+A TYPE  B DELETE  X SPACE  Y CASE	A 入力  B 削除  X 空白  Y 大小
+SELECT KEYBOARD  R1 DONE	SELECT キーボード  R1 完了
+SELECT T9 PAD  R1 DONE	SELECT T9パッド  R1 完了
+UP DOWN  SCROLL	上下  スクロール
+UP DOWN PAGE   B BACK	上下 ページ   B 戻る
+UP DOWN MOVE  LEFT RIGHT PAGE	上下 移動  左右 ページ
+A PLAY FROM HERE  B BACK	A ここから再生  B 戻る
+UP DOWN ROW  L R ADJUST  L1 R1 PRESET	上下 行  L R 調整  L1 R1 プリセット
+UP DOWN ROW  L R PRESET	上下 行  L R プリセット
+X A/B  Y RESET  B BACK	X A/B  Y リセット  B 戻る
+B BACK	B 戻る
+THIS BITSTREAM HAS NO HALCYON ENGINE	このビットストリームにHalcyonはありません
+UP DOWN CHANNEL  LEFT RIGHT CHANGE	上下 チャンネル  左右 変更
+A OK  B CANCEL	A OK  B 取消
+ANY KEY  BACK	どれかのボタン  戻る
+UP DOWN  LEFT RIGHT CHANGE	上下  左右 変更
+A RESET OR PICK  X EXPORT  B BACK	A 初期化/決定  X 書出し  B 戻る
+UP DOWN  A SET  X CONFIGURE	上下  A 決定  X 詳細設定
+NEEDS A NEWER TAU: CANNOT PICK	新しいTAUが必要: 選べません
+NEEDS A NEWER TAU: NO SETTINGS	新しいTAUが必要: 設定なし
+THIS METER HAS NO SETTINGS	このメーターに設定はありません
+CANNOT OPEN THIS METER	このメーターを開けません
+A EDIT  B BACK	A 編集  B 戻る
+A NEW  B BACK	A 新規  B 戻る
+A NEW ACCENT  B DONE	A 色を追加  B 完了
+X AGAIN TO REMOVE	もう一度 X で削除
+A EDIT  X REMOVE  L R MOVE	A 編集  X 削除  L R 移動
+< > CHOOSE  B DONE	< > 選択  B 完了
+A CHANGE  B DONE	A 変更  B 完了
+A USE  B GRID  L R HUE	A 決定  B 一覧  L R 色相
+A USE  B CANCEL  X REFINE	A 決定  B 取消  X 微調整
+UP DOWN  B BACK  SEL+START REPORT	上下  B 戻る  SEL+START レポート
 MENU	メニュー
 APPEARANCE	外観
 METERS	メーター
@@ -11,14 +54,34 @@ CONTROLS	操作
 HELP	ヘルプ
 ABOUT	このアプリについて
 INFO	情報
+HALCYON EQ	Halcyon EQ
+CHAPTERS	チャプター
+MY THEMES	マイテーマ
+LIBRARY	ライブラリ
+ARTISTS	アーティスト
+ALBUMS	アルバム
+TRACKS	曲
+ALL TRACKS	すべての曲
+PLAYLISTS	プレイリスト
+PLAYLIST	リスト
+FAVORITES	お気に入り
+MOST PLAYED	よく聴く曲
+RECENT	最近の曲
+UP NEXT	次に再生
+ADD TO PLAYLIST	プレイリストに追加
+DELETE THIS PLAYLIST?	このプレイリストを削除?
+RENAME PLAYLIST	プレイリスト名の変更
+NEW PLAYLIST	新規プレイリスト
+THEME NAME	テーマ名
 THEME	テーマ
 ACCENT	アクセント色
 MODE	モード
 ALBUM ART	アルバムアート
 SCREEN BLANK	画面オフ
 FONT	フォント
-MY THEMES	マイテーマ
+LANGUAGE	言語
 VOLUME	音量
+REPLAYGAIN	ReplayGain
 CROSSFEED	クロスフィード
 REPEAT	リピート
 SHUFFLE	シャッフル
@@ -26,8 +89,6 @@ TIME STRETCH (MP3)	タイムストレッチ (MP3)
 SPEED (MP3)	再生速度 (MP3)
 SEEK STEP	シーク幅
 SKIP SILENCE	無音をスキップ
-CHECK	チェック
-REPORT	レポート
 OFF	オフ
 ON	オン
 TRACK	曲
@@ -41,6 +102,8 @@ DARK	ダーク
 NORMAL	標準
 PITCH	ピッチ
 STRETCH	音程維持
+N/A	なし
+SOON	準備中
 1 MIN	1分
 5 MIN	5分
 10 MIN	10分
@@ -49,11 +112,63 @@ STRETCH	音程維持
 30 S	30秒
 60 S	60秒
 120 S	120秒
-UP DOWN  A PICK  B BACK	上下  A 決定  B 戻る
-UP DOWN  A OPEN  LEFT RIGHT CHANGE	上下  A 開く  左右 変更
-B BACK  START CLOSE	B 戻る  START 閉じる
-B OR START CLOSE	B か START で閉じる
-LANGUAGE	言語
+PLAY NEXT	次に再生
+ADD TO QUEUE	キューに追加
+FAVORITE	お気に入りに追加
+UNFAVORITE	お気に入り解除
+REMOVE FROM PLAYLIST	プレイリストから削除
+RENAME	名前を変更
+DELETE	削除
+NOTHING QUEUED: X ON A TRACK	キューは空: 曲の上で X
+NOTHING HERE YET	まだ何もありません
+COULD NOT SAVE	保存できません
+PLAYLIST IS FULL	プレイリストが満杯です
+ADDED TO PLAYLIST	プレイリストに追加済み
+NO ROOM	空きがありません
+PLAYLIST CREATED	プレイリストを作成しました
+PLAYLIST DELETED	プレイリストを削除しました
+FAVORITES NOT AVAILABLE	お気に入りは使えません
+REMOVED FROM FAVORITES	お気に入りを解除しました
+QUEUE FULL (256)	キューが満杯 (256)
+PLAYING NEXT	次に再生します
+ADDED TO QUEUE	キューに追加しました
+REMOVED	削除しました
+NOTHING TO SAVE	保存する内容がありません
+FILE NOT FOUND	ファイルが見つかりません
+ADDED 	追加 
+THEN: 	次: 
+CHAPTER 	章 
+CONFIGURE: 	設定: 
+Abc	Abc
+ABC	ABC
+abc	abc
+0 space	0 空白
+delete	削除
+Aa	Aa
+SELECT	SELECT
+EQ	EQ
+SELECT A TRACK	曲を選んでください
+PRESS SELECT	SELECT を押す
+MP3 UNIT FAILED	MP3ユニット異常
+A  HELP	A ヘルプ
+WARMTH	温かみ
+BASS	低音
+VOCAL	ボーカル
+PUNCH	パンチ
+SIBILANCE	歯擦音
+AIR	空気感
+NO UNIT	なし
+PREAMP -	プリ -
+ DB  17 HZ HIGH-PASS ON	 DB  17 HZ ハイパス
+ DB  FLAT: BYPASS	 DB  フラット: バイパス
+COLOUR	色
+PRESET	プリセット
+RESET TO PRESET	プリセットに戻す
+RED	赤
+GREEN	緑
+BLUE	青
+THIS METER WAS STOPPED	このメーターは停止しました
+IT DID NOT RUN CLEANLY	正常に動作しませんでした
 NAME	名前
 BACKGROUND	背景
 TEXT	文字
@@ -65,21 +180,193 @@ METER MIDDLE	メーター中
 METER HIGH	メーター高
 RECOLOR COVERS	ジャケットの色変え
 DELETE THEME	テーマを削除
-COULD NOT SAVE	保存できません
+A AGAIN	もう一度 A
 NOT AVAILABLE ON THIS CORE	このコアでは使えません
 NEW FROM THE CURRENT THEME	今のテーマから新規作成
-B BACK	B 戻る
-A EDIT  B BACK	A 編集  B 戻る
-A NEW  B BACK	A 新規  B 戻る
-A AGAIN	もう一度 A
-A NEW ACCENT  B DONE	A 色を追加  B 完了
-X AGAIN TO REMOVE	もう一度 X で削除
-A EDIT  X REMOVE  L R MOVE	A 編集  X 削除  L R 移動
-< > CHOOSE  B DONE	< > 選択  B 完了
-A CHANGE  B DONE	A 変更  B 完了
-SELECTED	選択中
-Y  EASIER TO READ	Y  読みやすく
-A USE  B GRID  L R HUE	A 決定  B 一覧  L R 色相
-A USE  B CANCEL  X REFINE	A 決定  B 取消  X 微調整
 8 THEMES IS THE MOST	テーマは8個まで
 THE LAST ONE STAYS	最後の1色は残ります
+REFINE  HUE 	微調整  色相 
+SELECTED	選択中
+Y  EASIER TO READ	Y  読みやすく
+HELP 	ヘルプ 
+ADD MUSIC	音楽を追加
+WHERE THINGS ARE	ファイルの場所
+WITHOUT TAU OMEGA	Tau Omega を使わない場合
+Tau Omega puts music on the card and	Tau Omega はカードに音楽を入れ、
+builds the library TAU needs.	TAU 用のライブラリを作ります。
+1  Get it (Mac, Windows, Linux):	1  入手 (Mac, Windows, Linux):
+2  Put the SD card in your computer	2  SDカードをPCに入れる
+3  Open Tau Omega, pick your music	3  Tau Omega を開き、音楽の
+   folder and press Sync	   フォルダーを選び Sync
+4  Eject the card and start TAU	4  カードを取り出し TAU 起動
+Details: the Help tab of Tau Omega,	詳細: Tau Omega の Help タブ、
+On the card:	カード上:
+  music, covers, tau-library.tdb	  音楽、画像、tau-library.tdb
+  what TAU saves (delete to reset)	  TAU の保存データ (削除で初期化)
+  Menu + Start screenshots	  Menu + Start の画面写真
+TAU Preview reads the same music.	TAU Preview も同じ音楽を読みます。
+A library error shows its code; the	ライブラリのエラーはコードを表示。
+Tau Omega help explains each one.	Tau Omega のヘルプに説明があります。
+Python 3 and the project repo work:	Python 3 とリポジトリでも可能:
+It copies, converts, verifies and	コピー、変換、検証を行い、
+writes the library.	ライブラリを書き込みます。
+Tau Omega is the easy way. Details:	Tau Omega が簡単です。詳細:
+or docs/guide/MEDIA_AND_TOOLS.md	docs/guide/MEDIA_AND_TOOLS.md も
+NO LIBRARY	ライブラリなし
+ERROR	エラー
+0 TRACKS	0曲
+CAN'T OPEN	開けません
+NO LIBRARY FOUND	ライブラリがありません
+CAN'T READ LIBRARY	ライブラリを読めません
+LIBRARY IS EMPTY	ライブラリが空です
+FILES NOT FOUND	ファイルが見つかりません
+tau-library.tdb missing	tau-library.tdb がない
+The card has no index.	カードに索引がありません。
+The index is damaged	索引が壊れているか、
+or from another version.	別バージョンのものです。
+No MP3 or FLAC found	作成時に MP3 や FLAC が
+when it was built.	見つかりませんでした。
+Tracks are missing	カードに曲が
+from the card.	足りません。
+1  Get Tau Omega for your computer	1  PC に Tau Omega を入れる
+2  Sync your music to this card	2  このカードに音楽を同期
+3  Put the card back, start TAU	3  カードを戻し TAU を起動
+Press A for the step by step help.	A で手順ヘルプを表示します。
+Sync again with Tau Omega to	Tau Omega で再同期すると、
+rebuild the library on this card.	ライブラリを作り直せます。
+Your music files are not touched.	音楽ファイルは変更されません。
+Add music, then sync again with	音楽を追加してから、
+Tau Omega to rebuild the library.	Tau Omega で再同期します。
+Supported: MP3 and FLAC.	対応形式: MP3 と FLAC
+The library may belong to another	ライブラリは別のコアやカードの
+core or card. Sync again with	可能性があります。再同期して
+Tau Omega to rebuild it here.	Tau Omega で作り直してください。
+LEFT / RIGHT	左 / 右
+HOLD LEFT/RIGHT	左/右 長押し
+UP / DOWN	上 / 下
+SEL + UP/DOWN	SEL + 上/下
+SEL + LEFT/RIGHT	SEL + 左/右
+SEL + L	SEL + L
+SEL + X	SEL + X
+SEL + Y	SEL + Y
+SEL + B	SEL + B
+START + X	START + X
+START + Y	START + Y
+MENU > METERS	メニュー>メーター
+SEL + START	SEL + START
+MENU > SHUFFLE	メニュー>シャッフル
+LIBRARY: Y	ライブラリ: Y
+A / RIGHT	A / 右
+B / LEFT	B / 左
+START	START
+PLAY / PAUSE	再生 / 一時停止
+RESTART TRACK	曲の頭出し
+PREV / NEXT	前 / 次
+SCRUB SEEK	早送り/巻戻し
+NEXT METER	次のメーター
+EQ PRESET	EQプリセット
+ACCENT COLOUR	アクセント色
+PREV/NEXT ALBUM	前/次のアルバム
+SEEK 1 S	1秒シーク
+REPEAT MODE	リピート切替
+METER PRESET	メーターの設定
+FULLSCREEN METER	全画面メーター
+INFO PAGE	情報ページ
+SETTINGS	設定
+METER CONFIGURE	メーター詳細設定
+CHAPTERS (BOOK)	チャプター (本)
+A SET  X CONFIGURE	A 決定  X 詳細設定
+REPORT GRID	レポート画面
+OFF / ON	オフ / オン
+MENU: OPEN	メニュー: 開く
+MENU: BACK	メニュー: 戻る
+MENU: CLOSE	メニュー: 閉じる
+VERSION	バージョン
+BUILD	ビルド
+CHANNEL	チャンネル
+HARDWARE	ハードウェア
+MADE BY	作者
+WEBSITE	ウェブサイト
+LICENCE	ライセンス
+FORMAT	形式
+EQUALISER	イコライザー
+SPEED	再生速度
+TRACKS PLAYED	再生した曲
+LISTENED	再生時間
+METER	メーター
+THEMES	テーマ
+EQ PRESETS	EQプリセット
+SETTINGS FILE	設定ファイル
+CARD READS	カード読込
+RUNNING FOR	稼働時間
+PLAYING NOW	再生中
+LOOK AND FEEL	見た目
+ON THE CARD	カード内
+HEALTH	動作状態
+CREDITS AND LICENCES	クレジットとライセンス
+TAU	TAU
+RELEASE	リリース
+STABLE	安定版
+PREVIEW	プレビュー版
+DEV	開発版
+ PITCH CHANGES	 音程が変化
+ PITCH KEPT	 音程維持
+ TRACK	 曲
+ TRACKS	 曲
+CANNOT BE READ (CODE 	読み込めません (コード 
+NOT LOADED: SYNC WITH TAU OMEGA	未読込: Tau Omega で同期
+ CUSTOM	 個は自作
+8 BUILT IN, 	内蔵8個、
+ YOURS	 個は自作
+BIN REFUSED (CODE 	BIN 拒否 (コード 
+WINAMP BARS ONLY	Winamp バーのみ
+ METER	 メーター
+ METERS	 メーター
+ (A METER FAILED)	 (異常あり)
+CARRIED OVER FROM AN OLDER VERSION	旧バージョンから引き継ぎ
+OK	OK
+NEWER VERSION: NOT USED	新しい版: 未使用
+NOT LOADED: 2 METERS ONLY	未読込: メーター2種のみ
+NOT AVAILABLE: 2 METERS ONLY	使用不可: メーター2種のみ
+ON: SAVED WHEN YOU QUIT	オン: 終了時に保存
+NO DROPOUTS	音切れなし
+ DROPOUT SINCE START	 回の音切れ (起動後)
+ DROPOUTS SINCE START	 回の音切れ (起動後)
+NO ERRORS	エラーなし
+ ERROR (RETRIED)	 件のエラー (再試行)
+ ERRORS (RETRIED)	 件のエラー (再試行)
+ SEC	 秒
+ MIN	 分
+ H 	 時間 
+MP3 DECODER: MERA (OWN CODE, APACHE-2.0)	MP3デコーダー: Mera (自作, Apache-2.0)
+FONTS: TAMZEN, SPACE GROTESK (OPEN)	フォント: Tamzen, Space Grotesk (公開)
+PLAYER BASE: HARPMUDD (MIT)	プレーヤー基盤: HARPMUDD (MIT)
+PLATFORM: ANALOGUE POCKET	対応機種: Analogue Pocket
+SETTINGS > HELP EXPLAINS THE BUTTONS	ボタン説明は 設定 > ヘルプ
+SELECT+START: A SUPPORT REPORT	SELECT+START: サポートレポート
+SEND IT WITH A BUG REPORT	不具合報告に添付してください
++ NEW PLAYLIST	+ 新しいプレイリスト
+A DELETE    B KEEP	A 削除    B 残す
+32 PLAYLISTS IS THE MOST	プレイリストは32個まで
+SHUFFLE ALL	全曲シャッフル
+(TWO FILES MATCH)	(2ファイルが一致)
+(FILE MISSING)	(ファイルなし)
+APACHE-2.0, PARTS KEEP THEIR OWN	APACHE-2.0 ほか
+CHECK	チェック
+REPORT	レポート
+CYMO RESAMPLER	CYMO リサンプラー
+16-BIT I2S SLOT	16ビット I2S
+ACCEPT ALL RATES	全レートを許可
+PACK NOT RUNNING	パックは停止中
+CUSTOM	カスタム
+ACCENT 1	アクセント 1
+ACCENT 2	アクセント 2
+ACCENT 3	アクセント 3
+ACCENT 4	アクセント 4
+ACCENT 5	アクセント 5
+ACCENT 6	アクセント 6
+ACCENT 7	アクセント 7
+ACCENT 8	アクセント 8
+ACCENT 9	アクセント 9
+ACCENT 10	アクセント 10
+ACCENT 11	アクセント 11

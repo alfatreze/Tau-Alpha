@@ -12,6 +12,9 @@
 #include "../stream/library.h"
 #include "../aout/aout.h"
 #include "../aout/halcyon.h"
+#include "../gfx/gfx.h"
+#include "../ui/lang.h"
+#define AB_TR(s) gfx_str(s)
 #include "../cores/about_core.h"
 #include "../cores/helios_core.h"
 #include "../cores/monoclock_core.h"
@@ -47,7 +50,7 @@ static void gather(about_in_t *in)
     in->quality[i] = 0;
     in->rg_mode = (uint8_t)p->rg_mode; in->eq = halcyon_name(); in->tempo_q8 = p->tempo_q8; in->varispeed = (uint8_t)p->varispeed; in->volume = p->volume;
     in->theme = theme_name(th_theme); in->light = th_pol; in->colour = theme_accent_name(th_theme, th_pal);
-    in->font = font_names[font_cur < 4u ? font_cur : 0u]; in->meter = meters_def(meters_cur())->name; in->art_on = np_art_on;
+    in->font = ui_lang_cjk() ? "NOTO SANS" : font_names[font_cur < 4u ? font_cur : 0u]; in->meter = meters_def(meters_cur())->name; in->art_on = np_art_on;
     uint32_t run = 0, err = 0, file = 0, seen = 0;
 #if P2_PACKS
     meters_pack_info(&run, &err, &file, &seen);

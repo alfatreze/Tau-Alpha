@@ -20,7 +20,7 @@ def build(td, mutant):
         a = src.index("    const uint32_t t0 = cycles();\n    do {"); b = src.index("    art_probe_raw = r;")
         src = src[:a] + "    { const uint32_t t = cycles(); while ((uint32_t)(cycles() - t) < 512u) { } if (gfx_mb_read(dst, &r)) return TIMG_E_MAILBOX; }\n" + src[b:]
     (d / "art/art.c").write_text(src)
-    for f in ("art/art.h", "platform/mmio.h", "platform/platform.h", "platform/linker_syms.h", "gfx/gfx.h", "stream/slot.h", "cores/bytes_core.h", "cores/timg_core.h", "cores/stream_core.h", "cores/theme_gen_core.h", "cores/artrecolor_core.h"): (d / f).write_text((ROOT / "fw2" / f).read_text())
+    for f in ("art/art.h", "platform/mmio.h", "platform/platform.h", "platform/linker_syms.h", "gfx/gfx.h", "cores/trstr_core.h", "stream/slot.h", "cores/bytes_core.h", "cores/timg_core.h", "cores/stream_core.h", "cores/theme_gen_core.h", "cores/artrecolor_core.h"): (d / f).write_text((ROOT / "fw2" / f).read_text())
     h = (ROOT / "sim/p2_art_probe_harness.c").read_text().replace('"../fw2/art/art.c"', '"../art/art.c"').replace('"../fw2/platform/platform.h"', '"../platform/platform.h"')
     (d / "sim/h.c").write_text(h)
     exe = d / "h"

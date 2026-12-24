@@ -93,6 +93,15 @@ def add_factory_presets(src: Path, media_platform: str):
     return len(files)
 
 
+def add_languages(src: Path, media_platform: str, fonts_dir):
+    """The menu languages (tools/build_lang.py) go next to the library, with the licence of the glyphs they carry."""
+    import build_lang
+    try:
+        return len(build_lang.build_all(src / "Assets" / media_platform / "common", build_lang.default_fonts(fonts_dir)))
+    except ValueError as e:
+        sys.exit(f"languages: {e}")
+
+
 def check_factory_presets(names, read, media_platform: str):
     """the zip (its name list and a reader) holds every factory preset file, byte for byte, and no other file under tau-presets/ (B-982). Returns the number of files."""
     import install_factory_presets as ifp
@@ -151,6 +160,7 @@ def main():
     ap.add_argument("--previous-release", help="the tag of the --previous zips (checked against their version, date and the CHANGELOG)")
     ap.add_argument("--bitstream-version", help="CORE_VERSION of --rbf when it has no fit manifest (<rbf>.json)")
     ap.add_argument("--test", action="store_true", help="also run make test-host")
+    ap.add_argument("--fonts", type=Path, default=ROOT / "work/fonts", help="the folder with the Japanese and Chinese fonts (tools/build_lang.py)")
     ap.add_argument("--player2", action="store_true", help="ship Player 2 (fw2/): TWO cores, the normal build and the Diagnostic Build (D-U02), each packaged by "
                     "tools/package_dev_build.py --semver --variant player2 (--diagnostic-core for the second); the old firmware is not built")
     args = ap.parse_args()
@@ -229,6 +239,7 @@ def finish(args, jobs, rbf, raw, date, channel, ch):
     media = ch["platforms"][-1]                                          # the platform whose common/ holds the media library (TAU's: a Preview core reads it in place)
     for core_id, src, rom in jobs:
         if args.player2: print(f"  {core_id}: {add_factory_presets(src, media)} factory preset files under Assets/{media}/common/{PRESET_DIR}/")
+        if args.player2: print(f"  {core_id}: {add_languages(src, media, args.fonts)} language files under Assets/{media}/common/")
         z = make_zip(src, tau_layout.zip_name(core_id, version, date))
         n = verify(z, core_id, version, raw, rom, args.player2, media)
         sums.append(f"{sha(z)}  {z.name}")

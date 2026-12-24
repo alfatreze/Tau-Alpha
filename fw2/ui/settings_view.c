@@ -64,6 +64,9 @@ static void pull(void)
     { const uint32_t xf = mp3play_xfeed_get(); if (vals[V_XFEED] != xf) { vals[V_XFEED] = xf; dirty = 1; } }
     if (vals[V_FONT] != font_cur) { vals[V_FONT] = font_cur; dirty = 1; }
     if (vals[V_LANG] != ui_lang()) { vals[V_LANG] = ui_lang(); dirty = 1; }
+    /* Japanese and Chinese are drawn with their own font whatever is chosen: the FONT row says so and does not open */
+    static const char *const noto[] = { "NOTO SANS" };
+    mg_set_choice(V_FONT, ui_lang_cjk() ? noto : mg_ft_opt, ui_lang_cjk() ? 1u : 4u);
     if (vals[V_ACCEPT_ALL] != mp3play_accept_all) { vals[V_ACCEPT_ALL] = mp3play_accept_all; dirty = 1; }
 }
 static void put_num(char *o, uint32_t v)
@@ -82,7 +85,7 @@ static void value_text(const mg_row_t *r, char *o)
     case RK_SOON: s = "SOON"; break;
     default: s = ""; break;
     }
-    while (*s && n < 15u) o[n++] = *s++;
+    for (s = gfx_str(s); *s && n < 39u; ) o[n++] = *s++;
     o[n] = 0;
 }
 
@@ -147,21 +150,20 @@ void settings_view_draw(void)
     const char *title = pg == PG_CHOICE ? mg_pages[menu.page[d - 1u]].rows[menu.sel[d - 1u]].label : mg_pages[pg].title;
     if (pg == PG_CHOICE && menu.choice_val[d] == V_METER) { meterlist_draw(title, top, menu.sel[d], n, vals[V_METER]); return; }       /* the METER list draws its whole page: title, rows, position, hints */
     gfx_rect(0, 0, GFX_W, TOP_Y, BG);
-    ui_lang_ensure();
-    (void)ui_text(20, 6, title, ACC, BG);
+    gfx_text(20, 6, title, ACC, BG);
     for (uint32_t k = 0; k < MG_VIS; k++) {
         const uint32_t i = top + k, y = TOP_Y + k * ROW_H;
         if (i >= n) { gfx_rect(0, y, GFX_W, ROW_H, BG); continue; }
         const int on = i == menu.sel[d];
         const uint16_t bg = on ? ACC : BG;
-        char v[24]; const char *label;
+        char v[40]; const char *label;
         if (pg == PG_CHOICE) { label = mg_choices[menu.choice_val[d]].opt[i]; v[0] = vals[menu.choice_val[d]] == i ? '*' : 0; v[1] = 0; }
         else { const mg_row_t *r = &mg_pages[pg].rows[i]; label = r->label; value_text(r, v); }
         const int soon = pg != PG_CHOICE && mg_pages[pg].rows[i].kind == RK_SOON;
         gfx_rect(0, y, GFX_W, ROW_H, bg);
-        (void)ui_text(24, y + 9, label, on ? UI_ON_ACCENT : (soon ? OFFC : FG), bg);
-        const uint32_t vx = v[0] ? GFX_W - 24 - ui_text_width(v) : GFX_W - 24u;
-        if (v[0]) (void)ui_text(vx, y + 9, v, on ? UI_ON_ACCENT : (soon ? OFFC : DIM), bg);
+        gfx_text(24, y + 9, label, on ? UI_ON_ACCENT : (soon ? OFFC : FG), bg);
+        const uint32_t vx = v[0] ? GFX_W - 24 - gfx_text_width(v) : GFX_W - 24u;
+        if (v[0]) gfx_text(vx, y + 9, v, on ? UI_ON_ACCENT : (soon ? OFFC : DIM), bg);
         /* the accent's colour beside its name: on the ACCENT row, and on every row of the ACCENT list */
         const int list = pg == PG_CHOICE && menu.choice_val[d] == V_COLOUR;
         if (list || (pg != PG_CHOICE && mg_pages[pg].rows[i].kind == RK_CHOICE && mg_pages[pg].rows[i].arg == V_COLOUR)) {
@@ -173,8 +175,8 @@ void settings_view_draw(void)
     /* the gap under the last row too: eight rows end at y 306, the hints start at 322, and the 16 px between kept a strip of the old screen (owner's screenshot
      * 2026-11-12) */
     { const uint32_t ye = TOP_Y + MG_VIS * ROW_H; gfx_rect(0, ye, GFX_W, 360u - ye, BG); }
-    (void)ui_text(20, 322, pg == PG_CHOICE ? "UP DOWN  A PICK  B BACK" : "UP DOWN  A OPEN  LEFT RIGHT CHANGE", DIM, BG);
-    (void)ui_text(20, 340, d ? "B BACK  START CLOSE" : "B OR START CLOSE", DIM, BG);
+    gfx_text(20, 322, pg == PG_CHOICE ? "UP DOWN  A PICK  B BACK" : "UP DOWN  A OPEN  LEFT RIGHT CHANGE", DIM, BG);
+    gfx_text(20, 340, d ? "B BACK  START CLOSE" : "B OR START CLOSE", DIM, BG);
 }
 
 /* The option lists that depend on the build and on tau-assets.bin: the colours, the themes (built-in then file themes) and the meters. Called once at boot after the assets are read. */

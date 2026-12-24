@@ -98,10 +98,16 @@ void gfx_char_stash(uint32_t x, uint32_t y, uint32_t g, uint16_t fg, uint16_t bg
     REG_WR(R_FB_ADDR, y * GFX_STRIDE + x);
     FB_GO(OP_CHAR | ((g & 0x7Fu) << 3) | ((g >> 7) << 15));
 }
+const char *(*gfx_tr)(const char *s);
+uint32_t (*gfx_wide)(uint32_t x, uint32_t y, const uint8_t **s, uint16_t fg, uint16_t bg);
+static inline int wide_at(const char *s) { return gfx_wide && (uint8_t)((uint8_t)s[0] - 1u) < 0x1Fu && (uint8_t)s[1] >= 0x80u; }
 uint32_t gfx_text_width(const char *s)
 {
     uint32_t w = 0;
-    for (; *s; s++) w += adv_of(glyph_of(*s));
+    for (s = gfx_str(s); *s; s++) {
+        if (wide_at(s)) { w += 16u; s++; }
+        else w += adv_of(glyph_of(*s));
+    }
     return w;
 }
 
@@ -110,7 +116,15 @@ uint32_t gfx_text(uint32_t x, uint32_t y, const char *s, uint16_t fg, uint16_t b
     if (y + GFX_CELL_H > GFX_H) return x;
     gt_note(&gfx_touch, y, GFX_CELL_H);
     set_colors(fg, bg);
-    for (; *s; s++) {
+    for (s = gfx_str(s); *s; s++) {
+        if (wide_at(s)) {
+            const uint8_t *p = (const uint8_t *)s;
+            x = gfx_wide(x, y, &p, fg, bg);
+            if (p == (const uint8_t *)s) break;                   /* no room left */
+            s = (const char *)p - 1;
+            set_colors(fg, bg);
+            continue;
+        }
         uint32_t g = glyph_of(*s);
         if (x + 16u > GFX_W) break;      /* a cell past column 400 lands in the next scanline's memory: never draw one */
         wait_fifo();

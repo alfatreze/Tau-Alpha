@@ -37,6 +37,7 @@ int slot_read_blocking(uint32_t slot, uint32_t off, uint32_t dst_off, uint32_t l
 }
 int slot_open_path(uint32_t slot, const char *path) { (void)slot; (void)path; return 0; }
 uint8_t slot_err;
+const char *(*gfx_tr)(const char *s);                    /* cores/trstr_core.h; gfx/gfx.c owns it in the firmware */
 #include "../fw2/stream/library.c"
 #include "../fw2/transport/browser.c"
 static uint8_t plmem[UL_CAP]; static ul_t pl = { plmem, 0 }; static int saves;

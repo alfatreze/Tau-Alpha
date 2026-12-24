@@ -50,6 +50,7 @@ static uint32_t bar_sx = UI_NONE32;                   /* the seek bar's drawn wi
 static void put(uint32_t slot, uint32_t x, uint32_t y, const char *s, uint16_t fg, uint32_t max_w, int mode, uint16_t bg)
 {
     char buf[40]; uint32_t n = 0;
+    s = gfx_str(s);
     for (; s[n] && n + 1u < sizeof buf; n++) buf[n] = s[n];
     buf[n] = 0;
     while (n && gfx_text_width(buf) > max_w) buf[--n] = 0;               /* cut to fit; a proportional font, so by measuring */
@@ -62,6 +63,7 @@ static void put(uint32_t slot, uint32_t x, uint32_t y, const char *s, uint16_t f
 }
 static void put_scroll(uint32_t slot, uint32_t x, uint32_t y, const char *s, uint16_t fg, uint32_t max_w, uint16_t bg)
 {
+    s = gfx_str(s);
     if (gfx_text_width(s) <= max_w) { mq_reset(&mq[slot]); put(slot, x, y, s, fg, max_w, 0, bg); return; }
     const uint32_t sig = mq_sig(s), ms = (uint32_t)(cycles() / (CLK_HZ / 1000u));
     uint32_t k = mq[slot].sig == sig ? mq[slot].k : 0u;

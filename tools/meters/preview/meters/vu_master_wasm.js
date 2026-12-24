@@ -7,10 +7,11 @@
  "clang": "Apple clang version 21.0.0 (clang-2100.5.3.3)",
  "sources": {
   "fw2/cores/meter_core.h": "f80df5cbbfbd0f1e5777c144c07666211219d2c3904168b3d014ff2d700af864",
+  "fw2/cores/trstr_core.h": "afa8a15275ccd547caf00e1151d68662f8ce1a0c4423353f226fe2923bcd9a56",
   "fw2/cores/vu_master_core.h": "2c1e9a5c22400006c5c2da75311a2de1f877289682dbe6fdad25e2238d7cdaa8",
   "fw2/generated/meter_presets.h": "7fccc1c9401d1de6cc59e5a61b812c698836158f5f8feadd2d584655fcc1cf4d",
   "fw2/generated/vu_segment_table.h": "d89b873ce334a99b32365d193e84e7f734753050ef9ac7f64821b77ceb2b1f20",
-  "fw2/gfx/gfx.h": "72db1e970d80d5ab2b435c19187182d59f10d398dbcacb919eb4763337ea5d6a",
+  "fw2/gfx/gfx.h": "4c60eeaa9a4f0675e4b2f845092c9289e5f0cf77d34289eb6284c76a5e2f1f20",
   "fw2/ui/meter.h": "53c43df5e4597ebd0d2478181f9feb7ac50e24fdbe0b21c37795aed3b1ca4854",
   "fw2/ui/meter_vu_master.c": "7dd4ae95ee3c8fcae2ba463dbe3ed2ff0b0bba054d90499734686a9d4f3aad65",
   "fw2/ui/theme.h": "649f05bb997b77b24d8362127962aa9593ab73c2b5475e538b1928953f1c5835",

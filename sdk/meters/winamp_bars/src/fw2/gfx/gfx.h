@@ -4,6 +4,7 @@
 #ifndef P2_GFX_H
 #define P2_GFX_H
 #include <stdint.h>
+#include "../cores/trstr_core.h"
 #define GFX_W 400u
 #define GFX_H 360u
 #define GFX_STRIDE 512u
@@ -14,6 +15,10 @@ void gfx_rect_stash(uint32_t x, uint32_t y, uint32_t w, uint32_t h, uint16_t col
 /* Draws the string with its full 16 px cells (foreground and background, so nothing underneath needs erasing). Stops before a cell would cross the right edge. Returns the x after the last glyph. */
 uint32_t gfx_text(uint32_t x, uint32_t y, const char *s, uint16_t fg, uint16_t bg);
 uint32_t gfx_text_width(const char *s);
+/* Menu language. ui/lang.c sets gfx_tr (a built-in string -> its translation; anything else, a track title included, comes back as it is) and gfx/cjk.c sets gfx_wide,
+ * which draws a run of the two-byte codes of characters beyond Latin-1 (a byte 0x01..0x1F, then a byte 0x80..0xFF; 16 px each) and moves *s past what it drew. Both are
+ * 0 until set. gfx_text and gfx_text_width apply both; gfx_str is for code that copies or cuts a built-in string before drawing it. */
+extern uint32_t (*gfx_wide)(uint32_t x, uint32_t y, const uint8_t **s, uint16_t fg, uint16_t bg);
 /* Mailbox access to the framebuffer's SDRAM (two 16-bit pixels per 32-bit word) and the draw engine's palette blit. All of these are off the hot path.
  * The columns 400..511 of every row are never displayed: the cells there are scratch. */
 #define GFX_CELL_X 480u

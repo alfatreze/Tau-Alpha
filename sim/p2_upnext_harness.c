@@ -14,6 +14,7 @@ static uint32_t pad;
 #include "../fw2/platform/mmio.h"
 #include "../fw2/platform/platform.h"
 #define cycles() 1u
+const char *(*gfx_tr)(const char *s);                    /* cores/trstr_core.h; gfx/gfx.c owns it in the firmware */
 #include "../fw2/transport/browser.c"
 static queue_t q; static un_t up; static uint16_t ids[16], orig[16]; static uint32_t favs, played = 0xFFFF;
 uint8_t lib_state = 1; lp_t lp;

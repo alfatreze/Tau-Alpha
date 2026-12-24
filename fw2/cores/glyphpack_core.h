@@ -51,6 +51,11 @@ GP_FN const uint8_t *gp_find(const gp_t *g, uint32_t cp)
     }
     return 0;
 }
+/* the i-th glyph in code point order, or 0: what a language file's two-byte codes name */
+GP_FN const uint8_t *gp_at(const gp_t *g, uint32_t i)
+{
+    return i < g->count ? g->base + GP_HEAD + 8u * g->count + gp_le32(g->base + GP_HEAD + 4u * g->count + 4u * i) : 0;
+}
 /* 16 x 16 palette indices 0..15, row by row */
 GP_FN void gp_expand(const gp_t *g, const uint8_t *cell, uint8_t *idx)
 {

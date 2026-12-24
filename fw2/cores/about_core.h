@@ -24,7 +24,10 @@ typedef struct {
     uint8_t  has_stats; uint32_t played, listened_s;          /* play statistics (the user-state file): tracks of this library ever played, total time listened */
 } about_in_t;
 
-static inline uint32_t ab_str(char *d, uint32_t n, uint32_t cap, const char *s) { while (*s && n + 1u < cap) d[n++] = *s++; d[n] = 0; return n; }
+#ifndef AB_TR
+#define AB_TR(s) (s)                        /* the page sets the menu language's lookup */
+#endif
+static inline uint32_t ab_str(char *d, uint32_t n, uint32_t cap, const char *s) { s = AB_TR(s); while (*s && n + 1u < cap) d[n++] = *s++; d[n] = 0; return n; }
 static inline uint32_t ab_num(char *d, uint32_t n, uint32_t cap, uint32_t v)
 {
     char t[11]; uint32_t k = 0; do { t[k++] = (char)('0' + v % 10u); v /= 10u; } while (v && k < 10u);

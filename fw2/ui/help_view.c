@@ -33,11 +33,11 @@ void help_view_draw(void)
     dirty = 0;
     const hp_page_t *pg = &hp_pages[hp.page];
     gfx_rect(0, 0, GFX_W, GFX_H, BG);
-    char t[40]; uint32_t n = 0;
-    const char *h = "HELP ";
+    char t[80]; uint32_t n = 0;
+    const char *h = gfx_str("HELP ");
     while (*h) t[n++] = *h++;
     t[n++] = (char)('1' + hp.page); t[n++] = '/'; t[n++] = (char)('0' + HP_PAGES); t[n++] = ' '; t[n++] = ' ';
-    for (const char *s = pg->title; *s && n < 39u; s++) t[n++] = *s;
+    for (const char *s = gfx_str(pg->title); *s && n < 79u; s++) t[n++] = *s;
     t[n] = 0;
     gfx_text(20, 6, t, ACC, BG);
     for (uint32_t i = 0; i < pg->n; i++) {

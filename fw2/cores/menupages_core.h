@@ -56,11 +56,13 @@ static const char *const mg_rg_opt[] = { "OFF", "TRACK", "ALBUM" }, *const mg_rp
                          *const mg_sp_pitch[] = { "0.85X", "0.95X", "1.10X", "1.20X", "1.30X", "1.50X", "1.75X", "2.00X" },        /* Pitch: varispeed, the pitch follows */
                          *const mg_sp_stretch[] = { "1.10X", "1.25X", "1.50X", "1.75X", "2.00X" },                                 /* Stretch: pitch-preserving time stretch */
                          *const mg_sk_opt[] = { "10 S", "30 S", "60 S", "120 S" },
-                         *const mg_lg_opt[] = { "ENGLISH", "日本語", "中文" };          /* each language in its own name (gfx/cjk.c has these glyphs built in) */
+/* each language in its own name; the 0x1F codes are built in (gfx/cjk.h): Japanese, Chinese */
+                         *const mg_lg_opt[] = { "ENGLISH", "\x1F\x82\x1F\x83\x1F\x84", "\x1F\x80\x1F\x81",
+                         "FRAN\xC7" "AIS", "DEUTSCH", "ESPA\xD1" "OL", "ITALIANO", "PORTUGU\xCA" "S", "NEDERLANDS", "SVENSKA", "DANSK", "NORSK", "SUOMI" };
 static const char *const mg_mode_opt[] = { "DARK", "LIGHT" }, *const mg_bl_opt[] = { "OFF", "1 MIN", "5 MIN", "10 MIN", "30 MIN" };
 /* The option lists of THEME, COLOUR and METER depend on the build and the files on the card: the firmware sets them (mg_set_choice) before the first draw. */
 static mg_choice_t mg_choices[V_COUNT] = { [V_RG] = { mg_rg_opt, 3 }, [V_REPEAT] = { mg_rp_opt, 3 }, [V_STRETCH] = { mg_st_opt, 3 }, [V_FONT] = { mg_ft_opt, 4 }, [V_XFEED] = { mg_xf_opt, 4 },
-                                           [V_LANG] = { mg_lg_opt, 3 },
+                                           [V_LANG] = { mg_lg_opt, 13 },
                                            [V_SPEED] = { mg_sp_normal, 1 }, [V_SEEKSTEP] = { mg_sk_opt, 4 }, [V_MODE] = { mg_mode_opt, 2 }, [V_BLANK] = { mg_bl_opt, 5 } };
 /* The speed list follows the Time Stretch mode (0 Normal, 1 Pitch, 2 Stretch). */
 static inline void mg_speed_for_mode(uint32_t mode)

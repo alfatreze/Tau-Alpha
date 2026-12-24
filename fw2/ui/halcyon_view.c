@@ -136,11 +136,11 @@ void halcyon_view_draw(void)
     const int32_t atten = halcyon_curve_get(db);
     plot(db);
     for (uint32_t i = 0; i < 6u; i++) row(i, i + 1u == sel);
-    char t[44], *q = t; const uint32_t tenths = ((uint32_t)atten * 10u) / 8u;
-    const char *a = "PREAMP -"; while (*a) *q++ = *a++;
+    char t[80], *q = t; const uint32_t tenths = ((uint32_t)atten * 10u) / 8u;
+    const char *a = gfx_str("PREAMP -"); while (*a) *q++ = *a++;
     dec(q, tenths / 10u); while (*q) q++; *q++ = '.'; dec(q, tenths % 10u); while (*q) q++;
     const char *b = (atten || halcyon_ctl(0) || halcyon_ctl(1) || halcyon_ctl(2) || halcyon_ctl(3) || halcyon_ctl(4) || halcyon_ctl(5)) ? " DB  17 HZ HIGH-PASS ON" : " DB  FLAT: BYPASS";
-    while (*b) *q++ = *b++; *q = 0;
+    for (b = gfx_str(b); *b; ) *q++ = *b++; *q = 0;
     gfx_text(HP_X, FOOT_Y + 2u, t, FAINT, BG);
     gfx_text(20, 322, sel ? "UP DOWN ROW  L R ADJUST  L1 R1 PRESET" : "UP DOWN ROW  L R PRESET", DIM, BG);
     gfx_text(20, 340, "X A/B  Y RESET  B BACK", DIM, BG);

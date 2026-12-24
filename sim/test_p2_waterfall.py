@@ -18,7 +18,7 @@ def run(mutant):
         if mutant == "caps": a = "#define WF_COLS 67u"; assert a in src; src = src.replace(a, "#define WF_COLS 48u").replace("#define WF_ROWS 54u", "#define WF_ROWS 40u")
         if mutant == "scatter": a = "q = (uint32_t)spec[band] >> 4;"; assert a in src; src = src.replace(a, "q = (uint32_t)spec[(band * 7u + 3u) & 15u] >> 4;")
         (d / "fw2/ui/meter_waterfall_grid.c").write_text(src)
-        for f in ("ui/meter.h", "ui/theme.h", "gfx/gfx.h", "generated/meter_presets.h", "cores/ramp_core.h", "cores/meter_core.h", "ui/meter_grid.h", "cores/cellgrid_core.h"): (d / "fw2" / f).write_text((ROOT / "fw2" / f).read_text())
+        for f in ("ui/meter.h", "ui/theme.h", "gfx/gfx.h", "cores/trstr_core.h", "generated/meter_presets.h", "cores/ramp_core.h", "cores/meter_core.h", "ui/meter_grid.h", "cores/cellgrid_core.h"): (d / "fw2" / f).write_text((ROOT / "fw2" / f).read_text())
         if mutant == "nogrid":
             hp = d / "fw2/ui/meter_grid.h"; hs = hp.read_text(); a = "m->pal[0] = rc_ramp(bg, accent, 1u, 7u);"; assert a in hs; hp.write_text(hs.replace(a, "m->pal[0] = bg;"))
         (d / "sim/h.c").write_text((ROOT / "sim/p2_waterfall_harness.c").read_text())

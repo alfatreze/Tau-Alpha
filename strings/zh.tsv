@@ -1,6 +1,49 @@
-# SPDX-License-Identifier: Apache-2.0
-# Copyright 2026 alfatreze
-# zh menu text: English (the key, exactly as in the firmware) <TAB> translation. DRAFT, not reviewed by a native reader.
+# zh: menu text (tools/gen_strings.py). Draft, not reviewed by a native reader. English key, a tab, the translation.
+UP DOWN  A OPEN  LEFT RIGHT CHANGE	上下  A 打开  左右 更改
+UP DOWN  A PICK  B BACK	上下  A 选定  B 返回
+B BACK  START CLOSE	B 返回  START 关闭
+B OR START CLOSE	B 或 START 关闭
+UP DOWN MOVE	上下 移动
+A PLAY  X REMOVE  Y SAVE  B BACK	A 播放  X 移除  Y 保存  B 返回
+UP DOWN MOVE  LEFT RIGHT PAGE  X MENU	上下 移动  左右 翻页  X 菜单
+A ADD HERE  B BACK	A 添加到此  B 返回
+A CHOOSE  B BACK	A 选择  B 返回
+SELECT+UP DOWN SORT  SELECT+X CLEAR	SELECT+上下 排序  SELECT+X 清空
+A PLAY  B BACK  L R QUEUE  Y CHAPTERS	A 播放  B 返回  L R 队列  Y 章节
+A OPEN OR PLAY  B BACK  L R QUEUE	A 打开/播放  B 返回  L R 队列
+A PRESS  B DELETE  X SPACE  Y CASE	A 按下  B 删除  X 空格  Y 大小写
+A TYPE  B DELETE  X SPACE  Y CASE	A 输入  B 删除  X 空格  Y 大小写
+SELECT KEYBOARD  R1 DONE	SELECT 键盘  R1 完成
+SELECT T9 PAD  R1 DONE	SELECT T9键盘  R1 完成
+UP DOWN  SCROLL	上下  滚动
+UP DOWN PAGE   B BACK	上下 翻页   B 返回
+UP DOWN MOVE  LEFT RIGHT PAGE	上下 移动  左右 翻页
+A PLAY FROM HERE  B BACK	A 从此处播放  B 返回
+UP DOWN ROW  L R ADJUST  L1 R1 PRESET	上下 行  L R 调节  L1 R1 预设
+UP DOWN ROW  L R PRESET	上下 行  L R 预设
+X A/B  Y RESET  B BACK	X A/B  Y 重置  B 返回
+B BACK	B 返回
+THIS BITSTREAM HAS NO HALCYON ENGINE	此比特流没有 Halcyon 引擎
+UP DOWN CHANNEL  LEFT RIGHT CHANGE	上下 通道  左右 更改
+A OK  B CANCEL	A 确定  B 取消
+ANY KEY  BACK	任意键  返回
+UP DOWN  LEFT RIGHT CHANGE	上下  左右 更改
+A RESET OR PICK  X EXPORT  B BACK	A 重置/选定  X 导出  B 返回
+UP DOWN  A SET  X CONFIGURE	上下  A 设定  X 配置
+NEEDS A NEWER TAU: CANNOT PICK	需要更新版 TAU: 无法选择
+NEEDS A NEWER TAU: NO SETTINGS	需要更新版 TAU: 无设置
+THIS METER HAS NO SETTINGS	此仪表没有设置
+CANNOT OPEN THIS METER	无法打开此仪表
+A EDIT  B BACK	A 编辑  B 返回
+A NEW  B BACK	A 新建  B 返回
+A NEW ACCENT  B DONE	A 添加颜色  B 完成
+X AGAIN TO REMOVE	再按 X 删除
+A EDIT  X REMOVE  L R MOVE	A 编辑  X 删除  L R 移动
+< > CHOOSE  B DONE	< > 选择  B 完成
+A CHANGE  B DONE	A 更改  B 完成
+A USE  B GRID  L R HUE	A 使用  B 网格  L R 色相
+A USE  B CANCEL  X REFINE	A 使用  B 取消  X 微调
+UP DOWN  B BACK  SEL+START REPORT	上下  B 返回  SEL+START 报告
 MENU	菜单
 APPEARANCE	外观
 METERS	仪表
@@ -11,14 +54,34 @@ CONTROLS	按键说明
 HELP	帮助
 ABOUT	关于
 INFO	信息
+HALCYON EQ	Halcyon EQ
+CHAPTERS	章节
+MY THEMES	我的主题
+LIBRARY	音乐库
+ARTISTS	艺术家
+ALBUMS	专辑
+TRACKS	曲目
+ALL TRACKS	全部曲目
+PLAYLISTS	播放列表
+PLAYLIST	播放列表
+FAVORITES	收藏
+MOST PLAYED	最常播放
+RECENT	最近播放
+UP NEXT	待播放
+ADD TO PLAYLIST	添加到播放列表
+DELETE THIS PLAYLIST?	删除此播放列表?
+RENAME PLAYLIST	重命名播放列表
+NEW PLAYLIST	新建播放列表
+THEME NAME	主题名称
 THEME	主题
 ACCENT	强调色
 MODE	模式
 ALBUM ART	专辑封面
 SCREEN BLANK	熄屏
 FONT	字体
-MY THEMES	我的主题
+LANGUAGE	语言
 VOLUME	音量
+REPLAYGAIN	ReplayGain
 CROSSFEED	交叉馈送
 REPEAT	循环播放
 SHUFFLE	随机播放
@@ -26,8 +89,6 @@ TIME STRETCH (MP3)	变速方式 (MP3)
 SPEED (MP3)	播放速度 (MP3)
 SEEK STEP	快进步长
 SKIP SILENCE	跳过静音
-CHECK	检查
-REPORT	报告
 OFF	关
 ON	开
 TRACK	单曲
@@ -41,6 +102,8 @@ DARK	深色
 NORMAL	正常
 PITCH	变调
 STRETCH	保持音调
+N/A	不适用
+SOON	即将推出
 1 MIN	1分钟
 5 MIN	5分钟
 10 MIN	10分钟
@@ -49,11 +112,63 @@ STRETCH	保持音调
 30 S	30秒
 60 S	60秒
 120 S	120秒
-UP DOWN  A PICK  B BACK	上下  A 选定  B 返回
-UP DOWN  A OPEN  LEFT RIGHT CHANGE	上下  A 打开  左右 更改
-B BACK  START CLOSE	B 返回  START 关闭
-B OR START CLOSE	B 或 START 关闭
-LANGUAGE	语言
+PLAY NEXT	下一首播放
+ADD TO QUEUE	添加到队列
+FAVORITE	收藏
+UNFAVORITE	取消收藏
+REMOVE FROM PLAYLIST	从播放列表移除
+RENAME	重命名
+DELETE	删除
+NOTHING QUEUED: X ON A TRACK	队列为空: 在曲目上按 X
+NOTHING HERE YET	这里还没有内容
+COULD NOT SAVE	无法保存
+PLAYLIST IS FULL	播放列表已满
+ADDED TO PLAYLIST	已添加到播放列表
+NO ROOM	空间不足
+PLAYLIST CREATED	播放列表已创建
+PLAYLIST DELETED	播放列表已删除
+FAVORITES NOT AVAILABLE	收藏功能不可用
+REMOVED FROM FAVORITES	已取消收藏
+QUEUE FULL (256)	队列已满 (256)
+PLAYING NEXT	将于下一首播放
+ADDED TO QUEUE	已添加到队列
+REMOVED	已移除
+NOTHING TO SAVE	没有可保存的内容
+FILE NOT FOUND	找不到文件
+ADDED 	已添加 
+THEN: 	然后: 
+CHAPTER 	章节 
+CONFIGURE: 	配置: 
+Abc	Abc
+ABC	ABC
+abc	abc
+0 space	0 空格
+delete	删除
+Aa	Aa
+SELECT	SELECT
+EQ	EQ
+SELECT A TRACK	请选择曲目
+PRESS SELECT	请按 SELECT
+MP3 UNIT FAILED	MP3 单元故障
+A  HELP	A  帮助
+WARMTH	温暖感
+BASS	低音
+VOCAL	人声
+PUNCH	冲击力
+SIBILANCE	齿音
+AIR	空气感
+NO UNIT	无单元
+PREAMP -	前级 -
+ DB  17 HZ HIGH-PASS ON	 DB  17 HZ 高通开
+ DB  FLAT: BYPASS	 DB  平直: 旁通
+COLOUR	颜色
+PRESET	预设
+RESET TO PRESET	恢复预设
+RED	红
+GREEN	绿
+BLUE	蓝
+THIS METER WAS STOPPED	此仪表已停止
+IT DID NOT RUN CLEANLY	它未能正常运行
 NAME	名称
 BACKGROUND	背景
 TEXT	文字
@@ -65,21 +180,193 @@ METER MIDDLE	仪表中位
 METER HIGH	仪表高位
 RECOLOR COVERS	封面重新着色
 DELETE THEME	删除主题
-COULD NOT SAVE	无法保存
+A AGAIN	再按 A
 NOT AVAILABLE ON THIS CORE	此核心不支持
 NEW FROM THE CURRENT THEME	以当前主题新建
-B BACK	B 返回
-A EDIT  B BACK	A 编辑  B 返回
-A NEW  B BACK	A 新建  B 返回
-A AGAIN	再按 A
-A NEW ACCENT  B DONE	A 添加颜色  B 完成
-X AGAIN TO REMOVE	再按 X 删除
-A EDIT  X REMOVE  L R MOVE	A 编辑  X 删除  L R 移动
-< > CHOOSE  B DONE	< > 选择  B 完成
-A CHANGE  B DONE	A 更改  B 完成
-SELECTED	已选
-Y  EASIER TO READ	Y  提高可读性
-A USE  B GRID  L R HUE	A 使用  B 网格  L R 色相
-A USE  B CANCEL  X REFINE	A 使用  B 取消  X 微调
 8 THEMES IS THE MOST	最多8个主题
 THE LAST ONE STAYS	至少保留一个
+REFINE  HUE 	微调  色相 
+SELECTED	已选
+Y  EASIER TO READ	Y  提高可读性
+HELP 	帮助 
+ADD MUSIC	添加音乐
+WHERE THINGS ARE	文件位置
+WITHOUT TAU OMEGA	不使用 Tau Omega
+Tau Omega puts music on the card and	Tau Omega 将音乐放到卡上，并
+builds the library TAU needs.	建立 TAU 所需的音乐库。
+1  Get it (Mac, Windows, Linux):	1  下载 (Mac, Windows, Linux):
+2  Put the SD card in your computer	2  将 SD 卡插入电脑
+3  Open Tau Omega, pick your music	3  打开 Tau Omega，选择音乐
+   folder and press Sync	   文件夹，然后点 Sync
+4  Eject the card and start TAU	4  弹出卡并启动 TAU
+Details: the Help tab of Tau Omega,	详情: Tau Omega 的 Help 页，
+On the card:	卡上内容:
+  music, covers, tau-library.tdb	  音乐、封面、tau-library.tdb
+  what TAU saves (delete to reset)	  TAU 保存的数据 (删除即重置)
+  Menu + Start screenshots	  Menu + Start 截图
+TAU Preview reads the same music.	TAU Preview 读取相同的音乐。
+A library error shows its code; the	音乐库出错时会显示代码；
+Tau Omega help explains each one.	Tau Omega 帮助中有逐一说明。
+Python 3 and the project repo work:	用 Python 3 和项目仓库也可以:
+It copies, converts, verifies and	它会复制、转换、校验并
+writes the library.	写入音乐库。
+Tau Omega is the easy way. Details:	用 Tau Omega 最简单。详情:
+or docs/guide/MEDIA_AND_TOOLS.md	或 docs/guide/MEDIA_AND_TOOLS.md
+NO LIBRARY	无音乐库
+ERROR	错误
+0 TRACKS	0 首
+CAN'T OPEN	无法打开
+NO LIBRARY FOUND	未找到音乐库
+CAN'T READ LIBRARY	无法读取音乐库
+LIBRARY IS EMPTY	音乐库为空
+FILES NOT FOUND	找不到文件
+tau-library.tdb missing	缺少 tau-library.tdb
+The card has no index.	卡上没有索引。
+The index is damaged	索引已损坏，
+or from another version.	或来自其他版本。
+No MP3 or FLAC found	建立时未找到
+when it was built.	MP3 或 FLAC。
+Tracks are missing	卡上缺少
+from the card.	部分曲目。
+1  Get Tau Omega for your computer	1  在电脑上安装 Tau Omega
+2  Sync your music to this card	2  将音乐同步到此卡
+3  Put the card back, start TAU	3  插回卡，启动 TAU
+Press A for the step by step help.	按 A 查看分步帮助。
+Sync again with Tau Omega to	请用 Tau Omega 重新同步，
+rebuild the library on this card.	以重建此卡上的音乐库。
+Your music files are not touched.	您的音乐文件不会被改动。
+Add music, then sync again with	添加音乐，然后再次用
+Tau Omega to rebuild the library.	Tau Omega 同步以重建音乐库。
+Supported: MP3 and FLAC.	支持格式: MP3 和 FLAC。
+The library may belong to another	该音乐库可能属于其他
+core or card. Sync again with	核心或卡。请再次用
+Tau Omega to rebuild it here.	Tau Omega 同步，在此重建。
+LEFT / RIGHT	左 / 右
+HOLD LEFT/RIGHT	长按 左/右
+UP / DOWN	上 / 下
+SEL + UP/DOWN	SEL + 上/下
+SEL + LEFT/RIGHT	SEL + 左/右
+SEL + L	SEL + L
+SEL + X	SEL + X
+SEL + Y	SEL + Y
+SEL + B	SEL + B
+START + X	START + X
+START + Y	START + Y
+MENU > METERS	菜单 > 仪表
+SEL + START	SEL + START
+MENU > SHUFFLE	菜单 > 随机播放
+LIBRARY: Y	音乐库: Y
+A / RIGHT	A / 右
+B / LEFT	B / 左
+START	START
+PLAY / PAUSE	播放 / 暂停
+RESTART TRACK	重播本曲
+PREV / NEXT	上一首 / 下一首
+SCRUB SEEK	快速定位
+NEXT METER	下一个仪表
+EQ PRESET	EQ 预设
+ACCENT COLOUR	强调色
+PREV/NEXT ALBUM	上/下一张专辑
+SEEK 1 S	快进 1 秒
+REPEAT MODE	循环模式
+METER PRESET	仪表预设
+FULLSCREEN METER	全屏仪表
+INFO PAGE	信息页
+SETTINGS	设置
+METER CONFIGURE	仪表配置
+CHAPTERS (BOOK)	章节 (有声书)
+A SET  X CONFIGURE	A 设定  X 配置
+REPORT GRID	报告网格
+OFF / ON	关 / 开
+MENU: OPEN	菜单: 打开
+MENU: BACK	菜单: 返回
+MENU: CLOSE	菜单: 关闭
+VERSION	版本
+BUILD	构建
+CHANNEL	通道
+HARDWARE	硬件
+MADE BY	作者
+WEBSITE	网站
+LICENCE	许可证
+FORMAT	格式
+EQUALISER	均衡器
+SPEED	速度
+TRACKS PLAYED	已播曲目
+LISTENED	收听时长
+METER	仪表
+THEMES	主题
+EQ PRESETS	EQ 预设
+SETTINGS FILE	设置文件
+CARD READS	卡读取
+RUNNING FOR	运行时间
+PLAYING NOW	正在播放
+LOOK AND FEEL	外观与风格
+ON THE CARD	卡上内容
+HEALTH	运行状况
+CREDITS AND LICENCES	鸣谢与许可
+TAU	TAU
+RELEASE	发行版
+STABLE	稳定版
+PREVIEW	预览版
+DEV	开发版
+ PITCH CHANGES	 音调改变
+ PITCH KEPT	 音调不变
+ TRACK	 首
+ TRACKS	 首
+CANNOT BE READ (CODE 	无法读取 (代码 
+NOT LOADED: SYNC WITH TAU OMEGA	未加载: 用 Tau Omega 同步
+ CUSTOM	 个自定义
+8 BUILT IN, 	内置8个，
+ YOURS	 个自定义
+BIN REFUSED (CODE 	BIN 被拒绝 (代码 
+WINAMP BARS ONLY	仅 Winamp 频谱条
+ METER	 个仪表
+ METERS	 个仪表
+ (A METER FAILED)	 (有仪表故障)
+CARRIED OVER FROM AN OLDER VERSION	从旧版本沿用
+OK	正常
+NEWER VERSION: NOT USED	版本较新: 未使用
+NOT LOADED: 2 METERS ONLY	未加载: 仅 2 个仪表
+NOT AVAILABLE: 2 METERS ONLY	不可用: 仅 2 个仪表
+ON: SAVED WHEN YOU QUIT	开: 退出时保存
+NO DROPOUTS	无断音
+ DROPOUT SINCE START	 次断音 (启动以来)
+ DROPOUTS SINCE START	 次断音 (启动以来)
+NO ERRORS	无错误
+ ERROR (RETRIED)	 个错误 (已重试)
+ ERRORS (RETRIED)	 个错误 (已重试)
+ SEC	 秒
+ MIN	 分
+ H 	 小时 
+MP3 DECODER: MERA (OWN CODE, APACHE-2.0)	MP3 解码器: Mera (自研, Apache-2.0)
+FONTS: TAMZEN, SPACE GROTESK (OPEN)	字体: Tamzen, Space Grotesk (开源)
+PLAYER BASE: HARPMUDD (MIT)	播放器基础: HARPMUDD (MIT)
+PLATFORM: ANALOGUE POCKET	平台: Analogue Pocket
+SETTINGS > HELP EXPLAINS THE BUTTONS	按键说明见 设置 > 帮助
+SELECT+START: A SUPPORT REPORT	SELECT+START: 生成支持报告
+SEND IT WITH A BUG REPORT	提交错误报告时请附上
++ NEW PLAYLIST	+ 新建播放列表
+A DELETE    B KEEP	A 删除    B 保留
+32 PLAYLISTS IS THE MOST	最多32个播放列表
+SHUFFLE ALL	全部随机播放
+(TWO FILES MATCH)	(匹配到两个文件)
+(FILE MISSING)	(文件缺失)
+APACHE-2.0, PARTS KEEP THEIR OWN	APACHE-2.0 等
+CHECK	检查
+REPORT	报告
+CYMO RESAMPLER	CYMO 重采样
+16-BIT I2S SLOT	16位 I2S
+ACCEPT ALL RATES	接受所有采样率
+PACK NOT RUNNING	扩展包未运行
+CUSTOM	自定义
+ACCENT 1	强调色 1
+ACCENT 2	强调色 2
+ACCENT 3	强调色 3
+ACCENT 4	强调色 4
+ACCENT 5	强调色 5
+ACCENT 6	强调色 6
+ACCENT 7	强调色 7
+ACCENT 8	强调色 8
+ACCENT 9	强调色 9
+ACCENT 10	强调色 10
+ACCENT 11	强调色 11

@@ -18177,3 +18177,12 @@ Evidence: HOST; not run on a Pocket.
 - Language list: ENGLISH, 日本語, 中文. The five CJK glyphs are built in (`tools/gen_lang_names.py` -> `fw2/generated/lang_names.h`, 696 bytes, OFL-1.1), so they read before any language file loads; the three rows left `strings/ja.tsv`, `zh.tsv`.
 - ACCENT: a swatch of the colour on its Appearance row and on every row of its list (a ring when highlighted).
 - Appearance order: THEME, ACCENT, MY THEMES, then the rest (read from the owner: "my themes should be after themes and accent").
+
+## B-1481 (2026-12-24): localization complete: every screen, twelve languages (branch rtl-0.9)
+
+Evidence: HOST (tests, build); NOT run on a Pocket; translations are drafts by a model, not reviewed by native readers.
+
+- Built-in strings are translated inside `gfx_text` / `gfx_text_width` (`gfx_tr`, set by `ui/lang.c`; only literals in the image are looked up, so tags and file names never are). CJK travels as two-byte codes (`gfx_wide`, `gfx/cjk.c`); the UTF-8 text path left the firmware.
+- Languages: ja zh fr de es it pt nl sv da no fi (`strings/*.tsv`, complete against `strings/limits.txt`, the width of every place). Setting widened to 4 bits (word 2, bits 18-21).
+- Japanese/Chinese: the FONT row and About show NOTO SANS. Chinese uses Noto Sans CJK SC (owner approved the download; `work/fonts/noto-sc/`).
+- Release: `tools/build_lang.py`; `make_release.py` puts the files and the OFL text in `Assets/tau/common/`. Diagnostics pages (Info, Check, Report), accent and theme names stay English.

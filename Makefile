@@ -283,6 +283,7 @@ test-host:
 	$(PYTHON) sim/test_p2_glyphpack.py
 	$(PYTHON) sim/test_p2_cjk.py
 	$(PYTHON) sim/test_p2_lang.py
+	$(PYTHON) sim/test_build_lang.py
 	$(PYTHON) sim/test_p2_artrecolor.py
 	$(PYTHON) sim/test_p2_queue.py
 	$(PYTHON) sim/test_p2_gain.py

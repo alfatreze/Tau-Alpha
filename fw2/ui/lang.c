@@ -2,7 +2,10 @@
 // Copyright 2026 alfatreze
 #pragma GCC optimize ("Os")
 #include "lang.h"
+#include "theme.h"
 #include "../platform/mmio.h"
+#include "../platform/platform.h"
+#include "../platform/linker_syms.h"
 #include "../cores/lang_core.h"
 #include "../gfx/cjk.h"
 #include "../gfx/gfx.h"
@@ -10,32 +13,35 @@
 
 #define LANG_AT  0xA4580000u                  /* the loaded language file: free PSRAM, not the heap */
 #define LANG_CAP 0x20000u
-static uint8_t want, have = 0xFFu, ready;
+static const char *const code[LANG_N] = { "", "ja", "zh", "fr", "de", "es", "it", "pt", "nl", "sv", "da", "no", "fi" };
+static uint8_t want, have, failed, named;
+static uint32_t tried;
 static lg_t table;
 
-void ui_lang_set(uint32_t v) { want = (uint8_t)(v <= 2u ? v : 0u); }
+void ui_lang_set(uint32_t v) { want = (uint8_t)(v < LANG_N ? v : 0u); }
 uint32_t ui_lang(void) { return want; }
+int ui_lang_cjk(void) { return want == 1u || want == 2u; }
+/* only built-in strings are looked up: a tag or a file name that reads like a menu word stays as it is */
+P2_COLD_TEXT static const char *tr(const char *s)
+{
+    const uintptr_t a = (uintptr_t)s;
+    const int built_in = (a >= (uintptr_t)&_cold_start && a < (uintptr_t)&_cold_end) || (a >= (uintptr_t)&_rodata_start && a < (uintptr_t)&_rodata_end);
+    return built_in ? lg_tr(&table, s) : s;
+}
 P2_COLD_TEXT void ui_lang_ensure(void)
 {
+    if (!named) { cjk_init(); named = 1u; }
     if (have == want) return;
-    have = want; ready = 0;
-    if (!want) return;
-    uint8_t *const buf = (uint8_t *)(uintptr_t)LANG_AT;
-    const uint32_t len = lang_load(want == 1u ? "tau-lang-ja.bin" : "tau-lang-zh.bin", buf, LANG_CAP);
-    if (!len) { have = 0xFFu; return; }       /* not there (or the card not read yet): English, and try again next time */
-    ready = lg_open(&table, buf, len) && cjk_open(buf + table.pack, table.pack_len);
+    if (failed == want && (uint32_t)(cycles() - tried) < CLK_HZ) return;      /* not there (or the card not read yet): English, try again in a second */
+    gfx_set_tr(0);                                /* the buffer is about to be overwritten */
+    if (want) {
+        uint8_t *const buf = (uint8_t *)(uintptr_t)LANG_AT;
+        char name[] = "tau-lang-xx.bin";
+        name[9] = code[want][0]; name[10] = code[want][1];
+        const uint32_t len = lang_load(name, buf, LANG_CAP);
+        if (!len || !lg_open(&table, buf, len) || !cjk_open(buf + table.pack, table.pack_len)) { failed = want; tried = cycles(); th_changed = 1u; return; }
+        gfx_set_tr(tr);
+    }
+    have = want; failed = 0;
+    th_changed = 1u;
 }
-/* a string with its own CJK characters (a language's name) needs the glyph path even in English */
-P2_COLD_TEXT static int wide(const char *s)
-{
-    for (; *s; s++) if (((uint8_t)s[0] & 0xF0u) == 0xE0u && ((uint8_t)s[1] & 0xC0u) == 0x80u && ((uint8_t)s[2] & 0xC0u) == 0x80u) return 1;
-    return 0;
-}
-P2_COLD_TEXT uint32_t ui_text(uint32_t x, uint32_t y, const char *en, uint16_t fg, uint16_t bg)
-{
-    if (ready) return cjk_text(x, y, lg_tr(&table, en), fg, bg);
-    if (wide(en)) return cjk_text(x, y, en, fg, bg) - x;
-    gfx_text(x, y, en, fg, bg);
-    return gfx_text_width(en);
-}
-P2_COLD_TEXT uint32_t ui_text_width(const char *en) { return ready ? cjk_width(lg_tr(&table, en)) : wide(en) ? cjk_width(en) : gfx_text_width(en); }

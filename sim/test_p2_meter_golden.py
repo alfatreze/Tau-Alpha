@@ -17,7 +17,7 @@ def build(td, mutant):
         a = "uint32_t bh = (disp[b] * h) / 255u;"; assert a in src
         src = src.replace(a, "uint32_t bh = (disp[b] * h) / 256u;")
     (d / "ui/meter_winamp_bars.c").write_text(src)
-    for f in ("ui/meter.h", "ui/theme.h", "gfx/gfx.h", "generated/meter_presets.h"): (d / f).write_text((ROOT / "fw2" / f).read_text())
+    for f in ("ui/meter.h", "ui/theme.h", "gfx/gfx.h", "cores/trstr_core.h", "generated/meter_presets.h"): (d / f).parent.mkdir(parents=True, exist_ok=True); (d / f).write_text((ROOT / "fw2" / f).read_text())
     (d / "sim/h.c").write_text((ROOT / "sim/p2_bars_golden_harness.c").read_text().replace('"../fw2/ui/meter_winamp_bars.c"', '"../ui/meter_winamp_bars.c"'))
     r = subprocess.run(["cc", "-std=gnu11", "-O1", "-w", "-o", str(d / "h"), str(d / "sim/h.c")], capture_output=True, text=True)
     if r.returncode: print(r.stderr); sys.exit(1)
@@ -77,7 +77,7 @@ def build_scope(td, mutant):
         a = "(((mid - sc_mid[c]) * (100 - (int32_t)smooth)) / 100)"; assert a in src
         src = src.replace(a, "(((mid - sc_mid[c]) * (100 - (int32_t)smooth)) / 101)")
     (d / "ui/meter_winamp_scope.c").write_text(src)
-    for f in ("ui/meter.h", "ui/theme.h", "gfx/gfx.h", "platform/mmio.h", "generated/meter_presets.h"): (d / f).write_text((ROOT / "fw2" / f).read_text())
+    for f in ("ui/meter.h", "ui/theme.h", "gfx/gfx.h", "cores/trstr_core.h", "platform/mmio.h", "generated/meter_presets.h"): (d / f).parent.mkdir(parents=True, exist_ok=True); (d / f).write_text((ROOT / "fw2" / f).read_text())
     (d / "sim/h.c").write_text((ROOT / "sim/p2_scope_golden_harness.c").read_text().replace('"../fw2/ui/meter_winamp_scope.c"', '"../ui/meter_winamp_scope.c"'))
     r = subprocess.run(["cc", "-std=gnu11", "-O1", "-w", "-DP2_HOST", "-include", str(ROOT / "sim/p2_host_regs.h"), "-o", str(d / "h"), str(d / "sim/h.c")], capture_output=True, text=True)
     if r.returncode: print(r.stderr); sys.exit(1)
