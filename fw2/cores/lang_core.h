@@ -23,6 +23,13 @@ static inline uint32_t lg_open(lg_t *g, const uint8_t *p, uint32_t len)
     return 1;
 }
 
+/* the whole file's length from its 16-byte header and the glyph pack's 16-byte header (at lg_pack_at); 0 = not a language file */
+static inline uint32_t lg_pack_at(const uint8_t *head) { return gp_le32(head) == 0x474E4C54u ? gp_le32(head + 12) : 0u; }
+static inline uint32_t lg_length(uint32_t pack_at, const uint8_t *pack_head)
+{
+    const uint32_t n = gp_le32(pack_head + 8), bpp = pack_head[6];
+    return gp_le32(pack_head) == 0x504C4754u && bpp <= 4u && n <= 0x8000u ? pack_at + 16u + n * (8u + 32u * bpp) : 0u;
+}
 static inline const char *lg_tr(const lg_t *g, const char *en)
 {
     uint32_t h = 0x811C9DC5u;

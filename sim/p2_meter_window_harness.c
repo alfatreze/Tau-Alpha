@@ -83,6 +83,9 @@ void gfx_sblit(uint32_t a, uint32_t b, uint32_t c, uint32_t d, uint32_t e, uint3
 uint8_t th_theme, th_pol, th_pal; uint32_t font_cur;
 void theme_set(uint32_t t, uint32_t p, uint32_t c) { th_theme = (uint8_t)t; th_pol = (uint8_t)p; th_pal = (uint8_t)c; }
 int font_select(uint32_t i) { font_cur = i; return 0; }
+static uint32_t lang_cur;
+void ui_lang_set(uint32_t v) { lang_cur = v; }
+uint32_t ui_lang(void) { return lang_cur; }
 #include "../fw2/ui/appearance.c"
 #include "../fw2/ui/meterlist_thumb.c"
 #include "../fw2/ui/meterlist_view.c"

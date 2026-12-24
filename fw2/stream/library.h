@@ -54,4 +54,5 @@ void library_set_ulists(const struct ul_s *(*get)(void));
 void library_ulist_changed(void);
 uint64_t library_track_key(uint32_t id);                 /* cores/trackkey_core.h; 0 = no library or no such track */
 uint32_t library_lyrics(uint32_t id, uint8_t *dst, uint32_t cap, uint32_t *flags);      /* the track's words (cores/lyrics_core.h), 0 = none */
+uint32_t library_lang(const char *name, uint8_t *dst, uint32_t cap);      /* a language file of the library folder into dst -> its length, 0 = none or too big */
 #endif

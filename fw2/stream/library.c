@@ -76,6 +76,24 @@ P2_COLD_TEXT uint32_t library_lyrics(uint32_t id, uint8_t *dst, uint32_t cap, ui
     return e.len;
 }
 
+#include "../cores/lang_core.h"
+P2_COLD_TEXT uint32_t library_lang(const char *name, uint8_t *dst, uint32_t cap)
+{
+    char path[LIBP_MAX_PATH]; uint32_t n = library_root(path, sizeof path - 24u);
+    if (!n) return 0;
+    if (path[n - 1u] != '/') path[n++] = '/';
+    for (const char *f = name; *f; f++) path[n++] = *f;
+    path[n] = 0;
+    uint8_t head[16], ph[16];
+    if (!slot_open_path(NAMES_SLOT, path) || !lrd(0, 0, head, 16u)) return 0;
+    const uint32_t at = lg_pack_at(head);
+    if (at < 16u || at > cap - 16u || !lrd(0, at, ph, 16u)) return 0;
+    const uint32_t len = lg_length(at, ph);
+    if (!len || len > cap) return 0;
+    for (uint32_t o = 0; o < len; o += 4096u) if (!lrd(0, o, dst + o, len - o < 4096u ? len - o : 4096u)) return 0;
+    return len;
+}
+
 /* The original-name sidecar <root>/tau-names.bin: optional. Absent, damaged, for another index or too big = no sidecar and the index text is shown as before. names_state
  * 0 none tried, 1 loaded, 2 absent or refused (names_err: 0 not on the card, 1 path, else NAMES_E_*). */
 static void names_load_sidecar(void)

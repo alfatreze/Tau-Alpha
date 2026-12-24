@@ -27,7 +27,7 @@ typedef struct { uint8_t word, shift, width; uint32_t min, max, def; } sf_field_
 #define SF_METERS_MAX 7u               /* the shipped meters of layout 0 and 1 (cores/shipped_meter_ids.h): the table indexes a migration maps to an id_hash; the migration only */
 enum { SF_VOLUME = 0, SF_REPEAT, SF_RGMODE, SF_HALCYON, SF_COLOUR, SF_THEME, SF_POLARITY, SF_METER_HASH, SF_FONT, SF_LAYOUT, SF_TUNE_NEW, SF_METER_PRE_POS, SF_METER_PRE_ID,
        SF_TUNE0, SF_TUNE1, SF_TUNE2, SF_TUNE3, SF_TUNE4, SF_TUNE5, SF_TUNE6, SF_TUNE7,
-       SF_XFEED,
+       SF_XFEED, SF_LANG,
        SF_LAST0, SF_LAST1, SF_COUNT };
 #define SF_LAYOUT_VERSION 2u
 #define SF_WORDS 32u                   /* the register file: 32 words (the wide file; an older 16-word bitstream cannot hold word 16 and up) */
@@ -49,6 +49,7 @@ static const sf_field_t sf_table[SF_COUNT] = {
     /* the tuning pool: slot A = words 8..11 (persist ids 20..23), slot B = words 16, 17, 18, 21 (ids 27, 28, 29 and 33); 31 bits each (cores/tune_core.h) */
     SF_T31(8u), SF_T31(9u), SF_T31(10u), SF_T31(11u), SF_T31(16u), SF_T31(17u), SF_T31(18u), SF_T31(21u),
     { 2u, 16u, 2u,  0u, 3u,   0u  },   /* headphone crossfeed: 0 off, 1 light, 2 medium, 3 strong (cores/xfeed_core.h) */
+    { 2u, 18u, 2u,  0u, 2u,   0u  },   /* menu language: 0 English, 1 Japanese, 2 Chinese (ui/lang.c) */
     /* the last played track (cores/lastplayed_core.h): words 19 and 20 = persist ids 31 and 32 (a record that fails its check is ignored) */
     SF_T31(19u), SF_T31(20u),
 };

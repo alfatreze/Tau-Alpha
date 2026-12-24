@@ -10,3 +10,8 @@ P2_COLD_TEXT uint32_t lyrics_load(uint32_t id, uint8_t *dst, uint32_t cap, uint3
     return library_lyrics(id, dst, cap, flags);
 }
 P2_COLD_TEXT uint32_t lyrics_secs(uint32_t id) { return library_secs(id); }
+P2_COLD_TEXT uint32_t lang_load(const char *name, uint8_t *dst, uint32_t cap)
+{
+    mp3play_io_quiesce();
+    return library_lang(name, dst, cap);
+}

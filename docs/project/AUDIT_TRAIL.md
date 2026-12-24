@@ -18127,3 +18127,13 @@ Evidence: host tests and firmware builds; nothing run on a Pocket.
 - A theme can redraw album covers in its own shades: only the cover's 256 palette entries change at load (`fw2/cores/artrecolor_core.h`, `sim/test_p2_artrecolor.py`). On by default for DMG and CLASSIC GB (four flat shades); elsewhere off; the theme editor has RECOLOR COVERS (smooth, or four shades in a copy of a handheld theme).
 - `tools/tau_glyphpack.py` placed glyphs too low in the 16 x 16 cell and cut the bottom off 162 of 163 menu characters; all glyphs now share one baseline (row 14).
 - Theme editor rows are 21 px (was 22) to fit the new row.
+
+## B-1475 (2026-12-24): menu language setting; the Settings menu drawn in Japanese or Chinese (branch rtl-0.9)
+
+Evidence: host tests and firmware builds; nothing run on a Pocket; no language file is on the card yet.
+
+- Settings > Appearance > LANGUAGE (English, Japanese, Chinese), saved in register-file word 2 bits 19-18.
+- `fw2/ui/lang.c` reads `tau-lang-ja.bin` / `tau-lang-zh.bin` from the library folder into PSRAM 0xA4580000 (128 KiB) when the menu is first drawn in that language; without the file the menu stays English.
+- Only the Settings menu is drawn translated. The METERS list, theme editor, browser, Now Playing, Help and About are still English.
+- Heap: diag0 19248 B, diag1 16288 B (floors 18112, 15168).
+- Not run: the card read on a Pocket, drawing on real hardware, the packaging of the two language files.

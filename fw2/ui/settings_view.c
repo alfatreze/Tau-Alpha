@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright 2026 alfatreze
 #pragma GCC optimize ("Os")
+#include "lang.h"
 #include "settings_view.h"
 #include "../gfx/gfx.h"
 #include "../platform/mmio.h"
@@ -61,6 +62,7 @@ static void pull(void)
     if (vals[V_BLANK] != blank_sel) { vals[V_BLANK] = blank_sel; dirty = 1; }
     { const uint32_t xf = mp3play_xfeed_get(); if (vals[V_XFEED] != xf) { vals[V_XFEED] = xf; dirty = 1; } }
     if (vals[V_FONT] != font_cur) { vals[V_FONT] = font_cur; dirty = 1; }
+    if (vals[V_LANG] != ui_lang()) { vals[V_LANG] = ui_lang(); dirty = 1; }
     if (vals[V_ACCEPT_ALL] != mp3play_accept_all) { vals[V_ACCEPT_ALL] = mp3play_accept_all; dirty = 1; }
 }
 static void put_num(char *o, uint32_t v)
@@ -125,6 +127,7 @@ int settings_view_input(uint32_t edge)
         else if (e.id == V_CYMO) aout_cymo_user_off(e.value ? 0 : 1);
         else if (e.id == V_A16) mp3play_a16_set(e.value);
         else if (e.id == V_XFEED) mp3play_xfeed_set(e.value);
+        else if (e.id == V_LANG) ui_lang_set(e.value);
         pull();
         break;
     case EF_ACTION: resume = 1; return e.id == ACT_INFO ? V_INFO : e.id == ACT_HALCYON ? V_HALCYON : e.id == ACT_CHECK ? V_CHECK : e.id == ACT_CONTROLS ? V_CONTROLS : e.id == ACT_HELP ? V_HELP : e.id == ACT_ABOUT ? V_ABOUT : e.id == ACT_THEMES ? V_THEMEEDIT : V_REPORT;
@@ -143,7 +146,8 @@ void settings_view_draw(void)
     const char *title = pg == PG_CHOICE ? mg_pages[menu.page[d - 1u]].rows[menu.sel[d - 1u]].label : mg_pages[pg].title;
     if (pg == PG_CHOICE && menu.choice_val[d] == V_METER) { meterlist_draw(title, top, menu.sel[d], n, vals[V_METER]); return; }       /* the METER list draws its whole page: title, rows, position, hints */
     gfx_rect(0, 0, GFX_W, TOP_Y, BG);
-    gfx_text(20, 6, title, ACC, BG);
+    ui_lang_ensure();
+    (void)ui_text(20, 6, title, ACC, BG);
     for (uint32_t k = 0; k < MG_VIS; k++) {
         const uint32_t i = top + k, y = TOP_Y + k * ROW_H;
         if (i >= n) { gfx_rect(0, y, GFX_W, ROW_H, BG); continue; }
@@ -154,14 +158,14 @@ void settings_view_draw(void)
         else { const mg_row_t *r = &mg_pages[pg].rows[i]; label = r->label; value_text(r, v); }
         const int soon = pg != PG_CHOICE && mg_pages[pg].rows[i].kind == RK_SOON;
         gfx_rect(0, y, GFX_W, ROW_H, bg);
-        gfx_text(24, y + 9, label, on ? UI_ON_ACCENT : (soon ? OFFC : FG), bg);
-        if (v[0]) gfx_text(GFX_W - 24 - gfx_text_width(v), y + 9, v, on ? UI_ON_ACCENT : (soon ? OFFC : DIM), bg);
+        (void)ui_text(24, y + 9, label, on ? UI_ON_ACCENT : (soon ? OFFC : FG), bg);
+        if (v[0]) (void)ui_text(GFX_W - 24 - ui_text_width(v), y + 9, v, on ? UI_ON_ACCENT : (soon ? OFFC : DIM), bg);
     }
     /* the gap under the last row too: eight rows end at y 306, the hints start at 322, and the 16 px between kept a strip of the old screen (owner's screenshot
      * 2026-11-12) */
     { const uint32_t ye = TOP_Y + MG_VIS * ROW_H; gfx_rect(0, ye, GFX_W, 360u - ye, BG); }
-    gfx_text(20, 322, pg == PG_CHOICE ? "UP DOWN  A PICK  B BACK" : "UP DOWN  A OPEN  LEFT RIGHT CHANGE", DIM, BG);
-    gfx_text(20, 340, d ? "B BACK  START CLOSE" : "B OR START CLOSE", DIM, BG);
+    (void)ui_text(20, 322, pg == PG_CHOICE ? "UP DOWN  A PICK  B BACK" : "UP DOWN  A OPEN  LEFT RIGHT CHANGE", DIM, BG);
+    (void)ui_text(20, 340, d ? "B BACK  START CLOSE" : "B OR START CLOSE", DIM, BG);
 }
 
 /* The option lists that depend on the build and on tau-assets.bin: the colours, the themes (built-in then file themes) and the meters. Called once at boot after the assets are read. */

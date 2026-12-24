@@ -30,6 +30,7 @@ MAP = [
     ("lyrics lines", "fw2/ui/lyrics_host.c", "LY_AT", 800),
     ("user themes", "fw2/ui/theme.c", "TH_USER_AT", 724),
     ("glyph cell cache", "fw2/gfx/cjk.c", "CJK_CACHE_AT", 1524),
+    ("language file", "fw2/ui/lang.c", "LANG_AT", 0x20000),
     ("tempo left", "fw2/transport/mp3play_internal.h", "TEMPO_PS_L", 0x10000),
     ("tempo right", "fw2/transport/mp3play_internal.h", "TEMPO_PS_R", 0x10000),
     ("cold image", "fw2/platform/link.ld", "pcode", 0x100000),

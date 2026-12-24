@@ -6,4 +6,5 @@
 #include <stdint.h>
 uint32_t lyrics_load(uint32_t id, uint8_t *dst, uint32_t cap, uint32_t *flags);     /* -> length, 0 = none; stops the music stream's read first */
 uint32_t lyrics_secs(uint32_t id);
+uint32_t lang_load(const char *name, uint8_t *dst, uint32_t cap);   /* ui/lang.c's file, the same way */
 #endif
