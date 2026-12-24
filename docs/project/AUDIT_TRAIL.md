@@ -18196,3 +18196,11 @@ Evidence: HOST and SIM; NOT run on a Pocket; the RTL fixes are not in any bitstr
 - Release: data slot 12 is in the release with no seed file (parameters 0x22; the firmware sets the size entry, as for slot 11, UNVERIFIED for 128 KiB on hardware); language files have a layout role.
 - Language: translations measured with the widest font (135 shortened by a model, not natively reviewed); retries bounded; fallback screens translated; LIGHT/MILD split.
 - Not covered by a new test: overflow records from the player, the playlist in-place edits, the language retry.
+
+## B-1483 (2026-12-24): FPGA fit with the B-1482 slot fixes
+
+Evidence: FIT-ONLY; NOT packaged, NOT run on a Pocket.
+
+- Job `fit-1798124178-userslot-xfeed3`, `tools/userslot_xfeed_qsf_append.txt`, seed 1, source of 88731521; succeeded, pulled to `work/userslot-xfeed3-s1/`.
+- Timing: 92 entries, none negative (worst setup +0.620 ns, worst hold +0.081 ns). ALMs 16,326 of 18,480 (88%), M10K 287 of 308.
+- Still open: package, card test of the slot fixes and crossfeed, a second seed before release.
