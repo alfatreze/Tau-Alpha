@@ -282,6 +282,7 @@ test-host:
 	$(PYTHON) sim/test_p2_thememaker.py
 	$(PYTHON) sim/test_p2_glyphpack.py
 	$(PYTHON) sim/test_p2_cjk.py
+	$(PYTHON) sim/test_p2_lang.py
 	$(PYTHON) sim/test_p2_queue.py
 	$(PYTHON) sim/test_p2_gain.py
 	$(PYTHON) sim/test_p2_flac2.py

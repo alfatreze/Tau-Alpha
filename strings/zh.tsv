@@ -1,0 +1,55 @@
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 alfatreze
+# zh menu text: English (the key, exactly as in the firmware) <TAB> translation. DRAFT, not reviewed by a native reader.
+MENU	菜单
+APPEARANCE	外观
+METERS	仪表
+AUDIO	音频
+PLAYBACK	播放
+DIAGNOSTICS	诊断
+CONTROLS	按键说明
+HELP	帮助
+ABOUT	关于
+INFO	信息
+THEME	主题
+ACCENT	强调色
+MODE	模式
+ALBUM ART	专辑封面
+SCREEN BLANK	熄屏
+FONT	字体
+MY THEMES	我的主题
+VOLUME	音量
+CROSSFEED	交叉馈送
+REPEAT	循环播放
+SHUFFLE	随机播放
+TIME STRETCH (MP3)	变速方式 (MP3)
+SPEED (MP3)	播放速度 (MP3)
+SEEK STEP	快进步长
+SKIP SILENCE	跳过静音
+CHECK	检查
+REPORT	报告
+OFF	关
+ON	开
+TRACK	单曲
+ALBUM	专辑
+ALL	全部
+ONE	单曲
+LIGHT	浅/轻
+MEDIUM	中
+STRONG	强
+DARK	深色
+NORMAL	正常
+PITCH	变调
+STRETCH	保持音调
+1 MIN	1分钟
+5 MIN	5分钟
+10 MIN	10分钟
+30 MIN	30分钟
+10 S	10秒
+30 S	30秒
+60 S	60秒
+120 S	120秒
+UP DOWN  A PICK  B BACK	上下  A 选定  B 返回
+UP DOWN  A OPEN  LEFT RIGHT CHANGE	上下  A 打开  左右 更改
+B BACK  START CLOSE	B 返回  START 关闭
+B OR START CLOSE	B 或 START 关闭

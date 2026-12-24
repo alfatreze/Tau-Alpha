@@ -18109,3 +18109,13 @@ Evidence: card write verified by hash and by the card check; FIT queued, not fin
 
 - `tools/install_dev_core.py` installed alfatreze.TAU DEV 275 (themes and editor, fullscreen seek; bitstream `userfav-s1`, DIAG=1 firmware) after the owner approved it: 0 errors, 0 warnings, nothing removed, `tau-user.bin` seeded, ejected. Backup `work/card-backups/20261224-000117`.
 - `apdt` job `fit-1798068276-userslot-xfeed-s1` (`tools/userslot_xfeed_qsf_append.txt`, seed 1, sources of `7af13aa5`) queued behind another job.
+
+## B-1473 (2026-12-24): Japanese and Chinese menu text, language file format and reader (branch rtl-0.9)
+
+Evidence: HOST and a picture drawn on the Mac; nothing run on a Pocket, no screen uses it yet.
+
+- `strings/ja.tsv`, `strings/zh.tsv`: 52 menu strings each, keyed by the English text in the firmware. DRAFT: not reviewed by a native reader.
+- `tools/gen_strings.py` builds `tau-lang-XX.bin` (strings plus glyph pack); `fw2/cores/lang_core.h` reads it, English for anything missing or a damaged file; `sim/test_p2_lang.py`.
+- Differs from LOCALIZATION_SPEC: strings are keyed by a hash of the English text, not by numbered ids (no code renumbering; a reworded English string falls back to English and the test catches it).
+- The preview used the Simplified Chinese Noto file found inside an installed application, for Japanese too; nothing from it is in the repository. The shipped Japanese file needs the Japanese-region font.
+- NOT done: loading the file from the card, the language setting, drawing the menus with it, the other screens.

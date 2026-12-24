@@ -1,0 +1,55 @@
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 alfatreze
+# ja menu text: English (the key, exactly as in the firmware) <TAB> translation. DRAFT, not reviewed by a native reader.
+MENU	メニュー
+APPEARANCE	外観
+METERS	メーター
+AUDIO	オーディオ
+PLAYBACK	再生
+DIAGNOSTICS	診断
+CONTROLS	操作
+HELP	ヘルプ
+ABOUT	このアプリについて
+INFO	情報
+THEME	テーマ
+ACCENT	アクセント色
+MODE	モード
+ALBUM ART	アルバムアート
+SCREEN BLANK	画面オフ
+FONT	フォント
+MY THEMES	マイテーマ
+VOLUME	音量
+CROSSFEED	クロスフィード
+REPEAT	リピート
+SHUFFLE	シャッフル
+TIME STRETCH (MP3)	タイムストレッチ (MP3)
+SPEED (MP3)	再生速度 (MP3)
+SEEK STEP	シーク幅
+SKIP SILENCE	無音をスキップ
+CHECK	チェック
+REPORT	レポート
+OFF	オフ
+ON	オン
+TRACK	曲
+ALBUM	アルバム
+ALL	全曲
+ONE	1曲
+LIGHT	ライト
+MEDIUM	中
+STRONG	強
+DARK	ダーク
+NORMAL	標準
+PITCH	ピッチ
+STRETCH	音程維持
+1 MIN	1分
+5 MIN	5分
+10 MIN	10分
+30 MIN	30分
+10 S	10秒
+30 S	30秒
+60 S	60秒
+120 S	120秒
+UP DOWN  A PICK  B BACK	上下  A 決定  B 戻る
+UP DOWN  A OPEN  LEFT RIGHT CHANGE	上下  A 開く  左右 変更
+B BACK  START CLOSE	B 戻る  START 閉じる
+B OR START CLOSE	B か START で閉じる
