@@ -20,6 +20,7 @@
 #define R_HAL_CTRL 0x80000178u
 #define R_HAL_IDX  0x8000017Cu
 #define R_HAL_DATA 0x80000180u
+#define R_CYMO_CTRL 0x80000150u
 static void putc_(char c) { REG(CONSOLE) = (uint32_t)(uint8_t)c; }
 static void puts_(const char *s) { while (*s) putc_(*s++); }
 static void hex_(uint32_t v) { for (int i = 28; i >= 0; i -= 4) putc_("0123456789ABCDEF"[(v >> i) & 15]); }
@@ -36,6 +37,10 @@ int main(void)
         REG(R_HAL_IDX) = 85; REG(R_HAL_DATA) = 1u << 22;
         REG(R_HAL_CTRL) = (1u << 0) | (1u << 2) | (1u << 8);
         puts_("XF HAL\n");
+    }
+    if (REG(R_INPUT) & 0x200u) {       /* bench CYMO=1: the resampler drives the audio, as in playback; its "done" flag stays high (B-1479) */
+        REG(R_CYMO_CTRL) = 1u << 2;
+        puts_("XF CYMO\n");
     }
     for (;;) {
         if (!((REG(R_PCM_ST) >> 17) & 1u)) {

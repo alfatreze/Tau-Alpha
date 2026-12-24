@@ -8,6 +8,7 @@
 `default_nettype none
 module tb_crossfeed_soc;
     parameter HAL = 0;
+    parameter CYMO = 0;      // 1: the resampler is live (the normal playback path)
     parameter BUG = 0;       // 1: the legacy write also loads the preset (the check after key Y must fail)
     reg clk = 0, clk74 = 0, rst = 1;
     always #8.333 clk = ~clk;
@@ -21,7 +22,7 @@ module tb_crossfeed_soc;
     reg  [31:0] cont_key = 0;
     wire [4:0]  set_idx;  wire set_wr;  wire [31:0] set_wdata;
     wire [15:0] audio_l, audio_r;
-    tau_soc #(.HALCYON_ENABLE(1), .CROSSFEED_ENABLE(1)) u_soc (
+    tau_soc #(.HALCYON_ENABLE(1), .CROSSFEED_ENABLE(1), .CYMO_RESAMP_ENABLE(1)) u_soc (
         .clk(clk), .rst(rst), .clk_74a(clk74),
         .ld_wr(ld_wr), .ld_addr(ld_addr), .ld_data(ld_data),
         .cont_key(cont_key), .in_menu(1'b0), .docked(1'b0),
@@ -67,6 +68,7 @@ module tb_crossfeed_soc;
         rom_n = $fread(rom, fd);
         $fclose(fd);
         cont_key[8] = (HAL != 0);
+        cont_key[9] = (CYMO != 0);
         repeat (4) @(posedge clk);
         for (i = 0; i < rom_n; i = i + 1) begin ld_addr <= i; ld_data <= rom[i]; ld_wr <= 1; @(posedge clk); end
         ld_wr <= 0; repeat (4) @(posedge clk);
@@ -79,7 +81,7 @@ module tb_crossfeed_soc;
         press(7); check(9200, 6800, "a legacy write leaves the preset alone");
         press(4); check(20000, -4000, "mode 0 again");
         if (!(seen[5:0] == 6'h3F)) begin $display("FAIL: firmware did not reach every step (seen %b)", seen); errors = errors + 1; end
-        if (errors == 0) $display("PASSED: tb_crossfeed_soc (HAL=%0d)", HAL); else $display("FAILED: %0d errors", errors);
+        if (errors == 0) $display("PASSED: tb_crossfeed_soc (HAL=%0d CYMO=%0d)", HAL, CYMO); else $display("FAILED: %0d errors", errors);
         $finish;
     end
     initial forever begin #20_000_000; $display("t=%0t fifo_l=%0d audio=%0d,%0d", $time, u_soc.fifo_l, sl, sr); $fflush(); end

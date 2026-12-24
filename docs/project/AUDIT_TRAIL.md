@@ -18160,3 +18160,11 @@ Evidence: CARD (files written and SHA-256 verified); not run on a Pocket.
 
 - Owner approved. `install_dev_core.py` with `--stage`: DEV 276 added, nothing removed; `tau-lang-ja.bin` and `tau-lang-zh.bin` placed in `Assets/tau/common`.
 - Card check against v0.8.0-dev.276: 0 errors, 0 warnings. Catalog caches deleted (backed up first), card ejected. Backup `work/card-backups/20261224-083621`.
+
+## B-1479 (2026-12-24): crossfeed was silent in normal playback; fixed in RTL (branch rtl-0.9)
+
+Evidence: SOC-IN-THE-LOOP (real VexRiscv, iverilog), red before and green after; owner report on TAU DEV 276 (nothing heard with crossfeed on). NOT fitted, NOT run on a Pocket.
+
+- Cause: in live-resampler mode the tick came from `cymo_done`, a held flag nothing acknowledges; the delay reloaded every clock, the block never ran and every preset output zero.
+- Fix (`tau_soc.v`): tick on the fall of `cymo_busy`. `tb_crossfeed_soc` gained CYMO=1 (with and without Halcyon): 0,0 before, the model values after.
+- On DEV 276: keep Crossfeed OFF (a Halcyon preset or CYMO RESAMPLER off would also give it a tick; not tried on a Pocket).

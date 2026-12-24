@@ -1355,9 +1355,13 @@ module tau_soc #(
             reg hal_busy_d = 1'b0;
             reg [4:0] xf_wait = 5'd0;
             reg xf_tick = 1'b0;
-            wire xf_src = (HALCYON_ENABLE != 0 && hal_en) ? (hal_busy_d & ~hal_busy) : cymo_live_en ? cymo_done : pcm_sample_tick;
+            // The resampler's `done` is a held flag that nothing acknowledges in live mode, so it cannot be a tick (B-1479: it kept reloading the delay and every
+            // preset was silent); the end of its computation is the fall of `busy`, as for Halcyon.
+            reg cymo_busy_d = 1'b0;
+            wire xf_src = (HALCYON_ENABLE != 0 && hal_en) ? (hal_busy_d & ~hal_busy) : cymo_live_en ? (cymo_busy_d & ~cymo_busy) : pcm_sample_tick;
             always @(posedge clk) begin
                 hal_busy_d <= hal_busy;
+                cymo_busy_d <= cymo_busy;
                 xf_tick <= 1'b0;
                 if (rst) xf_wait <= 5'd0;
                 else if (xf_src) xf_wait <= 5'd24;
