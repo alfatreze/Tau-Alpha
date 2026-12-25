@@ -193,14 +193,12 @@ builds the library TAU needs.	TAU 用のライブラリを作ります。
 1  Get it (Mac, Windows, Linux):	1  入手 (Mac, Windows, Linux):
 2  Put the SD card in your computer	2  SDカードをPCに入れる
 3  Open Tau Omega, pick your music	3  Tau Omega を開き、音楽の
-   folder and press Sync	   フォルダーを選び Sync
+   folder, press Start sync	   フォルダーを選び Start sync
 4  Eject the card and start TAU	4  カードを取り出し TAU 起動
 Details: the Help tab of Tau Omega,	詳細: Tau Omega の Help タブ、
 On the card:	カード上:
   music, covers, tau-library.tdb	  音楽、画像、tau-library.tdb
-  what TAU saves (delete to reset)	  TAU の保存データ (削除で初期化)
   Menu + Start screenshots	  Menu + Start の画面写真
-TAU Preview reads the same music.	TAU Preview も同じ音楽を読みます。
 A library error shows its code; the	ライブラリのエラーはコードを表示。
 Tau Omega help explains each one.	Tau Omega のヘルプに説明があります。
 Python 3 and the project repo work:	Python 3 とリポジトリでも可能:
@@ -378,3 +376,22 @@ A PICK  X ACCENTS  Y LIST	A 決定  X アクセント色  Y リスト
 A PICK  X ACCENTS  Y GRID	A 決定  X アクセント色  Y グリッド
 A SET  X CONFIGURE  Y LIST	A 決定  X 詳細設定  Y リスト
 A SET  X CONFIGURE  Y GRID	A 決定  X 詳細設定  Y グリッド
+LIBRARY: X	ライブラリ: X
+LIBRARY: L/R	ライブラリ: L/R
+LIBRARY: SEL+X	ライブラリ: SEL+X
+SEL + A	SEL + A
+LIBRARY: PAGE	ライブラリ: ページ
+PLAYLIST: SORT	プレイリスト: 並べ替え
+FAVORITES AND PLAYLISTS	お気に入りとプレイリスト
+While a track plays:	再生中:
+   SELECT + A  favorite, or undo it	   SELECT + A  お気に入り 追加/解除
+In the library, on a track or album:	ライブラリの曲やアルバムで:
+   X  queue it, add to a playlist	   X  キューやプレイリストに追加
+Anywhere in the library:	ライブラリのどこでも:
+   L or R  what plays next	   L / R  次に再生する曲
+A new playlist starts empty: find a	新しいプレイリストは空です。曲の
+track, press X, ADD TO PLAYLIST.	上で X、「プレイリストに追加」。
+They are saved when you quit TAU.	TAU の終了時に保存されます。
+  favorites, playlists, play counts	  お気に入り、プレイリスト、回数
+  settings (delete to reset)	  設定 (削除で初期化)
+QUEUE / PLAYLIST	キュー / プレイリスト

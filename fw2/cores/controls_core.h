@@ -8,6 +8,9 @@
 #include <stdint.h>
 #include "helios_core.h"
 #include "../generated/icon_data.h"
+#ifndef P2_DIAG
+#define P2_DIAG 1       /* (a host harness that does not say; fw2/build.sh always defines it) */
+#endif
 enum { CI_NONE = 0xFF, CI_VOLUME = 0xFE };                    /* an icon slot: an ICON_* id, nothing, or the speaker for the current volume */
 typedef struct { const char *key, *what; uint8_t ic[3]; } ctl_row_t;
 #define CTL_VIS 8u
@@ -26,13 +29,19 @@ static const ctl_row_t ctl_rows[] = {
     { "SEL + L",          "REPEAT MODE",       { ICON_PLAY_BOX, ICON_REPEAT, ICON_REPEAT_ONE } },
     { "SEL + X",          "METER PRESET",      { CI_NONE, CI_NONE, CI_NONE } },
     { "SEL + Y",          "FULLSCREEN METER",  { CI_NONE, CI_NONE, CI_NONE } },
-    { "SEL + B",          "INFO PAGE",         { CI_NONE, CI_NONE, CI_NONE } },
+    { "SEL + A",          "FAVORITE",          { CI_NONE, CI_NONE, CI_NONE } },
+    { "SEL + B",          P2_DIAG ? "INFO PAGE" : "ABOUT", { CI_NONE, CI_NONE, CI_NONE } },
     { "START",            "SETTINGS",          { CI_NONE, CI_NONE, CI_NONE } },
     { "START + X",        "METER CONFIGURE",   { CI_NONE, CI_NONE, CI_NONE } },
     { "START + Y",        "CHAPTERS (BOOK)",   { CI_NONE, CI_NONE, CI_NONE } },
     { "MENU > METERS",   "A SET  X CONFIGURE", { CI_NONE, CI_NONE, CI_NONE } },
     { "SEL + START",      "REPORT GRID",       { CI_NONE, CI_NONE, CI_NONE } },
     { "MENU > SHUFFLE",   "OFF / ON",          { ICON_SHUFFLE_OFF, ICON_SHUFFLE, CI_NONE } },
+    { "LEFT / RIGHT",     "LIBRARY: PAGE",     { CI_NONE, CI_NONE, CI_NONE } },
+    { "LIBRARY: X",       "QUEUE / PLAYLIST",  { CI_NONE, CI_NONE, CI_NONE } },
+    { "LIBRARY: SEL+X",   "FAVORITE",          { CI_NONE, CI_NONE, CI_NONE } },
+    { "LIBRARY: L/R",     "UP NEXT",           { CI_NONE, CI_NONE, CI_NONE } },
+    { "SEL + UP/DOWN",    "PLAYLIST: SORT",    { CI_NONE, CI_NONE, CI_NONE } },
     { "LIBRARY: Y",       "CHAPTERS (BOOK)",   { CI_NONE, CI_NONE, CI_NONE } },
     { "A / RIGHT",        "MENU: OPEN",        { CI_NONE, CI_NONE, CI_NONE } },
     { "B / LEFT",         "MENU: BACK",        { CI_NONE, CI_NONE, CI_NONE } },

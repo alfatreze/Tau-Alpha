@@ -193,14 +193,12 @@ builds the library TAU needs.	maakt de bibliotheek die TAU nodig heeft.
 1  Get it (Mac, Windows, Linux):	1  Haal het (Mac, Windows, Linux):
 2  Put the SD card in your computer	2  Stop de SD-kaart in je computer
 3  Open Tau Omega, pick your music	3  Open Tau Omega, kies je muziek
-   folder and press Sync	   map en druk op Sync
+   folder, press Start sync	   map en druk op Start sync
 4  Eject the card and start TAU	4  Werp de kaart uit en start TAU
 Details: the Help tab of Tau Omega,	Details: het tabblad Help in Tau Omega,
 On the card:	Op de kaart:
   music, covers, tau-library.tdb	  muziek, hoezen, tau-library.tdb
-  what TAU saves (delete to reset)	  wat TAU opslaat (wissen = reset)
   Menu + Start screenshots	  schermfoto's met Menu + Start
-TAU Preview reads the same music.	TAU Preview leest dezelfde muziek.
 A library error shows its code; the	Een bibliotheekfout toont een code;
 Tau Omega help explains each one.	de help van Tau Omega legt ze uit.
 Python 3 and the project repo work:	Python 3 en de projectrepo werken ook:
@@ -378,3 +376,22 @@ A PICK  X ACCENTS  Y LIST	A KIES  X ACCENTEN  Y LIJST
 A PICK  X ACCENTS  Y GRID	A KIES  X ACCENTEN  Y RASTER
 A SET  X CONFIGURE  Y LIST	A KIES  X INSTELLEN  Y LIJST
 A SET  X CONFIGURE  Y GRID	A KIES  X INSTELLEN  Y RASTER
+LIBRARY: X	BIBLIOTHEEK: X
+LIBRARY: L/R	BIBLIOTHEEK: L/R
+LIBRARY: SEL+X	BIBL.: SEL+X
+SEL + A	SEL + A
+LIBRARY: PAGE	BIBLIOTHEEK: PAGINA
+PLAYLIST: SORT	LIJST: SORTEREN
+FAVORITES AND PLAYLISTS	FAVORIETEN EN LIJSTEN
+While a track plays:	Terwijl een nummer speelt:
+   SELECT + A  favorite, or undo it	   SELECT + A  favoriet aan/uit
+In the library, on a track or album:	In de bibliotheek, nummer of album:
+   X  queue it, add to a playlist	   X  in wachtrij of op een lijst
+Anywhere in the library:	Overal in de bibliotheek:
+   L or R  what plays next	   L of R  wat hierna speelt
+A new playlist starts empty: find a	Een nieuwe lijst is leeg: zoek een
+track, press X, ADD TO PLAYLIST.	nummer, X, AAN LIJST TOEVOEGEN.
+They are saved when you quit TAU.	Ze worden bewaard als je TAU afsluit.
+  favorites, playlists, play counts	  favorieten, lijsten, tellers
+  settings (delete to reset)	  instellingen (wissen = reset)
+QUEUE / PLAYLIST	WACHTRIJ / LIJST

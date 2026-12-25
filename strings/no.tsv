@@ -193,14 +193,12 @@ builds the library TAU needs.	bygger biblioteket TAU trenger.
 1  Get it (Mac, Windows, Linux):	1  Hent den (Mac, Windows, Linux):
 2  Put the SD card in your computer	2  Sett SD-kortet i datamaskinen
 3  Open Tau Omega, pick your music	3  Åpne Tau Omega, velg musikk-
-   folder and press Sync	   mappen og trykk Sync
+   folder, press Start sync	   mappen og trykk Start sync
 4  Eject the card and start TAU	4  Løs ut kortet og start TAU
 Details: the Help tab of Tau Omega,	Mer: Help-fanen i Tau Omega,
 On the card:	På kortet:
   music, covers, tau-library.tdb	  musikk, omslag, tau-library.tdb
-  what TAU saves (delete to reset)	  det TAU lagrer (slett = nullstill)
   Menu + Start screenshots	  skjermbilder med Menu + Start
-TAU Preview reads the same music.	TAU Preview leser samme musikk.
 A library error shows its code; the	En bibliotekfeil viser en kode;
 Tau Omega help explains each one.	hjelpen i Tau Omega forklarer alle.
 Python 3 and the project repo work:	Python 3 og prosjektets repo virker:
@@ -378,3 +376,22 @@ A PICK  X ACCENTS  Y LIST	A VELG  X AKSENTER  Y LISTE
 A PICK  X ACCENTS  Y GRID	A VELG  X AKSENTER  Y RUTENETT
 A SET  X CONFIGURE  Y LIST	A VELG  X OPPSETT  Y LISTE
 A SET  X CONFIGURE  Y GRID	A VELG  X OPPSETT  Y RUTENETT
+LIBRARY: X	BIBLIOTEK: X
+LIBRARY: L/R	BIBLIOTEK: L/R
+LIBRARY: SEL+X	BIBL.: SEL+X
+SEL + A	SEL + A
+LIBRARY: PAGE	BIBLIOTEK: SIDE
+PLAYLIST: SORT	SPILLELISTE: SORTER
+FAVORITES AND PLAYLISTS	FAVORITTER OG SPILLELISTER
+While a track plays:	Mens et spor spilles:
+   SELECT + A  favorite, or undo it	   SELECT + A  favoritt på/av
+In the library, on a track or album:	I biblioteket, på spor eller album:
+   X  queue it, add to a playlist	   X  legg i kø eller spilleliste
+Anywhere in the library:	Overalt i biblioteket:
+   L or R  what plays next	   L eller R  hva som spilles etterpå
+A new playlist starts empty: find a	En ny spilleliste er tom: finn et spor,
+track, press X, ADD TO PLAYLIST.	trykk X, LEGG I SPILLELISTE.
+They are saved when you quit TAU.	De lagres når du avslutter TAU.
+  favorites, playlists, play counts	  favoritter, spillelister, tellere
+  settings (delete to reset)	  innstillinger (slett = nullstill)
+QUEUE / PLAYLIST	KØ / SPILLELISTE

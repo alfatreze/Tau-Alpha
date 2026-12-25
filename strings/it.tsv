@@ -193,14 +193,12 @@ builds the library TAU needs.	la libreria che serve a TAU.
 1  Get it (Mac, Windows, Linux):	1  Scaricalo (Mac, Windows, Linux):
 2  Put the SD card in your computer	2  Metti la scheda SD nel computer
 3  Open Tau Omega, pick your music	3  Apri Tau Omega, scegli la musica
-   folder and press Sync	   (cartella) e premi Sync
+   folder, press Start sync	   (cartella) e premi Start sync
 4  Eject the card and start TAU	4  Espelli la scheda e avvia TAU
 Details: the Help tab of Tau Omega,	Dettagli: scheda Help di Tau Omega,
 On the card:	Sulla scheda:
   music, covers, tau-library.tdb	  musica, copertine, tau-library.tdb
-  what TAU saves (delete to reset)	  dati di TAU (cancella = reset)
   Menu + Start screenshots	  schermate con Menu + Start
-TAU Preview reads the same music.	TAU Preview legge la stessa musica.
 A library error shows its code; the	Un errore mostra il codice; la guida
 Tau Omega help explains each one.	di Tau Omega li spiega tutti.
 Python 3 and the project repo work:	Vanno anche Python 3 e il repo:
@@ -378,3 +376,22 @@ A PICK  X ACCENTS  Y LIST	A SCEGLI  X ACCENTI  Y LISTA
 A PICK  X ACCENTS  Y GRID	A SCEGLI  X ACCENTI  Y GRIGLIA
 A SET  X CONFIGURE  Y LIST	A IMPOSTA  X CONFIGURA  Y LISTA
 A SET  X CONFIGURE  Y GRID	A IMPOSTA  X CONFIGURA  Y GRIGLIA
+LIBRARY: X	LIBRERIA: X
+LIBRARY: L/R	LIBRERIA: L/R
+LIBRARY: SEL+X	LIBRERIA: SEL+X
+SEL + A	SEL + A
+LIBRARY: PAGE	LIBRERIA: PAGINA
+PLAYLIST: SORT	PLAYLIST: ORDINA
+FAVORITES AND PLAYLISTS	PREFERITI E PLAYLIST
+While a track plays:	Mentre suona un brano:
+   SELECT + A  favorite, or undo it	   SELECT + A  preferito sì/no
+In the library, on a track or album:	Nella libreria, su brano o album:
+   X  queue it, add to a playlist	   X  in coda o in una playlist
+Anywhere in the library:	Ovunque nella libreria:
+   L or R  what plays next	   L o R  cosa suona dopo
+A new playlist starts empty: find a	Una nuova playlist è vuota: trova un
+track, press X, ADD TO PLAYLIST.	brano, premi X, AGGIUNGI A PLAYLIST.
+They are saved when you quit TAU.	Si salvano quando esci da TAU.
+  favorites, playlists, play counts	  preferiti, playlist, ascolti
+  settings (delete to reset)	  impostazioni (cancella = reset)
+QUEUE / PLAYLIST	CODA / PLAYLIST

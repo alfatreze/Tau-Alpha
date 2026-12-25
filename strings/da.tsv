@@ -193,14 +193,12 @@ builds the library TAU needs.	opbygger biblioteket, TAU skal bruge.
 1  Get it (Mac, Windows, Linux):	1  Hent det (Mac, Windows, Linux):
 2  Put the SD card in your computer	2  Sæt SD-kortet i computeren
 3  Open Tau Omega, pick your music	3  Åbn Tau Omega, vælg din musik
-   folder and press Sync	   (mappen) og tryk på Sync
+   folder, press Start sync	   (mappen) og tryk på Start sync
 4  Eject the card and start TAU	4  Skub kortet ud og start TAU
 Details: the Help tab of Tau Omega,	Mere: fanen Help i Tau Omega,
 On the card:	På kortet:
   music, covers, tau-library.tdb	  musik, covers, tau-library.tdb
-  what TAU saves (delete to reset)	  det TAU gemmer (slet = nulstil)
   Menu + Start screenshots	  skærmbilleder med Menu + Start
-TAU Preview reads the same music.	TAU Preview læser den samme musik.
 A library error shows its code; the	En biblioteksfejl viser en kode;
 Tau Omega help explains each one.	hjælpen i Tau Omega forklarer dem.
 Python 3 and the project repo work:	Python 3 og projektets repo virker:
@@ -378,3 +376,22 @@ A PICK  X ACCENTS  Y LIST	A VÆLG  X ACCENTER  Y LISTE
 A PICK  X ACCENTS  Y GRID	A VÆLG  X ACCENTER  Y GITTER
 A SET  X CONFIGURE  Y LIST	A VÆLG  X KONFIGURER  Y LISTE
 A SET  X CONFIGURE  Y GRID	A VÆLG  X KONFIGURER  Y GITTER
+LIBRARY: X	BIBLIOTEK: X
+LIBRARY: L/R	BIBLIOTEK: L/R
+LIBRARY: SEL+X	BIBL.: SEL+X
+SEL + A	SEL + A
+LIBRARY: PAGE	BIBLIOTEK: SIDE
+PLAYLIST: SORT	PLAYLISTE: SORTÉR
+FAVORITES AND PLAYLISTS	FAVORITTER OG PLAYLISTER
+While a track plays:	Mens et nummer spiller:
+   SELECT + A  favorite, or undo it	   SELECT + A  favorit til/fra
+In the library, on a track or album:	I biblioteket, på nummer eller album:
+   X  queue it, add to a playlist	   X  sæt i kø, føj til playliste
+Anywhere in the library:	Overalt i biblioteket:
+   L or R  what plays next	   L eller R  hvad der spiller næst
+A new playlist starts empty: find a	En ny playliste er tom: find et
+track, press X, ADD TO PLAYLIST.	nummer, tryk X, FØJ TIL PLAYLISTE.
+They are saved when you quit TAU.	De gemmes, når du afslutter TAU.
+  favorites, playlists, play counts	  favoritter, playlister, tællere
+  settings (delete to reset)	  indstillinger (slet = nulstil)
+QUEUE / PLAYLIST	KØ / PLAYLISTE

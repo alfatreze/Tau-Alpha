@@ -193,14 +193,12 @@ builds the library TAU needs.	rakentaa TAUn tarvitseman kirjaston.
 1  Get it (Mac, Windows, Linux):	1  Lataa (Mac, Windows, Linux):
 2  Put the SD card in your computer	2  Aseta SD-kortti tietokoneeseen
 3  Open Tau Omega, pick your music	3  Avaa Tau Omega, valitse musiikki-
-   folder and press Sync	   kansio ja paina Sync
+   folder, press Start sync	   kansio ja paina Start sync
 4  Eject the card and start TAU	4  Poista kortti ja käynnistä TAU
 Details: the Help tab of Tau Omega,	Lisää: Tau Omegan Help-välilehti,
 On the card:	Kortilla:
   music, covers, tau-library.tdb	  musiikki, kannet, tau-library.tdb
-  what TAU saves (delete to reset)	  TAUn tallennukset (poisto nollaa)
   Menu + Start screenshots	  Menu + Start -kuvakaappaukset
-TAU Preview reads the same music.	TAU Preview lukee saman musiikin.
 A library error shows its code; the	Kirjastovirhe näyttää koodin;
 Tau Omega help explains each one.	Tau Omegan ohje selittää ne.
 Python 3 and the project repo work:	Python 3 ja projektin repo toimivat:
@@ -378,3 +376,22 @@ A PICK  X ACCENTS  Y LIST	A VALITSE  X KOROSTUS  Y LISTA
 A PICK  X ACCENTS  Y GRID	A VALITSE  X KOROSTUS  Y RUUDUKKO
 A SET  X CONFIGURE  Y LIST	A ASETA  X MÄÄRITÄ  Y LISTA
 A SET  X CONFIGURE  Y GRID	A ASETA  X MÄÄRITÄ  Y RUUDUKKO
+LIBRARY: X	KIRJASTO: X
+LIBRARY: L/R	KIRJASTO: L/R
+LIBRARY: SEL+X	KIRJASTO: SEL+X
+SEL + A	SEL + A
+LIBRARY: PAGE	KIRJASTO: SIVU
+PLAYLIST: SORT	LISTA: JÄRJESTÄ
+FAVORITES AND PLAYLISTS	SUOSIKIT JA SOITTOLISTAT
+While a track plays:	Kappaleen soidessa:
+   SELECT + A  favorite, or undo it	   SELECT + A  suosikki päälle/pois
+In the library, on a track or album:	Kirjastossa, kappale tai albumi:
+   X  queue it, add to a playlist	   X  jonoon tai soittolistaan
+Anywhere in the library:	Kaikkialla kirjastossa:
+   L or R  what plays next	   L tai R  mitä soi seuraavaksi
+A new playlist starts empty: find a	Uusi soittolista on tyhjä: etsi kappale,
+track, press X, ADD TO PLAYLIST.	paina X, LISÄÄ SOITTOLISTAAN.
+They are saved when you quit TAU.	Ne tallentuvat, kun suljet TAUn.
+  favorites, playlists, play counts	  suosikit, soittolistat, laskurit
+  settings (delete to reset)	  asetukset (poisto nollaa)
+QUEUE / PLAYLIST	JONO / SOITTOLISTA

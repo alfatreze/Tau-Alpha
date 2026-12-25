@@ -193,14 +193,12 @@ builds the library TAU needs.	建立 TAU 所需的音乐库。
 1  Get it (Mac, Windows, Linux):	1  下载 (Mac, Windows, Linux):
 2  Put the SD card in your computer	2  将 SD 卡插入电脑
 3  Open Tau Omega, pick your music	3  打开 Tau Omega，选择音乐
-   folder and press Sync	   文件夹，然后点 Sync
+   folder, press Start sync	   文件夹，然后点 Start sync
 4  Eject the card and start TAU	4  弹出卡并启动 TAU
 Details: the Help tab of Tau Omega,	详情: Tau Omega 的 Help 页，
 On the card:	卡上内容:
   music, covers, tau-library.tdb	  音乐、封面、tau-library.tdb
-  what TAU saves (delete to reset)	  TAU 保存的数据 (删除即重置)
   Menu + Start screenshots	  Menu + Start 截图
-TAU Preview reads the same music.	TAU Preview 读取相同的音乐。
 A library error shows its code; the	音乐库出错时会显示代码；
 Tau Omega help explains each one.	Tau Omega 帮助中有逐一说明。
 Python 3 and the project repo work:	用 Python 3 和项目仓库也可以:
@@ -378,3 +376,22 @@ A PICK  X ACCENTS  Y LIST	A 选定  X 强调色  Y 列表
 A PICK  X ACCENTS  Y GRID	A 选定  X 强调色  Y 网格
 A SET  X CONFIGURE  Y LIST	A 设定  X 配置  Y 列表
 A SET  X CONFIGURE  Y GRID	A 设定  X 配置  Y 网格
+LIBRARY: X	音乐库: X
+LIBRARY: L/R	音乐库: L/R
+LIBRARY: SEL+X	音乐库: SEL+X
+SEL + A	SEL + A
+LIBRARY: PAGE	音乐库: 翻页
+PLAYLIST: SORT	播放列表: 排序
+FAVORITES AND PLAYLISTS	收藏和播放列表
+While a track plays:	播放曲目时:
+   SELECT + A  favorite, or undo it	   SELECT + A  收藏或取消收藏
+In the library, on a track or album:	在音乐库中的曲目或专辑上:
+   X  queue it, add to a playlist	   X  加入队列或播放列表
+Anywhere in the library:	在音乐库任意位置:
+   L or R  what plays next	   L 或 R  接下来播放什么
+A new playlist starts empty: find a	新播放列表是空的: 找到曲目,
+track, press X, ADD TO PLAYLIST.	按 X, 选“添加到播放列表”。
+They are saved when you quit TAU.	退出 TAU 时保存。
+  favorites, playlists, play counts	  收藏、播放列表、播放次数
+  settings (delete to reset)	  设置 (删除即重置)
+QUEUE / PLAYLIST	队列 / 播放列表

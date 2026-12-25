@@ -18392,3 +18392,14 @@ Evidence: PRODUCT for DEV 279 (17 screenshots of 2026-12-25 12:05 to 12:10 and t
 - **Not shown by this run:** adding a track to a playlist (both are empty; no saved file on this card has ever held one with tracks; the path is covered by `sim/test_p2_playlists.py`), values following a track to another number, TAU 0.8.0 with the new index, the long NieR playlist name.
 - Fixed: an empty own playlist says how to fill it ("TO ADD: X ON A TRACK") instead of "NOTHING HERE YET"; the name keyboard's cursor covered the start of the automatic name ("_ aylist 3"); choice pages showed "B BACK" twice. All 12 languages updated (new strings by Claude, for the native review).
 - Checks: language, keyboard, settings, playlists and browse tests pass; heap gap 18,192 B (DIAG=0) and 15,392 B (DIAG=1), both above their baselines.
+
+## B-1504 (2026-12-25): CONTROLS, Help and the Pocket's button list brought up to date, in every language (branch rtl-0.9)
+
+Evidence: HOST-ONLY (tests, and the pages rendered with the player's own drawing code in English, German, French, Spanish, Finnish, Portuguese and Dutch in the widest font). Not run on a Pocket.
+
+- **CONTROLS** was missing Select+A (favorite) and the library's keys: X (queue / playlist), Select+X (favorite), L/R (Up next), Left/Right (page) and Select+Up/Down (sort a playlist). Select+B said INFO PAGE also in the normal build, where it opens ABOUT.
+- In the Grotesk fonts long key names ran into the action beside them, also in English; the action column moved 20 px and a row drops its icons when its text needs the room.
+- **Help** has a new page FAVORITES AND PLAYLISTS; WHERE THINGS ARE names the Saves folder that keeps them and no longer mentions TAU Preview; "press Start sync" is the button's name in Tau Omega.
+- **`input.json`** (the button list of the Pocket's own menu) called Start "Stop playback" and Select "Cover art and modifier", and three names were longer than the 19 characters APF allows. Fixed.
+- `docs/guide/USER_GUIDE.md`: the favorites, Up next, playlist and keyboard keys. The rest of the guide still describes 0.8.
+- **Translations cannot fall behind silently any more:** `sim/test_p2_lang.py` now also fails when the player draws a text that has no entry in `strings/limits.txt` (it only checked the other direction), with names and tags listed as exceptions; `sim/test_p2_controls.py` checks every row's width in every language and font, that the library keys listed are handled, and `input.json`. New strings by Claude, for the native review.

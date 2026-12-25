@@ -193,14 +193,12 @@ builds the library TAU needs.	la bibliothèque requise par TAU.
 1  Get it (Mac, Windows, Linux):	1  Obtenez-le (Mac, Windows, Linux):
 2  Put the SD card in your computer	2  Insérez la carte SD dans le PC
 3  Open Tau Omega, pick your music	3  Ouvrez Tau Omega, choisissez la
-   folder and press Sync	   musique, puis cliquez sur Sync
+   folder, press Start sync	   musique, puis cliquez sur Start sync
 4  Eject the card and start TAU	4  Éjectez la carte et lancez TAU
 Details: the Help tab of Tau Omega,	Détails: onglet Help de Tau Omega,
 On the card:	Sur la carte:
   music, covers, tau-library.tdb	  musique, pochettes, tau-library.tdb
-  what TAU saves (delete to reset)	  données TAU (effacer = réinit.)
   Menu + Start screenshots	  captures d'écran Menu + Start
-TAU Preview reads the same music.	TAU Preview lit la même musique.
 A library error shows its code; the	Une erreur affiche son code; l'aide
 Tau Omega help explains each one.	de Tau Omega les explique tous.
 Python 3 and the project repo work:	Python 3 et le dépôt du projet:
@@ -378,3 +376,22 @@ A PICK  X ACCENTS  Y LIST	A CHOISIR  X ACCENTS  Y LISTE
 A PICK  X ACCENTS  Y GRID	A CHOISIR  X ACCENTS  Y GRILLE
 A SET  X CONFIGURE  Y LIST	A DÉFINIR  X CONFIGURER  Y LISTE
 A SET  X CONFIGURE  Y GRID	A DÉFINIR  X CONFIGURER  Y GRILLE
+LIBRARY: X	BIBLIOTHÈQUE: X
+LIBRARY: L/R	BIBL.: L/R
+LIBRARY: SEL+X	BIBL.: SEL+X
+SEL + A	SEL + A
+LIBRARY: PAGE	BIBLIOTHÈQUE: PAGE
+PLAYLIST: SORT	PLAYLIST: TRIER
+FAVORITES AND PLAYLISTS	FAVORIS ET PLAYLISTS
+While a track plays:	Pendant la lecture d'un titre:
+   SELECT + A  favorite, or undo it	   SELECT + A  favori oui/non
+In the library, on a track or album:	Bibliothèque, sur un titre ou album:
+   X  queue it, add to a playlist	   X  file ou playlist
+Anywhere in the library:	Partout dans la bibliothèque:
+   L or R  what plays next	   L ou R  la suite de la lecture
+A new playlist starts empty: find a	Une nouvelle playlist est vide: sur un
+track, press X, ADD TO PLAYLIST.	titre, X, AJOUTER À LA PLAYLIST.
+They are saved when you quit TAU.	Tout est enregistré en quittant TAU.
+  favorites, playlists, play counts	  favoris, playlists, compteurs
+  settings (delete to reset)	  réglages (effacer = réinit.)
+QUEUE / PLAYLIST	FILE / PLAYLIST

@@ -42,6 +42,7 @@ the title of the chapter being heard under the album.
 | **L / R** | Accent colour, previous / next |
 | **Select + L** | Repeat: OFF, ALL, ONE |
 | **Select + X** | Next preset of the current meter |
+| **Select + A** | Favorite the playing track, or undo it (a star shows beside the format) |
 | **Select + Y** | Fullscreen meter (again to leave) |
 | **Select + B** | About page (the Info page in TAU Diagnostics) |
 | **Select + Start** | The support Report (a pixel grid, see [Diagnostics](DIAGNOSTICS.md)) |
@@ -51,8 +52,9 @@ CONTROLS lists all of this on the Pocket.
 
 ## Library
 
-**Select** opens it. The home rows are **ARTISTS**, **ALBUMS**, **ALL TRACKS**, **SHUFFLE ALL** and **PLAYLISTS**
-(playlists come from `.m3u` files synced with the music).
+**Select** opens it. The home rows are **NOW PLAYING** (while something plays), **FAVORITES**, **PLAYLISTS**, **RECENT**,
+**MOST PLAYED**, **ARTISTS**, **ALBUMS**, **ALL TRACKS** and **SHUFFLE ALL**. PLAYLISTS holds the ones synced with the music
+(`.m3u` files) and your own.
 
 | Key | Action |
 |---|---|
@@ -60,8 +62,18 @@ CONTROLS lists all of this on the Pocket.
 | **Left / Right** | Page up / down |
 | **A** | Open, or play the track (the queue is the list it is in) |
 | **Y** | On a track marked **CH**: its chapters (see [Chapters](#chapters-and-cue-sheets)) |
+| **X** | The menu of the track, album or playlist: PLAY NEXT, ADD TO QUEUE, FAVORITE, ADD TO PLAYLIST; on your own playlist also RENAME and DELETE |
+| **Select + X** | Favorite the track, or undo it |
+| **L / R** | **UP NEXT**, what plays after this track: **A** play, **X** remove, **Y** save as a playlist, **Select + Up / Down** sort, **Select + X** clear |
+| **Select + Up / Down** | In your own playlist: move the track |
 | **B** or **Select** | Back one level; at the top, close |
 | **Start** | Close |
+
+**Your own playlists.** Press **X** on a track or album, then ADD TO PLAYLIST, and pick a playlist or **+ NEW PLAYLIST**. A
+playlist made from the PLAYLISTS page starts empty. Typing a name: **A** types, **B** deletes, **X** space, **Y** case,
+**Select** or **L** switches between the full keyboard and the phone pad, **R** is done (with nothing typed it gets an
+automatic name). Up to 32 playlists. Favorites, playlists and play counts are kept in
+`Saves/tau/alfatreze.TAU/tau-user.bin`, which the Pocket writes when you **Quit**.
 
 Tracks advance by themselves. Repeat OFF stops at the end of the queue, ALL loops it, ONE repeats the track.
 SHUFFLE ALL plays the whole library in a random order. Limits: 16,384 tracks, 2,048 albums, 1,024 artists, 64 playlists.
@@ -89,7 +101,7 @@ back.
 | **AUDIO** | VOLUME, REPLAYGAIN (OFF, TRACK, ALBUM), HALCYON EQ (opens its page) |
 | **PLAYBACK** | REPEAT, SHUFFLE, TIME STRETCH (MP3), SPEED (MP3), SEEK STEP, SKIP SILENCE |
 | **CONTROLS** | The key list |
-| **HELP** | Three pages: adding music, where things are on the card, syncing without Tau Omega |
+| **HELP** | Four pages: adding music, favorites and playlists, where things are on the card, syncing without Tau Omega |
 | **ABOUT** | Version, build, what is on the card, the settings file state, credits and licences |
 
 TAU Diagnostics adds **DIAGNOSTICS** and **INFO** ([Diagnostics](DIAGNOSTICS.md)).

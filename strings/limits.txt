@@ -63,7 +63,7 @@ PLAYLIST	96
 FAVORITES	300
 MOST PLAYED	300
 RECENT	300
-UP NEXT	300
+UP NEXT	204
 ADD TO PLAYLIST	300
 DELETE THIS PLAYLIST?	300
 RENAME PLAYLIST	300
@@ -110,7 +110,7 @@ SOON	120
 120 S	120
 PLAY NEXT	340
 ADD TO QUEUE	340
-FAVORITE	340
+FAVORITE	204
 UNFAVORITE	340
 REMOVE FROM PLAYLIST	340
 RENAME	340
@@ -194,14 +194,12 @@ builds the library TAU needs.	368
 1  Get it (Mac, Windows, Linux):	368
 2  Put the SD card in your computer	368
 3  Open Tau Omega, pick your music	368
-   folder and press Sync	368
+   folder, press Start sync	368
 4  Eject the card and start TAU	368
 Details: the Help tab of Tau Omega,	368
 On the card:	368
   music, covers, tau-library.tdb	368
-  what TAU saves (delete to reset)	368
   Menu + Start screenshots	368
-TAU Preview reads the same music.	368
 A library error shows its code; the	368
 Tau Omega help explains each one.	368
 Python 3 and the project repo work:	368
@@ -379,3 +377,22 @@ A PICK  X ACCENTS  Y LIST	376
 A PICK  X ACCENTS  Y GRID	376
 A SET  X CONFIGURE  Y LIST	376
 A SET  X CONFIGURE  Y GRID	376
+LIBRARY: X	152
+LIBRARY: L/R	152
+LIBRARY: SEL+X	152
+SEL + A	152
+LIBRARY: PAGE	204
+PLAYLIST: SORT	204
+FAVORITES AND PLAYLISTS	290
+While a track plays:	368
+   SELECT + A  favorite, or undo it	368
+In the library, on a track or album:	368
+   X  queue it, add to a playlist	368
+Anywhere in the library:	368
+   L or R  what plays next	368
+A new playlist starts empty: find a	368
+track, press X, ADD TO PLAYLIST.	368
+They are saved when you quit TAU.	368
+  favorites, playlists, play counts	368
+  settings (delete to reset)	368
+QUEUE / PLAYLIST	204

@@ -22,27 +22,27 @@
                     },
                     {
                         "id": 3,
-                        "name": "Halcyon EQ preset",
+                        "name": "Next EQ preset",
                         "key": "pad_btn_y"
                     },
                     {
                         "id": 4,
-                        "name": "Previous accent colour",
+                        "name": "Previous accent",
                         "key": "pad_trig_l"
                     },
                     {
                         "id": 5,
-                        "name": "Next accent colour",
+                        "name": "Next accent",
                         "key": "pad_trig_r"
                     },
                     {
                         "id": 6,
-                        "name": "Cover art and modifier",
+                        "name": "Library, modifier",
                         "key": "pad_btn_select"
                     },
                     {
                         "id": 7,
-                        "name": "Stop playback",
+                        "name": "Settings",
                         "key": "pad_btn_start"
                     }
                 ]
