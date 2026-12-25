@@ -60,7 +60,9 @@ for row, pat in ((("LIBRARY: X", "QUEUE / PLAYLIST"), "else if (menu_build()) { 
 check("listed: Select+A FAVORITE, Select+B ABOUT (INFO PAGE in the Diagnostic Build)", ("SEL + A", "FAVORITE") in listed and 'P2_DIAG ? "INFO PAGE" : "ABOUT"' in core)
 sys.path.insert(0, str(ROOT / "tools")); import gen_strings as gs
 view = (ROOT / "fw2/ui/controls_view.c").read_text()
-px = {k: int(re.search(r"#define %s (\d+)u" % k, view)[1]) for k in ("KEY_X0", "WHAT_X", "ICON_R")}
+def at(k):      # a position on the handheld: a number, or (GFX_W - n) with GFX_W = 400
+    m = re.search(r"#define %s (?:(\d+)u|\(GFX_W - (\d+)u\))" % k, view); return int(m[1]) if m[1] else 400 - int(m[2])
+px = {k: at(k) for k in ("KEY_X0", "WHAT_X", "ICON_R")}
 bad = []
 for table in [None] + sorted((ROOT / "strings").glob("*.tsv")):
     d = dict(gs.read_table(table)) if table else {}

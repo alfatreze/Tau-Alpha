@@ -9,7 +9,7 @@ enum { R_NP_HEAD = 0, R_NP_METER, R_NP_FOOT, R_LIST, R_MENU, R_INFO, R_HAL, R_FS
 #define NP_HEAD_Y0 0u               /* Figma now-playing 384:563: cover and meta rows 0..154, the meter box 154..276 (bars x 16..384), time row and bottom bar below */
 #define NP_HEAD_Y1 154u
 #define NP_METER_X 16u
-#define NP_METER_W 368u
+#define NP_METER_W (GFX_W - 32u)
 #define NP_METER_Y0 154u
 #define NP_METER_Y1 276u
 #define NP_FOOT_Y0 276u

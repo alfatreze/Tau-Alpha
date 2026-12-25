@@ -22,7 +22,7 @@
 #define VIS 7u                                     /* menupages_core.h MG_VIS_METER */
 #define NAME_X 92u                                 /* the name starts right of the preview */
 #define NAME_MAXW 208u                             /* ... and ends before x 300: the gear is at x 304 to 314, the refusal mark "!" starts at 324 or later, the star and "N/A" at 346 or later (any font) */
-#define GEAR_X 304u                                /* the settings icon: 11 x 11, vertically centred on the row */
+#define GEAR_X (GFX_W - 96u)                                /* the settings icon: 11 x 11, vertically centred on the row */
 #define GEAR_N 11u
 #define VALUE_MAXW 220u                            /* the Appearance row: the label METER on the left, the value right aligned */
 static uint8_t ml_msg;                             /* the line under the rows: 0 the hints, 1 A on a greyed row, 2 X on a greyed row, 3 X on a meter without settings, 4 the meter could not be opened */

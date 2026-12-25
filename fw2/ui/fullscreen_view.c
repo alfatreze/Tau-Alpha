@@ -10,11 +10,11 @@
 #include "../transport/mp3play.h"
 #include "../cores/nowplaying_core.h"
 
-#define FS_W 400u
+#define FS_W GFX_W
 #define FS_FIG_H 323u
 #define FS_TXT_Y 328u
 #define FS_PROG_X 8u
-#define FS_PROG_W 384u
+#define FS_PROG_W (GFX_W - 16u)
 #define FS_PROG_Y 350u
 static uint32_t shown_gen = 0xFFFFFFFFu, shown_px = 0xFFFFFFFFu, shown_col = 0xFFFFFFFFu, shown_sx = 0xFFFFFFFFu, shown_secs = 0xFFFFFFFFu;
 

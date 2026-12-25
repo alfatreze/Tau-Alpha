@@ -19,7 +19,7 @@
 #define BG   UI_BG_SCREEN
 #define PREV_X 20u
 #define PREV_Y 26u
-#define PREV_W 360u
+#define PREV_W (GFX_W - 40u)
 #define PREV_H 100u
 #define LIST_Y 134u
 #define ROW_H  24u

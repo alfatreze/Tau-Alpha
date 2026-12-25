@@ -5,9 +5,21 @@
 #define P2_GFX_H
 #include <stdint.h>
 #include "../cores/trstr_core.h"
+/* The picture's width. Every horizontal position in fw2/ui is written from GFX_W (the right edge) or from the left edge, never as a number that only fits 400 columns
+ * (sim/test_p2_layout.py). P2_WIDE=0, every build so far: 400, a constant, so it costs nothing. P2_WIDE=1 (docked 16:9, DOCKED_16_9_SPEC.md section 11; needs a draw engine
+ * with a 1,024-word stride, not built yet): 400 on the Pocket, 640 in the Dock. The height is 360 in both. */
+#ifndef P2_WIDE
+#define P2_WIDE 0
+#endif
+#if P2_WIDE
+extern uint16_t gfx_scr_w;
+#define GFX_W ((uint32_t)gfx_scr_w)
+#define GFX_STRIDE 1024u
+#else
 #define GFX_W 400u
-#define GFX_H 360u
 #define GFX_STRIDE 512u
+#endif
+#define GFX_H 360u
 #define GFX_CELL_H 16u
 #define RGB565(r, g, b) ((uint16_t)((((r) & 0xF8u) << 8) | (((g) & 0xFCu) << 3) | ((b) >> 3)))
 void gfx_rect(uint32_t x, uint32_t y, uint32_t w, uint32_t h, uint16_t color);

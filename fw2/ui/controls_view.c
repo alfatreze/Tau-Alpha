@@ -21,7 +21,7 @@
 #define TOP_Y 34u
 #define KEY_X0 20u
 #define WHAT_X 176u                                   /* the widest key name is 152 px (strings/limits.txt) */
-#define ICON_R 380u                                   /* icons are right-aligned to here */
+#define ICON_R (GFX_W - 20u)                                   /* icons are right-aligned to here */
 #define ICON_GAP 6u
 static ctl_t pg; static uint8_t dirty; static uint8_t shown_vol = 0xFFu;
 
@@ -63,7 +63,7 @@ void controls_view_draw(void)
             if (id == CI_NONE) continue;
             if (id == CI_VOLUME) id = ctl_vol_icon(vol);
             const uint32_t more = icon_width(id) + (n ? ICON_GAP : 0u);
-            if (room > 380u || w + more + 8u > room) { n = 0; break; }
+            if (room > ICON_R || w + more + 8u > room) { n = 0; break; }
             ids[n++] = id; w += more;
         }
         uint32_t x = ICON_R - w;

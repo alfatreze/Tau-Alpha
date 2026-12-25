@@ -55,3 +55,16 @@ Host command 00B2 sets `R_INPUT` bit 17 (1 = in the Dock); an older bitstream re
 2. **Draw engine:** stride 512 to 1,024 (one SDRAM row per line), fill length 640 when wide, the sticky blit strides one bit wider, the engine's hidden columns moved past 640.
 3. **Firmware:** screen size from the mode, the beam position over 500 lines (Helios paces drawing with it), the layouts of every view, meters and their packs (a pack draws in the rectangle it is given), thumbnails.
 4. **Docs, tests, a fit pair, the release bundle.**
+
+## 11. Layout step 1 and the Now Playing mock-ups (B-1509, 2026-12-25)
+**One layout that knows the width.** The horizontal positions of the player's screens are written from `GFX_W` (`fw2/gfx/gfx.h`): `ui_consts.h`, `regions.h` and the fullscreen, configure, Halcyon, controls and meter list views. `P2_WIDE=0` (the default and the only build that runs) keeps `GFX_W` a constant 400: the ROM and the cold image are byte for byte what they were, normal and Diagnostic Build. `P2_WIDE=1` makes the width a variable (`gfx_scr_w`, 400 or 640) and the stride 1,024; it is a declaration only, nothing defines the variable or sets it yet, and it needs the draw engine of section 10 step 2. `sim/test_p2_layout.py` fails a new fixed 400-pixel position in `fw2/ui` or `fw2/gfx`.
+
+**C1 is the default; the user can choose A or B in Settings > Appearance (D-M34).** So the `NP_*` positions become one table of three docked layouts plus the handheld one, picked when Now Playing is entered; the setting is saved, changes nothing on the handheld, and comes with its text in every language, Help and the guide in the same change. The cover is drawn at 192 (C1), 256 (A) or 128 (B) pixels from the same file. To build with it: a scaled copy writes at most 127 pixels a row, so the 192-pixel cover is two copies side by side, and it reads finished colours, so the palette copy goes to the stash first; the rounded corners and the fade are written for 128 pixels.
+
+**Mock-ups for the owner's choice** (640 x 360, drawn by the real screen code in a software model of a 1,024-stride engine; only the covers are pasted in, made up):
+- **A**: a 256-pixel cover on the left, text, meter, seek bar and times on the right: `img/docked_mock_a.png`. With today's 128-pixel cover files doubled: `img/docked_mock_a_old_covers.png`.
+- **B**: today's layout, stretched: `img/docked_mock_b.png`.
+- **C** (asked by the owner after A and B): cover and track info on the left, the meter with the seek bar and times on the right. **C1** `img/docked_mock_c1.png`: a 192-pixel cover (128 x 1.5, a scale the engine has), the format tag and three lines under it, meter 344 x 254. **C2** `img/docked_mock_c2.png`: a 256-pixel cover; the text is tight against the bottom bar, the tag moves above the meter, and an audiobook's chapter line has no place of its own. Covers enlarged from today's 128-pixel files.
+- The library and the fullscreen meter at 640 with no layout work beyond the width: `img/docked_mock_library.png`, `img/docked_mock_fullscreen.png`.
+
+Known open points: the cover files on the card hold 128 x 128 pixels, so the cover is enlarged; a sharp larger one would need a second file from the library builder (not planned); `layered_wave.inc` holds at most 400 columns; the packs and the grid's tiles were not looked at in 640.
