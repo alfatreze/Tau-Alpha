@@ -18403,3 +18403,9 @@ Evidence: HOST-ONLY (tests, and the pages rendered with the player's own drawing
 - **`input.json`** (the button list of the Pocket's own menu) called Start "Stop playback" and Select "Cover art and modifier", and three names were longer than the 19 characters APF allows. Fixed.
 - `docs/guide/USER_GUIDE.md`: the favorites, Up next, playlist and keyboard keys. The rest of the guide still describes 0.8.
 - **Translations cannot fall behind silently any more:** `sim/test_p2_lang.py` now also fails when the player draws a text that has no entry in `strings/limits.txt` (it only checked the other direction), with names and tags listed as exceptions; `sim/test_p2_controls.py` checks every row's width in every language and font, that the library keys listed are handled, and `input.json`. New strings by Claude, for the native review.
+
+## B-1505 (2026-12-25): DEV 280 installed on Pock (branch rtl-0.9)
+
+Evidence: HOST-ONLY (card copy verified by SHA-256, card check 0 errors). Not yet run on a Pocket.
+
+- DEV 280 = firmware of 3a81ff6e (DIAG=1, B-1503 and B-1504) with the bitstream of DEV 277 to 279 (no new fit). Installed at the owner's request with the DEV 279 user file (3 favorites, playlists "Go" and "Playlist 2", both empty) and the 12 rebuilt language files. Nothing removed. Backup: `work/card-backups/20261225-112514`.
