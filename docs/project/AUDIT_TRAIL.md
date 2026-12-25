@@ -18444,3 +18444,12 @@ Evidence: BUILD (byte comparison) and HOST. Nothing here ran on a Pocket, and no
 - `sim/test_p2_controls.py` reads a position written from `GFX_W` (it failed on the new form, a test fault). All 127 `sim/test_p2_*.py` and `sim/test_diag_features.py` pass.
 - Mock-ups A (256-pixel cover left), B (stretched) and, on the owner's request, C1 and C2 (cover and text left, meter right) in `docs/specs/features/graphics/img/`, `DOCKED_16_9_SPEC.md` section 11. The owner chose C1 as the default, with A and B as a setting (D-M34); not built. Not looked at in 640: the other meters, the packs, the tile grids, the language files.
 - Found: cover files are limited to 128 x 128 pixels (`TIMG_MAX_DIM`), so A is sharp only with a second, larger cover file from Omega and the plugin; otherwise each cover pixel is doubled.
+
+## B-1510 (2026-12-25): docked test B fitted and packaged as TAU DEV 281 (branch rtl-0.9)
+
+Evidence: BENCH, FIT and PACKAGE. Not installed, nothing here ran on a Pocket.
+
+- Before the fit, all simulations passed: gfx-wide (handheld equal to today's picture pixel for pixel, the docked test picture, and back; its mutant killed), scanout-wide, scanout-modes, scanout-trace, gfx-t3, gfx-fill, gfx-cblit, gfx-move, gfx-status-soc, helios-dbuf, font-ram, blit-reference, bridge-docked, dock-probe.
+- Fit `docktest-b-s1` (`tools/docktest_b_qsf_append.txt`, seed 1, commit 53ab39bd, clean RTL): timing met in every corner, no negative slack in 92 checks; worst setup +0.099 ns (slow 0C), worst hold +0.052 ns; ALMs 16,460 of 18,480 (89 %), M10K 289 of 308. The setup margin is thin (DEV 280's fit had +0.655 ns): enough for this test, but a wide bitstream for release needs a second seed and more margin.
+- TAU DEV 281: DEV 280's player with the shared layout (B-1509, no change on screen), two scaler modes (400 x 360 10:9, 640 x 360 16:9). In the Dock it shows the TEST PICTURE, not the player.
+- To check on a Pocket: the player's picture on the Pocket's own screen; docking and undocking while playing; starting the core already docked; sound throughout.
