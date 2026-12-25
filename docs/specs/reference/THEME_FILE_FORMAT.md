@@ -43,7 +43,8 @@ Code: `apply()` in `fw2/ui/theme.c`; a theme file made for 0.8 keeps working.
 - **Album covers** are never recoloured by a theme from the card.
 - **Names of the built-in themes** (a card theme should not use them): TAU, GREY, RED, ORANGE, YELLOW, KIWI, GREEN, TEAL, BLUE, INDIGO, GRAPE, PINK, BERRY, GLOW, DMG, CLASSIC GB, CLEAR, SILVER, GOLD, SUPREME
   (`themes/set/builtin.json`). OCEAN, built in up to 0.8, is free. The player does not refuse a repeated name; the list just shows it twice.
-- `tools/tau_assets.py` still checks with the 0.8 rules (19 accents, the gradient, the names TAU and OCEAN): stricter on contrast than 0.9 needs, but it does not check `splash_bar` as an accent or the new names yet.
+- `tools/tau_assets.py` refuses a theme that fails either player: the 0.8 rules (19 accents, the gradient) and the 0.9 ones (`check_09`: text on the flat background, `on_accent` on the accent 4.5, the accent on `surface` 3.0), and every built-in name of both.
+  Its accent may differ from the player's by a step or two of 1/64: the player counts contrast in whole numbers.
 
 ## Firmware rules (same precedents as the library and the cold image)
 Version and every CRC are checked before any byte is used; any failure leaves the built-in themes and sets a code: 30 read failed, 31 bad magic,

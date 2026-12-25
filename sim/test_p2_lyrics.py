@@ -9,6 +9,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "sim")); sys.path.insert(0, str(ROOT / "tools"))
 import mutate, toolchain
+import make_lyrics_examples
 import tau_library as L
 import tau_lyrics as LY
 import track_key as TK
@@ -51,6 +52,14 @@ check("size limits hold", len(LY.blob(False, [(0, "x" * 100)] * 1000)[0]) <= LY.
 # gfx_text draws no glyph starting past column GFX_W - 16: a centred row is whole only if it was wrapped 16 px narrower than the box (lost letter on DEV 274)
 check("rows wrap narrow enough that the last letter is drawn", "in->w - 28u, t, sizeof t" in (ROOT / "fw2/ui/meter_lyrics.c").read_text()
       and "if (x + 16u > GFX_W) break;" in (ROOT / "fw2/gfx/gfx.c").read_text())
+
+# the example files Tau Omega and the plugin test with: made again, they are the same, and the writer still gives the stored result from the stored folder
+EX = ROOT / "docs/research/lyrics"
+with tempfile.TemporaryDirectory() as td:
+    make_lyrics_examples.make(Path(td) / "x")
+    tree = lambda d: {p.relative_to(d).as_posix(): p.read_bytes() for p in d.rglob("*") if p.is_file() and p.name not in ("README.md", ".DS_Store")}
+    check("the example files are what tools/make_lyrics_examples.py makes", tree(Path(td) / "x") == tree(EX))
+    check("the example folder gives the example file byte for byte", LY.build(EX / "music")[0] == (EX / "tau-lyrics.bin").read_bytes())
 
 with tempfile.TemporaryDirectory() as td:
     td = Path(td); card = td / "common"

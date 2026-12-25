@@ -18307,3 +18307,15 @@ Evidence: SOURCE-ONLY (read from `fw2/ui/theme.c`, `theme_file.c`, `theme_gen_co
   are taken. The file's bytes did not change.
 - Sent to Tau Omega as message 040, with the moved theme and accent settings (same layout number 2 as 0.8, so the words alone do not tell the two apart).
 - Open here: `tools/tau_assets.py` still checks themes with the 0.8 rules.
+
+## B-1495 (2026-12-25): lyrics example files, theme checks for 0.9, and a trial 0.9.0 package through Tau Omega (branch rtl-0.9)
+
+Evidence: HOST-ONLY. Nothing here has run on a Pocket.
+
+- **Lyrics example files:** `docs/research/lyrics/` (20 tracks, lyrics in every form the writer reads) and the `tau-lyrics.bin` that must come out; made by `tools/make_lyrics_examples.py`, held by `sim/test_p2_lyrics.py`. The Pocket Sync plugin
+  now writes this file too and gives the same bytes; its playlist names keep 63 characters (B-1493) without waiting for Tau Omega. Plugin not released, not tried in Pocket Sync.
+- **`tools/tau_assets.py`** checks a card theme for 0.9 as well as 0.8 (closes the open point of B-1494). Its accent equals the player's `tg_fit` for 4,258 of 5,000 random pairs; the ones looked at were one step off (whole-number contrast in the player).
+- **Trial release package:** `make_release.py --player2 --release v0.9.0` in a scratch clone (bitstream of DEV 277, not a release, thrown away): both zips built and passed its checks, 88 files each.
+- **Tau Omega v0.6.8 and `main` (38db19a), command-line builds from copies of their source, on a folder that stands for a card:** 0.8.0 installed, updated to that 0.9.0: no refusal, 86 files byte-identical, `tau-user.bin` unchanged,
+  a present `tau-lyrics.bin` unchanged; library refresh leaves language and lyrics files; the removal plan names no `Saves/` file. This answers message 038 R-5. Not run: the app's own screens, a real card.
+- Asked of Tau Omega in message 041: write the lyrics file, edit favorites and playlists, know the LYRICS meter.

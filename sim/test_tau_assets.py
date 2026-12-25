@@ -214,7 +214,8 @@ def main():
                 print("should skip:", label, o[:2]); fails += 1
     for label, mut in [("name", lambda t: t.update(name="lower case")), ("luma", lambda t: t["dark"].update(bg_luma=5)),
                        ("role", lambda t: t["light"].pop("surface")),
-                       ("contrast", lambda t: t["dark"].update(text_primary="#202020"))]:
+                       ("contrast", lambda t: t["dark"].update(text_primary="#202020")), ("name of a 0.9 theme", lambda t: t.update(name="KIWI")), ("name of a 0.8 theme", lambda t: t.update(name="OCEAN")),
+                       ("on_accent for the theme's own accent (0.9)", lambda t: t["dark"].update(on_accent="#FFFFFF"))]:
         t = json.loads(json.dumps(sunset)); mut(t)
         try:
             ta.pack_themes([t]); print(f"packer accepted a bad {label}"); fails += 1
