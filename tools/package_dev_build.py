@@ -62,6 +62,7 @@ def main():
                     "0x30000000) and ships a ZEROED seed file in Saves/<platform>/<core>/ (the installer creates it when missing and never overwrites it). Needs a Diagnostic Build (DIAG=1) and a bitstream built with TAU_SAVE")
     ap.add_argument("--slot128-probe", action="store_true", help="a TEST package for the 128 KiB nonvolatile slot (0.9 user-state file, RTL_BUNDLE_0_9.md section 1a): data slot 12, tau-slot-probe.bin, 131,072 bytes at 0x50000000, a zeroed seed file. Needs --rbf with a fit manifest that lists TAU_SLOT128; read the result with tools/decode_slot_probe.py")
     ap.add_argument("--dock-probe", action="store_true", help="a TEST package for the docked 16:9 raster (RTL_BUNDLE_0_9.md R2, DOCKED_16_9_SPEC.md section 8): video.json gets ONE scaler mode, 640 x 360, aspect 16:9, and the core shows tau_dock_probe's test picture on it (the Pocket's own screen too). Needs --rbf with a fit manifest that lists TAU_DOCKPROBE and TAU_VID24")
+    ap.add_argument("--wide-raster", action="store_true", help="the one 24 MHz raster for both screens (DOCKED_16_9_SPEC.md section 10): video.json gets TWO scaler modes, slot 0 = 400 x 360 10:9 (handheld), slot 1 = 640 x 360 16:9 (docked). Needs --rbf with a fit manifest that lists TAU_WIDE_RASTER and TAU_VID24")
     ap.add_argument("--user-state-no-seed", action="store_true", help="with --user-state: parameters 0x22 and no seed file (a release; an update must never carry a file over the user's)")
     ap.add_argument("--user-state", action="store_true", help="declare the user-state file (data slot 12, tau-user.bin, 128 KiB; 0.9 favorites). Needs --rbf whose fit manifest lists TAU_USERSLOT")
     ap.add_argument("--userslot-probe", action="store_true", help="a TEST package for the PSRAM-backed user-state slot (RTL_BUNDLE_0_9.md R5): data slot 12, tau-slot-probe.bin, 131,072 bytes at 0x50000000, seeded with the fixed pattern of tools/decode_userslot_probe.py; the file must come back identical after a Quit. Needs --rbf with a fit manifest that lists TAU_USERSLOT")
@@ -138,6 +139,11 @@ def main():
         mac_dp = json.loads(man_dp.read_text()).get("macros", []) if man_dp is not None and man_dp.is_file() else []
         if "TAU_DOCKPROBE" not in mac_dp or "TAU_VID24" not in mac_dp:
             sys.exit("--dock-probe needs --rbf with its fit manifest (<rbf>.json) that lists TAU_DOCKPROBE and TAU_VID24: another bitstream would show the 400 x 360 picture on a 640 x 360 mode")
+    mac_wr = json.loads(Path(str(rbf) + ".json").read_text()).get("macros", []) if args.rbf and Path(str(rbf) + ".json").is_file() else []
+    if args.wide_raster and (args.dock_probe or not {"TAU_WIDE_RASTER", "TAU_VID24"} <= set(mac_wr)):
+        sys.exit("--wide-raster needs --rbf with its fit manifest (<rbf>.json) that lists TAU_WIDE_RASTER and TAU_VID24, and no --dock-probe")
+    if "TAU_WIDE_RASTER" in mac_wr and not args.wide_raster:
+        sys.exit("this bitstream has the wide raster and asks for scaler slot 1 when docked: package it with --wide-raster")
     if args.user_state:
         if args.slot128_probe or args.userslot_probe: sys.exit("--user-state and the slot probes all use data slot 12: pick one")
         man_st = Path(str(rbf) + ".json") if args.rbf else None
@@ -230,6 +236,8 @@ def main():
     save(c / "core.json", j)
     if args.dock_probe:      # the docked 16:9 test: the one scaler mode is the wide raster (video.json of dist/ is 400 x 360, 10:9)
         save(c / "video.json", {"video": {"magic": "APF_VER_1", "scaler_modes": [{"width": 640, "height": 360, "aspect_w": 16, "aspect_h": 9, "rotation": 0, "mirror": 0}]}})
+    if args.wide_raster:     # the slot numbers are tau_scanout_wide.sv's SLOT_NARROW and SLOT_WIDE
+        save(c / "video.json", {"video": {"magic": "APF_VER_1", "scaler_modes": [{"width": w, "height": 360, "aspect_w": a, "aspect_h": 9, "rotation": 0, "mirror": 0} for w, a in ((400, 10), (640, 16))]}})
     sys.path.insert(0, str(root / "tools"))
     import tau_compat
     (c / tau_compat.CORE_MARKER).write_text(json.dumps(tau_compat.core_marker(root), separators=(",", ":")) + "\n")     # which library index version this core reads (Tau Omega's shared-library rule)

@@ -18425,3 +18425,11 @@ Evidence: HARDWARE for the first point (owner's photo of the TV, build named by 
 - TAU DEV 280 docked, playing an MP3 on Now Playing: cover, text, meter, progress and bottom bar are right; the picture is 10:9 in the middle of the TV, as built (`video.json` has only the 400 x 360 mode and no firmware reads the docked bit). Nothing about sound or duration was reported.
 - DEV 280 wrote its own user file on the card (sequence 17 to 21, all sections valid).
 - TAU DEV 266 (test picture, 640 x 360 at 24 MHz, B-1427 to B-1431) installed at the owner's request, files verified by SHA-256, 0 errors, nothing removed, card ejected. Its Dock run is NOT done yet. Go for the wide player only after the owner's photo.
+
+## B-1508 (2026-12-25): the docked 16:9 test picture is right on the TV; one raster for both screens built (branch rtl-0.9)
+
+Evidence: HARDWARE (owner's photo of the TV, TAU DEV 266 in the Dock) for the picture: 640 x 360 at 24 MHz fills the screen, border on four sides, 16 x 9 square cells, 1-pixel lines separate. Owner's report afterwards: undocked, the Pocket's own screen shows the 16:9 picture; docked again, the TV picture comes back; no flicker noticed. Not reported: sound, how long it ran. BENCH for the RTL below; no fit, not wired to the draw engine, not on a Pocket.
+
+- Design chosen (`DOCKED_16_9_SPEC.md` section 10): the pixel clock and the frame (24 MHz, 800 x 500) are the same for the handheld and the docked picture, only the lit width changes, so no clock mux.
+- `tau_scanout_wide.sv`: `wide_req` selects 400 or 640 columns; the scaler slot is asked for one frame before the width changes, in the word after DE. `make test-rtl-scanout-modes`: both directions, every frame of one width and 400,000 clocks, every pixel, slot one frame ahead; four mutants killed. The test-picture build is unchanged in behaviour (one mode, slot 0): `test-rtl-scanout-wide` and `test-rtl-dock-probe` pass.
+- Test B wired, not fitted yet: `tau_gfx.sv` parameters `WIDE_RASTER` / `WIDE_TEST` (macros `TAU_WIDE_RASTER`, `TAU_WIDE_TEST`; both 0 = today's raster), the docked flag (00B2) as the width request, bundle `tools/docktest_b_qsf_append.txt` (DEV 280's bundle plus three macros), `package_dev_build.py --wide-raster` (two scaler modes; a wide bitstream without the flag is refused), bench `make test-rtl-gfx-wide`.

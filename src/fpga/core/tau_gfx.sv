@@ -80,6 +80,8 @@ module tau_gfx #(
     parameter BUG_POP_STALE = 0,       // 1: the original command-pop race (sim/tb_tau_gfx_diff.v, tb_tau_gfx_t3.v MUT 5 only): see tau_talos.sv
     parameter CBLIT_BURST = 1,         // Talos 2 T3b: a CBLIT source row in one burst (0 = the per-pixel path); see tau_talos.sv
     parameter BUG_CBLIT_EARLY = 0, BUG_CBLIT_SHIFT = 0,  // mutation hooks (sim/tb_tau_gfx_cblit.v)
+    parameter WIDE_RASTER = 0,         // 1 = tau_scanout_wide (24 MHz pixel clock; 400 or 640 columns by wide_req) instead of tau_scanout
+    parameter WIDE_TEST = 0,           // 1 = the wide picture is the test picture of tau_dock_probe (test B), not the engine's
     parameter FILL_WORDS = 400         // Talos 2 T3b: words read per scanout fill (512 = the old behaviour); see tau_talos.sv
 ) (
     input  wire        reset,
@@ -217,6 +219,8 @@ module tau_gfx #(
     output wire         video_vs,
     // Helios beam position (B-267): the video line counter, 0..V_TOT-1 (V_TOT is 400, so 9 bits). The row being scanned
     // is vc - VOFF while VOFF <= vc < VOFF + V_ACT. Carried to the CPU by tau_cdc_gray_bus (it steps by +1 per line).
+    input  wire        wide_req,        // WIDE_RASTER: 1 = the 640-wide picture (any single-bit level; synchronised inside)
+    output wire        wide_act,        // WIDE_RASTER: the frame on screen is the wide one (clk_vid)
     output wire [8:0]  scan_vc,
 
     // Talos 2 T3 status (all clk_sys), read by tau_soc: see docs/features/TALOS_T3_SPEC.md
@@ -313,16 +317,54 @@ module tau_gfx #(
         .gfx_idle(gfx_idle), .gfx_fence(gfx_fence), .gfx_free(gfx_free), .gfx_ovf(gfx_ovf)
     );
 
-    tau_scanout u_scanout (
-        .reset(reset), .clk_sys(clk_sys), .clk_sdram(clk_sdram), .clk_vid(clk_vid),
-        .cmd_push(cmd_push),
-        .lb_we(lb_we), .lb_waddr(lb_waddr), .lb_wdata(lb_wdata),
-        .fill_done_inc(fill_done_inc), .fill_done_line(fill_done_line), .fill_seen(fill_seen),
-        .underflow_cnt(gfx_underflow),
-        .fill_req_tgl(fill_req_tgl), .fill_line_req(fill_line_req), .vblank_tgl(vblank_tgl),
-        .video_rgb(video_rgb), .video_de(video_de), .video_hs(video_hs), .video_vs(video_vs),
-        .scan_vc(scan_vc)
-    );
+    generate
+    if (WIDE_RASTER == 0) begin : g_scan
+        tau_scanout u_scanout (
+            .reset(reset), .clk_sys(clk_sys), .clk_sdram(clk_sdram), .clk_vid(clk_vid),
+            .cmd_push(cmd_push),
+            .lb_we(lb_we), .lb_waddr(lb_waddr), .lb_wdata(lb_wdata),
+            .fill_done_inc(fill_done_inc), .fill_done_line(fill_done_line), .fill_seen(fill_seen),
+            .underflow_cnt(gfx_underflow),
+            .fill_req_tgl(fill_req_tgl), .fill_line_req(fill_line_req), .vblank_tgl(vblank_tgl),
+            .video_rgb(video_rgb), .video_de(video_de), .video_hs(video_hs), .video_vs(video_vs),
+            .scan_vc(scan_vc)
+        );
+        assign wide_act = 1'b0;
+        wire _unused_wide = &{1'b0, wide_req, 1'b0};
+    end else begin : g_wide
+        // One raster for the handheld (400) and the docked (640) picture, DOCKED_16_9_SPEC.md section 10. The engine writes {half, 9-bit column}.
+        wire        w_we;
+        wire [10:0] w_addr;
+        wire [15:0] w_data;
+        if (WIDE_TEST != 0) begin : g_test
+            // Test B: while the wide picture is shown, its lines come from the test picture. The engine still serves every fill (its done line drives the late counter).
+            wire        t_we;
+            wire [10:0] t_addr;
+            wire [15:0] t_data;
+            tau_dock_probe u_dock_probe (.clk_sdram(clk_sdram), .fill_req_tgl(fill_req_tgl), .fill_line_req(fill_line_req),
+                .lb_we(t_we), .lb_waddr(t_addr), .lb_wdata(t_data), .fill_done_inc(), .fill_done_line(), .fill_seen());
+            wire wide_sd;
+            tau_cdc_sync1 #(.STAGES(3)) u_wide_sd (.clk_dst(clk_sdram), .d_src(wide_act), .q_dst(wide_sd));
+            assign w_we   = wide_sd ? t_we   : lb_we;
+            assign w_addr = wide_sd ? t_addr : {lb_waddr[9], 1'b0, lb_waddr[8:0]};
+            assign w_data = wide_sd ? t_data : lb_wdata;
+        end else begin : g_eng
+            assign w_we   = lb_we;
+            assign w_addr = {lb_waddr[9], 1'b0, lb_waddr[8:0]};
+            assign w_data = lb_wdata;
+        end
+        tau_scanout_wide u_scanout (
+            .reset(reset), .clk_sys(clk_sys), .clk_sdram(clk_sdram), .clk_vid(clk_vid),
+            .wide_req(wide_req), .wide_act(wide_act), .cmd_push(cmd_push),
+            .lb_we(w_we), .lb_waddr(w_addr), .lb_wdata(w_data),
+            .fill_done_inc(fill_done_inc), .fill_done_line(fill_done_line), .fill_seen(fill_seen),
+            .underflow_cnt(gfx_underflow),
+            .fill_req_tgl(fill_req_tgl), .fill_line_req(fill_line_req), .vblank_tgl(vblank_tgl),
+            .video_rgb(video_rgb), .video_de(video_de), .video_hs(video_hs), .video_vs(video_vs),
+            .scan_vc(scan_vc)
+        );
+    end
+    endgenerate
 
 endmodule
 

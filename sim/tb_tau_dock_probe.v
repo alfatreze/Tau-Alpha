@@ -12,7 +12,7 @@ module tb_tau_dock_probe;
     reg reset = 1;
     wire lb_we, fdi, fseen, rt, vt, de, hs, vs; wire [10:0] lba; wire [15:0] lbd, cnt; wire [9:0] fdl, fl; wire [23:0] rgb; wire [8:0] svc;
     tau_dock_probe p (.clk_sdram(clk_sdram), .fill_req_tgl(rt), .fill_line_req(fl), .lb_we(lb_we), .lb_waddr(lba), .lb_wdata(lbd), .fill_done_inc(fdi), .fill_done_line(fdl), .fill_seen(fseen));
-    tau_scanout_wide s (.reset(reset), .clk_sys(clk_sys), .clk_sdram(clk_sdram), .clk_vid(clk_vid), .cmd_push(1'b1), .lb_we(lb_we), .lb_waddr(lba), .lb_wdata(lbd),
+    tau_scanout_wide #(.SLOT_WIDE(3'd0)) s (.wide_req(1'b1), .wide_act(), .reset(reset), .clk_sys(clk_sys), .clk_sdram(clk_sdram), .clk_vid(clk_vid), .cmd_push(1'b1), .lb_we(lb_we), .lb_waddr(lba), .lb_wdata(lbd),
         .fill_done_inc(fdi), .fill_done_line(fdl), .fill_seen(fseen), .underflow_cnt(cnt), .fill_req_tgl(rt), .fill_line_req(fl), .vblank_tgl(vt),
         .video_rgb(rgb), .video_de(de), .video_hs(hs), .video_vs(vs), .scan_vc(svc));
 

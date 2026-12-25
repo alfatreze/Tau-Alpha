@@ -18,8 +18,8 @@ module tb_tau_scanout_wide;
     reg [10:0] lb_waddr = 0; reg [15:0] lb_wdata = 0; reg [9:0] fill_done_line = 0;
     wire [15:0] cnt; wire rt, vt; wire [9:0] fl; wire [23:0] rgb; wire de, hs, vs; wire [8:0] svc;
 
-    tau_scanout_wide #(.BUG_ACT_X(BUG==1), .BUG_ACT_W(BUG==2), .BUG_HS(BUG==3), .BUG_PARITY(BUG==4), .BUG_VBLANK(BUG==5), .BUG_NO_PAINT(BUG==6), .BUG_H_TOT(BUG==7), .BUG_REQ_EARLY(BUG==8)) dut (
-        .reset(reset), .clk_sys(clk_sys), .clk_sdram(clk_sdram), .clk_vid(clk_vid), .cmd_push(cmd_push),
+    tau_scanout_wide #(.SLOT_WIDE(3'd0), .BUG_ACT_X(BUG==1), .BUG_ACT_W(BUG==2), .BUG_HS(BUG==3), .BUG_PARITY(BUG==4), .BUG_VBLANK(BUG==5), .BUG_NO_PAINT(BUG==6), .BUG_H_TOT(BUG==7), .BUG_REQ_EARLY(BUG==8)) dut (
+        .wide_req(1'b1), .wide_act(), .reset(reset), .clk_sys(clk_sys), .clk_sdram(clk_sdram), .clk_vid(clk_vid), .cmd_push(cmd_push),
         .lb_we(lb_we), .lb_waddr(lb_waddr), .lb_wdata(lb_wdata),
         .fill_done_inc(fill_done_inc), .fill_done_line(fill_done_line), .fill_seen(fill_seen),
         .underflow_cnt(cnt), .fill_req_tgl(rt), .fill_line_req(fl), .vblank_tgl(vt),

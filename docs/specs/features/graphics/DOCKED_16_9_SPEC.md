@@ -44,3 +44,14 @@ Bench: `make test-rtl-dock-probe` (the picture through the real wide scanout: 40
 
 ## 9. Docked flag (B-1432)
 Host command 00B2 sets `R_INPUT` bit 17 (1 = in the Dock); an older bitstream reads 0. To check on the Dock: the value after starting the core already docked, since the documentation only says the command comes "as the user inserts and removes Pocket". If it does not come at start, the firmware cannot rely on this bit alone at boot.
+
+## 10. Result on the Dock and the chosen design (B-1508, 2026-12-25)
+**Test A passed on the owner's Dock and TV** (photo of TAU DEV 266): the 640 x 360 raster at 24 MHz fills the 16:9 screen, the border shows on all four sides, the 16 x 9 grid is complete with square cells, and the 1-pixel lines are separate. Undocked, the same picture shows on the Pocket's own screen, and docking again brings the TV picture back, without visible flicker (owner). Not reported: sound, how long it ran.
+
+**Clock: option 2, one raster for both screens; the clock mux (option 1) is dropped.** The pixel clock is always 24 MHz and the frame always 800 x 500; only the number of lit columns changes (400 or 640), with the APF scaler slot. No clock is ever switched, the frame rate stays 60.000 Hz and the line timing the draw engine sees is the same in both modes. `tau_scanout_wide.sv` does it (`wide_req`): at a frame start it asks for the new slot, one frame later the width changes (bus documentation: "to take effect on the next frame"). `video.json`: slot 0 = 400 x 360 10:9, slot 1 = 640 x 360 16:9. KB-239 reports a slot switch on hardware between two other sizes (community-reported, handheld only).
+
+**Order, each step on a Pocket before the next:**
+1. **Test B (one fit):** the player as it is through the new raster on the handheld (slot 0), and the test picture at 640 when docked (slot 1), switched by the docked flag. Answers: does the Pocket's own screen take the 400 picture in the 800 x 500 frame; does the slot switch work while running; does 00B2 arrive when the core starts already docked (section 9). No layout work is at risk if one of them fails.
+2. **Draw engine:** stride 512 to 1,024 (one SDRAM row per line), fill length 640 when wide, the sticky blit strides one bit wider, the engine's hidden columns moved past 640.
+3. **Firmware:** screen size from the mode, the beam position over 500 lines (Helios paces drawing with it), the layouts of every view, meters and their packs (a pack draws in the rectangle it is given), thumbnails.
+4. **Docs, tests, a fit pair, the release bundle.**

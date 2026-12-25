@@ -842,7 +842,24 @@ wire sdram_probe_bar = vid_de_w && (sdram_probe_y < 9'd8) &&
 tau_cdc_sync1 #(.STAGES(3)) u_text_light_sync (.clk_dst(clk_sdram), .d_src(soc_text_light), .q_dst(fb_text_light));
 tau_cdc_sync1 #(.STAGES(3)) u_dbuf_cpu_buf_sync (.clk_dst(clk_sdram), .d_src(soc_dbuf_cpu_buf), .q_dst(fb_dbuf_cpu_buf));   // Helios H2 (B-340), same treatment as text_light
 
-tau_gfx #(.BLIT_BLEND_ENABLE(`TAU_BLIT_BLEND_EN), .DBUF_ENABLE(`TAU_DBUF_EN), .FONT_RAM_ENABLE(`TAU_FONT_RAM_EN)) u_fb (
+// Docked 16:9 (DOCKED_16_9_SPEC.md section 10). TAU_WIDE_RASTER: the one 24 MHz raster for both screens. TAU_WIDE_TEST ("test B"): the docked picture is the test picture.
+`ifdef TAU_WIDE_RASTER
+`ifndef TAU_VID24
+`error "TAU_WIDE_RASTER needs TAU_VID24 (the 24 MHz pixel clock)"
+`endif
+`ifndef TAU_WIDE_TEST
+`error "TAU_WIDE_RASTER without TAU_WIDE_TEST: the draw engine cannot fill 640 columns yet"
+`endif
+`define TAU_WIDE_RASTER_EN 1
+`else
+`define TAU_WIDE_RASTER_EN 0
+`endif
+`ifdef TAU_WIDE_TEST
+`define TAU_WIDE_TEST_EN 1
+`else
+`define TAU_WIDE_TEST_EN 0
+`endif
+tau_gfx #(.WIDE_RASTER(`TAU_WIDE_RASTER_EN), .WIDE_TEST(`TAU_WIDE_TEST_EN), .BLIT_BLEND_ENABLE(`TAU_BLIT_BLEND_EN), .DBUF_ENABLE(`TAU_DBUF_EN), .FONT_RAM_ENABLE(`TAU_FONT_RAM_EN)) u_fb (
     .reset    (~pll_locked),
     .clk_sys  (clk_sys),
     .clk_sdram(clk_sdram),
@@ -904,7 +921,7 @@ tau_gfx #(.BLIT_BLEND_ENABLE(`TAU_BLIT_BLEND_EN), .DBUF_ENABLE(`TAU_DBUF_EN), .F
     .p0_available(fb_p0_available), .p0_ready(fb_p0_ready), .p0_data_available(fb_p0_data_available),
     .p0_is_fill(fb_p0_is_fill), .p0_rd_len(fb_p0_rd_len),
 
-    .video_rgb(vid_rgb_w), .video_de(vid_de_w), .video_hs(vid_hs_w), .video_vs(vid_vs_w), .scan_vc(vid_vc_w),
+    .video_rgb(vid_rgb_w), .video_de(vid_de_w), .video_hs(vid_hs_w), .video_vs(vid_vs_w), .wide_req(osnotify_docked), .wide_act(), .scan_vc(vid_vc_w),
     .gfx_idle(soc_gfx_idle), .gfx_fence(soc_gfx_fence), .gfx_free(soc_gfx_free), .gfx_ovf(soc_gfx_ovf), .gfx_underflow(soc_gfx_underflow)
 );
 
@@ -918,7 +935,7 @@ wire        dp_lb_we, dp_done_inc, dp_seen, dp_rt, dp_vt, dp_de, dp_hs, dp_vs;
 wire [10:0] dp_lb_waddr; wire [15:0] dp_lb_wdata, dp_cnt; wire [9:0] dp_done_line, dp_fl; wire [23:0] dp_rgb; wire [8:0] dp_vc;
 tau_dock_probe u_dock_probe (.clk_sdram(clk_sdram), .fill_req_tgl(dp_rt), .fill_line_req(dp_fl),
     .lb_we(dp_lb_we), .lb_waddr(dp_lb_waddr), .lb_wdata(dp_lb_wdata), .fill_done_inc(dp_done_inc), .fill_done_line(dp_done_line), .fill_seen(dp_seen));
-tau_scanout_wide u_scanout_wide (.reset(~pll_locked), .clk_sys(clk_sys), .clk_sdram(clk_sdram), .clk_vid(clk_vid), .cmd_push(1'b1),
+tau_scanout_wide #(.SLOT_WIDE(3'd0)) u_scanout_wide (.wide_req(1'b1), .wide_act(), .reset(~pll_locked), .clk_sys(clk_sys), .clk_sdram(clk_sdram), .clk_vid(clk_vid), .cmd_push(1'b1),
     .lb_we(dp_lb_we), .lb_waddr(dp_lb_waddr), .lb_wdata(dp_lb_wdata), .fill_done_inc(dp_done_inc), .fill_done_line(dp_done_line), .fill_seen(dp_seen),
     .underflow_cnt(dp_cnt), .fill_req_tgl(dp_rt), .fill_line_req(dp_fl), .vblank_tgl(dp_vt),
     .video_rgb(dp_rgb), .video_de(dp_de), .video_hs(dp_hs), .video_vs(dp_vs), .scan_vc(dp_vc));

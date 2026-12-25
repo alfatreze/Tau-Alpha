@@ -6,13 +6,22 @@
 // (same ports, except the line-buffer write address is 11 bits wide: two halves of 1,024 words, one line per half).
 //
 // Same structure as tau_scanout.sv, so the firmware-visible contract (a fill request for line n arrives one line ahead, line n is the picture row n,
-// parity half = line & 1) does not change. NOT wired into the core yet: the second pixel clock, the clock switch at the docked-state change and the
-// video.json mode come after this block (docs/specs/features/graphics/DOCKED_16_9_SPEC.md section 6). BUG_* are mutation hooks for
-// sim/tb_tau_scanout_wide.v.
+// parity half = line & 1) does not change.
+//
+// Two picture widths in one raster: `wide_req` (a clk_sys level) selects 640 or 400 active columns; clock, totals, sync and line timing stay the same, so no clock is ever
+// switched. A change is taken at the start of a frame. That frame keeps its width and asks APF for the new scaler slot (SLOT_NARROW / SLOT_WIDE of video.json, in the word
+// right after DE falls on every line: "to take effect on the next frame"); the next frame has the new width. NOT wired to the draw engine yet
+// (docs/specs/features/graphics/DOCKED_16_9_SPEC.md section 10). BUG_* are mutation hooks for sim/tb_tau_scanout_wide.v and sim/tb_tau_scanout_modes.v.
 // =============================================================================
 `default_nettype none
 
 module tau_scanout_wide #(
+    parameter [2:0] SLOT_NARROW = 3'd0,  // video.json scaler_modes index of the 400 x 360 picture
+    parameter [2:0] SLOT_WIDE   = 3'd1,  // ... and of the 640 x 360 one
+    parameter BUG_SLOT_LATE = 0,  // the slot is asked for only together with the new width
+    parameter BUG_MID_FRAME = 0,  // the width changes at once, inside a frame
+    parameter BUG_NO_SLOT   = 0,  // no slot word
+    parameter BUG_NARROW_W  = 0,  // 401 columns in the narrow picture
     parameter BUG_ACT_X    = 0,   // active window one pixel late
     parameter BUG_ACT_W    = 0,   // 639 active pixels instead of 640
     parameter BUG_HS       = 0,   // horizontal sync one pixel late
@@ -26,6 +35,9 @@ module tau_scanout_wide #(
     input  wire        clk_sys,
     input  wire        clk_sdram,
     input  wire        clk_vid,
+
+    input  wire        wide_req,         // clk_sys level: 1 = the 640-wide picture
+    output wire        wide_act,         // clk_vid: the width of the frame being shown
 
     input  wire        cmd_push,
 
@@ -70,6 +82,24 @@ module tau_scanout_wide #(
 
     assign scan_vc = vc[8:0];
 
+    // ---- picture width: the slot request first, the width one frame later -----
+    reg [2:0] wide_sync = 3'b000;
+    reg       slot_wide = 1'b0, wide_r = 1'b0;
+    always @(posedge clk_vid) begin
+        wide_sync <= {wide_sync[1:0], wide_req};
+        if (reset) begin
+            slot_wide <= wide_sync[2];
+            wide_r    <= wide_sync[2];
+        end else if (h_last && v_last) begin
+            slot_wide <= wide_sync[2];
+            wide_r    <= slot_wide;
+        end
+    end
+    wire       wide     = (BUG_MID_FRAME != 0) ? wide_sync[2] : wide_r;
+    wire [2:0] slot     = ((BUG_SLOT_LATE != 0) ? wide_r : slot_wide) ? SLOT_WIDE : SLOT_NARROW;
+    wire [23:0] eol_word = (BUG_NO_SLOT != 0) ? 24'd0 : {8'd0, slot, 13'd0};   // parameter in 23:13, function 0 (set scaler slot) in 2:0
+    assign wide_act = wide_r;
+
     // ---- fill request and vertical-blank toggle (as tau_scanout) --------------
     wire [10:0] vc_next  = v_last ? 11'd0 : vc + 11'd1;
     wire [10:0] vc_req   = (BUG_REQ_EARLY != 0) ? (vc_next + 11'd1) : vc_next;
@@ -108,7 +138,7 @@ module tau_scanout_wide #(
 
     // ---- stage 1: flags of the position that the read word belongs to ---------
     wire [10:0] x0    = (BUG_ACT_X != 0) ? 11'd9 : 11'd8;
-    wire [10:0] x1    = x0 + ((BUG_ACT_W != 0) ? 11'd638 : 11'd639);
+    wire [10:0] x1    = x0 + (wide ? ((BUG_ACT_W != 0) ? 11'd638 : 11'd639) : ((BUG_NARROW_W != 0) ? 11'd400 : 11'd399));
     wire        act_h = (hc >= x0) && (hc <= x1);
     wire        act_v = (vc >= 11'd4) && (vc <= 11'd363);
     wire        hs_w  = (BUG_HS != 0) ? ((hc >= 11'd669) && (hc <= 11'd708))
@@ -128,7 +158,7 @@ module tau_scanout_wide #(
     wire [23:0] rgb_n = show ? rgb_x : 24'd0;
 
     always @(posedge clk_vid) begin
-        video_rgb <= rgb_n;
+        video_rgb <= (video_de && !s1_de) ? eol_word : rgb_n;                  // the word right after DE falls is APF's end-of-line word
         video_de  <= s1_de;
         video_hs  <= s1_hs;
         video_vs  <= s1_vs;
