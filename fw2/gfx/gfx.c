@@ -208,8 +208,8 @@ static void blit_op(uint32_t sx, uint32_t sy, uint32_t dx, uint32_t dy, uint32_t
     wait_fifo();
     REG_WR(R_FB_ADDR, dy * GFX_STRIDE + dx);
     REG_WR(R_FB_SIZE, (h << 9) | w);
-    REG_WR(R_FB_COLOR, ((src >> 16) & 0x7u) | ((src & 0xFFFFu) << 16));      /* the source address rides in the colour register */
-    color_shadow = 0xFFFFFFFFu;
+    color_shadow = ((src >> 16) & 0x7u) | ((src & 0xFFFFu) << 16);            /* the source address rides in the colour register: remember that, not a marker value (white on white is a colour too) */
+    REG_WR(R_FB_COLOR, color_shadow);
     FB_GO(go);
 }
 void gfx_cblit(uint32_t sx, uint32_t sy, uint32_t dx, uint32_t dy, uint32_t w, uint32_t h) { blit_op(sx, sy, dx, dy, w, h, OP_CBLIT, 0u, buf_base(cpu_buf)); }
@@ -257,7 +257,7 @@ P2_COLD_TEXT void gfx_recover(void)
     const uint32_t t0 = cycles();
     if (hw_fence > 0) { while (!(REG_RD(R_FB_GO) & 2u) && (uint32_t)(cycles() - t0) < CLK_HZ / 20u) { } }      /* the T3 idle bit; 50 ms at most */
     else { while ((REG_RD(R_FB_GO) & 1u) && (uint32_t)(cycles() - t0) < CLK_HZ / 20u) { } }
-    color_shadow = 0xFFFFFFFFu; base_src = 0xFFFFFFFFu; base_dst = 0xFFFFFFFFu;
+    color_shadow = 0u; REG_WR(R_FB_COLOR, 0u); base_src = 0xFFFFFFFFu; base_dst = 0xFFFFFFFFu;
     if (hw_fence > 0) hw_fence_issued = REG_RD(R_GFX_FENCE);
     if (caps_dbuf) REG_WR(R_DBUF_CPU, cpu_buf);
 }

@@ -18278,3 +18278,14 @@ Evidence: HOST-ONLY. No moved file has been loaded by a Pocket, and the plugin h
   `tau-user.bin`, missing menu languages and the lyrics file. 50 core tests, 5 key and 1 index comparison, 19 + 2 with the compiled plugin.
 - Copies of the owner's real files of DEV 274 to 277 came out the same from both programs (nothing written to the card).
 - Release order: the plugin (and a Tau Omega with the same rule) must be out before TAU 0.9. Tau Omega has not been told yet.
+
+## B-1492 (2026-12-25): a white fill after a copy came out in the wrong colour: fixed on main and rtl-0.9
+
+(Same entry on both branches. Main has no B-1491; that number is used on rtl-0.9.)
+
+- **Fault:** `fw2/gfx/gfx.c` marked "colour register unknown" with 0xFFFFFFFF, which is also the value of white on white. After a block copy (its source address travels in the colour register) the next pure white fill was taken as already set and drew with the leftover value.
+- **Seen on a Pocket (HARDWARE, 0.7.5 capture):** in the owner's own capture of the meter list in light mode the white gear of the selected row is dark blue (74 pixels). The fixed code draws it white; every other compared pixel is unchanged. It also affects any pure white background, such as SUPREME light in 0.9.
+- **Fix:** the shadow keeps the value really written to the register, and `gfx_recover` writes a known one. No RTL change.
+- **HOST-TESTED:** scenario `white` in `sim/test_p2_gfx.py` with two mutants (the old behaviour in the copy and in the recovery), both caught. Heap gaps above the baseline on both branches, normal and Diagnostic builds.
+- **Host suites, both branches:** no failure caused by the fix. `tools/player2/baseline.py --check` fails on both, as before this change (dist JSON files). On main the preview test flagged the gear until it was told of the fault in the capture; the capture itself is unchanged and `screens.wasm` is rebuilt.
+- **Not run on a Pocket:** no build with the fix has been installed. To check: meter list in light mode, the gear of the selected row must be white; on 0.9 also SUPREME light.
