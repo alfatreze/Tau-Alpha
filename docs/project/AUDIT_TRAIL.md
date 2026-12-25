@@ -18375,3 +18375,10 @@ Evidence: OWNER-REPORTED (the owner ran it in Pocket Sync on card Pock, screensh
 - The library written by the plugin is byte for byte what its native build predicted: 273 tracks with the same numbers, the same five playlists with full names. Its bytes differ from the index `tau_library.py` wrote in B-1499 (the text pool is laid out differently), so the build id changed.
 - **Favorites, play counts and the playlist "Go" of DEV 278 and DEV 279 were moved to it;** both files equal the output of `tools/user_state.py rebase` byte for byte. The track numbers did not change, so values following a track to another number is still not tested on the card.
 - Owner's requests done in 0.6.0-dev.4: the action is called **Update Library**, and long steps draw a wave that grows with the real progress. An update reads the music once instead of three times. Not yet run in Pocket Sync.
+
+## B-1502 (2026-12-25): Omega 0.6.9 checked against messages 039 to 043; the plugin presents Omega as of 0.6.9 (0.6.0-dev.5, `45de46c`)
+
+Evidence: HOST-ONLY for the checks, OWNER-REPORTED (screenshots) for the wave of 0.6.0-dev.4 growing in the real Pocket Sync. Nothing was run on a Pocket.
+
+- Omega's reply 030 says 039 to 043 are done in both channels and not published. Checked here on a copy of its Stable branch (`1cb895f`): update from 0.8.0 to the trial 0.9.0, then a library change that moves tracks: `tau-user.bin` equals `tools/user_state.py rebase` byte for byte, a second run changes nothing, and removing the core keeps the file. Its pinned edit and lyrics examples are ours byte for byte; its 68 matching unit tests pass. **Not checked: Experimental (`b6ac479`), its editing screens, its 383 random edits.**
+- Plugin (owner's request): the Omega text names what 0.6.9 does, shown once per window, and there is another cheerful line each time when nothing is to do. **It must therefore be released after Omega 0.6.9.** All its tests pass; dev.5 was put into the owner's Pocket Sync but not yet seen there.
