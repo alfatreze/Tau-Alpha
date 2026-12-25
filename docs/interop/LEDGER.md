@@ -2,6 +2,7 @@
 
 | id | what | who answers | status |
 |---|---|---|---|
+| A038/R-1..R-6 | TAU 0.9: a rebuilt library must carry `tau-user.bin` (favorites, statistics) over, in Stable and Experimental; keep the old index; installer check; first Stable version that has it (for `min_omega`) | Omega | **SENT 2026-12-25** (message 038, committed = sent) |
 | A014/1 | TAU v0.7.0 published (assets, compat facts, what is not proven) | closed | **MESSAGE 014, 2026-11-08: tag `v0.7.0` = `b3c036c0`; assets checked against `SHA256SUMS.txt`** |
 | O015/F-1 | `class` is `null` in `tau-lab-info` but 2 in `tau-lab-cost` | closed | **FIXED 2026-11-08, message 013: one `TauHost.costClass` (no class = 2), drop `pre-0.7.0-2db91494`, still contract 1** |
 | O014/R-1..R-5 | Lab embed mode, options, info, views, cost message (+ contract number) | closed | **BUILT 2026-11-07, message 012: contract 1 (`docs/features/LAB_EMBED_CONTRACT.md`), drop `pre-0.7.0-d8633caa`** |
