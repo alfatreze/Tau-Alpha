@@ -18417,3 +18417,11 @@ Evidence: HOST-ONLY. Omega's message 031 checked against GitHub: release v0.6.9 
 - `tools/omega_compat.json`: 0.6.8 to 0.6.9 (D-M33), for v0.9.0 only; the published v0.8.0 is unchanged.
 - Pocket Sync plugin (its own repository, not released): `tau-core` pinned to `1cb895f`; its copy of the 63-character playlist name rule removed; 88 tests and clippy pass.
 - Open: a moved or edited `tau-user.bin`, `tau-lyrics.bin` and presets written by Omega itself have not been on a Pocket.
+
+## B-1507 (2026-12-25): DEV 280 played on the Dock (handheld layout); the docked test picture DEV 266 installed (branch rtl-0.9)
+
+Evidence: HARDWARE for the first point (owner's photo of the TV, build named by the owner), CARD CHECK for the second.
+
+- TAU DEV 280 docked, playing an MP3 on Now Playing: cover, text, meter, progress and bottom bar are right; the picture is 10:9 in the middle of the TV, as built (`video.json` has only the 400 x 360 mode and no firmware reads the docked bit). Nothing about sound or duration was reported.
+- DEV 280 wrote its own user file on the card (sequence 17 to 21, all sections valid).
+- TAU DEV 266 (test picture, 640 x 360 at 24 MHz, B-1427 to B-1431) installed at the owner's request, files verified by SHA-256, 0 errors, nothing removed, card ejected. Its Dock run is NOT done yet. Go for the wide player only after the owner's photo.
