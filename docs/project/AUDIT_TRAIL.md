@@ -18367,3 +18367,11 @@ Evidence: OWNER-REPORTED (screenshots of the plugin in the real Pocket Sync, car
 - **Kept:** Rebuild moves favorites, statistics and playlists to the new library with a backup. Check lists every TAU core (0.5.0 named only the released one), says what each keeps, and no longer asks for a rebuild for albums that have no picture.
 - **Seen in Pocket Sync:** the window is always 600 x 900 with a proportional font, and an empty text field sends the text typed before (read in its source).
 - The owner made an empty playlist "Go" with the plugin (0.6.0-dev.1) in DEV 279's file on Pock: the first playlist written by a computer that DEV 279 will read. Not yet seen on a Pocket.
+
+## B-1501 (2026-12-25): first library update from the real Pocket Sync, checked on the card (plugin 0.6.0-dev.3; now commit 7d34f2f, not merged or released)
+
+Evidence: OWNER-REPORTED (the owner ran it in Pocket Sync on card Pock, screenshots) and HOST-ONLY (the files read back from the card). Nothing was run on a Pocket.
+
+- The library written by the plugin is byte for byte what its native build predicted: 273 tracks with the same numbers, the same five playlists with full names. Its bytes differ from the index `tau_library.py` wrote in B-1499 (the text pool is laid out differently), so the build id changed.
+- **Favorites, play counts and the playlist "Go" of DEV 278 and DEV 279 were moved to it;** both files equal the output of `tools/user_state.py rebase` byte for byte. The track numbers did not change, so values following a track to another number is still not tested on the card.
+- Owner's requests done in 0.6.0-dev.4: the action is called **Update Library**, and long steps draw a wave that grows with the real progress. An update reads the music once instead of three times. Not yet run in Pocket Sync.
