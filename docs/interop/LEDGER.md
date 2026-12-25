@@ -2,6 +2,7 @@
 
 | id | what | who answers | status |
 |---|---|---|---|
+| A040/R-1, R-2 | TAU 0.9: theme editor follows the theme's own accent (both channels); saved theme, accent, crossfeed and language fields (Stable) | Omega | **SENT 2026-12-25** (message 040, committed = sent); does not block 0.9 |
 | A039/R-1 | Playlist names in the index: 63 characters instead of 31, together with 038 | Omega | **SENT 2026-12-25** (message 039, committed = sent) |
 | A038/R-1..R-6 | TAU 0.9: a rebuilt library must carry `tau-user.bin` (favorites, statistics) over, in Stable and Experimental; keep the old index; installer check; first Stable version that has it (for `min_omega`) | Omega | **SENT 2026-12-25** (message 038, committed = sent) |
 | A014/1 | TAU v0.7.0 published (assets, compat facts, what is not proven) | closed | **MESSAGE 014, 2026-11-08: tag `v0.7.0` = `b3c036c0`; assets checked against `SHA256SUMS.txt`** |
