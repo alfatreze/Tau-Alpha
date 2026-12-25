@@ -179,10 +179,20 @@ static void sc_composeseq(void)
     gfx_fence();
     chk("the last tick is on screen, outside the box nothing changed, the idle buffer was not left dirty outside the box", em_px(0, 50, 130) == 0x7002 && em_px(0, 30, 110) == 0x6002 && em_px(0, 10, 10) == 0x1111 && em_px(0, 20, 99) == 0x1111 && em_px(1, 10, 10) == 0 && em_torn == 0);
 }
+static void sc_white(void)
+{
+    em_reset(); caps.dbuf = 1; fill_front(0x1111);
+    gfx_blit(0, 0, 100, 100, 8, 8); gfx_rect(200, 200, 20, 20, 0xFFFF); gfx_fence();
+    chk("a white fill right after a copy is white", em_px(0, 205, 205) == 0xFFFF);
+    gfx_bar(230, 200, 7, 20, 10, 0xFFFF, 0xFFFF); gfx_blit(0, 0, 100, 120, 8, 8); gfx_bar(240, 200, 7, 20, 10, 0xFFFF, 0xFFFF); gfx_fence();
+    chk("white on white after a copy is white in both halves", em_px(0, 242, 202) == 0xFFFF && em_px(0, 242, 218) == 0xFFFF);
+    gfx_blit(0, 0, 100, 140, 8, 8); gfx_recover(); gfx_rect(260, 200, 20, 20, 0xFFFF); gfx_fence();
+    chk("... and after a recovery", em_px(0, 265, 205) == 0xFFFF);
+}
 int main(int argc, char **argv)
 {
     const char *s = argc > 1 ? argv[1] : "bracket";
     if (!strcmp(s, "bracket")) sc_bracket(); else if (!strcmp(s, "blitmode")) sc_blitmode(); else if (!strcmp(s, "stash")) sc_stash();
-    else if (!strcmp(s, "compose")) sc_compose(); else if (!strcmp(s, "blend")) sc_blend(); else if (!strcmp(s, "noblend")) sc_noblend(); else if (!strcmp(s, "nodbuf")) sc_nodbuf(); else if (!strcmp(s, "wide")) sc_wide(); else if (!strcmp(s, "bar")) sc_bar(); else if (!strcmp(s, "mbbuf")) sc_mbbuf(); else if (!strcmp(s, "lazyflip")) sc_lazyflip(); else if (!strcmp(s, "composeseq")) sc_composeseq();
+    else if (!strcmp(s, "compose")) sc_compose(); else if (!strcmp(s, "blend")) sc_blend(); else if (!strcmp(s, "noblend")) sc_noblend(); else if (!strcmp(s, "nodbuf")) sc_nodbuf(); else if (!strcmp(s, "wide")) sc_wide(); else if (!strcmp(s, "bar")) sc_bar(); else if (!strcmp(s, "mbbuf")) sc_mbbuf(); else if (!strcmp(s, "lazyflip")) sc_lazyflip(); else if (!strcmp(s, "composeseq")) sc_composeseq(); else if (!strcmp(s, "white")) sc_white();
     return fails ? 1 : 0;
 }

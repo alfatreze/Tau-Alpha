@@ -8,6 +8,8 @@ import json, subprocess, sys, tempfile, zipfile
 from pathlib import Path
 from PIL import Image
 ROOT = Path(__file__).resolve().parents[1]; T = ROOT / "tools/screens"
+# The one known fault in a capture: on the Pocket the white gear of the selected row (light) came out dark blue, a white fill after a copy that kept the copy's colour (B-1492, fixed in fw2/gfx/gfx.c).
+FIXED = {"meters_light": ((304, 88, 314, 98), (0, 0, 41), (255, 255, 255))}      # box, colour in the capture, colour now
 NAMES = ("menu", "meters_dark", "meters_light", "configure_bars", "nowplaying_text", "nowplaying_foot")
 def release_bin(td):
     git = subprocess.run(["git", "-C", str(ROOT), "rev-parse", "--path-format=absolute", "--git-common-dir"], capture_output=True, text=True).stdout.strip()   # a worktree has no zips: use the main checkout's
@@ -24,7 +26,11 @@ with tempfile.TemporaryDirectory() as td:
         a = Image.frombytes("RGBA", (400, 360), (Path(td) / (n + ".rgba")).read_bytes()).convert("RGB").load(); b = Image.open(T / "fixtures" / (n + ".png")).convert("RGB").load(); seen = off = 0
         for y in range(360):
             for x in range(400):
-                if b[x, y] != (255, 0, 255): seen += 1; off += a[x, y] != b[x, y]
+                want = b[x, y]
+                if n in FIXED:
+                    (x0, y0, x1, y1), was, now = FIXED[n]
+                    if x0 <= x <= x1 and y0 <= y <= y1 and want == was: want = now
+                if want != (255, 0, 255): seen += 1; off += a[x, y] != want
         print("%-4s %-16s %6d pixels compared, %d differ" % ("ok" if not off else "FAIL", n, seen, off)); fails += off > 0
     for line in r.stdout.splitlines():
         j = json.loads(line)

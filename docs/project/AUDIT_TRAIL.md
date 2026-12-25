@@ -17839,3 +17839,14 @@ Evidence: **host**. `sim/test_screens_preview.py` is part of `test-host` (and so
 - **Fault found in the player (HOST-TESTED, not on a Pocket):** `gfx.c` marked "colour unknown" with 0xFFFFFFFF, which is also white on white. On a pure white background (SUPREME light, or a listener's own theme) the first fill after a block copy kept the wrong colour. Fixed on `web-themes-09` (commit b26fddee), with a check that fails on the old code and passes on the new. The same code is in 0.8 and main, where it is not fixed.
 - **Tests:** site 56 of 56, including the JavaScript records against the player's own bytes; on `web-themes-09` the preview test passes. Browser: 1440 and 375 px, edit, submit, review and gallery run locally; the live pages checked after publishing.
 - **Site fault found while publishing, fixed:** built files were marked to be kept for a year, and that mark also went out with "not found" answers during the seconds of a deploy, so a visitor at that moment kept a broken page. Files are now checked again on every visit, from a new folder, with a test. After the second deploy all 31 files answer on both addresses.
+
+## B-1492 (2026-12-25): a white fill after a copy came out in the wrong colour: fixed on main and rtl-0.9
+
+(Same entry on both branches. Main has no B-1491; that number is used on rtl-0.9.)
+
+- **Fault:** `fw2/gfx/gfx.c` marked "colour register unknown" with 0xFFFFFFFF, which is also the value of white on white. After a block copy (its source address travels in the colour register) the next pure white fill was taken as already set and drew with the leftover value.
+- **Seen on a Pocket (HARDWARE, 0.7.5 capture):** in the owner's own capture of the meter list in light mode the white gear of the selected row is dark blue (74 pixels). The fixed code draws it white; every other compared pixel is unchanged. It also affects any pure white background, such as SUPREME light in 0.9.
+- **Fix:** the shadow keeps the value really written to the register, and `gfx_recover` writes a known one. No RTL change.
+- **HOST-TESTED:** scenario `white` in `sim/test_p2_gfx.py` with two mutants (the old behaviour in the copy and in the recovery), both caught. Heap gaps above the baseline on both branches, normal and Diagnostic builds.
+- **Host suites, both branches:** no failure caused by the fix. `tools/player2/baseline.py --check` fails on both, as before this change (dist JSON files). On main the preview test flagged the gear until it was told of the fault in the capture; the capture itself is unchanged and `screens.wasm` is rebuilt.
+- **Not run on a Pocket:** no build with the fix has been installed. To check: meter list in light mode, the gear of the selected row must be white; on 0.9 also SUPREME light.

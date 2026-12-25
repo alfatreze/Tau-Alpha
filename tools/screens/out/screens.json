@@ -1,7 +1,7 @@
 {
  "about": "The player's own screens as WebAssembly, built by tools/screens/build.py",
- "wasm_sha256": "4cbf89a842ff33839b32f29bc96aae7792f91ab719131c01187ca915d0ee905b",
- "bytes": 295786,
+ "wasm_sha256": "6ca4a078174a35191f58241112a781454fce678e92328a212ffa3d903a9866c4",
+ "bytes": 295802,
  "clang": "Apple clang version 21.0.0 (clang-2100.5.3.3)",
  "sources": {
   "fw2/aout/aout.h": "67c8cb5a9ebd033074949b5ffae682d025900afd7af7591d59f178ce4bf82355",
@@ -75,7 +75,7 @@
   "fw2/generated/meter_thumbs.h": "496294820921590ddcd71238069c574be1562e91e70a26b073f43e359bbdc61a",
   "fw2/gfx/font.c": "e549d2ce831da9d690f9755c10d7bf6d1535d1cf591a90ce9568e2e81c8b5c22",
   "fw2/gfx/font.h": "33be58a270a849484032ee04195509b3026222843ee12eb54a52c94ad632dd8d",
-  "fw2/gfx/gfx.c": "6b11863bc4b2b8277f1d223c3867b3d07fbd7ee69bf403f3998ba888df653e0b",
+  "fw2/gfx/gfx.c": "6f35b13a5bf081202e10c0b8f08799ac0cfedb39fcaea52a8a10eafcbd94abb7",
   "fw2/gfx/gfx.h": "ade7458b47ed684c6464e58cb95e067c6b812f7ba761762ff41dc0091f08881e",
   "fw2/gfx/gfx_engine.h": "348421f2a4be3dade4c9f84badcfcdabf968ed577813c552365c611241c3a0a2",
   "fw2/gfx/icon.c": "3a03b10c4c4d90dfa6fa3a6ded87c140b81a6b1a8265936f5e616282d8ffd168",
