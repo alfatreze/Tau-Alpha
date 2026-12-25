@@ -18289,3 +18289,12 @@ Evidence: HOST-ONLY. No moved file has been loaded by a Pocket, and the plugin h
 - **HOST-TESTED:** scenario `white` in `sim/test_p2_gfx.py` with two mutants (the old behaviour in the copy and in the recovery), both caught. Heap gaps above the baseline on both branches, normal and Diagnostic builds.
 - **Host suites, both branches:** no failure caused by the fix. `tools/player2/baseline.py --check` fails on both, as before this change (dist JSON files). On main the preview test flagged the gear until it was told of the fault in the capture; the capture itself is unchanged and `screens.wasm` is rebuilt.
 - **Not run on a Pocket:** no build with the fix has been installed. To check: meter list in light mode, the gear of the selected row must be white; on 0.9 also SUPREME light.
+
+## B-1492 (2026-12-25): long playlist names (branch rtl-0.9)
+
+Evidence: host tests, both firmware builds, preview pictures. Not on a Pocket.
+
+- Corrects B-1490: the name was not cut by the NOW PLAYING row but by the index builder, which kept 31 characters of a playlist name (titles keep 63). `tools/tau_library.py` now keeps 63.
+- Player: the heading holds 43 characters (was 27), and a name that does not fit its place ends in ".." (`text_cut` in `fw2/ui/browser_view.c`). Names of playlists made on the Pocket stay at 31 (`PLST` format).
+- Heap gap 18,192 / 15,392 B (baseline 18,112 / 15,168). Needs a rebuilt index on the card to show.
+- Tau Omega's `tau-core` (also used by the Pocket Sync plugin) has the same 31; asked in interop message 039. Until then a rebuild by either cuts the names again and gives another build id than our tool.

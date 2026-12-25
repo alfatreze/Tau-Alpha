@@ -116,7 +116,10 @@ static void text_cut(uint32_t x, uint32_t y, const char *s, uint32_t w, uint16_t
     char buf[44]; uint32_t m = 0;
     for (s = gfx_str(s); s[m] && m + 1u < sizeof buf; m++) buf[m] = s[m];
     buf[m] = 0;
-    while (m && gfx_text_width(buf) > w) buf[--m] = 0;
+    for (int cut = s[m] != 0; m > 2u && (cut || gfx_text_width(buf) > w); ) {      /* too long: ".." at the end, no space before it */
+        cut = 0; buf[--m] = 0; buf[m - 1u] = buf[m - 2u] = '.';
+        if (m > 2u && buf[m - 3u] == ' ') cut = 1;
+    }
     gfx_text(x, y, buf, fg, bg);
 }
 static void text_right(uint32_t x, uint32_t y, const char *s, uint16_t fg, uint16_t bg) { gfx_text(x - gfx_text_width(s), y, s, fg, bg); }

@@ -364,13 +364,13 @@ def scan(common, cache=None, playlists=False, report=None):
             if len(ids) > CAPS["tracks"]:
                 warns.append(f"{m.name}: {len(ids)} entries, truncated to {CAPS['tracks']}")
                 ids = ids[:CAPS["tracks"]]
-            name = ascii_text(m.stem, 31)
+            name = ascii_text(m.stem)
             if not name or name.lower() == "playlist":          # the conventional file name: use the folder instead
-                name = ascii_text(m.parent.name, 31) if base != "." else "Playlist"
+                name = ascii_text(m.parent.name) if base != "." else "Playlist"
             base_name, n = name or "Playlist", 2
             name = base_name
             while name.lower() in used:
-                name = f"{base_name[:28]} {n}"; n += 1
+                name = f"{base_name[:60]} {n}"; n += 1
             used.add(name.lower())
             pls.append(dict(name=name, rel_ids=ids))
     return entries, pls, warns
