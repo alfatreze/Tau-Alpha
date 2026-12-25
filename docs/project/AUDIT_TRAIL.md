@@ -18453,3 +18453,7 @@ Evidence: BENCH, FIT and PACKAGE. Not installed, nothing here ran on a Pocket.
 - Fit `docktest-b-s1` (`tools/docktest_b_qsf_append.txt`, seed 1, commit 53ab39bd, clean RTL): timing met in every corner, no negative slack in 92 checks; worst setup +0.099 ns (slow 0C), worst hold +0.052 ns; ALMs 16,460 of 18,480 (89 %), M10K 289 of 308. The setup margin is thin (DEV 280's fit had +0.655 ns): enough for this test, but a wide bitstream for release needs a second seed and more margin.
 - TAU DEV 281: DEV 280's player with the shared layout (B-1509, no change on screen), two scaler modes (400 x 360 10:9, 640 x 360 16:9). In the Dock it shows the TEST PICTURE, not the player.
 - To check on a Pocket: the player's picture on the Pocket's own screen; docking and undocking while playing; starting the core already docked; sound throughout.
+
+## B-1511 (2026-12-25): TAU DEV 281 (docked test B) installed on Pock (branch rtl-0.9)
+
+Evidence: CARD WRITE. Not run on a Pocket yet. Owner: "yes, install DEV 281 on Pock". Dry run first, then `tools/install_dev_core.py work/diagnostics/tau-dev-281/pocket --card /Volumes/Pock --yes`: bitstream, ROM, cold image and packs verified by SHA-256, card check against v0.8.0-dev.281 with 0 errors and 0 warnings, a new zeroed `tau-user.bin` (DEV 281 starts with no favorites, plays or playlists; DEV 280's file untouched), nothing removed, no catalog caches on the card to delete, ejected. Backup `work/card-backups/20261225-184836`. The checks to do are listed in B-1510.
