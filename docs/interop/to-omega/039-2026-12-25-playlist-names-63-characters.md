@@ -4,7 +4,7 @@
 
 - **A039/R-1:** `tau-core`'s scan (`scan.rs`, playlist import) keeps 31 characters of a playlist's name, from the file name or the folder name. Please keep **63**, the limit titles already have. For a repeated name the first **60** characters (was 28) are kept before the number.
 - **Why:** "000 NieR Gestalt & RepliCant Original ..." showed as "... RepliCant Or" on the Pocket.
-- **Reference:** `tools/tau_library.py` on branch `rtl-0.9`, commit `9abb112d` (B-1492), in `../tau-alpha-rtl09`; test in `sim/test_library_index.py`. The index format does not change. Released players only cut the text to their own space (host code read, not tested on the old versions).
+- **Reference:** `tools/tau_library.py` on branch `rtl-0.9`, commit `9abb112d` (B-1493), in `../tau-alpha-rtl09`; test in `sim/test_library_index.py`. The index format does not change. TAU 0.8.0 only cuts the text to its own space (code read, not run); older versions were not checked.
 - Until both sides have it, your index and ours differ for a card with a longer playlist name.
 
 ## Open
