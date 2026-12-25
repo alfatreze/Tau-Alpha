@@ -18409,3 +18409,11 @@ Evidence: HOST-ONLY (tests, and the pages rendered with the player's own drawing
 Evidence: HOST-ONLY (card copy verified by SHA-256, card check 0 errors). Not yet run on a Pocket.
 
 - DEV 280 = firmware of 3a81ff6e (DIAG=1, B-1503 and B-1504) with the bitstream of DEV 277 to 279 (no new fit). Installed at the owner's request with the DEV 279 user file (3 favorites, playlists "Go" and "Playlist 2", both empty) and the 12 rebuilt language files. Nothing removed. Backup: `work/card-backups/20261225-112514`.
+
+## B-1506 (2026-12-25): Omega 0.6.9 is published; `min_omega` of 0.9 is 0.6.9 (branch rtl-0.9)
+
+Evidence: HOST-ONLY. Omega's message 031 checked against GitHub: release v0.6.9 is public, not a draft, and its tag is commit `1cb895f`, the one tested end to end before (Omega's reply 030). The published installers were not downloaded or run.
+
+- `tools/omega_compat.json`: 0.6.8 to 0.6.9 (D-M33), for v0.9.0 only; the published v0.8.0 is unchanged.
+- Pocket Sync plugin (its own repository, not released): `tau-core` pinned to `1cb895f`; its copy of the 63-character playlist name rule removed; 88 tests and clippy pass.
+- Open: a moved or edited `tau-user.bin`, `tau-lyrics.bin` and presets written by Omega itself have not been on a Pocket.
