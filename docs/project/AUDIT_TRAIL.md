@@ -18357,3 +18357,13 @@ Evidence: HOST-ONLY (package, card copy verified by SHA-256 and read back). DEV 
 - **The DEV 278 user file was moved to it** (1 favorite, 4 played tracks, 319 s) and given to DEV 279 and DEV 278. `tools/user_state.py` and the plugin's Rust code gave the same bytes. The track numbers did not change, so this
   tests that the player accepts a moved file, not yet that values follow a track to another number.
 - **Found:** `tau_library.py build --out` into an empty folder loses the original names of renamed files, because it reads them from the `tau-names.json` next to the output. Copy the card's file there first (done here).
+
+## B-1500 (2026-12-25): the Pocket Sync plugin does not edit favorites or playlists (owner decision; plugin commit ae0969b, not merged or released)
+
+Evidence: OWNER-REPORTED (screenshots of the plugin in the real Pocket Sync, card Pock) and HOST-ONLY (plugin tests). No firmware change; no rebuild was made from Pocket Sync.
+
+- **Owner decision:** after trying the menus of B-1498 in Pocket Sync, the plugin should at most carry over what is there. The editor is removed; it stays in the history of the plugin branch (4a7d4e5, and the commit before ae0969b).
+  Editing on a computer is Tau Omega's job; `USER_STATE_FILE_SPEC.md` section 12 and its examples stay as they are. Lesson for any editor: show the music on the card and let the user pick; a search box alone is not enough.
+- **Kept:** Rebuild moves favorites, statistics and playlists to the new library with a backup. Check lists every TAU core (0.5.0 named only the released one), says what each keeps, and no longer asks for a rebuild for albums that have no picture.
+- **Seen in Pocket Sync:** the window is always 600 x 900 with a proportional font, and an empty text field sends the text typed before (read in its source).
+- The owner made an empty playlist "Go" with the plugin (0.6.0-dev.1) in DEV 279's file on Pock: the first playlist written by a computer that DEV 279 will read. Not yet seen on a Pocket.
