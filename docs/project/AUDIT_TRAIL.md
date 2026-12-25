@@ -17850,3 +17850,15 @@ Evidence: **host**. `sim/test_screens_preview.py` is part of `test-host` (and so
 - **HOST-TESTED:** scenario `white` in `sim/test_p2_gfx.py` with two mutants (the old behaviour in the copy and in the recovery), both caught. Heap gaps above the baseline on both branches, normal and Diagnostic builds.
 - **Host suites, both branches:** no failure caused by the fix. `tools/player2/baseline.py --check` fails on both, as before this change (dist JSON files). On main the preview test flagged the gear until it was told of the fault in the capture; the capture itself is unchanged and `screens.wasm` is rebuilt.
 - **Not run on a Pocket:** no build with the fix has been installed. To check: meter list in light mode, the gear of the selected row must be white; on 0.9 also SUPREME light.
+
+## B-1510 (2026-12-25): website: add music in the browser, and a live page for what 0.9 brings
+
+(B-1493 to B-1509 are used on rtl-0.9.)
+
+- **Library page (`library.html`):** choose the card, add folders or songs, see every change, write. The work is done by Tau Omega's own `tau-core` 0.6.9 compiled to WebAssembly (`tau-web/library-engine/`; one change: the process number in temporary file names is 0), in a worker in the visitor's browser. No music, name or index is sent anywhere; the server only delivers the page and the engine (1.4 MB compressed). Songs first, the index after them, every file read back and compared, everything undone when a write fails.
+- **Limits:** Chrome-type browsers on a computer only. AAC and Ogg are left out with a reason (they need LAME); nothing is removed from the card; no tag, playlist or favorites editing. The browser cannot read the free space of a card.
+- **Same rule as Tau Omega:** an album folder keeps its name; of a folder of albums only the albums are copied, so an outer artist folder is not kept.
+- **0.9 page (`next.html`):** the 0.9 player's own screens (preview engine rebuilt from rtl-0.9 53ab39bd), with buttons that open each new feature, lyrics (words made up for the page) and the 12 menu languages. The home, Meters, Themes and Specifications pages name 0.9 as not released; Tau Omega links are at 0.6.9.
+- **HOST-TESTED:** site tests 65 of 65. Engine in the browser form against Tau Omega's code run natively on fresh 0.8 and 0.9 cards: the files are identical, except converted FLAC files (same decoded sound) and the index files that depend on them. A card in use kept its favorites and play counts with their songs.
+- **Browser:** add, convert, cover, write and a second check on a pretend card, locally and on the live site; 1440 and 375 px; all pages and files answer on alpha. and www.
+- **Not run:** a real SD card from the page, and a card filled by it in a Pocket.
