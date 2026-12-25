@@ -18338,3 +18338,11 @@ Evidence: HOST-ONLY. No edited file has been on a Pocket.
   through the player's own C writer (`ustate_file_core.h`): the same bytes for the twelve it can do (a restore is a computer's operation), and its reader takes the last file.
 - **Corrected:** section 10 gave 10,156 bytes as the playlist limit. That is what a reader accepts; an edit stops at 9,420, as the player and `tools/user_state.py` already do. Message 041 had the wrong number.
 - **Lab drop `docs/interop/lab-drop/0.9.0-77e7e9a7/`:** contract 1, one more meter (LYRICS, id 19) and its module, no other change in the data. Opened in a browser: LYRICS draws, no console error. It draws letters as blocks (the lab has no font) and still offers the two 0.8 themes.
+
+## B-1498 (2026-12-25): the Pocket Sync plugin edits favorites and playlists (plugin commit 4a7d4e5, not merged or released)
+
+Evidence: HOST-ONLY (native tests and the built `plugin.wasm` under Extism; not in the real Pocket Sync, no real card, no Pocket).
+
+- A "Favorites and playlists" menu: every operation of `USER_STATE_FILE_SPEC.md` section 12, a copy on the computer before each write, undo. The thirteen example edits come out byte for byte.
+- With 16,384 tracks a menu took at most 0.16 s on the Mac's own disk; a card reader was not measured.
+- Section 12 gained one rule found on the way: records in `SOVF` of tracks that are in the library are folded in before an edit. Sent to Tau Omega as message 043.

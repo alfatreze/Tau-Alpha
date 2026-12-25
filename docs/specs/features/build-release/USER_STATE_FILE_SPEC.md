@@ -82,7 +82,7 @@ Reference: `rebase` in `tools/user_state.py`; test `sim/test_p2_ustate_rebase.py
 
 ## 12. Editing it on a computer (B-1497): the rule for Tau Omega and the Pocket Sync plugin
 **Example: `docs/research/user_state/edits/`** (`tools/make_user_edit_examples.py`): `steps.json` lists edits made one after another on `../after.bin` with `../new.tdb`, and the SHA-256 of the whole file after each; `edited.bin` is the last one.
-- **When:** only when the file's build id is the one of the library on the card. If not, move it first (section 11). A core that has no file yet: ask the user to start TAU once and quit. A file of zeros may be written (generation 1, first half).
+- **When:** only when the file's build id is the one of the library on the card. If not, move it first (section 11). Do the same when the build matches but `SOVF` has a record of a track that is in the library: that record is newer than the tables, and folding it in later would undo the edit. A core that has no file yet: ask the user to start TAU once and quit. A file of zeros may be written (generation 1, first half).
 - **One edit = one new generation**, written as section 6 says, after a copy to the computer. Sections in the order `FAVS`, `STAT`, `SOVF`, `PLST`, then the others in the file's order, unchanged. An edit that would change nothing writes nothing.
 - **Favorites:** the track's bit in `FAVS`. Play counts are never edited.
 - **Playlists:** new ones go at the end. Create, duplicate and import raise the default number by one; rename, delete and moves do not. "Playlist N" uses that number.
