@@ -1,2 +1,4 @@
 # Example files: the user state on a rebuilt library
 `before.bin` (`tau-user.bin`) belongs to `old.tdb`, with overflow records written after the library changed; `after.bin` is what `rebase` must write for `new.tdb`, byte for byte (`docs/specs/features/build-release/USER_STATE_FILE_SPEC.md` section 11). They hold a removed and an added track, three cue tracks, a folder with an accent, a playlist, an unknown section and a record of a track that is in neither library. Made from short test tones; checked by `sim/test_p2_ustate_rebase.py`.
+
+`edits/`: editing favorites and playlists on a computer, step by step (`steps.json`: every edit and the SHA-256 of the whole file after it; `backup.bin` is what the last step restores, `edited.bin` the result), the rule in section 12 of the same document; made by `tools/make_user_edit_examples.py`.

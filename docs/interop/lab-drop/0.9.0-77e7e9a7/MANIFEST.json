@@ -1,0 +1,463 @@
+{
+ "format": 1,
+ "contract": 1,
+ "tau_alpha_commit": "77e7e9a7e5e5656094c3454c13c585c55dcc8458",
+ "source_dir": "tools/meters/preview",
+ "files": [
+  {
+   "path": "preview/build.py",
+   "sha256": "bc7c61fe005ca6a1ad64ca9b7fd4f5da913d10f6d5daf5c7337f67755b1ced61",
+   "bytes": 5710
+  },
+  {
+   "path": "preview/fixtures/core_vectors.json",
+   "sha256": "92b53813e40ed41d15bffff11c3bc44088786cee652038830fd13244e84c359b",
+   "bytes": 58563
+  },
+  {
+   "path": "preview/fixtures/theme_vectors.json",
+   "sha256": "2cc22e46cb509c663203e04f319e5807346e58dc25943c14e26205390970929f",
+   "bytes": 4955
+  },
+  {
+   "path": "preview/golden.js",
+   "sha256": "7ff15538a71ef90d9042d9cc3bd64225cebac3ce07da2b0c9c9d92668bd487ed",
+   "bytes": 2567
+  },
+  {
+   "path": "preview/golden_lw.js",
+   "sha256": "f4bebed092efcbc4b1f21b5ea5fc1cae7873f40f6f2a28e3faef06ebc4f598c6",
+   "bytes": 9591
+  },
+  {
+   "path": "preview/golden_meters.js",
+   "sha256": "3d00f4b1849d2b8787728815540fdb914237a1d3b057d884388cc4440f1c9581",
+   "bytes": 4921
+  },
+  {
+   "path": "preview/golden_wf.js",
+   "sha256": "5437eab479cfc755eb82c81dd7c77ab6d63724ee23bb5ad4a9664612f1a715ff",
+   "bytes": 3706
+  },
+  {
+   "path": "preview/index.html",
+   "sha256": "cbcafdfb2daedce7f2605a892251f66c00e9aa083cc9d80012c95f3c6fbe51ea",
+   "bytes": 24793
+  },
+  {
+   "path": "preview/lw_tables.js",
+   "sha256": "1d447a8faae484bc62777698a307336bfad3dd0e10c404ee4a86950fdb12d739",
+   "bytes": 13405
+  },
+  {
+   "path": "preview/meters/_wasm_meter.js",
+   "sha256": "f506a31b31399782393634fe612b678659ba6f032e1b03448a7da29421a5c90d",
+   "bytes": 6025
+  },
+  {
+   "path": "preview/meters/chladni.js",
+   "sha256": "1f39c9c91c50d626b9451bb126d299d177a1c4e1f9e283c2b1801dabd00e9139",
+   "bytes": 875
+  },
+  {
+   "path": "preview/meters/chladni_wasm.js",
+   "sha256": "90a335b5862f7bbee889bccbad67b411d6a25652ac519ec4e16d318a17e199c1",
+   "bytes": 13631
+  },
+  {
+   "path": "preview/meters/layered_wave.js",
+   "sha256": "ffd86cc0a19a112fd38633e360fce9ae6377f7f4a17350f64864c3822d6061b8",
+   "bytes": 15348
+  },
+  {
+   "path": "preview/meters/layered_wave_timed_wasm.js",
+   "sha256": "4844d08482304cdc3d887b0922602d57b790d92715b08fc933176c8be842f3be",
+   "bytes": 37119
+  },
+  {
+   "path": "preview/meters/layered_wave_wasm.js",
+   "sha256": "a42eb4da0b27fa54d9005c6e81b0eb3ac82caccd3ac6bd8583ce63b04f268656",
+   "bytes": 36885
+  },
+  {
+   "path": "preview/meters/lyrics.js",
+   "sha256": "e8f0e01dac52d14c7c4fbd9c10cd7e6f4b99cfe1dbe651b4dd168df67d8ddd33",
+   "bytes": 745
+  },
+  {
+   "path": "preview/meters/lyrics_wasm.js",
+   "sha256": "d565d108163da519a9f10c8f3ce05830681b7d4d38bfd523027989131027a444",
+   "bytes": 3094
+  },
+  {
+   "path": "preview/meters/sound_map.js",
+   "sha256": "d03fbadf2bcccb7fe2badbb27022894a8e7947e0d43814f16280874725ba47e3",
+   "bytes": 5681
+  },
+  {
+   "path": "preview/meters/sound_map_wasm.js",
+   "sha256": "e4ccbda65c92572621a1b9f9d3aa5bab10dbbf4c68865d300e57f03609c3e4e2",
+   "bytes": 12484
+  },
+  {
+   "path": "preview/meters/vu_master.js",
+   "sha256": "501428808266f372fa09d289bc8a4d0729595377c6d9edc860d7684c6fa1985a",
+   "bytes": 1112
+  },
+  {
+   "path": "preview/meters/vu_master_wasm.js",
+   "sha256": "bd473f5afb85fef2c4f088a2502d5700c0885d3b40a043f55b86b14095f5fc05",
+   "bytes": 4879
+  },
+  {
+   "path": "preview/meters/waterfall_grid.js",
+   "sha256": "6ba184cb81ac3fa58410bf9714f6d730dd695bf6e049838afd13fbd869c9f12d",
+   "bytes": 4700
+  },
+  {
+   "path": "preview/meters/waterfall_grid_wasm.js",
+   "sha256": "817238086d1794c5c8440eb0917209d6a5431ded89195bdf2bd88cc90d9fb6db",
+   "bytes": 10869
+  },
+  {
+   "path": "preview/meters/winamp_bars.js",
+   "sha256": "10586b43ad33d5bf1733d637e69072744f09078dc8f23ec360423af809073df5",
+   "bytes": 657
+  },
+  {
+   "path": "preview/meters/winamp_bars_wasm.js",
+   "sha256": "bd5fb190afd878be54a7680dc0c5cc1a463dc755875c7f2d925a379391b9030f",
+   "bytes": 3919
+  },
+  {
+   "path": "preview/meters/winamp_scope.js",
+   "sha256": "d2448bacf58cecc6bf8c81780f48ce83f8e9f789e8835c3623a04c81cc90681b",
+   "bytes": 1663
+  },
+  {
+   "path": "preview/meters/winamp_scope_wasm.js",
+   "sha256": "9d21c1daf9e9371b0d46c4a860e4b8cabdfca92f49427c7884706d9659596d71",
+   "bytes": 3434
+  },
+  {
+   "path": "preview/render.js",
+   "sha256": "3a96129d66c8b12f2eb853ae1e08ed15868f2b439c0e707f5eb9b706485112d7",
+   "bytes": 2687
+  },
+  {
+   "path": "preview/tau_audio.js",
+   "sha256": "db58f74651855a7a31ab91bee58eeabcc6bdb5bae787cbef2a5b2e1815eb6e5d",
+   "bytes": 2527
+  },
+  {
+   "path": "preview/tau_ballistics.js",
+   "sha256": "a064583220a5ef26a3b6a890407cbece3f60e9aa99e9ec5ad4c94adfdceeef6d",
+   "bytes": 742
+  },
+  {
+   "path": "preview/tau_controls.js",
+   "sha256": "9d8ec57e1ef59a4065d87d54d2312a6ee8f333af93b92747769e31813efbc871",
+   "bytes": 7820
+  },
+  {
+   "path": "preview/tau_core.js",
+   "sha256": "7b9555cac0a52ba0edc2529a7444409b877793c04aaf54353bc5e081d451081d",
+   "bytes": 2504
+  },
+  {
+   "path": "preview/tau_cost.js",
+   "sha256": "abfd3ae41ad287d7ac5efd62fa63b9d315175c1abe7f46b887728ca69933343c",
+   "bytes": 1660
+  },
+  {
+   "path": "preview/tau_fb.js",
+   "sha256": "b9d1f435ab1bac2cb6615bb84606071e5bcb44242c6256521410d5b0c9ce84f4",
+   "bytes": 10920
+  },
+  {
+   "path": "preview/tau_host.js",
+   "sha256": "96b0f03670dd2581eb5915eaa7e7ae31598a88390959b013c9770e1472e6a030",
+   "bytes": 8741
+  },
+  {
+   "path": "preview/tau_live.js",
+   "sha256": "62c246b8d02916234b34052ecaaad6102e0f2a2e14e61e23733925e6a994dfbc",
+   "bytes": 3358
+  },
+  {
+   "path": "preview/tau_run.js",
+   "sha256": "b97d6083f4d1942373319ae7c849622d7d1739cb957de48fdd24f6333240a272",
+   "bytes": 2313
+  },
+  {
+   "path": "preview/tau_tags.js",
+   "sha256": "29599e231d2ce2056a89e74210dd7aab7d60d80894e81f5192a57e0e79111434",
+   "bytes": 10907
+  },
+  {
+   "path": "preview/tau_theme.js",
+   "sha256": "f714debc4cb69defecebcbcad27671b82814c0cc8c9067c6fa1aa9cd1b6339d4",
+   "bytes": 3392
+  },
+  {
+   "path": "preview/test.js",
+   "sha256": "6d48893e146d8956c15e079094b038c3be9a97cc2403f8d0208e0c344cefbe23",
+   "bytes": 12541
+  },
+  {
+   "path": "preview/wasm/build_wasm.py",
+   "sha256": "e6a28e083b35d9ddcd6126d548fdc48b2b6c6548ab15354c415e599f4842c809",
+   "bytes": 10193
+  },
+  {
+   "path": "preview/wasm/chladni_wasm.c",
+   "sha256": "7c75e3d2b0b6465754dd6faf1823556fb7a820862bbf60104f4375cbb0676ae7",
+   "bytes": 4811
+  },
+  {
+   "path": "preview/wasm/flow_lw.js",
+   "sha256": "2db3a593ded18c0a03ca4cfae099472c56629c488763b5df7ec51c4b8ea0a378",
+   "bytes": 5052
+  },
+  {
+   "path": "preview/wasm/layered_wave_wasm.c",
+   "sha256": "79e5d43d79341aaf6939dd0ea1a38f7a65b0055298e9209b2007bc2b35023e53",
+   "bytes": 6416
+  },
+  {
+   "path": "preview/wasm/lyrics_wasm.c",
+   "sha256": "acab26e87a32385b585c65829e75c0babe140a1526dc064090c2a2a6e68020d7",
+   "bytes": 3461
+  },
+  {
+   "path": "preview/wasm/parity.js",
+   "sha256": "93e548c61d2a20ff56efb6583fd5225108eca76752771bdad744354cac20471d",
+   "bytes": 1842
+  },
+  {
+   "path": "preview/wasm/parity_lw.js",
+   "sha256": "c395a2ecc9e9ebcc9b7afc9802c8d139f042fed50d509a366f91df9a0aedceda",
+   "bytes": 3853
+  },
+  {
+   "path": "preview/wasm/sound_map_wasm.c",
+   "sha256": "525bd6486091528ee973a13efd6da11833485e2eeea51acff850bb365a5edd04",
+   "bytes": 4516
+  },
+  {
+   "path": "preview/wasm/vu_master_wasm.c",
+   "sha256": "593e488bb1e8b161292a2996eb42247c2b19c9e5ff9d6f99221de92787ab1bbb",
+   "bytes": 3219
+  },
+  {
+   "path": "preview/wasm/waterfall_grid_wasm.c",
+   "sha256": "ac1e50b6878a7ce21990e36aecfbef6ab32e647579a7950740b1c5bb3dd0119e",
+   "bytes": 4254
+  },
+  {
+   "path": "preview/wasm/winamp_bars_wasm.c",
+   "sha256": "10e54cebe6e91f46b1e37c7fa52c49124efb411152495402fa2c1d01ba27664b",
+   "bytes": 3156
+  },
+  {
+   "path": "preview/wasm/winamp_scope_wasm.c",
+   "sha256": "0fbc1036d7941055aa3a6446f7ada7842778335c6df1e979f7f86298d4eec64a",
+   "bytes": 4717
+  },
+  {
+   "path": "meter_lab.html",
+   "sha256": "2015af6458efe578821c6cfdb42bbb1baa23f5bbe8c7c9df24d9b4b893293594",
+   "bytes": 285090
+  },
+  {
+   "path": "lab-data.json",
+   "sha256": "9d93722bf7d102125d643eef49239b61a4889895937b274472af04be59c3f166",
+   "bytes": 59832
+  }
+ ],
+ "wasm": {
+  "module": "preview/meters/sound_map_wasm.js",
+  "wasm_sha256": "9f466efb9cdfddd11453ee3f8e73ae722817cd992c47727f49e1f53e13288bf9",
+  "wasm_bytes": 7914,
+  "built_from": {
+   "fw2/cores/audio_stats_core.h": "e1abcd4d1d0dff148af700e99166887ac357f011e1edda33d64fa07bf43e7847",
+   "fw2/cores/cellgrid_core.h": "a4299456c9e0cb44b736aa562e52bca4d052e71de8ab64dbcaa35df5bbe9e8c6",
+   "fw2/cores/histring_core.h": "fede06c1e79359c08fd1fc8365946d6c9e77272726d65c7f325a3c03cba8efbf",
+   "fw2/cores/ramp_core.h": "a57d70ddd7b8a4d0bf37de11a6b549053e9c101b7aefa8f9a455d45491908034",
+   "fw2/cores/trstr_core.h": "afa8a15275ccd547caf00e1151d68662f8ce1a0c4423353f226fe2923bcd9a56",
+   "fw2/generated/meter_presets.h": "7fccc1c9401d1de6cc59e5a61b812c698836158f5f8feadd2d584655fcc1cf4d",
+   "fw2/gfx/gfx.h": "4c60eeaa9a4f0675e4b2f845092c9289e5f0cf77d34289eb6284c76a5e2f1f20",
+   "fw2/ui/meter.h": "53c43df5e4597ebd0d2478181f9feb7ac50e24fdbe0b21c37795aed3b1ca4854",
+   "fw2/ui/meter_grid.h": "0a433cc97b37ae5df437b165d1862491de05542aad5c148fa033e31a0c49ef1a",
+   "fw2/ui/meter_sound_map.c": "573a3034840172dc14d4dfc1c4b00ac7a20fdb2c8cf37651da3146f81b54a477",
+   "fw2/ui/theme.h": "649f05bb997b77b24d8362127962aa9593ab73c2b5475e538b1928953f1c5835",
+   "tools/meters/preview/wasm/sound_map_wasm.c": "525bd6486091528ee973a13efd6da11833485e2eeea51acff850bb365a5edd04"
+  }
+ },
+ "modules": [
+  {
+   "module": "preview/meters/chladni_wasm.js",
+   "wasm_sha256": "bb7db84a34e8c7d98938bf168cc32ff252bbdc54084d934ba4f051d5c1fbe3f6",
+   "wasm_bytes": 8847,
+   "clang": "Apple clang version 21.0.0 (clang-2100.5.3.3)",
+   "built_from": {
+    "fw2/cores/chladni_core.h": "ccfce4066c9644a3401aaec6c1be016e1857110dd7119dd37b3b54d5e23d123f",
+    "fw2/cores/ramp_core.h": "a57d70ddd7b8a4d0bf37de11a6b549053e9c101b7aefa8f9a455d45491908034",
+    "fw2/cores/trstr_core.h": "afa8a15275ccd547caf00e1151d68662f8ce1a0c4423353f226fe2923bcd9a56",
+    "fw2/generated/meter_presets.h": "7fccc1c9401d1de6cc59e5a61b812c698836158f5f8feadd2d584655fcc1cf4d",
+    "fw2/gfx/gfx.h": "4c60eeaa9a4f0675e4b2f845092c9289e5f0cf77d34289eb6284c76a5e2f1f20",
+    "fw2/platform/mmio.h": "aaeccdf6bc5c32ce393043518b6b3230abfd2b6365da1e0907520c01938d6d5d",
+    "fw2/ui/meter.h": "53c43df5e4597ebd0d2478181f9feb7ac50e24fdbe0b21c37795aed3b1ca4854",
+    "fw2/ui/meter_chladni.c": "91f7815090dac8082e9227c5676c0f678f9b2e4fad37d7554b33e80b3c888b07",
+    "fw2/ui/theme.h": "649f05bb997b77b24d8362127962aa9593ab73c2b5475e538b1928953f1c5835",
+    "tools/meters/preview/wasm/chladni_wasm.c": "7c75e3d2b0b6465754dd6faf1823556fb7a820862bbf60104f4375cbb0676ae7"
+   }
+  },
+  {
+   "module": "preview/meters/layered_wave_timed_wasm.js",
+   "wasm_sha256": "2bdc59dac7fbb3252deca8e38176168d440c5d4d6f5541dcf32ed9ac50d125a0",
+   "wasm_bytes": 26059,
+   "clang": "Apple clang version 21.0.0 (clang-2100.5.3.3)",
+   "built_from": {
+    "fw2/cores/histring_core.h": "fede06c1e79359c08fd1fc8365946d6c9e77272726d65c7f325a3c03cba8efbf",
+    "fw2/cores/trstr_core.h": "afa8a15275ccd547caf00e1151d68662f8ce1a0c4423353f226fe2923bcd9a56",
+    "fw2/generated/diag_features.h": "f6ec36d56104bfcb42a4541cd570e6ed72ae01c708da5b6a7e5ded662c5da022",
+    "fw2/generated/layered_wave_tables.h": "fa03a9e980a8bc0593569c6673bd2ff9f696c1dabf96d8c86401b2cf13311924",
+    "fw2/generated/lw_presets.h": "1a8a58522964da6e92ccb8880c4674c31308c9f4ded5b4a2fa03b299c66c5092",
+    "fw2/gfx/gfx.h": "4c60eeaa9a4f0675e4b2f845092c9289e5f0cf77d34289eb6284c76a5e2f1f20",
+    "fw2/platform/mmio.h": "aaeccdf6bc5c32ce393043518b6b3230abfd2b6365da1e0907520c01938d6d5d",
+    "fw2/ui/layered_wave.inc": "3dadc4ebaa0e26b177670556c5351197e5b40caa152f44085fabdbf36f81b774",
+    "fw2/ui/meter.h": "53c43df5e4597ebd0d2478181f9feb7ac50e24fdbe0b21c37795aed3b1ca4854",
+    "fw2/ui/meter_layered_wave.c": "9e2d2fb16a78476458c33f92edf757372cb3db7682e355f34a7b8d3dac1c90c3",
+    "fw2/ui/theme.h": "649f05bb997b77b24d8362127962aa9593ab73c2b5475e538b1928953f1c5835",
+    "tools/meters/preview/wasm/layered_wave_wasm.c": "79e5d43d79341aaf6939dd0ea1a38f7a65b0055298e9209b2007bc2b35023e53"
+   }
+  },
+  {
+   "module": "preview/meters/layered_wave_wasm.js",
+   "wasm_sha256": "d40a10fc410b2759acd6566f2a481726d8af9ba97fc7e5db57d11f382ab14994",
+   "wasm_bytes": 25921,
+   "clang": "Apple clang version 21.0.0 (clang-2100.5.3.3)",
+   "built_from": {
+    "fw2/cores/histring_core.h": "fede06c1e79359c08fd1fc8365946d6c9e77272726d65c7f325a3c03cba8efbf",
+    "fw2/cores/trstr_core.h": "afa8a15275ccd547caf00e1151d68662f8ce1a0c4423353f226fe2923bcd9a56",
+    "fw2/generated/diag_features.h": "f6ec36d56104bfcb42a4541cd570e6ed72ae01c708da5b6a7e5ded662c5da022",
+    "fw2/generated/layered_wave_tables.h": "fa03a9e980a8bc0593569c6673bd2ff9f696c1dabf96d8c86401b2cf13311924",
+    "fw2/generated/lw_presets.h": "1a8a58522964da6e92ccb8880c4674c31308c9f4ded5b4a2fa03b299c66c5092",
+    "fw2/gfx/gfx.h": "4c60eeaa9a4f0675e4b2f845092c9289e5f0cf77d34289eb6284c76a5e2f1f20",
+    "fw2/platform/mmio.h": "aaeccdf6bc5c32ce393043518b6b3230abfd2b6365da1e0907520c01938d6d5d",
+    "fw2/ui/layered_wave.inc": "3dadc4ebaa0e26b177670556c5351197e5b40caa152f44085fabdbf36f81b774",
+    "fw2/ui/meter.h": "53c43df5e4597ebd0d2478181f9feb7ac50e24fdbe0b21c37795aed3b1ca4854",
+    "fw2/ui/meter_layered_wave.c": "9e2d2fb16a78476458c33f92edf757372cb3db7682e355f34a7b8d3dac1c90c3",
+    "fw2/ui/theme.h": "649f05bb997b77b24d8362127962aa9593ab73c2b5475e538b1928953f1c5835",
+    "tools/meters/preview/wasm/layered_wave_wasm.c": "79e5d43d79341aaf6939dd0ea1a38f7a65b0055298e9209b2007bc2b35023e53"
+   }
+  },
+  {
+   "module": "preview/meters/lyrics_wasm.js",
+   "wasm_sha256": "2727b50ab48492d4a36873bd4cbe3b7b38226024e2e70d76dc8ffbe6372c9585",
+   "wasm_bytes": 1169,
+   "clang": "Apple clang version 21.0.0 (clang-2100.5.3.3)",
+   "built_from": {
+    "fw2/cores/lyrics_row.h": "4876c2a2fec4b958a4add2b50231576a7b06bf6daa3b22e4f7631390ebb13d63",
+    "fw2/cores/trstr_core.h": "afa8a15275ccd547caf00e1151d68662f8ce1a0c4423353f226fe2923bcd9a56",
+    "fw2/generated/meter_presets.h": "7fccc1c9401d1de6cc59e5a61b812c698836158f5f8feadd2d584655fcc1cf4d",
+    "fw2/gfx/gfx.h": "4c60eeaa9a4f0675e4b2f845092c9289e5f0cf77d34289eb6284c76a5e2f1f20",
+    "fw2/ui/meter.h": "53c43df5e4597ebd0d2478181f9feb7ac50e24fdbe0b21c37795aed3b1ca4854",
+    "fw2/ui/meter_lyrics.c": "3716429b0c100e95cc2d726b5c6b94d903515b956ae613f4d3f10738a1b62978",
+    "fw2/ui/theme.h": "649f05bb997b77b24d8362127962aa9593ab73c2b5475e538b1928953f1c5835",
+    "tools/meters/preview/wasm/lyrics_wasm.c": "acab26e87a32385b585c65829e75c0babe140a1526dc064090c2a2a6e68020d7"
+   }
+  },
+  {
+   "module": "preview/meters/sound_map_wasm.js",
+   "wasm_sha256": "9f466efb9cdfddd11453ee3f8e73ae722817cd992c47727f49e1f53e13288bf9",
+   "wasm_bytes": 7914,
+   "clang": "Apple clang version 21.0.0 (clang-2100.5.3.3)",
+   "built_from": {
+    "fw2/cores/audio_stats_core.h": "e1abcd4d1d0dff148af700e99166887ac357f011e1edda33d64fa07bf43e7847",
+    "fw2/cores/cellgrid_core.h": "a4299456c9e0cb44b736aa562e52bca4d052e71de8ab64dbcaa35df5bbe9e8c6",
+    "fw2/cores/histring_core.h": "fede06c1e79359c08fd1fc8365946d6c9e77272726d65c7f325a3c03cba8efbf",
+    "fw2/cores/ramp_core.h": "a57d70ddd7b8a4d0bf37de11a6b549053e9c101b7aefa8f9a455d45491908034",
+    "fw2/cores/trstr_core.h": "afa8a15275ccd547caf00e1151d68662f8ce1a0c4423353f226fe2923bcd9a56",
+    "fw2/generated/meter_presets.h": "7fccc1c9401d1de6cc59e5a61b812c698836158f5f8feadd2d584655fcc1cf4d",
+    "fw2/gfx/gfx.h": "4c60eeaa9a4f0675e4b2f845092c9289e5f0cf77d34289eb6284c76a5e2f1f20",
+    "fw2/ui/meter.h": "53c43df5e4597ebd0d2478181f9feb7ac50e24fdbe0b21c37795aed3b1ca4854",
+    "fw2/ui/meter_grid.h": "0a433cc97b37ae5df437b165d1862491de05542aad5c148fa033e31a0c49ef1a",
+    "fw2/ui/meter_sound_map.c": "573a3034840172dc14d4dfc1c4b00ac7a20fdb2c8cf37651da3146f81b54a477",
+    "fw2/ui/theme.h": "649f05bb997b77b24d8362127962aa9593ab73c2b5475e538b1928953f1c5835",
+    "tools/meters/preview/wasm/sound_map_wasm.c": "525bd6486091528ee973a13efd6da11833485e2eeea51acff850bb365a5edd04"
+   }
+  },
+  {
+   "module": "preview/meters/vu_master_wasm.js",
+   "wasm_sha256": "d1345e1853ad328c173aa6aaa06f18b026b6e7d9743364078f2590bdc47be927",
+   "wasm_bytes": 2299,
+   "clang": "Apple clang version 21.0.0 (clang-2100.5.3.3)",
+   "built_from": {
+    "fw2/cores/meter_core.h": "f80df5cbbfbd0f1e5777c144c07666211219d2c3904168b3d014ff2d700af864",
+    "fw2/cores/trstr_core.h": "afa8a15275ccd547caf00e1151d68662f8ce1a0c4423353f226fe2923bcd9a56",
+    "fw2/cores/vu_master_core.h": "2c1e9a5c22400006c5c2da75311a2de1f877289682dbe6fdad25e2238d7cdaa8",
+    "fw2/generated/meter_presets.h": "7fccc1c9401d1de6cc59e5a61b812c698836158f5f8feadd2d584655fcc1cf4d",
+    "fw2/generated/vu_segment_table.h": "d89b873ce334a99b32365d193e84e7f734753050ef9ac7f64821b77ceb2b1f20",
+    "fw2/gfx/gfx.h": "4c60eeaa9a4f0675e4b2f845092c9289e5f0cf77d34289eb6284c76a5e2f1f20",
+    "fw2/ui/meter.h": "53c43df5e4597ebd0d2478181f9feb7ac50e24fdbe0b21c37795aed3b1ca4854",
+    "fw2/ui/meter_vu_master.c": "7dd4ae95ee3c8fcae2ba463dbe3ed2ff0b0bba054d90499734686a9d4f3aad65",
+    "fw2/ui/theme.h": "649f05bb997b77b24d8362127962aa9593ab73c2b5475e538b1928953f1c5835",
+    "tools/meters/preview/wasm/vu_master_wasm.c": "593e488bb1e8b161292a2996eb42247c2b19c9e5ff9d6f99221de92787ab1bbb"
+   }
+  },
+  {
+   "module": "preview/meters/waterfall_grid_wasm.js",
+   "wasm_sha256": "78865e8d05b77608555fd431e3037b5961adaf0b5f074285ba03cde573fe9470",
+   "wasm_bytes": 6716,
+   "clang": "Apple clang version 21.0.0 (clang-2100.5.3.3)",
+   "built_from": {
+    "fw2/cores/cellgrid_core.h": "a4299456c9e0cb44b736aa562e52bca4d052e71de8ab64dbcaa35df5bbe9e8c6",
+    "fw2/cores/meter_core.h": "f80df5cbbfbd0f1e5777c144c07666211219d2c3904168b3d014ff2d700af864",
+    "fw2/cores/ramp_core.h": "a57d70ddd7b8a4d0bf37de11a6b549053e9c101b7aefa8f9a455d45491908034",
+    "fw2/cores/trstr_core.h": "afa8a15275ccd547caf00e1151d68662f8ce1a0c4423353f226fe2923bcd9a56",
+    "fw2/generated/meter_presets.h": "7fccc1c9401d1de6cc59e5a61b812c698836158f5f8feadd2d584655fcc1cf4d",
+    "fw2/gfx/gfx.h": "4c60eeaa9a4f0675e4b2f845092c9289e5f0cf77d34289eb6284c76a5e2f1f20",
+    "fw2/ui/meter.h": "53c43df5e4597ebd0d2478181f9feb7ac50e24fdbe0b21c37795aed3b1ca4854",
+    "fw2/ui/meter_grid.h": "0a433cc97b37ae5df437b165d1862491de05542aad5c148fa033e31a0c49ef1a",
+    "fw2/ui/meter_waterfall_grid.c": "7a7c675d15fb27bf768a5a599ac31a09ef9432d9ee46bb842c9fd3fbd755b75c",
+    "fw2/ui/theme.h": "649f05bb997b77b24d8362127962aa9593ab73c2b5475e538b1928953f1c5835",
+    "tools/meters/preview/wasm/waterfall_grid_wasm.c": "ac1e50b6878a7ce21990e36aecfbef6ab32e647579a7950740b1c5bb3dd0119e"
+   }
+  },
+  {
+   "module": "preview/meters/winamp_bars_wasm.js",
+   "wasm_sha256": "251bb4faf8e4f7a454b26940ab8aebe13c3495d44af193bf563e7f90aefecc65",
+   "wasm_bytes": 1707,
+   "clang": "Apple clang version 21.0.0 (clang-2100.5.3.3)",
+   "built_from": {
+    "fw2/cores/meter_core.h": "f80df5cbbfbd0f1e5777c144c07666211219d2c3904168b3d014ff2d700af864",
+    "fw2/cores/trstr_core.h": "afa8a15275ccd547caf00e1151d68662f8ce1a0c4423353f226fe2923bcd9a56",
+    "fw2/generated/meter_presets.h": "7fccc1c9401d1de6cc59e5a61b812c698836158f5f8feadd2d584655fcc1cf4d",
+    "fw2/gfx/gfx.h": "4c60eeaa9a4f0675e4b2f845092c9289e5f0cf77d34289eb6284c76a5e2f1f20",
+    "fw2/ui/meter.h": "53c43df5e4597ebd0d2478181f9feb7ac50e24fdbe0b21c37795aed3b1ca4854",
+    "fw2/ui/meter_winamp_bars.c": "6550ecdf0cac2c6018c51c13b9aa3342830c010a9569cf50885bbe1c12cd5db8",
+    "fw2/ui/theme.h": "649f05bb997b77b24d8362127962aa9593ab73c2b5475e538b1928953f1c5835",
+    "tools/meters/preview/wasm/winamp_bars_wasm.c": "10e54cebe6e91f46b1e37c7fa52c49124efb411152495402fa2c1d01ba27664b"
+   }
+  },
+  {
+   "module": "preview/meters/winamp_scope_wasm.js",
+   "wasm_sha256": "a68ffbc10962035882f7355fbd2ce3dbcbb73ab186f468748f3df4b646f7aafa",
+   "wasm_bytes": 1387,
+   "clang": "Apple clang version 21.0.0 (clang-2100.5.3.3)",
+   "built_from": {
+    "fw2/cores/trstr_core.h": "afa8a15275ccd547caf00e1151d68662f8ce1a0c4423353f226fe2923bcd9a56",
+    "fw2/generated/meter_presets.h": "7fccc1c9401d1de6cc59e5a61b812c698836158f5f8feadd2d584655fcc1cf4d",
+    "fw2/gfx/gfx.h": "4c60eeaa9a4f0675e4b2f845092c9289e5f0cf77d34289eb6284c76a5e2f1f20",
+    "fw2/platform/mmio.h": "aaeccdf6bc5c32ce393043518b6b3230abfd2b6365da1e0907520c01938d6d5d",
+    "fw2/ui/meter.h": "53c43df5e4597ebd0d2478181f9feb7ac50e24fdbe0b21c37795aed3b1ca4854",
+    "fw2/ui/meter_winamp_scope.c": "a730390a052ae8f081c7cec7403e86c977632b259d4318358e1da814a2d2d2dd",
+    "fw2/ui/theme.h": "649f05bb997b77b24d8362127962aa9593ab73c2b5475e538b1928953f1c5835",
+    "tools/meters/preview/wasm/winamp_scope_wasm.c": "0fbc1036d7941055aa3a6446f7ada7842778335c6df1e979f7f86298d4eec64a"
+   }
+  }
+ ],
+ "note": "Generated by tools/make_lab_drop.py. Pinned copy for Tau Omega (D-007). Never edit; ask Tau-Alpha for a new drop."
+}

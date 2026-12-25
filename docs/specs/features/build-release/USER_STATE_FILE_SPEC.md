@@ -66,7 +66,7 @@ Code: `fw2/cores/ustate_file_core.h` (firmware, not yet compiled into the player
 
 
 ## 10. The `PLST` section (B-1451)
-version u8 (1), number of playlists u8, next default number u16; then each playlist: name length u8 (1..31), 0 u8, tracks u16, the name (Latin-1), 6 bytes of track key per track (`../../reference/TRACK_KEY.md`). Little-endian, no padding, no bytes left over. Limits: 32 playlists, 300 tracks each, 10,156 bytes in all. An empty section means no playlists. Reference: `plst_pack` / `plst_unpack` in `tools/user_state.py`; player: `fw2/cores/uplist_core.h`; test `sim/test_p2_uplist.py`.
+version u8 (1), number of playlists u8, next default number u16; then each playlist: name length u8 (1..31), 0 u8, tracks u16, the name (Latin-1), 6 bytes of track key per track (`../../reference/TRACK_KEY.md`). Little-endian, no padding, no bytes left over. Limits: 32 playlists, 300 tracks each; a reader accepts 10,156 bytes in all, **an edit may not make it longer than 9,420** (the rest of the generation is kept for the themes made on the Pocket). An empty section means no playlists. Reference: `plst_pack` / `plst_unpack` in `tools/user_state.py`; player: `fw2/cores/uplist_core.h`; test `sim/test_p2_uplist.py`.
 
 ## 11. Rebasing the file onto a rebuilt index (B-1491): the rule for the Pocket Sync plugin and Tau Omega
 **Every tool that replaces `tau-library.tdb` must do this**, for every `Saves/<platform>/<core>/tau-user.bin` on the card. **It needs the old index: read and keep it before replacing it.** Without it the tables can never be matched again (the device keeps them, but they stay unused). Every rebuild that changes a byte of the index changes its build id.
@@ -79,3 +79,16 @@ Reference: `rebase` in `tools/user_state.py`; test `sim/test_p2_ustate_rebase.py
 5. Records set aside without a favorite and without plays go. The rest are written favorites first, then more plays first, then by key, **at most 300** (109 stay free for the device); how many did not fit is reported, and the backup has them. When such a file comes back, the next rebase puts its values back.
 6. Listened seconds, `PLST` and every other section are copied unchanged. New generation: other bank, sequence + 1, the new build id, magic word last (section 6).
 7. Order on the computer: back up the files and the old index off the card, replace the index, then rebase the files. If it stops in between, the next run finds the old index in the backup.
+
+## 12. Editing it on a computer (B-1497): the rule for Tau Omega and the Pocket Sync plugin
+**Example: `docs/research/user_state/edits/`** (`tools/make_user_edit_examples.py`): `steps.json` lists edits made one after another on `../after.bin` with `../new.tdb`, and the SHA-256 of the whole file after each; `edited.bin` is the last one.
+- **When:** only when the file's build id is the one of the library on the card. If not, move it first (section 11). A core that has no file yet: ask the user to start TAU once and quit. A file of zeros may be written (generation 1, first half).
+- **One edit = one new generation**, written as section 6 says, after a copy to the computer. Sections in the order `FAVS`, `STAT`, `SOVF`, `PLST`, then the others in the file's order, unchanged. An edit that would change nothing writes nothing.
+- **Favorites:** the track's bit in `FAVS`. Play counts are never edited.
+- **Playlists:** new ones go at the end. Create, duplicate and import raise the default number by one; rename, delete and moves do not. "Playlist N" uses that number.
+- **Names:** 1 to 31 characters of Latin-1, without control characters (`0x00`-`0x1F`, `0x7F`-`0x9F`). Others are refused with a message, not changed silently. Two lists may have the same name.
+- **Tracks not in the library** stay in their list, shown as missing; only the user removes them. An edit addresses a playlist entry by its position, never by its title.
+- **Refused, with nothing written:** list 33, track 301, a section over 9,420 bytes. When adding many tracks, say how many fit and ask, or add none.
+- **Import from `.m3u`:** as the library builder reads one (UTF-8, `#` lines and empty lines skipped, a path relative to the file's folder, a leading `/` = the media folder). Lines that are not in the library are left out and counted.
+- **Export to `.m3u`:** `#EXTM3U`, then a path a line with a leading `/`, UTF-8. A plain file has no place for a missing track or for one track of a cue sheet: these are left out and counted. Never over an existing file.
+- **Restore a backup:** `FAVS`, `STAT`, `SOVF` and `PLST` from the backup (moved to the library on the card by section 11 if its build differs), the other sections from the file on the card, as a new generation.

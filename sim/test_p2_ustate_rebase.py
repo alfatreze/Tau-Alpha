@@ -3,7 +3,7 @@
 # Copyright 2026 alfatreze
 """Moving the user-state file to a rebuilt library index (`rebase` in tools/user_state.py, USER_STATE_FILE_SPEC.md section 11): random libraries against a plain model by path, the firmware's own reader on the
 result, the refusals, and the example files in docs/research/user_state/ that other tools are tested with."""
-import random, struct, sys, tempfile
+import hashlib, json, random, struct, sys, tempfile
 from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path[:0] = [str(ROOT / "sim"), str(ROOT / "tools")]
@@ -97,6 +97,22 @@ def main():
     (ok, ob), (nk, nb) = us.index_keys(read("old.tdb")), us.index_keys(read("new.tdb"))
     check("example builds", us.parse(read("before.bin"))["build"] == ob != nb)
     check("example file", us.rebase(read("before.bin"), ok, nk, nb)[0] == read("after.bin"))
+    import make_user_edit_examples as ex
+    made = ex.make()
+    check("edit examples", all((d / "edits" / n).read_bytes() == b for n, b in made.items()))
+    check("edit examples: unknown section kept", us.parse(made["edited.bin"])["sections"][b"XTRA"] == us.parse(read("after.bin"))["sections"][b"XTRA"])
+    doc = json.loads(made["steps.json"])
+    with tempfile.TemporaryDirectory() as td:                    # the player's own writer makes the same file from the same edits, and reads the last one
+        h, data = H(build(td), td), read("after.bin")
+        for i, e in enumerate(doc["steps"][:-1]):
+            a = e["after"]
+            fav = e["op"] == "favorite"
+            data, _ = h.commit(data, nb, [("F", e["track"], int(e["on"]))] if fav else [], None if fav else us.plst_pack([(l["name"], [int(k, 16) for k in l["keys"]]) for l in a["playlists"]], a["next_number"]))
+            check(f"edit example {i} by the player", hashlib.sha256(data).hexdigest() == a["sha256"])
+        got = h.get(made["edited.bin"], nb, range(7))
+        check("edit example read by the player", got["locked"] == got["stale"] == 0 and [t for t in range(7) if got["tracks"][t][0]] == [1, 2])
+        data, _ = h.commit(bytes(us.FILE_SIZE), nb, [("F", 1, 1)])
+        check("first edit by the player", hashlib.sha256(data).hexdigest() == doc["first_edit_of_a_file_of_zeros"]["sha256"])
     print("FAIL" if fails else "PASS: the user state follows a rebuilt library")
     return 1 if fails else 0
 

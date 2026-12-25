@@ -18328,3 +18328,13 @@ Evidence: HOST-ONLY (command-line builds of `release/v0.6.9` 6bd2563 and `main` 
   (16 moved, 1 set aside), a second refresh changes nothing, removing the core keeps the file. Same result in both channels.
 - 0.6.9 as built does not have message 039 (it still cuts playlist names at 31 characters) or 040. Message 041 asks for both, and the lyrics file, before 0.6.9 is published.
 - The trial packages are in `work/trial-0.9.0/` (not in git). `min_omega` stays as it is until Tau Omega says 0.6.9 is published.
+
+## B-1497 (2026-12-25): the rule and examples for editing favorites and playlists on a computer, and a lab drop with LYRICS (branch rtl-0.9)
+
+Evidence: HOST-ONLY. No edited file has been on a Pocket.
+
+- **Owner, 2026-12-25:** editing favorites and playlists and the LYRICS meter belong in Tau Omega 0.6.9, both channels, before TAU 0.9; the Pocket Sync plugin gets the edits too.
+- **`USER_STATE_FILE_SPEC.md` section 12** says how to edit; `docs/research/user_state/edits/` has thirteen edits in a row with the SHA-256 after each (`tools/make_user_edit_examples.py`). `sim/test_p2_ustate_rebase.py` replays them
+  through the player's own C writer (`ustate_file_core.h`): the same bytes for the twelve it can do (a restore is a computer's operation), and its reader takes the last file.
+- **Corrected:** section 10 gave 10,156 bytes as the playlist limit. That is what a reader accepts; an edit stops at 9,420, as the player and `tools/user_state.py` already do. Message 041 had the wrong number.
+- **Lab drop `docs/interop/lab-drop/0.9.0-77e7e9a7/`:** contract 1, one more meter (LYRICS, id 19) and its module, no other change in the data. Opened in a browser: LYRICS draws, no console error. It draws letters as blocks (the lab has no font) and still offers the two 0.8 themes.
