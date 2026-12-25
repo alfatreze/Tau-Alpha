@@ -187,7 +187,7 @@ void settings_view_draw(void)
     /* the gap under the last row too: eight rows end at y 306, the hints start at 322, and the 16 px between kept a strip of the old screen (owner's screenshot
      * 2026-11-12) */
     { const uint32_t ye = TOP_Y + MG_VIS * ROW_H; gfx_rect(0, ye, GFX_W, 360u - ye, BG); }
-    gfx_text(20, 322, pg == PG_CHOICE ? (menu.choice_val[d] == V_THEME ? "A PICK  X ACCENTS  Y GRID" : "UP DOWN  A PICK  B BACK") : "UP DOWN  A OPEN  LEFT RIGHT CHANGE", DIM, BG);
+    gfx_text(20, 322, pg == PG_CHOICE ? (menu.choice_val[d] == V_THEME ? "A PICK  X ACCENTS  Y GRID" : "UP DOWN  A PICK") : "UP DOWN  A OPEN  LEFT RIGHT CHANGE", DIM, BG);
     gfx_text(20, 340, d ? "B BACK  START CLOSE" : "B OR START CLOSE", DIM, BG);
 }
 

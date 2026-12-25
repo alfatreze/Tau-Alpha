@@ -1,6 +1,6 @@
 # zh: menu text (tools/gen_strings.py). Draft, not reviewed by a native reader. English key, a tab, the translation.
 UP DOWN  A OPEN  LEFT RIGHT CHANGE	上下  A 打开  左右 更改
-UP DOWN  A PICK  B BACK	上下  A 选定  B 返回
+UP DOWN  A PICK	上下  A 选定
 B BACK  START CLOSE	B 返回  START 关闭
 B OR START CLOSE	B 或 START 关闭
 A PLAY  X REMOVE  Y SAVE  B BACK	A 播放  X 移除  Y 保存  B 返回
@@ -116,6 +116,7 @@ RENAME	重命名
 DELETE	删除
 NOTHING QUEUED: X ON A TRACK	队列为空: 在曲目上按 X
 NOTHING HERE YET	这里还没有内容
+TO ADD: X ON A TRACK	添加: 在曲目上按 X
 COULD NOT SAVE	无法保存
 PLAYLIST IS FULL	播放列表已满
 ADDED TO PLAYLIST	已添加到播放列表

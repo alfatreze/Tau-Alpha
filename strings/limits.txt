@@ -1,7 +1,7 @@
 # The player's built-in strings and the widest each may be drawn, in pixels (a Latin character counts 8, a CJK one 16).
 # Order does not matter. tools/gen_strings.py refuses a language file with a longer string; sim/test_p2_lang.py wants every language complete.
 UP DOWN  A OPEN  LEFT RIGHT CHANGE	376
-UP DOWN  A PICK  B BACK	376
+UP DOWN  A PICK	376
 B BACK  START CLOSE	376
 B OR START CLOSE	376
 A PLAY  X REMOVE  Y SAVE  B BACK	376
@@ -117,6 +117,7 @@ RENAME	340
 DELETE	340
 NOTHING QUEUED: X ON A TRACK	340
 NOTHING HERE YET	340
+TO ADD: X ON A TRACK	340
 COULD NOT SAVE	300
 PLAYLIST IS FULL	300
 ADDED TO PLAYLIST	300

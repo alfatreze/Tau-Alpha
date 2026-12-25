@@ -1,6 +1,6 @@
 # ja: menu text (tools/gen_strings.py). Draft, not reviewed by a native reader. English key, a tab, the translation.
 UP DOWN  A OPEN  LEFT RIGHT CHANGE	上下  A 開く  左右 変更
-UP DOWN  A PICK  B BACK	上下  A 決定  B 戻る
+UP DOWN  A PICK	上下  A 決定
 B BACK  START CLOSE	B 戻る  START 閉じる
 B OR START CLOSE	B か START で閉じる
 A PLAY  X REMOVE  Y SAVE  B BACK	A 再生  X 削除  Y 保存  B 戻る
@@ -116,6 +116,7 @@ RENAME	名前を変更
 DELETE	削除
 NOTHING QUEUED: X ON A TRACK	キューは空: 曲の上で X
 NOTHING HERE YET	まだ何もありません
+TO ADD: X ON A TRACK	追加: 曲の上で X
 COULD NOT SAVE	保存できません
 PLAYLIST IS FULL	プレイリストが満杯です
 ADDED TO PLAYLIST	プレイリストに追加済み

@@ -18382,3 +18382,13 @@ Evidence: HOST-ONLY for the checks, OWNER-REPORTED (screenshots) for the wave of
 
 - Omega's reply 030 says 039 to 043 are done in both channels and not published. Checked here on a copy of its Stable branch (`1cb895f`): update from 0.8.0 to the trial 0.9.0, then a library change that moves tracks: `tau-user.bin` equals `tools/user_state.py rebase` byte for byte, a second run changes nothing, and removing the core keeps the file. Its pinned edit and lyrics examples are ours byte for byte; its 68 matching unit tests pass. **Not checked: Experimental (`b6ac479`), its editing screens, its 383 random edits.**
 - Plugin (owner's request): the Omega text names what 0.6.9 does, shown once per window, and there is another cheerful line each time when nothing is to do. **It must therefore be released after Omega 0.6.9.** All its tests pass; dev.5 was put into the owner's Pocket Sync but not yet seen there.
+
+## B-1503 (2026-12-25): DEV 279 run on a Pocket: the moved favorites are used and saved; three small fixes from the screenshots (branch rtl-0.9)
+
+Evidence: PRODUCT for DEV 279 (17 screenshots of 2026-12-25 12:05 to 12:10 and the files read back from card Pock). HOST-ONLY for the fixes, not run on a Pocket.
+
+- **The player accepts the file the plugin moved.** After the session `tau-user.bin` holds the old favorite and play counts plus two new favorites and two new played tracks (generation 9 to 17). The playlist "Go" is kept and a new "Playlist 2" was saved. The user theme "MY THEME 1" was saved too.
+- Seen working: theme grid, a theme that recolors covers, theme editor with the colour grid and REFINE, LYRICS in the meter grid and its title screen for a track without lyrics, EQ, library with NOW PLAYING.
+- **Not shown by this run:** adding a track to a playlist (both are empty; no saved file on this card has ever held one with tracks; the path is covered by `sim/test_p2_playlists.py`), values following a track to another number, TAU 0.8.0 with the new index, the long NieR playlist name.
+- Fixed: an empty own playlist says how to fill it ("TO ADD: X ON A TRACK") instead of "NOTHING HERE YET"; the name keyboard's cursor covered the start of the automatic name ("_ aylist 3"); choice pages showed "B BACK" twice. All 12 languages updated (new strings by Claude, for the native review).
+- Checks: language, keyboard, settings, playlists and browse tests pass; heap gap 18,192 B (DIAG=0) and 15,392 B (DIAG=1), both above their baselines.

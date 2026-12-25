@@ -54,7 +54,7 @@ P2_COLD_TEXT void keyboard_draw_kb(const kb_t *k, const char *head, const char *
     char line[KB_MAX + 2u]; uint32_t n = 0; for (; k->text[n]; n++) line[n] = k->text[n]; line[n] = 0;
     const char *show = line; while (*show && gfx_text_width(show) > GFX_W - 60u) show++;              /* a long name: its end */
     gfx_rect(16, 34, GFX_W - 32, 30, UI_FAINT); gfx_rect(18, 36, GFX_W - 36, 26, BG);
-    if (n) gfx_text(24, 41, show, FG, BG); else gfx_text(24, 41, hint, DIM, BG);
+    if (n) gfx_text(24, 41, show, FG, BG); else gfx_text(34, 41, hint, DIM, BG);                    /* the automatic name, after the cursor (its cell covers what is under it) */
     gfx_text(24 + (n ? gfx_text_width(show) : 0u), 41, "_", ACC, BG);
     if (k->layout == KB_T9) {
         if (k->pend && k->len) {                                            /* the pending key's characters, the current one marked */
@@ -229,5 +229,5 @@ void browser_view_draw(void)
         if (v->is_fav[i]) { e -= 14u; gfx_text(e, ty, "\x80", on ? UI_ON_ACCENT : ACC, bg); e -= 4u; }              /* a favorite: the star */
         text_cut(x, ty, v->rows[i], e - x, on ? UI_ON_ACCENT : play ? ACC : FG, bg);
     }
-    if (!v->count && list) gfx_text(20, top + (h - 16u) / 2u, "NOTHING HERE YET", DIM, BG);
+    if (!v->count && list) gfx_text(20, top + (h - 16u) / 2u, v->level == BK_ULIST ? "TO ADD: X ON A TRACK" : "NOTHING HERE YET", DIM, BG);
 }
