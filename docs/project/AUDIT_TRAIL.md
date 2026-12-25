@@ -18319,3 +18319,12 @@ Evidence: HOST-ONLY. Nothing here has run on a Pocket.
 - **Tau Omega v0.6.8 and `main` (38db19a), command-line builds from copies of their source, on a folder that stands for a card:** 0.8.0 installed, updated to that 0.9.0: no refusal, 86 files byte-identical, `tau-user.bin` unchanged,
   a present `tau-lyrics.bin` unchanged; library refresh leaves language and lyrics files; the removal plan names no `Saves/` file. This answers message 038 R-5. Not run: the app's own screens, a real card.
 - Asked of Tau Omega in message 041: write the lyrics file, edit favorites and playlists, know the LYRICS meter.
+
+## B-1496 (2026-12-25): Tau Omega's favorites move, checked with the trial 0.9.0 package (branch rtl-0.9)
+
+Evidence: HOST-ONLY (command-line builds of `release/v0.6.9` 6bd2563 and `main` eaf6e35 from copies of their source, a folder that stands for a card). Tau Omega's reply is its message 029; 0.6.9 is not published.
+
+- TAU 0.8.0 installed, updated to the trial 0.9.0, a 20-track library with a `tau-user.bin` holding favorites, plays, a playlist and a theme section; one track removed, one added, library refreshed: **the file comes out byte for byte as `tools/user_state.py rebase` writes it**
+  (16 moved, 1 set aside), a second refresh changes nothing, removing the core keeps the file. Same result in both channels.
+- 0.6.9 as built does not have message 039 (it still cuts playlist names at 31 characters) or 040. Message 041 asks for both, and the lyrics file, before 0.6.9 is published.
+- The trial packages are in `work/trial-0.9.0/` (not in git). `min_omega` stays as it is until Tau Omega says 0.6.9 is published.
