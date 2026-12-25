@@ -2,11 +2,12 @@
 
 | id | what | who answers | status |
 |---|---|---|---|
-| A041/R-1..R-3 | TAU 0.9, before 0.6.9 is published: playlist names 63 (= A039), theme editor and settings view (= A040), write `tau-lyrics.bin` | Omega | **SENT 2026-12-25** (message 041) |
-| A041/R-4, R-5 (= A042) | Edit favorites and playlists in `tau-user.bin`; the LYRICS meter. **Both channels, in 0.6.9** (owner, 2026-12-25) | Omega | **SENT 2026-12-25** (messages 041, 042, 043); blocks TAU 0.9 |
+| A041/R-1..R-3 | TAU 0.9, before 0.6.9 is published: playlist names 63 (= A039), theme editor and settings view (= A040), write `tau-lyrics.bin` | Omega | **BUILT 2026-12-25, not published** (Omega 030); sent (message 041) |
+| A041/R-4, R-5 (= A042) | Edit favorites and playlists in `tau-user.bin`; the LYRICS meter. **Both channels, in 0.6.9** (owner, 2026-12-25) | Omega | **BUILT 2026-12-25, not published** (Omega 030); sent (messages 041, 042, 043); blocks TAU 0.9 |
+| O030 (A039 to A043) | everything for TAU 0.9, in both channels | Omega | **CHECKED 2026-12-25** on the Stable branch, host only: end-to-end with the trial 0.9.0 package equals `tools/user_state.py`, pinned examples are ours byte for byte. Experimental and the app's screens not checked. **Open: publishing 0.6.9 (A038/R-6)**; a moved file on a Pocket (ours) |
 | O029 (A038/R-1..R-5) | favorites follow a rebuilt library | closed | **CONFIRMED 2026-12-25** with a trial 0.9.0 package, both channels, host only; R-6 (0.6.9 published) still open |
-| A040/R-1, R-2 | TAU 0.9: theme editor follows the theme's own accent (both channels); saved theme, accent, crossfeed and language fields (Stable) | Omega | **SENT 2026-12-25** (message 040, committed = sent); does not block 0.9 |
-| A039/R-1 | Playlist names in the index: 63 characters instead of 31, together with 038 | Omega | **SENT 2026-12-25** (message 039, committed = sent) |
+| A040/R-1, R-2 | TAU 0.9: theme editor follows the theme's own accent (both channels); saved theme, accent, crossfeed and language fields (Stable) | Omega | **BUILT 2026-12-25, not published** (Omega 030); sent (message 040, committed = sent); does not block 0.9 |
+| A039/R-1 | Playlist names in the index: 63 characters instead of 31, together with 038 | Omega | **BUILT 2026-12-25, not published** (Omega 030); sent (message 039, committed = sent) |
 | A038/R-1..R-6 | TAU 0.9: a rebuilt library must carry `tau-user.bin` (favorites, statistics) over, in Stable and Experimental; keep the old index; installer check; first Stable version that has it (for `min_omega`) | Omega | **SENT 2026-12-25** (message 038, committed = sent) |
 | A014/1 | TAU v0.7.0 published (assets, compat facts, what is not proven) | closed | **MESSAGE 014, 2026-11-08: tag `v0.7.0` = `b3c036c0`; assets checked against `SHA256SUMS.txt`** |
 | O015/F-1 | `class` is `null` in `tau-lab-info` but 2 in `tau-lab-cost` | closed | **FIXED 2026-11-08, message 013: one `TauHost.costClass` (no class = 2), drop `pre-0.7.0-2db91494`, still contract 1** |
