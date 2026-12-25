@@ -18457,3 +18457,9 @@ Evidence: BENCH, FIT and PACKAGE. Not installed, nothing here ran on a Pocket.
 ## B-1511 (2026-12-25): TAU DEV 281 (docked test B) installed on Pock (branch rtl-0.9)
 
 Evidence: CARD WRITE. Not run on a Pocket yet. Owner: "yes, install DEV 281 on Pock". Dry run first, then `tools/install_dev_core.py work/diagnostics/tau-dev-281/pocket --card /Volumes/Pock --yes`: bitstream, ROM, cold image and packs verified by SHA-256, card check against v0.8.0-dev.281 with 0 errors and 0 warnings, a new zeroed `tau-user.bin` (DEV 281 starts with no favorites, plays or playlists; DEV 280's file untouched), nothing removed, no catalog caches on the card to delete, ejected. Backup `work/card-backups/20261225-184836`. The checks to do are listed in B-1510.
+
+## B-1512 (2026-12-25): docked test B passed on the owner's Pocket and Dock (branch rtl-0.9)
+
+Evidence: HARDWARE, owner's report ("all worked") on the four checks asked for with TAU DEV 281: the player's picture on the Pocket's own screen is normal; docking and undocking while playing switches between the player and the 640 x 360 test picture; starting the core already docked shows the test picture, so host command 00B2 (or its state) does arrive at start; no sound dropouts. No photo, no numbers, firmware version of the Pocket not noted.
+
+- So the 24 MHz, 800 x 500 raster is the one raster for both screens, the scaler slot can be switched while running, and the docked flag can be trusted at boot (closes the open point of `DOCKED_16_9_SPEC.md` section 9). Next: the draw engine at a 1,024-word stride (section 10 step 2).
