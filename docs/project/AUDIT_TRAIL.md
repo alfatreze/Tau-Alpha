@@ -18346,3 +18346,14 @@ Evidence: HOST-ONLY (native tests and the built `plugin.wasm` under Extism; not 
 - A "Favorites and playlists" menu: every operation of `USER_STATE_FILE_SPEC.md` section 12, a copy on the computer before each write, undo. The thirteen example edits come out byte for byte.
 - With 16,384 tracks a menu took at most 0.16 s on the Mac's own disk; a card reader was not measured.
 - Section 12 gained one rule found on the way: records in `SOVF` of tracks that are in the library are folded in before an edit. Sent to Tau Omega as message 043.
+
+## B-1499 (2026-12-25): DEV 279 installed with a rebuilt library and moved favorites (branch rtl-0.9)
+
+Evidence: HOST-ONLY (package, card copy verified by SHA-256 and read back). DEV 279 has NOT been run on a Pocket yet.
+
+- DEV 279 = firmware of 168e74dc (DIAG=1) with the bitstream of DEV 277 and 278 (no new fit). Installed on Pock at the owner's request, together with the removal of DEV 264 to 277 (11 cores, each backed up and verified). DEV 278 stays as the
+  last build the owner approved. All `Saves/` files stay. Backup: `work/card-backups/20261225-101214`.
+- **Library rebuilt:** the same 273 tracks with the same numbers, a new build id, and full playlist names ("000 NieR Gestalt & RepliCant Original Soundtrack"). Lyrics and the 13 language files were already current.
+- **The DEV 278 user file was moved to it** (1 favorite, 4 played tracks, 319 s) and given to DEV 279 and DEV 278. `tools/user_state.py` and the plugin's Rust code gave the same bytes. The track numbers did not change, so this
+  tests that the player accepts a moved file, not yet that values follow a track to another number.
+- **Found:** `tau_library.py build --out` into an empty folder loses the original names of renamed files, because it reads them from the `tau-names.json` next to the output. Copy the card's file there first (done here).
