@@ -1,5 +1,7 @@
 # tau-assets.bin: the theme file (step 0d) and the meter preset file (M4), as built
 
+> **TAU 0.9 (B-1494): the bytes are the same, the player uses some of them differently.** See "How TAU 0.9 shows a theme from the card" below; the rules marked *0.8* hold for players up to 0.8.
+
 Status: **built and host-tested 2026-09-26 (B-313); not yet read by a Pocket, so not frozen.** This is the as-built form of
 `docs/specs/features/settings-ui/THEME_SPEC.md` section 5 inside the container chosen in `docs/project/DECISIONS.md` D-M01. Where they differ, this file is right for the code.
 
@@ -22,18 +24,31 @@ Sections today: `THEM` (themes) and `METR` (per-meter presets). Planned: `ICON`,
 theme  : name[16] (uppercase A-Z 0-9 space _ -, NUL padded, 1..15 chars) | bg_luma_dark u8 | bg_luma_light u8 | pad u16 = 0
          | dark[role_count] u16 RGB565 | light[role_count] u16 RGB565
 ```
-- **Role numbers are the `TR_*` enum in `archive/fw-old-player/fw/theme.h`** (0 bg/top, 1 bg/bottom, 2 surface, 3 surface-track, 4 text/primary, 5 text/secondary,
+- **Role numbers are the `TR_*` enum in `fw2/ui/theme.h`** (a file carries roles 0..20; 21..23 are newer than the format) (0 bg/top, 1 bg/bottom, 2 surface, 3 surface-track, 4 text/primary, 5 text/secondary,
   6 accent, 7 on-accent, 8 accent-2, 9 ok, 10 warn, 11 danger, then the extension roles 12..20). Append-only. Roles 0, 6 and 8 are not
-  stored in a theme (bg/top is derived from the accent and `bg_luma`, accent is the user's palette pick, accent-2 is unused): their slots are ignored.
+  stored in a theme: their slots are ignored (*0.8:* bg/top is derived from the accent and `bg_luma`, accent is the user's palette pick; 0.9: below).
 - A file with fewer roles than the firmware knows (`role_count` smaller) keeps built-in theme 0's values for the rest; more roles than the firmware
-  knows: the tail is ignored. Up to 4 themes are used; extras are ignored. They appear after the built-in themes in Appearance > THEME.
-- `bg_luma_*`: the luma the tinted background ramp is normalised to (built-in dark 45, light about 205). Clamped 20..235 by the firmware.
+  knows: the tail is ignored. Up to 4 themes are used; extras are ignored. They appear in Appearance > THEME after the built-in themes (0.9: and after the themes made on the Pocket).
+- `bg_luma_*` (*0.8* only; 0.9 reads and ignores it, a writer still has to put a valid value there for older players): the luma the tinted background ramp is normalised to (built-in dark 45, light about 205). Clamped 20..235 by the firmware.
 - Every theme must define both polarities. The writer refuses a theme whose text or accent contrast fails the rules in `tools/gen_themes.py`.
+
+## How TAU 0.9 shows a theme from the card
+Code: `apply()` in `fw2/ui/theme.c`; a theme file made for 0.8 keeps working.
+- **Accent:** the theme's own `splash_bar`. The user's accent list belongs to the built-in themes and to those made on the Pocket; a theme from the card has this one accent (shown as "THEME"). If its contrast on `bg_bottom` is
+  under 4.5, it is mixed towards white or black, whichever contrasts more with `bg_bottom`, in steps of 1/64 until it reaches 4.5 (`tg_fit` in `fw2/cores/theme_gen_core.h`). `on_accent` is used as the file gives it: check it against
+  this accent.
+- **Background:** flat `bg_bottom`. There is no gradient from the accent any more.
+- **Footer:** background `surface` (the file's `chrome` is not used), text `text_primary`, dim text `text_secondary`, the active item the accent.
+- **Clip colour** (accent-2): `error`.
+- **Album covers** are never recoloured by a theme from the card.
+- **Names of the built-in themes** (a card theme should not use them): TAU, GREY, RED, ORANGE, YELLOW, KIWI, GREEN, TEAL, BLUE, INDIGO, GRAPE, PINK, BERRY, GLOW, DMG, CLASSIC GB, CLEAR, SILVER, GOLD, SUPREME
+  (`themes/set/builtin.json`). OCEAN, built in up to 0.8, is free. The player does not refuse a repeated name; the list just shows it twice.
+- `tools/tau_assets.py` still checks with the 0.8 rules (19 accents, the gradient, the names TAU and OCEAN): stricter on contrast than 0.9 needs, but it does not check `splash_bar` as an accent or the new names yet.
 
 ## Firmware rules (same precedents as the library and the cold image)
 Version and every CRC are checked before any byte is used; any failure leaves the built-in themes and sets a code: 30 read failed, 31 bad magic,
-32 bad version, 33 bad size, 34 CRC mismatch. A container without `THEM` is fine. Nothing here is persisted: theme and mode are session-only
-until persist is widened (`docs/project/ROADMAP.md` item 8).
+32 bad version, 33 bad size, 34 CRC mismatch. A container without `THEM` is fine. The chosen theme is saved by its **position** in the list (`PERSISTENCE_LAYOUT.md`), so adding or removing a theme before
+it in the list selects another one.
 
 ## Tools
 ```

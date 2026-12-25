@@ -18298,3 +18298,12 @@ Evidence: host tests, both firmware builds, preview pictures. Not on a Pocket.
 - Player: the heading holds 43 characters (was 27), and a name that does not fit its place ends in ".." (`text_cut` in `fw2/ui/browser_view.c`). Names of playlists made on the Pocket stay at 31 (`PLST` format).
 - Heap gap 18,192 / 15,392 B (baseline 18,112 / 15,168). Needs a rebuilt index on the card to show.
 - Tau Omega's `tau-core` (also used by the Pocket Sync plugin) has the same 31; asked in interop message 039. Until then a rebuild by either cuts the names again and gives another build id than our tool.
+
+## B-1494 (2026-12-25): theme file document corrected for 0.9 (branch rtl-0.9)
+
+Evidence: SOURCE-ONLY (read from `fw2/ui/theme.c`, `theme_file.c`, `theme_gen_core.h`, `settings_core.h`); documents only, no code changed.
+
+- `docs/specs/reference/THEME_FILE_FORMAT.md` still said a card theme takes the user's accent and a gradient background. In 0.9 the accent is the theme's `splash_bar`, the background is flat, the footer uses `surface`, and 20 built-in names
+  are taken. The file's bytes did not change.
+- Sent to Tau Omega as message 040, with the moved theme and accent settings (same layout number 2 as 0.8, so the words alone do not tell the two apart).
+- Open here: `tools/tau_assets.py` still checks themes with the 0.8 rules.
