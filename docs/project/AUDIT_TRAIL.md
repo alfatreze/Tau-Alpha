@@ -18290,7 +18290,7 @@ Evidence: HOST-ONLY. No moved file has been loaded by a Pocket, and the plugin h
 - **Host suites, both branches:** no failure caused by the fix. `tools/player2/baseline.py --check` fails on both, as before this change (dist JSON files). On main the preview test flagged the gear until it was told of the fault in the capture; the capture itself is unchanged and `screens.wasm` is rebuilt.
 - **Not run on a Pocket:** no build with the fix has been installed. To check: meter list in light mode, the gear of the selected row must be white; on 0.9 also SUPREME light.
 
-## B-1492 (2026-12-25): long playlist names (branch rtl-0.9)
+## B-1493 (2026-12-25): long playlist names (branch rtl-0.9)
 
 Evidence: host tests, both firmware builds, preview pictures. Not on a Pocket.
 
