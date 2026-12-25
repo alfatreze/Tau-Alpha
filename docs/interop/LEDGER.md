@@ -3,7 +3,7 @@
 | id | what | who answers | status |
 |---|---|---|---|
 | A041/R-1..R-3 | TAU 0.9, before 0.6.9 is published: playlist names 63 (= A039), theme editor and settings view (= A040), write `tau-lyrics.bin` | Omega | **SENT 2026-12-25** (message 041) |
-| A041/R-4, R-5 | Experimental: edit favorites and playlists in `tau-user.bin`; the LYRICS meter in the registry | Omega | **SENT 2026-12-25** (message 041); does not block 0.9 |
+| A041/R-4, R-5 (= A042) | Edit favorites and playlists in `tau-user.bin`; the LYRICS meter. **Both channels, in 0.6.9** (owner, 2026-12-25) | Omega | **SENT 2026-12-25** (messages 041, 042); blocks TAU 0.9 |
 | O029 (A038/R-1..R-5) | favorites follow a rebuilt library | closed | **CONFIRMED 2026-12-25** with a trial 0.9.0 package, both channels, host only; R-6 (0.6.9 published) still open |
 | A040/R-1, R-2 | TAU 0.9: theme editor follows the theme's own accent (both channels); saved theme, accent, crossfeed and language fields (Stable) | Omega | **SENT 2026-12-25** (message 040, committed = sent); does not block 0.9 |
 | A039/R-1 | Playlist names in the index: 63 characters instead of 31, together with 038 | Omega | **SENT 2026-12-25** (message 039, committed = sent) |
