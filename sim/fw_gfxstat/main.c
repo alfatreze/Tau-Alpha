@@ -14,6 +14,27 @@ static void putc_(char c) { REG(CONSOLE) = (uint32_t)(uint8_t)c; }
 static void puts_(const char *s) { while (*s) putc_(*s++); }
 static void num_(uint32_t v) { char t[12]; int n = 0; do { t[n++] = (char)('0' + v % 10u); v /= 10u; } while (v); while (n) putc_(t[--n]); }
 static void chk(uint32_t n, int ok) { puts_(ok ? "GFXST ok " : "GFXST FAIL "); num_(n); putc_('\n'); }
+#ifdef WIDE
+/* Docked 16:9 (tau_soc WIDE_DRAW): CORE_VERSION, the picture-width bits of R_DBUF_DISP, the 20-bit framebuffer address and the 11-bit blit strides; the bench checks the ports at each word printed. */
+#define R_DBUF_DISP  0x8000011Cu
+int main(void)
+{
+    chk(1, REG(R_DBUF_DISP) == 0x80000010u);                            /* built in, 1,024-word engine, narrow asked for and shown */
+    puts_("RESET\nREADY\n");
+    REG(R_DBUF_DISP) = 4u; chk(2, REG(R_DBUF_DISP) == 0x80000010u);     /* the value without the enable bit does nothing */
+    REG(R_DBUF_DISP) = 1u; chk(3, REG(R_DBUF_DISP) == 0x80000010u);     /* a flip leaves the width alone */
+    REG(R_DBUF_DISP) = 6u; chk(4, REG(R_DBUF_DISP) == 0x80000014u);     /* asked for, not shown yet */
+    for (uint32_t i = 0; i < 5000u && !(REG(R_DBUF_DISP) & 8u); i++) { }
+    chk(5, REG(R_DBUF_DISP) == 0x8000001Cu);
+    REG(R_DBUF_DISP) = 1u; chk(6, REG(R_DBUF_DISP) == 0x8000001Cu);
+    REG(R_DBUF_DISP) = 2u; chk(7, REG(R_DBUF_DISP) == 0x80000018u);     /* back to narrow: asked for, still wide on screen */
+    for (uint32_t i = 0; i < 5000u && (REG(R_DBUF_DISP) & 8u); i++) { }
+    chk(8, REG(R_DBUF_DISP) == 0x80000010u);
+    REG(0x80000048u) = 0xFABCDu; REG(0x800000C0u) = 1u; REG(0x800000C4u) = 1027u; REG(0x800000C0u) = 3u; REG(0x800000C4u) = 2047u;
+    puts_("WRITTEN\nGFXST DONE\n");
+    for (;;) { }
+}
+#else
 int main(void)
 {
     chk(1, REG(R_FB_GO) == 2u);                                         /* idle, not full */
@@ -29,3 +50,4 @@ int main(void)
     puts_("GFXST DONE\n");
     for (;;) { }
 }
+#endif

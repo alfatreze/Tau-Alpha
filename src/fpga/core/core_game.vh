@@ -115,7 +115,7 @@ wire [2:0]  soc_tgt_err;
 
 wire        soc_fb_cmd_push;
 wire [3:0]  soc_fb_cmd_op;
-wire [18:0] soc_fb_cmd_addr;
+wire [19:0] soc_fb_cmd_addr;
 wire [8:0]  soc_fb_cmd_w, soc_fb_cmd_h;
 wire [15:0] soc_fb_cmd_fg, soc_fb_cmd_bg;
 wire [6:0]  soc_fb_cmd_glyph;
@@ -126,7 +126,8 @@ wire        soc_gfx_idle;   wire [31:0] soc_gfx_fence;   wire [8:0] soc_gfx_free
 wire        soc_text_light, fb_text_light;   // theme/gamma: text weight table select, clk_sys -> clk_sdram
 // Phase F B1 (section 9): sticky blit addressing state, tau_soc -> tau_gfx.
 wire [24:0] soc_blt_src_base, soc_blt_dst_base;
-wire [9:0]  soc_blt_src_stride, soc_blt_dst_stride;
+wire [10:0] soc_blt_src_stride, soc_blt_dst_stride;
+wire        soc_wide_req, vid_wide_act;                  // docked 16:9: the width the firmware asks for, the width on screen
 // Phase F B2: colour-key transparency, sticky field 4.
 wire        soc_blt_key_en;
 wire [15:0] soc_blt_key;
@@ -330,6 +331,45 @@ wire [31:0] soc_sdram_wb_debug_adapter_rdata, soc_sdram_wb_debug_cpu_rdata;
 `endif
 // Helios H2 (B-340): double buffering. Independent of TAU_BLIT (it touches the plain RECT/CHAR/COPY
 // dispatch path mp3_fb.sv has always had, not the blit-engine sticky fields).
+// Docked 16:9 (DOCKED_16_9_SPEC.md sections 10 and 12). TAU_WIDE_RASTER: the one 24 MHz raster for both screens, with either
+//   TAU_WIDE_TEST ("test B"): 512-word rows, the docked picture is the test picture, the docked flag picks the width; or
+//   TAU_WIDE_DRAW: 1,024-word rows, the engine draws and fills 640 columns, the firmware picks the width (R_DBUF_DISP). CORE_VERSION rev 28.
+`ifdef TAU_WIDE_RASTER
+`ifndef TAU_VID24
+`error "TAU_WIDE_RASTER needs TAU_VID24 (the 24 MHz pixel clock)"
+`endif
+`ifdef TAU_WIDE_DRAW
+`ifdef TAU_WIDE_TEST
+`error "TAU_WIDE_DRAW and TAU_WIDE_TEST exclude each other"
+`endif
+`else
+`ifndef TAU_WIDE_TEST
+`error "TAU_WIDE_RASTER needs TAU_WIDE_DRAW or TAU_WIDE_TEST: without them nothing fills columns 400 to 639"
+`endif
+`endif
+`define TAU_WIDE_RASTER_EN 1
+`else
+`define TAU_WIDE_RASTER_EN 0
+`endif
+`ifdef TAU_WIDE_TEST
+`define TAU_WIDE_TEST_EN 1
+`else
+`define TAU_WIDE_TEST_EN 0
+`endif
+`ifdef TAU_WIDE_DRAW
+`ifndef TAU_WIDE_RASTER
+`error "TAU_WIDE_DRAW needs TAU_WIDE_RASTER"
+`endif
+`ifndef TAU_FONT_RAM
+`error "TAU_WIDE_DRAW needs TAU_FONT_RAM (CORE_VERSION rev 28 is rev 27 plus the wide rows)"
+`endif
+`ifndef TAU_DBUF
+`error "TAU_WIDE_DRAW needs TAU_DBUF (the picture-width bits are in R_DBUF_DISP)"
+`endif
+`define TAU_WIDE_DRAW_EN 1
+`else
+`define TAU_WIDE_DRAW_EN 0
+`endif
 `ifdef TAU_DBUF
 `define TAU_DBUF_EN 1
 `else
@@ -433,9 +473,9 @@ assign soc_vblank_rd = 17'd0;
 `endif
 
 `ifdef TAU_PHASE2_WINDOW
-tau_soc #(.PHASE2_WINDOW_ENABLE(1), .PSRAM_WINDOW_ENABLE(`TAU_PSRAM_WIN_EN), .PSRAM_IFETCH_ENABLE(`TAU_PSRAM_IFE_EN), .SDRAM_BUSY_ENABLE(`TAU_SDR_BUSY_EN), .BLIT_ENABLE(`TAU_BLIT_EN), .VBLANK_ENABLE(`TAU_VBLANK_EN), .SPEC_ENABLE(`TAU_SPEC_EN), .WAVE_ENABLE(`TAU_WAVE_EN), .STATS_ENABLE(`TAU_STATS_EN), .POLY_ENABLE(`TAU_POLY_EN), .DBUF_ENABLE(`TAU_DBUF_EN), .LPC_ENABLE(`TAU_LPC_EN), .CYMO_RESAMP_ENABLE(`TAU_CYMO_RESAMP_EN), .I2S_DIAG_ENABLE(`TAU_I2S_DIAG_EN), .AUDIO16_ENABLE(`TAU_AUDIO16_EN), .GAIN_ENABLE(`TAU_GAIN_EN), .PCM_RING_ENABLE(`TAU_PCM_RING_EN), .GAIN_BOOST(`TAU_GAIN_BOOST_EN), .HALCYON_ENABLE(`TAU_HALCYON_EN), .WIDE_EQ_ENABLE(`TAU_WIDE_EQ_EN), .FONT_RAM_ENABLE(`TAU_FONT_RAM_EN), .CROSSFEED_ENABLE(`TAU_CROSSFEED_EN), .RTC_ENABLE(`TAU_RTC_EN), .SDA_ENABLE(`TAU_SDA_EN), .WDOG_ENABLE(`TAU_WDOG_EN), .SAVE_ENABLE(`TAU_SAVE_EN), .SLEEP_ENABLE(`TAU_SLEEP_EN)) u_soc (
+tau_soc #(.PHASE2_WINDOW_ENABLE(1), .PSRAM_WINDOW_ENABLE(`TAU_PSRAM_WIN_EN), .PSRAM_IFETCH_ENABLE(`TAU_PSRAM_IFE_EN), .SDRAM_BUSY_ENABLE(`TAU_SDR_BUSY_EN), .BLIT_ENABLE(`TAU_BLIT_EN), .VBLANK_ENABLE(`TAU_VBLANK_EN), .SPEC_ENABLE(`TAU_SPEC_EN), .WAVE_ENABLE(`TAU_WAVE_EN), .STATS_ENABLE(`TAU_STATS_EN), .POLY_ENABLE(`TAU_POLY_EN), .DBUF_ENABLE(`TAU_DBUF_EN), .WIDE_DRAW(`TAU_WIDE_DRAW_EN), .LPC_ENABLE(`TAU_LPC_EN), .CYMO_RESAMP_ENABLE(`TAU_CYMO_RESAMP_EN), .I2S_DIAG_ENABLE(`TAU_I2S_DIAG_EN), .AUDIO16_ENABLE(`TAU_AUDIO16_EN), .GAIN_ENABLE(`TAU_GAIN_EN), .PCM_RING_ENABLE(`TAU_PCM_RING_EN), .GAIN_BOOST(`TAU_GAIN_BOOST_EN), .HALCYON_ENABLE(`TAU_HALCYON_EN), .WIDE_EQ_ENABLE(`TAU_WIDE_EQ_EN), .FONT_RAM_ENABLE(`TAU_FONT_RAM_EN), .CROSSFEED_ENABLE(`TAU_CROSSFEED_EN), .RTC_ENABLE(`TAU_RTC_EN), .SDA_ENABLE(`TAU_SDA_EN), .WDOG_ENABLE(`TAU_WDOG_EN), .SAVE_ENABLE(`TAU_SAVE_EN), .SLEEP_ENABLE(`TAU_SLEEP_EN)) u_soc (
 `else
-tau_soc #(.SDRAM_BUSY_ENABLE(`TAU_SDR_BUSY_EN), .BLIT_ENABLE(`TAU_BLIT_EN), .VBLANK_ENABLE(`TAU_VBLANK_EN), .SPEC_ENABLE(`TAU_SPEC_EN), .WAVE_ENABLE(`TAU_WAVE_EN), .STATS_ENABLE(`TAU_STATS_EN), .POLY_ENABLE(`TAU_POLY_EN), .DBUF_ENABLE(`TAU_DBUF_EN), .LPC_ENABLE(`TAU_LPC_EN), .CYMO_RESAMP_ENABLE(`TAU_CYMO_RESAMP_EN), .I2S_DIAG_ENABLE(`TAU_I2S_DIAG_EN), .AUDIO16_ENABLE(`TAU_AUDIO16_EN), .GAIN_ENABLE(`TAU_GAIN_EN), .PCM_RING_ENABLE(`TAU_PCM_RING_EN), .GAIN_BOOST(`TAU_GAIN_BOOST_EN), .HALCYON_ENABLE(`TAU_HALCYON_EN), .WIDE_EQ_ENABLE(`TAU_WIDE_EQ_EN), .FONT_RAM_ENABLE(`TAU_FONT_RAM_EN), .CROSSFEED_ENABLE(`TAU_CROSSFEED_EN), .RTC_ENABLE(`TAU_RTC_EN), .SDA_ENABLE(`TAU_SDA_EN), .WDOG_ENABLE(`TAU_WDOG_EN), .SAVE_ENABLE(`TAU_SAVE_EN), .SLEEP_ENABLE(`TAU_SLEEP_EN)) u_soc (
+tau_soc #(.SDRAM_BUSY_ENABLE(`TAU_SDR_BUSY_EN), .BLIT_ENABLE(`TAU_BLIT_EN), .VBLANK_ENABLE(`TAU_VBLANK_EN), .SPEC_ENABLE(`TAU_SPEC_EN), .WAVE_ENABLE(`TAU_WAVE_EN), .STATS_ENABLE(`TAU_STATS_EN), .POLY_ENABLE(`TAU_POLY_EN), .DBUF_ENABLE(`TAU_DBUF_EN), .WIDE_DRAW(`TAU_WIDE_DRAW_EN), .LPC_ENABLE(`TAU_LPC_EN), .CYMO_RESAMP_ENABLE(`TAU_CYMO_RESAMP_EN), .I2S_DIAG_ENABLE(`TAU_I2S_DIAG_EN), .AUDIO16_ENABLE(`TAU_AUDIO16_EN), .GAIN_ENABLE(`TAU_GAIN_EN), .PCM_RING_ENABLE(`TAU_PCM_RING_EN), .GAIN_BOOST(`TAU_GAIN_BOOST_EN), .HALCYON_ENABLE(`TAU_HALCYON_EN), .WIDE_EQ_ENABLE(`TAU_WIDE_EQ_EN), .FONT_RAM_ENABLE(`TAU_FONT_RAM_EN), .CROSSFEED_ENABLE(`TAU_CROSSFEED_EN), .RTC_ENABLE(`TAU_RTC_EN), .SDA_ENABLE(`TAU_SDA_EN), .WDOG_ENABLE(`TAU_WDOG_EN), .SAVE_ENABLE(`TAU_SAVE_EN), .SLEEP_ENABLE(`TAU_SLEEP_EN)) u_soc (
 `endif
     .clk     (clk_sys),
     .rst     (cpu_reset),
@@ -565,7 +605,7 @@ tau_soc #(.SDRAM_BUSY_ENABLE(`TAU_SDR_BUSY_EN), .BLIT_ENABLE(`TAU_BLIT_EN), .VBL
     .dbuf_cpu_buf     (soc_dbuf_cpu_buf),
     .dbuf_flip_req_tgl(soc_dbuf_flip_req_tgl),
     .dbuf_disp_buf    (soc_dbuf_disp_buf),
-    .dbuf_flip_pending(soc_dbuf_flip_pending),
+    .dbuf_flip_pending(soc_dbuf_flip_pending), .wide_req(soc_wide_req), .wide_act(vid_wide_act),
     .blt_src_base   (soc_blt_src_base),
     .blt_src_stride (soc_blt_src_stride),
     .blt_dst_base   (soc_blt_dst_base),
@@ -731,7 +771,7 @@ tau_sdr_stat_win u_sdr_stat_win (
 `else
 assign soc_sda_status = 32'd0, soc_sda_val = 32'd0;   // TAU_NO_SDA: no statistics window
 `endif
-tau_sdram_sched_a #(.CNT_EN(`TAU_SDA_EN)) u_sdram_sched_a (
+tau_sdram_sched_a #(.CNT_EN(`TAU_SDA_EN), .MAX_LEN(`TAU_WIDE_DRAW_EN ? 640 : 512)) u_sdram_sched_a (
     .clk(clk_sdram), .rst_in(~pll_locked), .rst_out(sa_rst_sdram), .init_done(sdram_init_complete), .busy(sa_busy),
     .p0_addr(fb_p0_addr), .p0_data(fb_p0_data), .p0_byte_en(fb_p0_byte_en), .p0_wr_len(fb_p0_wr_len),
     .p0_wr_stream(fb_p0_wr_stream), .p0_wr_req(fb_p0_wr_req), .p0_rd_req(fb_p0_rd_req),
@@ -842,24 +882,7 @@ wire sdram_probe_bar = vid_de_w && (sdram_probe_y < 9'd8) &&
 tau_cdc_sync1 #(.STAGES(3)) u_text_light_sync (.clk_dst(clk_sdram), .d_src(soc_text_light), .q_dst(fb_text_light));
 tau_cdc_sync1 #(.STAGES(3)) u_dbuf_cpu_buf_sync (.clk_dst(clk_sdram), .d_src(soc_dbuf_cpu_buf), .q_dst(fb_dbuf_cpu_buf));   // Helios H2 (B-340), same treatment as text_light
 
-// Docked 16:9 (DOCKED_16_9_SPEC.md section 10). TAU_WIDE_RASTER: the one 24 MHz raster for both screens. TAU_WIDE_TEST ("test B"): the docked picture is the test picture.
-`ifdef TAU_WIDE_RASTER
-`ifndef TAU_VID24
-`error "TAU_WIDE_RASTER needs TAU_VID24 (the 24 MHz pixel clock)"
-`endif
-`ifndef TAU_WIDE_TEST
-`error "TAU_WIDE_RASTER without TAU_WIDE_TEST: the draw engine cannot fill 640 columns yet"
-`endif
-`define TAU_WIDE_RASTER_EN 1
-`else
-`define TAU_WIDE_RASTER_EN 0
-`endif
-`ifdef TAU_WIDE_TEST
-`define TAU_WIDE_TEST_EN 1
-`else
-`define TAU_WIDE_TEST_EN 0
-`endif
-tau_gfx #(.WIDE_RASTER(`TAU_WIDE_RASTER_EN), .WIDE_TEST(`TAU_WIDE_TEST_EN), .BLIT_BLEND_ENABLE(`TAU_BLIT_BLEND_EN), .DBUF_ENABLE(`TAU_DBUF_EN), .FONT_RAM_ENABLE(`TAU_FONT_RAM_EN)) u_fb (
+tau_gfx #(.WIDE_RASTER(`TAU_WIDE_RASTER_EN), .WIDE_DRAW(`TAU_WIDE_DRAW_EN), .WIDE_TEST(`TAU_WIDE_TEST_EN), .BLIT_BLEND_ENABLE(`TAU_BLIT_BLEND_EN), .DBUF_ENABLE(`TAU_DBUF_EN), .FONT_RAM_ENABLE(`TAU_FONT_RAM_EN)) u_fb (
     .reset    (~pll_locked),
     .clk_sys  (clk_sys),
     .clk_sdram(clk_sdram),
@@ -921,7 +944,7 @@ tau_gfx #(.WIDE_RASTER(`TAU_WIDE_RASTER_EN), .WIDE_TEST(`TAU_WIDE_TEST_EN), .BLI
     .p0_available(fb_p0_available), .p0_ready(fb_p0_ready), .p0_data_available(fb_p0_data_available),
     .p0_is_fill(fb_p0_is_fill), .p0_rd_len(fb_p0_rd_len),
 
-    .video_rgb(vid_rgb_w), .video_de(vid_de_w), .video_hs(vid_hs_w), .video_vs(vid_vs_w), .wide_req(osnotify_docked), .wide_act(), .scan_vc(vid_vc_w),
+    .video_rgb(vid_rgb_w), .video_de(vid_de_w), .video_hs(vid_hs_w), .video_vs(vid_vs_w), .wide_req((`TAU_WIDE_TEST_EN != 0) ? osnotify_docked : soc_wide_req), .wide_act(vid_wide_act), .scan_vc(vid_vc_w),
     .gfx_idle(soc_gfx_idle), .gfx_fence(soc_gfx_fence), .gfx_free(soc_gfx_free), .gfx_ovf(soc_gfx_ovf), .gfx_underflow(soc_gfx_underflow)
 );
 

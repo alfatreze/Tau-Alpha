@@ -52,7 +52,7 @@ Host command 00B2 sets `R_INPUT` bit 17 (1 = in the Dock); an older bitstream re
 
 **Order, each step on a Pocket before the next:**
 1. **Test B (one fit):** the player as it is through the new raster on the handheld (slot 0), and the test picture at 640 when docked (slot 1), switched by the docked flag. Answers: does the Pocket's own screen take the 400 picture in the 800 x 500 frame; does the slot switch work while running; does 00B2 arrive when the core starts already docked (section 9). No layout work is at risk if one of them fails.
-2. **Draw engine:** stride 512 to 1,024 (one SDRAM row per line), fill length 640 when wide, the sticky blit strides one bit wider, the engine's hidden columns moved past 640.
+2. **Draw engine (built and simulated, section 12):** stride 512 to 1,024 (one SDRAM row per line), fill length 640 when wide, the sticky blit strides one bit wider, the engine's hidden columns moved past 640.
 3. **Firmware:** screen size from the mode, the beam position over 500 lines (Helios paces drawing with it), the layouts of every view, meters and their packs (a pack draws in the rectangle it is given), thumbnails.
 4. **Docs, tests, a fit pair, the release bundle.**
 
@@ -68,3 +68,17 @@ Host command 00B2 sets `R_INPUT` bit 17 (1 = in the Dock); an older bitstream re
 - The library and the fullscreen meter at 640 with no layout work beyond the width: `img/docked_mock_library.png`, `img/docked_mock_fullscreen.png`.
 
 Known open points: the cover files on the card hold 128 x 128 pixels, so the cover is enlarged; a sharp larger one would need a second file from the library builder (not planned); `layered_wave.inc` holds at most 400 columns; the packs and the grid's tiles were not looked at in 640.
+
+## 12. The 1,024-word draw engine (B-1513, 2026-12-25)
+Built behind one macro, `TAU_WIDE_DRAW` (needs `TAU_WIDE_RASTER`, `TAU_VID24`, `TAU_FONT_RAM`, `TAU_DBUF`; excludes the test picture of test B). Without the macro the engine works as before. Fit bundle: `tools/dockdraw_qsf_append.txt` (the crossfeed bundle plus these macros). **Simulated only: no fit and no Pocket run yet.**
+
+What the firmware must know (CORE_VERSION is rev 28, `4D50331C`; rev 27 firmware refuses this bitstream and the other way round):
+- **Framebuffer row = 1,024 words**, exactly one SDRAM row, for the handheld picture too. Offset = y * 1024 + x, 20 bits: `R_FB_ADDR` takes 20 bits, and the source offset of COPY and the blits is `{fg[3:0], bg}`. 1,024 rows (picture and stash) end where the second buffer starts (word 1,048,576), so no base moves.
+- **Command width stays 9 bits (at most 511).** Anything wider is two commands.
+- **Blit strides are 11 bits** and are 1,024 after reset.
+- **Picture width**, `R_DBUF_DISP` (0x11C): write bit 1 = set the width, bit 2 = its value (1 = 640 columns), bit 0 = flip as before; they are independent. Read: bit 4 = this engine, bit 3 = the frame on screen is 640 wide, bit 2 = the width asked for; bits 31, 1 and 0 as before. After reset the width is 400. The firmware, not the docked flag, changes it, so it can paint columns 400 to 639 first.
+- **Columns 400 to 639 are visible when docked**: the hidden cells at columns 480 to 511 and the stash map must move to column 640 and above.
+
+The scan-out reads 640 words a line while the wide frame is on screen and 400 otherwise; `MAX_LEN` of `tau_sdram_sched_a` rises from 512 to 640 for it (the grants stay cut at the same size, so the longest wait does not change).
+
+Tests: `make test-rtl-gfx-draw640`, `make test-rtl-wide-regs-soc`, the 640-word cases of `sim/sdram_sched_a/run_tests.sh`, and `sim/sdram_sched_a/run_gfx_cost.sh 1 5 1` for the drawing cost and late lines on the real memory path. Results are in B-1513.

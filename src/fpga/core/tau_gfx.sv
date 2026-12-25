@@ -82,6 +82,8 @@ module tau_gfx #(
     parameter BUG_CBLIT_EARLY = 0, BUG_CBLIT_SHIFT = 0,  // mutation hooks (sim/tb_tau_gfx_cblit.v)
     parameter WIDE_RASTER = 0,         // 1 = tau_scanout_wide (24 MHz pixel clock; 400 or 640 columns by wide_req) instead of tau_scanout
     parameter WIDE_TEST = 0,           // 1 = the wide picture is the test picture of tau_dock_probe (test B), not the engine's
+    parameter WIDE_DRAW = 0,           // 1 = 1,024 words per framebuffer row and 640-word fills while the wide picture is shown (needs WIDE_RASTER); see tau_talos.sv
+    parameter BUG_WIDE_FILL = 0,       // mutation hook (sim/tb_tau_gfx_draw640.v): the fill never widens
     parameter FILL_WORDS = 400         // Talos 2 T3b: words read per scanout fill (512 = the old behaviour); see tau_talos.sv
 ) (
     input  wire        reset,
@@ -92,7 +94,7 @@ module tau_gfx #(
     // CPU draw command (clk_sys domain) -------------------------------------
     input  wire        cmd_push,
     input  wire [3:0]  cmd_op,      // 0=RUN 1=RECT 2=CHAR 3=COPY 4=BLIT 5=BAR 6=SBLIT 7=CBLIT 8=RRECT (B11)
-    input  wire [18:0] cmd_addr,    // word address of top-left, y*512+x
+    input  wire [19:0] cmd_addr,    // word address of top-left, y*512+x (WIDE_DRAW: y*1024+x)
     input  wire [8:0]  cmd_w,       // RUN: run length; RECT: width (words)
     input  wire [8:0]  cmd_h,       // RECT: height (rows)
     input  wire [15:0] cmd_fg,      // RGB565 fill / glyph foreground
@@ -125,9 +127,9 @@ module tau_gfx #(
     // R_BLT_IDX/R_BLT_DATA registers. Read only by OP_BLIT below; RUN/RECT/
     // CHAR/COPY are entirely unaffected (unchanged FB_BASE/512-stride math).
     input  wire [24:0] blt_src_base,
-    input  wire [9:0]  blt_src_stride,
+    input  wire [10:0] blt_src_stride,
     input  wire [24:0] blt_dst_base,
-    input  wire [9:0]  blt_dst_stride,
+    input  wire [10:0] blt_dst_stride,
     // Phase F B2: colour-key transparency. Read only when blit_mode (OP_BLIT);
     // OP_COPY is untouched and never keys, matching B1's own precedent of
     // leaving COPY as the simple, unmodified case.
@@ -236,7 +238,8 @@ module tau_gfx #(
     wire        fill_done_inc, fill_seen;
     wire [9:0]  fill_done_line;
     wire        lb_we;
-    wire [9:0]  lb_waddr;
+    wire [10:0] lb_waddr;      // {half, column}
+    wire        fill_wide;
     wire [15:0] lb_wdata;
 
     tau_talos #(
@@ -258,7 +261,7 @@ module tau_gfx #(
         .BUG_FONT_NO_WRITE(BUG_FONT_NO_WRITE),
         .BUG_FENCE_ANY(BUG_FENCE_ANY),
         .BUG_POP_STALE(BUG_POP_STALE),
-        .CBLIT_BURST(CBLIT_BURST), .BUG_CBLIT_EARLY(BUG_CBLIT_EARLY), .BUG_CBLIT_SHIFT(BUG_CBLIT_SHIFT), .FILL_WORDS(FILL_WORDS)
+        .CBLIT_BURST(CBLIT_BURST), .BUG_CBLIT_EARLY(BUG_CBLIT_EARLY), .BUG_CBLIT_SHIFT(BUG_CBLIT_SHIFT), .FILL_WORDS(FILL_WORDS), .WIDE_DRAW(WIDE_DRAW)
     ) u_talos (
         .reset(reset), .clk_sys(clk_sys), .clk_sdram(clk_sdram), .clk_vid(clk_vid),
         .cmd_push(cmd_push),
@@ -311,7 +314,7 @@ module tau_gfx #(
         .wsrc_addr(wsrc_addr),
         .wsrc_q(wsrc_q),
         .p0_is_fill(p0_is_fill), .p0_rd_len(p0_rd_len),
-        .fill_req_tgl(fill_req_tgl), .fill_line_req(fill_line_req), .vblank_tgl(vblank_tgl),
+        .fill_req_tgl(fill_req_tgl), .fill_line_req(fill_line_req), .vblank_tgl(vblank_tgl), .fill_wide(fill_wide),
         .lb_we(lb_we), .lb_waddr(lb_waddr), .lb_wdata(lb_wdata),
         .fill_done_inc(fill_done_inc), .fill_done_line(fill_done_line), .fill_seen(fill_seen),
         .gfx_idle(gfx_idle), .gfx_fence(gfx_fence), .gfx_free(gfx_free), .gfx_ovf(gfx_ovf)
@@ -322,7 +325,7 @@ module tau_gfx #(
         tau_scanout u_scanout (
             .reset(reset), .clk_sys(clk_sys), .clk_sdram(clk_sdram), .clk_vid(clk_vid),
             .cmd_push(cmd_push),
-            .lb_we(lb_we), .lb_waddr(lb_waddr), .lb_wdata(lb_wdata),
+            .lb_we(lb_we), .lb_waddr({lb_waddr[10], lb_waddr[8:0]}), .lb_wdata(lb_wdata),
             .fill_done_inc(fill_done_inc), .fill_done_line(fill_done_line), .fill_seen(fill_seen),
             .underflow_cnt(gfx_underflow),
             .fill_req_tgl(fill_req_tgl), .fill_line_req(fill_line_req), .vblank_tgl(vblank_tgl),
@@ -330,9 +333,14 @@ module tau_gfx #(
             .scan_vc(scan_vc)
         );
         assign wide_act = 1'b0;
+        assign fill_wide = 1'b0;
         wire _unused_wide = &{1'b0, wide_req, 1'b0};
     end else begin : g_wide
-        // One raster for the handheld (400) and the docked (640) picture, DOCKED_16_9_SPEC.md section 10. The engine writes {half, 9-bit column}.
+        // One raster for the handheld (400) and the docked (640) picture, DOCKED_16_9_SPEC.md section 10. The engine writes {half, column}. The width changes at the
+        // end of a frame and the first fill request of the next one comes three lines later, so a three-flop crossing is early enough for the fill's length.
+        wire        wide_sd;
+        tau_cdc_sync1 #(.STAGES(3)) u_wide_sd (.clk_dst(clk_sdram), .d_src(wide_act), .q_dst(wide_sd));
+        assign fill_wide = wide_sd && (WIDE_TEST == 0) && (BUG_WIDE_FILL == 0);
         wire        w_we;
         wire [10:0] w_addr;
         wire [15:0] w_data;
@@ -343,14 +351,12 @@ module tau_gfx #(
             wire [15:0] t_data;
             tau_dock_probe u_dock_probe (.clk_sdram(clk_sdram), .fill_req_tgl(fill_req_tgl), .fill_line_req(fill_line_req),
                 .lb_we(t_we), .lb_waddr(t_addr), .lb_wdata(t_data), .fill_done_inc(), .fill_done_line(), .fill_seen());
-            wire wide_sd;
-            tau_cdc_sync1 #(.STAGES(3)) u_wide_sd (.clk_dst(clk_sdram), .d_src(wide_act), .q_dst(wide_sd));
             assign w_we   = wide_sd ? t_we   : lb_we;
-            assign w_addr = wide_sd ? t_addr : {lb_waddr[9], 1'b0, lb_waddr[8:0]};
+            assign w_addr = wide_sd ? t_addr : lb_waddr;
             assign w_data = wide_sd ? t_data : lb_wdata;
         end else begin : g_eng
             assign w_we   = lb_we;
-            assign w_addr = {lb_waddr[9], 1'b0, lb_waddr[8:0]};
+            assign w_addr = lb_waddr;
             assign w_data = lb_wdata;
         end
         tau_scanout_wide u_scanout (

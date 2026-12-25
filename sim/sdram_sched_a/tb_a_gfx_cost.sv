@@ -10,22 +10,23 @@
 // MIT licence. Simulation only (iverilog -g2012 -DSIM).
 `timescale 1ps/1ps
 `default_nettype none
-module tb_a_gfx_cost #(parameter integer CPU_HAMMER = 0, parameter integer REPS = 9);
+module tb_a_gfx_cost #(parameter integer CPU_HAMMER = 0, parameter integer REPS = 9, parameter integer WIDE = 0);
     reg clk = 0, clk_sys = 0, clk_vid = 0;
     always #5000 clk = ~clk;
     always #7500 clk_sys = ~clk_sys;              // 66.667 MHz (the shipped CPU clock)
-    always #41700 clk_vid = ~clk_vid;
+    always #(WIDE ? 20833 : 41700) clk_vid = ~clk_vid;
     reg reset = 1, rst_sys = 1;
-    reg cmd_push = 0; reg [3:0] cmd_op = 0; reg [18:0] cmd_addr = 0; reg [8:0] cmd_w = 0, cmd_h = 0;
+    reg cmd_push = 0; reg [3:0] cmd_op = 0; reg [19:0] cmd_addr = 0; reg [8:0] cmd_w = 0, cmd_h = 0;
     reg [15:0] cmd_fg = 16'hF800, cmd_bg = 16'h001F; reg [6:0] cmd_glyph = 0; reg [1:0] cmd_sx = 0, cmd_sy = 0, cmd_glyph_hi = 0;
-    reg [24:0] src_base = 25'd300000, dst_base = 0; reg [9:0] src_stride = 512, dst_stride = 512;
+    reg [24:0] src_base = 25'd300000, dst_base = 0; reg [10:0] src_stride = WIDE ? 1024 : 512, dst_stride = WIDE ? 1024 : 512;
     reg key_en = 0; reg [15:0] key = 16'h1234; reg blend_en = 0; reg [7:0] alpha = 8'd128;
     reg clut_wr = 0; reg [7:0] clut_waddr = 0; reg [15:0] clut_wdata = 0; reg [79:0] rc_lut = 0;
     reg gfx_ok = 0;
     wire cmd_full, gfx_idle; wire [31:0] gfx_fence; wire [8:0] gfx_free; wire [15:0] gfx_ovf, gfx_underflow;
     wire [24:0] g_addr; wire [15:0] g_data; wire [1:0] g_be; wire [10:0] g_len; wire g_str, g_wr, g_rd, g_eb, g_fill; wire [9:0] g_rdlen;
     wire [15:0] g_wsq; wire p_av, p_rdy, p_da; wire [15:0] p_q; wire [10:0] p_wsa;
-    tau_gfx #(.BLIT_BLEND_ENABLE(1), .DBUF_ENABLE(0), .FONT_RAM_ENABLE(0)) gfx (
+    tau_gfx #(.BLIT_BLEND_ENABLE(1), .DBUF_ENABLE(0), .FONT_RAM_ENABLE(0), .WIDE_RASTER(WIDE), .WIDE_DRAW(WIDE)) gfx (
+        .wide_req(WIDE != 0), .wide_act(),
         .reset(reset), .clk_sys(clk_sys), .clk_sdram(clk), .clk_vid(clk_vid),
         .cmd_push(cmd_push), .cmd_op(cmd_op), .cmd_addr(cmd_addr), .cmd_w(cmd_w), .cmd_h(cmd_h),
         .cmd_fg(cmd_fg), .cmd_bg(cmd_bg), .cmd_glyph(cmd_glyph), .cmd_sx(cmd_sx), .cmd_sy(cmd_sy),
@@ -51,7 +52,7 @@ module tb_a_gfx_cost #(parameter integer CPU_HAMMER = 0, parameter integer REPS 
     wire [15:0] c_w_data, c_r_data; wire [1:0] c_w_be;
     wire [95:0] cnt_requests, cnt_words, cnt_busy; wire [47:0] cnt_bad, cnt_worst_wait, cnt_urgent_over;
     wire [12:0] c_a; wire [1:0] c_ba, c_dqm; wire c_clk, c_cke, c_ras, c_cas, c_we; wire [15:0] dq;
-    tau_sdram_sched_a #(.QDEPTH(1), .CNT_EN(1), .INIT_WAIT_CYCLES(200), .SIM_SHORT_INIT(1)) u_sa (
+    tau_sdram_sched_a #(.MAX_LEN(WIDE ? 640 : 512), .QDEPTH(1), .CNT_EN(1), .INIT_WAIT_CYCLES(200), .SIM_SHORT_INIT(1)) u_sa (
         .clk(clk), .rst_in(reset), .rst_out(rst_out), .init_done(init_done), .busy(busy),
         .p0_addr(g_addr), .p0_data(g_data), .p0_byte_en(g_be), .p0_wr_len(g_len), .p0_wr_stream(g_str), .p0_wr_req(g_wr),
         .p0_rd_req(g_rd), .p0_end_burst_req(g_eb), .p0_is_fill(g_fill), .p0_rd_len(g_rdlen), .p0_q(p_q), .p0_available(p_av),
@@ -88,7 +89,7 @@ module tb_a_gfx_cost #(parameter integer CPU_HAMMER = 0, parameter integer REPS 
     // timing: cycles with the engine's in-flight flag set (dispatch to retire)
     integer busy_c = 0; always @(posedge clk) if (gfx.u_talos.inflight) busy_c = busy_c + 1;
     integer samp [0:63]; integer ns;
-    task push1(input [3:0] op, input [18:0] ad, input [8:0] w, input [8:0] h, input [6:0] g, input [1:0] sx, input [1:0] sy);
+    task push1(input [3:0] op, input [19:0] ad, input [8:0] w, input [8:0] h, input [6:0] g, input [1:0] sx, input [1:0] sy);
         integer n;
         begin
             n = 0; while (!gfx_idle && n < 40000000) begin @(posedge clk_sys); n = n + 1; end
@@ -110,7 +111,8 @@ module tb_a_gfx_cost #(parameter integer CPU_HAMMER = 0, parameter integer REPS 
             ns = 0;
         end
     endtask
-    `define ONE(NAME, OP, AD, W, H, G, SX, SY) begin ns = 0; for (r = 0; r < REPS; r = r + 1) push1(OP, (AD) + r * 7 * 512 + r * 3, W, H, G, SX, SY); report(NAME); end
+    `define ONE(NAME, OP, AD, W, H, G, SX, SY) begin ns = 0; for (r = 0; r < REPS; r = r + 1) push1(OP, at((AD) + r * 7 * 512 + r * 3), W, H, G, SX, SY); report(NAME); end
+    function [19:0] at(input integer a); at = WIDE ? (a / 512) * 1024 + a % 512 : a; endfunction      // the same row and column with 1,024-word rows
     integer r, k;
     initial begin
         repeat (6) @(posedge clk_sys); reset = 0; rst_sys = 0;

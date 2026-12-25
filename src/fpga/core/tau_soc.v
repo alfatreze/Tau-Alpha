@@ -91,6 +91,7 @@ module tau_soc #(
     // Helios H2 (B-340): double buffering via base-pointer swap in mp3_fb.sv. Registers 0x118-0x11C.
     // Inert (reads 0, writes ignored) when 0.
     parameter DBUF_ENABLE = 0,
+    parameter WIDE_DRAW = 0,            // docked 16:9: 1,024-word framebuffer rows (20-bit offsets), the picture-width bits of R_DBUF_DISP, CORE_VERSION rev 28
     // FLAC LPC/FIXED reconstruction unit (B-368, docs/research/FLAC_LPC_KERNEL_DESIGN.md): tau_flac_lpc.sv,
     // registers 0x120-0x13C. Inert (reads 0, sample_rd tied off) when 0.
     parameter LPC_ENABLE = 0,
@@ -198,7 +199,7 @@ module tau_soc #(
     output reg  [3:0]   fb_cmd_op,   // 4 bits: bit 2 was GO's unused padding bit (OP_BLIT, B1); bit 3 is
                                      // R_FB_GO's dDAT_MOSI[14] (B11) -- free (glyph/sx/sy already occupy
                                      // bits 3-13, so this needed no other field to move).
-    output reg  [18:0]  fb_cmd_addr,
+    output reg  [19:0]  fb_cmd_addr,
     output reg  [8:0]   fb_cmd_w,
     output reg  [8:0]   fb_cmd_h,
     output reg  [15:0]  fb_cmd_fg,
@@ -357,10 +358,12 @@ module tau_soc #(
     output wire         dbuf_flip_req_tgl,
     input  wire         dbuf_disp_buf,
     input  wire         dbuf_flip_pending,
+    output wire         wide_req,        // the picture width the firmware asks for: 1 = 640 columns (R_DBUF_DISP write bit 1 = set it, bit 2 = the value; WIDE_DRAW only)
+    input  wire         wide_act,        // clk_vid: the frame on screen is 640 wide
     output wire [24:0]  blt_src_base,
-    output wire [9:0]   blt_src_stride,
+    output wire [10:0]  blt_src_stride,
     output wire [24:0]  blt_dst_base,
-    output wire [9:0]   blt_dst_stride,
+    output wire [10:0]  blt_dst_stride,
 
     // Phase F B2: colour-key transparency, sticky field 4 (section 9's KEY).
     output wire         blt_key_en,
@@ -937,7 +940,12 @@ module tau_soc #(
  `ifdef TAU_FONT_RAM
     // The writable Latin-1 font memory changes the glyph atlas (Space Grotesk, 191 glyphs) and the per-glyph advances the firmware must use: firmware written for the ROM font would draw
     // overlapping or gapped text on it, so it is a different contract and a firmware that does not know it must stop at the interlock (CORE_VERSION, not a runtime probe).
+ `ifdef TAU_WIDE_DRAW
+    // Docked 16:9 (parameter WIDE_DRAW, set by the same macro in core_game.vh): 1,024-word framebuffer rows. Every address a firmware computes changes, so each contract must refuse the other's firmware.
+    localparam [31:0] CORE_VERSION = 32'h4D50331C;   // "MP3" + rev 28 (rev 27 + 1,024-word framebuffer rows)
+ `else
     localparam [31:0] CORE_VERSION = 32'h4D50331B;   // "MP3" + rev 27 (rev 26 + the writable Latin-1 font memory)
+ `endif
  `else
     localparam [31:0] CORE_VERSION = 32'h4D50331A;   // "MP3" + rev 26 (192 KB main RAM + clk_sys 66.667 MHz, combined)
  `endif
@@ -968,10 +976,14 @@ module tau_soc #(
     assign text_light = text_light_r;
     reg         dbuf_cpu_buf_r = 1'b0;
     reg         dbuf_flip_req_tgl_r = 1'b0;
+    reg         wide_req_r = 1'b0;
+    reg  [1:0]  wide_act_s = 2'b00;
+    always @(posedge clk) wide_act_s <= {wide_act_s[0], wide_act};
+    assign wide_req          = wide_req_r;
     assign dbuf_cpu_buf      = dbuf_cpu_buf_r;
     assign dbuf_flip_req_tgl = dbuf_flip_req_tgl_r;
     reg  [24:0] blt_src_base_r = 25'd0, blt_dst_base_r = 25'd0;
-    reg  [9:0]  blt_src_stride_r = 10'd512, blt_dst_stride_r = 10'd512;
+    reg  [10:0] blt_src_stride_r = (WIDE_DRAW != 0) ? 11'd1024 : 11'd512, blt_dst_stride_r = (WIDE_DRAW != 0) ? 11'd1024 : 11'd512;
     reg         blt_key_en_r = 1'b0;
     reg  [15:0] blt_key_r = 16'd0;
     reg         blt_blend_en_r = 1'b0;
@@ -979,9 +991,9 @@ module tau_soc #(
     reg  [7:0]  blt_blend_alpha_r = 8'd0;
     reg  [7:0]  blt_reindex_r = 8'd0;
     assign blt_src_base   = (BLIT_ENABLE != 0) ? blt_src_base_r   : 25'd0;
-    assign blt_src_stride = (BLIT_ENABLE != 0) ? blt_src_stride_r : 10'd0;
+    assign blt_src_stride = (BLIT_ENABLE != 0) ? blt_src_stride_r : 11'd0;
     assign blt_dst_base   = (BLIT_ENABLE != 0) ? blt_dst_base_r   : 25'd0;
-    assign blt_dst_stride = (BLIT_ENABLE != 0) ? blt_dst_stride_r : 10'd0;
+    assign blt_dst_stride = (BLIT_ENABLE != 0) ? blt_dst_stride_r : 11'd0;
     assign blt_key_en     = (BLIT_ENABLE != 0) ? blt_key_en_r     : 1'b0;
     assign blt_key        = (BLIT_ENABLE != 0) ? blt_key_r        : 16'd0;
     assign blt_blend_en   = (BLIT_ENABLE != 0) ? blt_blend_en_r   : 1'b0;
@@ -1401,7 +1413,7 @@ module tau_soc #(
             tgt_bridgeaddr <= 32'd0; tgt_length <= 32'd0;
             tgt_cmd_sel <= 3'd0;
             dt_addr <= 10'd0; dt_wdata <= 32'd0;
-            fb_cmd_op <= 3'd0; fb_cmd_addr <= 19'd0;
+            fb_cmd_op <= 3'd0; fb_cmd_addr <= 20'd0; wide_req_r <= 1'b0;
             fb_cmd_w  <= 9'd0; fb_cmd_h    <= 9'd0;
             fb_cmd_fg <= 16'd0; fb_cmd_bg  <= 16'd0;
             fb_cmd_glyph <= 7'd0; fb_cmd_sx <= 2'd0; fb_cmd_sy <= 2'd0; fb_cmd_glyph_hi <= 2'd0;
@@ -1452,7 +1464,7 @@ module tau_soc #(
                 R_TGT_GO:  begin tgt_cmd_sel <= dDAT_MOSI[2:0]; tgt_go <= 1'b1; end
                 R_DT_ADDR: dt_addr  <= dDAT_MOSI[9:0];
                 R_DT_DATA: begin dt_wdata <= dDAT_MOSI; dt_wren <= 1'b1; end
-                R_FB_ADDR: fb_cmd_addr <= dDAT_MOSI[18:0];
+                R_FB_ADDR: fb_cmd_addr <= dDAT_MOSI[19:0];
                 R_FB_SIZE: begin fb_cmd_w <= dDAT_MOSI[8:0];
                                  fb_cmd_h <= dDAT_MOSI[17:9]; end
                 R_FB_COLOR: begin fb_cmd_fg <= dDAT_MOSI[15:0];
@@ -1484,14 +1496,17 @@ module tau_soc #(
                 9'h108:     begin poly_idx_d <= dDAT_MOSI[4:0]; poly_idx_we <= 1'b1; end
                 9'h114:     text_light_r <= dDAT_MOSI[0];
                 9'h118:     dbuf_cpu_buf_r <= dDAT_MOSI[0];                             // Helios H2 (B-340): which buffer ordinary writes target
-                9'h11C:     if (dDAT_MOSI[0]) dbuf_flip_req_tgl_r <= ~dbuf_flip_req_tgl_r;   // request a flip at the next vblank (mp3_fb.sv applies it)
+                9'h11C:     begin
+                    if (dDAT_MOSI[0]) dbuf_flip_req_tgl_r <= ~dbuf_flip_req_tgl_r;   // request a flip at the next vblank (mp3_fb.sv applies it)
+                    if (WIDE_DRAW != 0 && dDAT_MOSI[1]) wide_req_r <= dDAT_MOSI[2];  // picture width; in effect one to two frames later (bit 3 reads it back)
+                end
                 R_BLT_IDX:  blt_idx <= dDAT_MOSI[2:0];
                 R_BLT_DATA: begin
                     case (blt_idx)
                         3'd0: blt_src_base_r   <= dDAT_MOSI[24:0];
-                        3'd1: blt_src_stride_r <= dDAT_MOSI[9:0];
+                        3'd1: blt_src_stride_r <= dDAT_MOSI[10:0];
                         3'd2: blt_dst_base_r   <= dDAT_MOSI[24:0];
-                        3'd3: blt_dst_stride_r <= dDAT_MOSI[9:0];
+                        3'd3: blt_dst_stride_r <= dDAT_MOSI[10:0];
                         3'd4: begin
                             blt_key_en_r <= dDAT_MOSI[16];
                             blt_key_r    <= dDAT_MOSI[15:0];
@@ -1609,7 +1624,7 @@ module tau_soc #(
             9'h10C:    mmio_rdata = poly_rd;                                            // MP3 window unit: PCM word at POLY_IDX (B-292)
             9'h114:    mmio_rdata = {1'b1, 30'd0, text_light_r};                       // text weight table select: bit 31 present (0 on a bitstream without it), bit 0 light
             9'h118:    mmio_rdata = (DBUF_ENABLE != 0) ? {1'b1, 30'd0, dbuf_cpu_buf_r} : 32'd0;                                    // bit 31 present, bit 0 echo
-            9'h11C:    mmio_rdata = (DBUF_ENABLE != 0) ? {1'b1, 29'd0, dbuf_flip_pending, dbuf_disp_buf} : 32'd0;                  // bit 31 present, bit 1 flip pending, bit 0 currently displayed
+            9'h11C:    mmio_rdata = (DBUF_ENABLE != 0) ? {1'b1, 26'd0, (WIDE_DRAW != 0), (WIDE_DRAW != 0) && wide_act_s[1], wide_req_r, dbuf_flip_pending, dbuf_disp_buf} : 32'd0;                  // bit 31 present, bit 4 WIDE_DRAW, bit 3 the frame on screen is 640 wide, bit 2 width asked for, bit 1 flip pending, bit 0 currently displayed
             9'h110:    mmio_rdata = (POLY_ENABLE != 0) ? {poly_slots, 13'd0, (POLY_SEQ != 0) ? 1'b1 : 1'b0, poly_busy, 1'b1} : 32'd0;   // bit 0 present, bit 1 busy, bit 2 pipelined sequencer (B-1200), 31:16 slots computed
             8'hF4:     mmio_rdata = wave_rd;                                            // scope column {min, max} at WAVE_IDX (B-283)
             8'hF8:     mmio_rdata = {wave_pk_r, wave_pk_l};                             // level meters: max |R|, max |L| since cleared

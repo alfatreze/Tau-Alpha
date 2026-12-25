@@ -7,9 +7,12 @@
 `default_nettype none
 module tb_gfx_status_soc;
     parameter SWAP = 0;
+    parameter WIDE = 0;      // 1 = the docked 16:9 registers instead (tau_soc WIDE_DRAW, firmware built with -DWIDE); the picture width answers three frames later here
+    wire wreq; reg wact = 0; wire [19:0] fa; wire [10:0] ss, ds; integer wd = 0;
     reg clk = 0, clk74 = 0, rst = 1;
     always #8.333 clk = ~clk;
     always #6.734 clk74 = ~clk74;
+    always @(posedge clk) if (wreq == wact) wd = 0; else begin wd = wd + 1; if (wd == 3000) wact <= wreq; end
     reg         ld_wr = 0;
     reg  [31:0] ld_addr = 0;
     reg  [7:0]  ld_data = 0;
@@ -22,7 +25,8 @@ module tb_gfx_status_soc;
     reg  [31:0] fence = 32'h00C0FFEE;
     reg  [8:0]  free_s = 9'd123;
     reg  [15:0] ovf = 16'd45, uf = 16'd7;
-    tau_soc u_soc (
+    tau_soc #(.WIDE_DRAW(WIDE), .DBUF_ENABLE(WIDE), .BLIT_ENABLE(WIDE)) u_soc (
+        .wide_req(wreq), .wide_act(wact), .fb_cmd_addr(fa), .blt_src_stride(ss), .blt_dst_stride(ds), .dbuf_disp_buf(1'b0), .dbuf_flip_pending(1'b0),
         .clk(clk), .rst(rst), .clk_74a(clk74),
         .ld_wr(ld_wr), .ld_addr(ld_addr), .ld_data(ld_data),
         .cont_key(32'd0), .in_menu(1'b0), .docked(1'b0),
@@ -46,6 +50,8 @@ module tb_gfx_status_soc;
             $display("fw: %0s", line);
             if (line[8*5-1:0] == "READY") ready = 1;
             if (line[8*4-1:0] == "DONE") done = 1;
+            if (WIDE != 0 && line[8*5-1:0] == "RESET" && (ss !== 11'd1024 || ds !== 11'd1024 || wreq !== 1'b0)) begin errors = errors + 1; $display("FAIL: values after reset"); end
+            if (WIDE != 0 && line[8*7-1:0] == "WRITTEN" && (fa !== 20'hFABCD || ss !== 11'd1027 || ds !== 11'd2047)) begin errors = errors + 1; $display("FAIL: address %h, strides %0d %0d", fa, ss, ds); end
             line = 0;
         end else line = {line[8*79-1:0], u_soc.con_char};
     end

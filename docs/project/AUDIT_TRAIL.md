@@ -18463,3 +18463,17 @@ Evidence: CARD WRITE. Not run on a Pocket yet. Owner: "yes, install DEV 281 on P
 Evidence: HARDWARE, owner's report ("all worked") on the four checks asked for with TAU DEV 281: the player's picture on the Pocket's own screen is normal; docking and undocking while playing switches between the player and the 640 x 360 test picture; starting the core already docked shows the test picture, so host command 00B2 (or its state) does arrive at start; no sound dropouts. No photo, no numbers, firmware version of the Pocket not noted.
 
 - So the 24 MHz, 800 x 500 raster is the one raster for both screens, the scaler slot can be switched while running, and the docked flag can be trusted at boot (closes the open point of `DOCKED_16_9_SPEC.md` section 9). Next: the draw engine at a 1,024-word stride (section 10 step 2).
+
+## B-1513 (2026-12-25): the 1,024-word, 640-column draw engine, simulated (branch rtl-0.9)
+
+Evidence: SIMULATION and lint only. No fit, no Pocket run, no firmware for it yet. Contract and register bits: `docs/specs/features/graphics/DOCKED_16_9_SPEC.md` section 12.
+
+- New macro `TAU_WIDE_DRAW` (bundle `tools/dockdraw_qsf_append.txt`): 1,024-word framebuffer rows, 20-bit offsets, 11-bit blit strides, 640-word scan-out reads while the wide frame is shown, the picture width asked for by the firmware in `R_DBUF_DISP`, CORE_VERSION rev 28 (`4D50331C`). Without the macro the parameters keep the old behaviour.
+- `test-rtl-gfx-draw640` (new): 1,500 random commands of all nine drawing opcodes in both engines, at three column offsets; every word of both 2-buffer memories compared. Pictures at 400, 640 and 400 again, both buffers, every pixel, no late line. Seven mutants killed. After these runs one line changed (the narrow engine ignores the new top stride bit); two shorter runs (300 commands, two new seeds) repeated the comparison on the final source.
+- `test-rtl-wide-regs-soc` (new): the real CPU writes and reads the width bits, the 20-bit address and the strides; the same firmware fails without the parameter.
+- Scheduler: 14 tests and 7 mutants pass, with new 640-word reads (one also crosses an SDRAM row) and the case that a limit of 512 fails them.
+- Drawing cost on the real scheduler and chip model with the CPU busy (`run_gfx_cost.sh 1 5 0` and `1 5 1`): a 400 x 360 rectangle takes 171,595 cycles instead of 166,555 (median, +3 %); no late line, no refused request.
+- Existing suites rerun and passed: fb and its mutants, gfx-t3, cblit, fill, move, wide, blit-reference, talos-v2-diff, helios-dbuf, scan-out (trace, wide, modes), dock-probe, font (ram, soc), clut-wr, and the tau_soc benches gfx-status, halcyon, crossfeed, wdog, stats, sleep, save, rtc, psram-ifetch, audio-pair, pcm-ring; rtl-lint (now also with the wide engine), test_tau_compat, bundle check.
+- talos-v2-diff failed at first: its bench held the engine's line-buffer address in 10 bits, the port has 11 now. Bench corrected, not the engine.
+- `test_tau_compat.py` now expects `TAU_WIDE_DRAW` among the macros that select CORE_VERSION.
+- Open: the fit (needs the owner's approval), then the firmware for 1,024-word rows. No firmware runs on this bitstream until then.

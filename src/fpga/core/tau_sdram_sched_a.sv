@@ -22,6 +22,7 @@ module tau_sdram_sched_a #(
     parameter [3*4-1:0]  WEIGHT  = {4'd1, 4'd1, 4'd1},
     parameter [3*10-1:0] MAXG_RD = {10'd128, 10'd128, 10'd128},
     parameter [3*10-1:0] MAXG_WR = {10'd128, 10'd128, 10'd128},
+    parameter integer MAX_LEN = 512,        // 640 with the 1,024-word draw engine: the scan-out reads a 640-pixel line in one request
     // simulation hooks (the PHY's parameters of the same name)
     parameter integer INIT_WAIT_CYCLES    = 10_000,
     parameter integer SIM_SHORT_INIT      = 0,
@@ -181,7 +182,7 @@ module tau_sdram_sched_a #(
 
     tau_sdram_sched_v #(
         .NPORTS(NP), .QDEPTH(QDEPTH), .BANK_HASH(BANK_HASH), .URGENT_CAPABLE(8'h01), .URGENT_EARLY_CAPABLE(8'h00),
-        .ENABLE_2D(8'h00), .BATCH_PORTS(8'h00), .CNT_EN(CNT_EN), .CLK_HZ(CLK_HZ), .CL(CL), .RD_LAT(CL + 2),
+        .ENABLE_2D(8'h00), .MAX_LEN(MAX_LEN), .BATCH_PORTS(8'h00), .CNT_EN(CNT_EN), .CLK_HZ(CLK_HZ), .CL(CL), .RD_LAT(CL + 2),
         .W_LEAD(2), .WEIGHT({20'd0, WEIGHT}), .MAXG_RD({50'd0, MAXG_RD}), .MAXG_WR({50'd0, MAXG_WR})
     ) u_sched (
         .clk(clk), .rst(rst),

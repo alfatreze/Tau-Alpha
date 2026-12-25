@@ -10,7 +10,9 @@
 module tb_a_unit #(
     parameter integer QD = 1,
     parameter integer REFIPS = 7_800_000,
-    parameter integer BANK_HASH = 2
+    parameter integer BANK_HASH = 2,
+    parameter integer MAXLEN = 512,         // the scheduler's longest request
+    parameter integer FILL640 = 0           // readsizes: also the 640-word fills of the docked picture (needs MAXLEN 640)
 );
     localparam P_PS = 10000, INITCYC = 200;
     reg clk = 0; always #5000 clk = ~clk;
@@ -62,7 +64,7 @@ module tb_a_unit #(
     wire [95:0] cnt_requests, cnt_words, cnt_busy; wire [47:0] cnt_bad, cnt_worst_wait, cnt_urgent_over;
     wire [12:0] c_a; wire [1:0] c_ba, c_dqm; wire c_clk, c_cke, c_ras, c_cas, c_we; wire [15:0] dq;
 
-    tau_sdram_sched_a #(.QDEPTH(QD), .BANK_HASH(BANK_HASH), .CNT_EN(1), .INIT_WAIT_CYCLES(INITCYC), .SIM_SHORT_INIT(1), .REFRESH_INTERVAL_PS(REFIPS)) dut (
+    tau_sdram_sched_a #(.MAX_LEN(MAXLEN), .QDEPTH(QD), .BANK_HASH(BANK_HASH), .CNT_EN(1), .INIT_WAIT_CYCLES(INITCYC), .SIM_SHORT_INIT(1), .REFRESH_INTERVAL_PS(REFIPS)) dut (
         .clk(clk), .rst_in(rst_in), .rst_out(rst_out), .init_done(init_done), .busy(busy),
         .p0_addr(m_addr), .p0_data(m_data), .p0_byte_en(m_be), .p0_wr_len(m_wlen), .p0_wr_stream(m_stream), .p0_wr_req(m_wr),
         .p0_rd_req(m_rd), .p0_end_burst_req(m_end), .p0_is_fill(m_fill), .p0_rd_len(m_rlen), .p0_q(p0_q), .p0_available(p0_av),
@@ -202,7 +204,10 @@ module tb_a_unit #(
                 for (r = 0; r < 20; r = r + 1) m_write(A(3, 0 + 512 * r), 512, 16'h2000 + r, 2'b11, 0);
                 for (L = 1; L <= 130; L = L + 1) m_read(A(3, 100 * (L % 7) + 512 * (L % 20)), L, 0, 1);
                 m_read(A(3, 0), 400, 1, 1); m_read(A(3, 512), 256, 0, 1); m_read(A(3, 1024), 400, 1, 1);
-                if (cnt_requests[31:0] != 2) begin $display("  fill requests %0d", cnt_requests[31:0]); fail1("fill requests counted on port 0"); end
+                if (FILL640 != 0) begin      // one SDRAM row, and one that crosses into the next (the engine's rows never do)
+                    m_read(A(3, 0), 640, 1, 1); m_read(A(3, 2048), 640, 1, 1); m_read(A(3, 3072 + 700), 640, 1, 1);
+                end
+                if (cnt_requests[31:0] != 2 + (FILL640 ? 3 : 0)) begin $display("  fill requests %0d", cnt_requests[31:0]); fail1("fill requests counted on port 0"); end
             end
             "mixed": begin   // master, CPU and fills at once, disjoint regions, short refresh interval from the parameter
                 mix_done_m = 0; mix_done_c = 0;
