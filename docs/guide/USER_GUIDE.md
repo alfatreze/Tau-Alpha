@@ -158,7 +158,7 @@ TAU Diagnostics adds **DIAGNOSTICS** and **INFO** ([Diagnostics](DIAGNOSTICS.md)
 
 ## Themes
 
-![The THEME page](../images/player/themes.png) ![Now Playing in the theme DMG](../images/player/theme-dmg.png)
+![The THEME page](../images/player/themes.png) ![Now Playing in the theme CLASSIC GB, light](../images/player/theme-classic-gb.png)
 
 **Settings > APPEARANCE > THEME** shows the themes as pictures: **A** picks one, **X** picks it and opens its accent colours, **Y**
 switches between pictures and a list. There are 20, modelled on the colours of the Pocket and older handhelds: TAU, GREY, RED,

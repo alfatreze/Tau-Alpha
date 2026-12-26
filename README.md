@@ -12,7 +12,7 @@ graphics work runs in the FPGA.
 Current version **v0.9.0** (26 December 2026). See [what is new](CHANGELOG.md).
 
 <p align="center">
-<img src="docs/images/player/now-playing.png" alt="Now Playing with the Layered Wave meter" width="400">
+<img src="docs/images/player/now-playing.png" alt="Now Playing in the theme INDIGO, with the Layered Wave meter" width="400">
 <img src="docs/images/player/library.png" alt="The library: now playing, favorites, playlists, recent, most played, artists, albums" width="400">
 </p>
 
@@ -55,7 +55,7 @@ Current version **v0.9.0** (26 December 2026). See [what is new](CHANGELOG.md).
 </p>
 <p align="center">
 <img src="docs/images/player/themes.png" alt="The theme page" width="400">
-<img src="docs/images/player/theme-dmg.png" alt="Now Playing in the theme DMG, with the cover in its four shades" width="400">
+<img src="docs/images/player/theme-classic-gb.png" alt="Now Playing in the theme CLASSIC GB, light, with the cover in its four shades" width="400">
 </p>
 <p align="center">
 <img src="docs/images/player/meters.png" alt="The meters page" width="400">
