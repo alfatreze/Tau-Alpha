@@ -22,11 +22,11 @@ BOLD, SEMI = FONT_DIR / "SpaceGrotesk-Bold.ttf", FONT_DIR / "SpaceGrotesk-SemiBo
 
 TITLE = ["TAU ALPHA", "MUSIC PLAYER"]
 SUBTITLE = "for the Analogue Pocket"
-BULLETS = ["Favorites and playlists on the Pocket",
+BULLETS = ["Playlists you can edit on the Pocket",
+           "Favorites, Up next and lyrics",
            "16:9 picture on the TV",
            "20 themes, or make your own",
-           "Lyrics, crossfeed and Up next",
-           "Menus in 13 languages"]
+           "Crossfeed, and menus in 13 languages"]
 FOOT = "Free and open source"
 FOOT_URL = "github.com/alfatreze/Tau-Alpha"
 

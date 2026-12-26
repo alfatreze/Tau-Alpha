@@ -4,12 +4,12 @@ What changed in each release, newest first. Lines starting `- Omega:` are copied
 
 ## v0.9.0 — 26 December 2026
 
-Your music, your way: favorites, playlists and a queue on the Pocket, a real 16:9 picture on the TV, new themes, lyrics and 13 languages. It has a new bitstream and needs **Tau Omega 0.6.9 or newer**. Two zips again: **TAU** and **TAU Diagnostics**.
+Your music, your way: favorites, playlists you can edit on the Pocket, a queue, a real 16:9 picture on the TV, new themes, lyrics and 13 languages. It has a new bitstream and needs **Tau Omega 0.6.9 or newer**. Two zips again: **TAU** and **TAU Diagnostics**.
 
 ### New
 - **On the TV.** In the Dock, TAU now draws a true 16:9 picture. Now Playing has three layouts there (Settings > APPEARANCE > DOCKED VIEW): SIDE BY SIDE, BIG COVER and FULL WIDTH. Meters fill the screen. The Pocket's own screen looks as before.
 - **Favorites.** Select + A stars the playing track, Select + X a track in the library. They have their own list.
-- **Your own playlists.** Make, name, sort, rename and delete playlists on the Pocket: up to 32, next to the ones you sync. Names are typed on a full keyboard or a phone pad.
+- **Playlists you can edit on the Pocket.** Make them, name them, add, reorder and remove tracks, rename and delete, all without a computer: up to 32, next to the ones you sync (those are changed on the computer). Names are typed on a full keyboard or a phone pad.
 - **Up next.** Press X on a track, album or playlist to play it next or add it to the queue. L or R in the library shows what is coming; you can sort it, or save it as a playlist.
 - **Recent and Most played.** Two new lists in the library; About shows how much you listened.
 - **A new library page.** It shows what is playing at the top, with its cover, and counts and icons for everything below.

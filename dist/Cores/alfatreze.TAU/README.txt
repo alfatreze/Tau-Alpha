@@ -32,7 +32,8 @@ OPTIONAL: nice to have
                    library; TAU does not read the picture inside a track)
   Lyrics           tau-lyrics.bin in Assets/tau/common/, made from .lrc or
                    .txt files next to the music, or from the tags
-  Playlists        .m3u / .m3u8 files next to the music
+  Playlists        .m3u / .m3u8 files next to the music. You can also make
+                   and edit playlists on the Pocket itself (X on a track)
   Name sidecar     tau-names.bin + tau-names.json in Assets/tau/common/
                    (keeps your original names and tags; made with the library)
   Themes and       tau-assets.bin in Assets/tau/common/ (up to four extra

@@ -3,8 +3,8 @@
 
 <p align="center"><img src="docs/images/tau-alpha-0.9.0-banner.png" alt="Tau Alpha Music Player 0.9.0: a music player for the Analogue Pocket" width="100%"></p>
 
-A music player for the Analogue Pocket. It plays MP3 and FLAC from the SD card, with a real library, album covers, favorites and
-playlists, an equalizer, themes and live meters, on the Pocket's own screen and in 16:9 on the TV.
+A music player for the Analogue Pocket. It plays MP3 and FLAC from the SD card, with a real library, album covers, favorites,
+playlists you can edit on the Pocket, an equalizer, themes and live meters, on the Pocket's own screen and in 16:9 on the TV.
 
 It is an openFPGA core: the player, its MP3 decoder and its drawing engine were written for this project, and the heavy audio and
 graphics work runs in the FPGA.
@@ -26,8 +26,9 @@ Current version **v0.9.0** (26 December 2026). See [what is new](CHANGELOG.md).
 - **MP3 and FLAC.** MP3 at every standard bitrate, constant or variable, with gapless playback; FLAC up to 48 kHz and 24-bit (played
   at 16 bits).
 - **Library.** Artists, albums, all tracks, shuffle all, recent and most played, for up to 16,384 tracks.
-- **Favorites and playlists, made on the Pocket.** Star a track, build a playlist, name it with an on-screen keyboard. Your synced
-  `.m3u` playlists are there too.
+- **Playlists you can edit on the Pocket.** Make one, name it with an on-screen keyboard, add tracks or whole albums, reorder,
+  remove, rename, delete. No computer needed. Playlists synced from your computer (`.m3u`) play next to them and are changed there.
+- **Favorites.** Star a track with two buttons; they have their own list.
 - **Up next.** Queue tracks or whole albums without losing your place in what is playing.
 - **Audiobooks and mixes.** Chapters in MP3 books, FLAC cue sheets as separate tracks, and a hold-to-scrub seek that crosses any
   track in about ten seconds.

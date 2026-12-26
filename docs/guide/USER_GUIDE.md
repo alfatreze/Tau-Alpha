@@ -92,11 +92,13 @@ as a playlist to keep it.
 **Favorites.** **Select + A** on Now Playing or **Select + X** in the library marks a track with a star. FAVORITES in the library
 plays them like any other list.
 
-**Playlists.** PLAYLISTS shows the ones synced with your music (`.m3u` files) first, then your own. To add music to your own,
-press **X** on a track or album, choose ADD TO PLAYLIST, and pick a playlist or **+ NEW PLAYLIST**. A playlist made from the
+**Playlists you can edit on the Pocket.** You can make playlists on the Pocket and change them there at any time: add, reorder and
+remove tracks, rename and delete. PLAYLISTS shows the ones synced with your music (`.m3u` files) first, then your own. To add music
+to your own, press **X** on a track or album, choose ADD TO PLAYLIST, and pick a playlist or **+ NEW PLAYLIST**. A playlist made from the
 PLAYLISTS page starts empty. In your own playlist **Select + Up / Down** moves a track, and **X** has REMOVE FROM PLAYLIST; on the
 playlist itself **X** has RENAME and DELETE. Up to 32 playlists with up to 300 tracks each, and about 1,500 tracks in all of
-them together. The synced ones are changed on the computer.
+them together. The synced ones can be played on the Pocket but are changed
+on the computer; to edit a copy, press **X** on one and ADD TO PLAYLIST puts its tracks in one of yours.
 
 **Typing a name.** **A** types, **B** deletes, **X** is space, **Y** changes the case, **Select** or **L** switches between the full
 keyboard and the phone pad, **R** is done. With nothing typed, the playlist gets an automatic name.
