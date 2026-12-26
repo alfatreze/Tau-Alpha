@@ -8,8 +8,8 @@ Where things stand: `docs/project/CURRENT_STATUS.md`. Evidence and history: `doc
 
 | # | Item | Who |
 |---|---|---|
-| 1 | The Pocket checks listed in `CURRENT_STATUS.md` | owner |
-| 2 | Pocket Sync plugin 0.6.0: merge and release | owner's word, then Claude |
+| 1 | The Pocket checks listed in `CURRENT_STATUS.md` | **done** (owner, 2026-12-26) |
+| 2 | Pocket Sync plugin 0.6.0: merge and release | **merged and tagged** 2026-12-26 |
 | 3 | Merge `rtl-0.9` into `main`, build the release from the merge, install it on the card, a last look | owner's word, then Claude |
 | 4 | Publish v0.9.0, compare the assets with `SHA256SUMS.txt` (rule 8); tell Tau Omega (pack ABI 1.4) | owner's word, then Claude |
 | 5 | Publish the SDK and the meters repositories for pack ABI 1.4 | owner's word, then Claude |

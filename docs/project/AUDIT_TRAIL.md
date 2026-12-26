@@ -18554,3 +18554,10 @@ Evidence: HOST and the software model. Not run on a Pocket (TAU DEV 282 is the b
 - **The text file on the card** (`dist/Cores/alfatreze.TAU/README.txt`) said that TAU decodes the picture inside a track and that names must be ASCII. Neither is true.
 - **Pictures:** `docs/images/player/` (11), drawn by the player's own screen code in the software model with a made-up library and cover, and labelled so. The banner and the social preview use four of them. The model has no star glyph and no lyrics, so no picture shows either.
 - **Version:** `core.json` 0.9.0, dated 2026-12-26, with the changelog heading; both dates must move together if the release day changes.
+
+## B-1523 (2026-12-26): the owner's 0.9 Pocket checks marked done; plugin 0.6.0 tagged; dist baseline renewed; trial release build (branch rtl-0.9)
+**Evidence: owner statement for the Pocket checks; host tests for the rest. The 0.9.0 packages were not run on a Pocket.** Owner: "MArk my checks as done and release the plugin".
+- **Pocket checks, marked done by the owner, without details or photos:** a track added to a playlist with X is there after Quit; Controls and Help in two languages; the Pocket's own button list; TAU 0.8.0 with the updated library; favorites edited in Tau Omega.
+- **Pocket Sync plugin 0.6.0:** `main` fast-forwarded and tag `v0.6.0` pushed; its own release workflow builds and publishes it. Before the push: 61 core tests and 19 plugin-host tests passed.
+- **Trial build of the release** at `0a6b6419`: both zips and `tau-compat.json` made, their checks passed. To be built again from the merge.
+- **Host suite** at that commit: 284 checks, one failure, `tools/player2/baseline.py --check`. It pins the files in `dist/` and was not renewed for 0.8.0 (it fails on `main` as well). The four differences are intended (`core.json` version, `input.json` button list, `interact.json` default theme, `Platforms/tau.json` name of B-1392), so those four entries, and no others, were renewed.

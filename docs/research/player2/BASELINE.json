@@ -23,8 +23,8 @@
    "sha256": "5c50584a4a99e68dcd4b71ad942003a33e26a856162a83903465c6180a790f1f"
   },
   "dist/Cores/alfatreze.TAU/core.json": {
-   "bytes": 995,
-   "sha256": "58b422845d310daf05608d0f23a2dfbbbccae52d97f6f2c201fd6e213ac4cb6d"
+   "bytes": 994,
+   "sha256": "3714c2f8e609d4220b82f38485adebc9dd87a06b416702207e205bea98cc0ec7"
   },
   "dist/Cores/alfatreze.TAU/data.json": {
    "bytes": 1899,
@@ -35,12 +35,12 @@
    "sha256": "2221cf05ab14b9cca0c48b93a2e6176903a6a17e9ccdeacc03d2f3992540ce91"
   },
   "dist/Cores/alfatreze.TAU/input.json": {
-   "bytes": 1601,
-   "sha256": "52f90b4b8079401a55bda33ad279cf1877df20dc800cb6ab3cdb68fdca0c16fb"
+   "bytes": 1574,
+   "sha256": "b9ce915ae309cb6a58edd5b4036222c8876f678304d3e69529a5759bfc9c5283"
   },
   "dist/Cores/alfatreze.TAU/interact.json": {
    "bytes": 8365,
-   "sha256": "e2445691207c19c574a4fe99de49374ca2a5de94e766c7fbcd923a7df6e46292"
+   "sha256": "28d5021cb457f7f4983229508b0e5e64a35911cc3105735f9bd73a1714cad85a"
   },
   "dist/Cores/alfatreze.TAU/updaters.json": {
    "bytes": 72,
@@ -59,8 +59,8 @@
    "sha256": "f686014bb95aa2b57a26035bd2ed74529cedd3eb0a4f77e1ddda582d010e2fe7"
   },
   "dist/Platforms/tau.json": {
-   "bytes": 138,
-   "sha256": "09aa4280ae1351e6d43c1c23d2ac7340dbcdadaa2ac5e7a7d8373c6a28fddccd"
+   "bytes": 159,
+   "sha256": "e76f23a35974e00d53907e0d3222a8bf93ab202f9ee3541bbebc19d26b945b6d"
   }
  },
  "ram_snapshots": {
