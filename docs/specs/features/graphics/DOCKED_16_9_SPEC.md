@@ -84,7 +84,7 @@ The scan-out reads 640 words a line while the wide frame is on screen and 400 ot
 Tests: `make test-rtl-gfx-draw640`, `make test-rtl-wide-regs-soc`, the 640-word cases of `sim/sdram_sched_a/run_tests.sh`, and `sim/sdram_sched_a/run_gfx_cost.sh 1 5 1` for the drawing cost and late lines on the real memory path. Results are in B-1513.
 
 ## 13. The player for the wide engine (B-1515, 2026-12-26)
-`fw2/build.sh WIDE=1` (`P2_WIDE`) builds the player for bitstream rev 28; the default is `WIDE=0`, unchanged, until the wide build has run on a Pocket. **Simulated only; no Pocket run.**
+`fw2/build.sh WIDE=1` (`P2_WIDE`) builds the player for bitstream rev 28; the default is `WIDE=0`, unchanged, until the wide build has run on a Pocket. **Works on a Pocket and a Dock (TAU DEV 282, owner report, B-1517).**
 - **Handheld picture:** the same as the plain build's, pixel for pixel, in 114 pictures of a software model (every view, meter and fullscreen meter, a track change, 12 theme and mode pairs); About differs in its hardware number, as it must.
 - **Docking:** the main loop reads the docked bit (`R_INPUT` bit 17). On a change the view is repainted for the new width in the idle buffer, flipped, and only then the picture width is written (`views_dock`, `gfx_width_commit`). While the screen is blanked it stays black.
 - **Layouts:** `np_lays` in `fw2/ui/nowplaying.c`, one row for the handheld and one for each docked layout; `NP_*` read the row in use. The setting is Settings > Appearance > DOCKED VIEW (`np_dock_view`): SIDE BY SIDE (C1, default), BIG COVER (A), FULL WIDTH (B). Saved in word 1 bits 25-26. The screens without a library use FULL WIDTH.
@@ -92,4 +92,4 @@ Tests: `make test-rtl-gfx-draw640`, `make test-rtl-wide-regs-soc`, the 640-word 
 - **Meters:** a loadable meter gets a box of at most 400 columns, centred (`MTR_BOX_MAX`): its arrays were sized for the handheld screen. It matters in FULL WIDTH and in the fullscreen view only. A mailbox address of a pack stays row * 512 + column; the host translates it, so existing packs run.
 - **Grids:** five columns at 640, three at 400.
 
-Not done: meters wider than 400 columns (a new minor of the pack ABI), a check on a Pocket and a Dock, the cost of the larger cover's fade on hardware.
+Not done: meters wider than 400 columns (a new minor of the pack ABI), a second fit seed that meets timing (B-1516), the cost of the larger cover's fade on hardware.

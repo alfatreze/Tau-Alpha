@@ -18504,3 +18504,12 @@ Evidence: FIT. Not packaged and not to be used.
 
 - Fit `dockdraw-s2` (`tools/dockdraw_qsf_append.txt`, seed 2, owner approved): worst setup **-0.099 ns** (slow 0C, PLL output 3, TNS -0.543 ns), the only negative one of 92 checks; worst hold +0.026 ns; ALMs 16,350, M10K 289, DSP 32. Run time 1 h 47 min.
 - Seed 1 (B-1514: setup +0.321, hold +0.076 ns) stays the bitstream in use; TAU DEV 282 is packaged with it. The two seeds differ by 0.42 ns, so the bundle has little margin: a release still needs a second seed that passes. The report lists no failing paths by name; which logic is critical is not known yet.
+
+## B-1517 (2026-12-26): TAU DEV 282, the docked 16:9 player, works on a Pocket and a Dock (branch rtl-0.9)
+
+Evidence: POCKET, owner report and one photo of the TV; not instrumented.
+
+- TAU DEV 282 (`WIDE=1`, `DIAG=1`, bitstream `dockdraw-s1`, rev 28, B-1514) installed on `Pock` with the install script, all files verified, owner approved.
+- Owner: "worked perfectly", "No issues detected", after a check list of: handheld as before, docking and undocking while playing, track changes docked, the three DOCKED VIEW choices and their saving, the library, menus and meters docked. The report does not go through the items one by one.
+- The photo shows SIDE BY SIDE on a 16:9 TV: 192-pixel cover with rounded corners, tag and three text lines, Layered Wave, seek bar, times and footer, nothing cut off. The enlarged 128-pixel cover shows its pixels at TV size, as expected (DOCKED_16_9_SPEC.md section 11).
+- Not measured: drawing time of the larger cover's fade, audio underruns while docking. Not run: a normal (`DIAG=0`) wide build on a Pocket.
