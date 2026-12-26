@@ -1,6 +1,6 @@
 # How Tau works
 
-A short map of the shipped core (Player 2) and where the detail lives. Rewritten 2026-12-12 from the current source and the feature documents only (cold-author rewrite, D-T32 break-away); every statement names its source. For numbers and tables see [TECHNICAL_SPEC.md](TECHNICAL_SPEC.md) (parts of it predate Player 2 and Mera) and [PERFORMANCE.md](PERFORMANCE.md).
+A short map of the shipped core (Player 2) and where the detail lives. Rewritten 2026-12-12 from the current source and the feature documents only (cold-author rewrite, D-T32 break-away); every statement names its source. For numbers and tables see [TECHNICAL_SPEC.md](TECHNICAL_SPEC.md) and the page of each engine: [Mera](MERA.md), [Cymo](CYMO.md), [Halcyon](HALCYON.md), [Talos](TALOS.md), [Helios](HELIOS.md).
 
 ## 1. The idea
 
@@ -11,7 +11,7 @@ SD card --APF target commands--> 24 KB stream ring --> CPU (firmware: Mera MP3 /
                                                          |  stage, commit, timeline
                                   PCM ring in PSRAM <----+      draw commands --> Talos --> SDRAM framebuffer --> scanout --> video
                                         |
-            hardware PCM ring reader --> FIFO --> gain stage --> resampler --> Halcyon EQ --> I2S
+            hardware PCM ring reader --> FIFO --> gain stage --> resampler --> Halcyon EQ --> crossfeed --> I2S
 ```
 
 ## 2. The SoC
@@ -37,12 +37,12 @@ To fit the 192 KB link, only the hot code and data are resident. The UI, diagnos
 - **Reading.** One request in flight on the APF target channel fills a 24 KB byte ring (`fw2/cores/stream_core.h`, `fw2/stream/slot.c`); stale completions are dropped by generation number.
 - **Decoding.** MP3 is decoded by Mera, Tau's own decoder (`fw2/decode/mp3v2/`), with the polyphase synthesis window done by a hardware unit (`tau_mp3_poly.sv`, driver `fw2/decode/poly_hw.c`). FLAC is Tau's own resumable decoder with an optional hardware LPC unit (`tau_flac_lpc.sv`): see [FLAC.md](../features/flac/FLAC.md). Only one codec is live at a time and they share one arena (`fw2/transport/mp3play.c`). Step sizes are bounded so the UI keeps running.
 - **Timeline and gapless.** Decoded pairs are staged, committed only when a frame is valid, and recorded in a timeline of segments, from which the heard position is derived (`fw2/cores/timeline_core.h`; [features/GAPLESS_SPEC.md](../features/audio/GAPLESS_SPEC.md)).
-- **Output.** The CPU writes 16-bit pairs into a ring in PSRAM; `tau_pcm_ring.sv` reads them into the audio FIFO on its own, so a firmware stall cannot underrun until the ring is empty. After the FIFO: a hardware gain stage (volume, fades, ReplayGain, `tau_gain_stage.sv`), the Cymo resampler for 44.1 to 48 kHz (`tau_cymo_resamp.sv`, `tau_cymo_feed.sv`), the Halcyon EQ (`tau_halcyon.sv`, [features/CYMO_HALCYON_SPEC.md](../features/audio/CYMO_HALCYON_SPEC.md)), then I2S. The firmware side is `fw2/aout/`. Design background: [features/CYMO_AUDIO_ENGINE.md](../features/audio/CYMO_AUDIO_ENGINE.md).
+- **Output.** The CPU writes 16-bit pairs into a ring in PSRAM; `tau_pcm_ring.sv` reads them into the audio FIFO on its own, so a firmware stall cannot underrun until the ring is empty. After the FIFO: a hardware gain stage (volume, fades, ReplayGain, `tau_gain_stage.sv`), the Cymo resampler for 44.1 to 48 kHz (`tau_cymo_resamp.sv`, `tau_cymo_feed.sv`), the Halcyon EQ (`tau_halcyon.sv`, [HALCYON.md](HALCYON.md)), the crossfeed for headphones (`tau_crossfeed.sv`), then I2S. The firmware side is `fw2/aout/`. Design background: [features/CYMO_AUDIO_ENGINE.md](../features/audio/CYMO_AUDIO_ENGINE.md).
 - **Tempo** (MP3 only) uses a time-stretch stage in firmware (`fw2/cores/tempo_core.h`; [features/CYMO_TEMPO_INTEGRATION.md](../features/audio/CYMO_TEMPO_INTEGRATION.md)).
 
 ## 5. Drawing
 
-The screen is 400 x 360 (`tau_scanout.sv`; 12 MHz pixel clock, 60 Hz). The CPU pushes small commands (fill, blit, text, colour-mapped blit and others) to **Talos** (`tau_talos.sv`, joined with the scanout by `tau_gfx.sv`), which executes them against a framebuffer in SDRAM through one memory port, and also holds the colour table and glyph memory. The firmware's drawing calls are `fw2/gfx/gfx.c`; redraws are double-buffered. **Helios** (`fw2/ui/helios.c`, `fw2/cores/helios_core.h`) tracks dirty regions and flushes them when the beam has passed, to avoid tearing. Detail: [TALOS.md](TALOS.md), [HELIOS.md](HELIOS.md), `docs/specs/features/talos/TALOS_ENGINE_V2_CONTRACT.md` (the engine's reimplementation contract).
+The picture is 400 x 360 on the Pocket and 640 x 360 in the Dock (`tau_scanout_wide.sv`; 24 MHz pixel clock, 60 Hz). The CPU pushes small commands (fill, blit, text, colour-mapped blit and others) to **Talos** (`tau_talos.sv`, joined with the scanout by `tau_gfx.sv`), which executes them against a framebuffer in SDRAM through one memory port, and also holds the colour table and glyph memory. The firmware's drawing calls are `fw2/gfx/gfx.c`; redraws are double-buffered. **Helios** (`fw2/ui/helios.c`, `fw2/cores/helios_core.h`) tracks dirty regions and flushes them when the beam has passed, to avoid tearing. Detail: [TALOS.md](TALOS.md), [HELIOS.md](HELIOS.md), `docs/specs/features/talos/TALOS_ENGINE_V2_CONTRACT.md` (the engine's reimplementation contract).
 
 ## 6. Card, library, settings
 

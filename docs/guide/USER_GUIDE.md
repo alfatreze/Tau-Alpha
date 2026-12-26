@@ -87,7 +87,11 @@ on where it was. On its page: **A** plays the track now, **X** removes it, **Sel
 the page, **Y** saves it as a playlist (with nothing queued, Y saves what is playing). Up next is lost when TAU closes; save it
 as a playlist to keep it.
 
+![The UP NEXT page](../images/player/up-next.png)
+
 ## Favorites, playlists and play counts
+
+![A playlist made on the Pocket](../images/player/playlist.png) ![Typing the name of a new playlist](../images/player/playlist-name.png)
 
 **Favorites.** **Select + A** on Now Playing or **Select + X** in the library marks a track with a star. FAVORITES in the library
 plays them like any other list.
@@ -169,6 +173,8 @@ covers in their four shades.
 **MY THEMES** is where you make your own, up to eight. NEW FROM THE CURRENT THEME copies the theme in use; then change its name,
 background, text, footer, accents (up to 11) and the three meter colours, for dark and light separately.
 
+![Editing a theme on the Pocket](../images/player/theme-editor.png)
+
 - In the colour picker **A** uses the colour, **X** (REFINE) shows finer steps of it, with **L / R** to turn the hue, and **B**
   goes back. When a colour is hard to read, TAU says so and **Y** takes a readable one close to it.
 - On the accents, **A** edits, **X** twice removes, **L / R** moves one; **+** adds one.
@@ -214,13 +220,15 @@ stopped because it ran too long; picking it again tries it again.
 then RESET. Up/Down pick a row, Left/Right change it, **A** on a colour row opens a colour picker, **B** or Start leaves.
 Leaving does not change which meter plays.
 
-**Extra meters.** An optional `Assets/tau/common/tau-meters.bin` (up to 64 meters, made by Tau Omega or with the meter
-SDK) replaces the shipped list when it is valid; otherwise the shipped meters are used. A new meter is saved as the
+**Extra meters.** An optional `Assets/tau/common/tau-meters.bin` (up to 64 meters, made by Tau Omega or with the
+[meter SDK](https://github.com/alfatreze/tau-alpha-meter-sdk)) replaces the shipped list when it is valid; otherwise the shipped meters are used. A new meter is saved as the
 start-up meter only after it has run cleanly for 5 seconds, so a meter that hangs cannot stop TAU from starting. A meter
 that overruns its time budget three times is stopped for the session and Winamp Bars takes its place. Extra meters run
 with full access to the player: add only meters you trust.
 
 ## Lyrics
+
+![The Lyrics meter on Now Playing](../images/player/lyrics.png)
 
 The **Lyrics** meter shows the words of the playing track with the line being sung in the accent colour. Fullscreen
 (**Select + Y**) shows the most lines. Words with times (`.lrc`) follow the music; words without times move evenly through the
@@ -241,7 +249,7 @@ L/R step the preset; **X** compares with EQ off; **Y** resets the controls; **B*
 preset CUSTOM.
 
 Built-in presets: FLAT, WARM, CLEAR, BASS, VOCAL, SPEECH, LOW VOLUME, SMOOTH. Presets from a `tau-assets.bin` file
-come after them. Design: [CYMO_HALCYON_SPEC.md](../specs/features/audio/CYMO_HALCYON_SPEC.md).
+come after them. How it works, and what each control moves: [Halcyon](../specs/reference/HALCYON.md).
 
 ## Speed
 
@@ -254,7 +262,7 @@ come after them. Design: [CYMO_HALCYON_SPEC.md](../specs/features/audio/CYMO_HAL
 | PITCH | 0.85x to 2.00x | rises with the speed |
 | STRETCH | 1.10x, 1.25x, 1.50x, 1.75x, 2.00x | kept (for spoken word) |
 
-Neither is remembered after a restart.
+Neither is remembered after a restart. How it works: [Cymo](../specs/reference/CYMO.md#speed).
 
 ## What is remembered
 

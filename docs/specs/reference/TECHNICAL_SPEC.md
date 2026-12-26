@@ -1,8 +1,9 @@
 # Tau technical specification
 
-The systems inside the Tau core as built on `main` after v0.7.5: the release bitstream (`tools/release_075_qsf_append.txt`)
-and Player 2 (`fw2/`). A map with the key numbers; each section names the source it was checked against (B-1316). Design
-history and evidence are in [AUDIT_TRAIL.md](../../project/AUDIT_TRAIL.md); the firmware's own specification is
+The systems inside the Tau core as released in v0.9.0: the bitstream (`tools/dockdraw_qsf_append.txt`) and the firmware (`fw2/`). A map
+with the key numbers; each section names the source it was checked against (B-1316, brought to 0.9 in B-1531). The engines have their own
+pages: [Mera](MERA.md) (MP3), [Cymo](CYMO.md) (audio output), [Halcyon](HALCYON.md) (equalizer), [Talos](TALOS.md) (drawing) and
+[Helios](HELIOS.md) (when to draw). Design history and evidence are in [AUDIT_TRAIL.md](../../project/AUDIT_TRAIL.md); the firmware's own specification is
 [PLAYER_V2_SPEC.md](PLAYER_V2_SPEC.md).
 
 Contents: [1 Overview](#1-overview) · [2 FPGA design](#2-fpga-design) · [3 Memory map](#3-memory-map) ·
@@ -19,9 +20,9 @@ built as hardware around it. Files arrive from the SD card through the Analogue 
  SD card --APF bridge--> compressed ring (24 KB, main RAM) --> VexRiscv RV32IM, 66.667 MHz
                                                                  |  MP3 (Mera + window unit), FLAC (+ LPC unit)
                                                                  v
-             PCM FIFO / PCM ring --> resampler (to 48 kHz) --> gain --> Halcyon EQ --> I2S --> Pocket audio
+             PCM ring --> FIFO --> gain --> Cymo resampler (to 48 kHz) --> Halcyon EQ --> crossfeed --> I2S --> Pocket audio
                                                                  |
-             draw commands --> Talos (tau_talos.sv) --> SDRAM framebuffers --> scanout (tau_scanout.sv) --> video
+             draw commands --> Talos (tau_talos.sv) --> SDRAM framebuffers --> scanout (tau_scanout_wide.sv) --> video
              PSRAM: cold code and data, library, covers, rings          spectrum bank, wave meter, audio statistics
 ```
 
@@ -36,18 +37,19 @@ built as hardware around it. Files arrive from the SD card through the Analogue 
 |---|---|---|
 | `clk_sys` | 66.667 MHz (`TAU_CLK66`; 60 MHz without it) | CPU, MMIO, audio units |
 | `clk_sdram` | 100 MHz | SDRAM controller, Talos |
-| video | 12 MHz, plus a 90-degree copy for the APF pixel clock | 400 x 360 active, 500 x 400 total, exactly 60 Hz |
+| video | 24 MHz (`TAU_VID24`), plus a 90-degree copy for the APF pixel clock | 800 x 500 total, exactly 60 Hz; 400 x 360 active on the Pocket, 640 x 360 in the Dock |
 | I2S MCLK | 12.288 MHz (own PLL) | SCLK 3.072 MHz, LRCK 48 kHz |
 
-- **Release macros** (`tools/release_075_qsf_append.txt`, the bundle every release refit must use):
+- **Release macros** (`tools/dockdraw_qsf_append.txt`, the bundle of the 0.9 bitstream):
   `TAU_RAM_192K`, `TAU_CLK66`, `TAU_PSRAM_WINDOW`, `TAU_PSRAM_IFETCH`, `TAU_BLIT`, `TAU_BLIT_BLEND`, `TAU_DBUF`,
   `TAU_VBLANK`, `TAU_BEAM`, `TAU_SPEC`, `TAU_WAVE`, `TAU_POLY`, `TAU_LPC`, `TAU_CYMO_RESAMP`, `TAU_PCM_RING`,
-  `TAU_GAIN`, `TAU_GAIN_BOOST`, `TAU_HALCYON`, `TAU_WIDE_EQ`, `TAU_AUDIO16`, `TAU_FONT_RAM`, `TAU_STATS`, `TAU_SAVE`
-  and others listed in the file.
-- **Version interlock:** `tau_soc.v` publishes `CORE_VERSION` (`0x4D50331B`, "MP3" rev 27, for this macro set) in
+  `TAU_GAIN`, `TAU_GAIN_BOOST`, `TAU_HALCYON`, `TAU_WIDE_EQ`, `TAU_AUDIO16`, `TAU_FONT_RAM`, `TAU_STATS`, `TAU_SAVE`,
+  and new in 0.8 and 0.9 `TAU_SLEEP`, `TAU_USERSLOT`, `TAU_CROSSFEED`, `TAU_VID24`, `TAU_WIDE_RASTER` and `TAU_WIDE_DRAW`; the file has
+  the full list.
+- **Version interlock:** `tau_soc.v` publishes `CORE_VERSION` (`0x4D50331C`, "MP3" rev 28, for this macro set) in
   `R_VERSION`; the firmware's `P2_CORE_VERSION` (`fw2/platform/platform.h`) must equal it, and the ROM carries a
-  `TAUFWPAIR:` marker that `tools/check_fw_bitstream_pair.py` checks before packaging or installing. Later additions
-  (`TAU_STATS`, `TAU_SAVE` and others) do not change the version; the firmware probes them at run time.
+  `TAUFWPAIR:` marker that `tools/check_fw_bitstream_pair.py` checks before packaging or installing. Additions that
+  the firmware can probe at run time (`TAU_STATS`, `TAU_SAVE`, `TAU_USERSLOT`, `TAU_CROSSFEED` and others) do not change the version.
 
 ## 3. Memory map
 
@@ -67,13 +69,15 @@ SDRAM is not mapped for the CPU: it holds the framebuffers and is reached throug
 
 ## 4. Audio path
 
-- **PCM FIFO** (`pcm_fifo.v`, 2,048 words) and the **PCM ring** reader (`tau_pcm_ring.sv`, PSRAM), drained at the
+Details: [CYMO.md](CYMO.md) and [HALCYON.md](HALCYON.md). In the order the sound passes them:
+
+- **PCM ring** reader (`tau_pcm_ring.sv`, 52,000 pairs in PSRAM, about 1.1 s) and **PCM FIFO** (`pcm_fifo.v`, 2,048 pairs), drained at the
   track's rate (`R_PCM_RATE`).
-- **Cymo resampler** (`tau_cymo_resamp.sv`, `tau_cymo_feed.sv`): carries the track rate (for example 44.1 kHz) to the
-  48 kHz output.
-- **Gain stage** (`tau_gain_stage.sv`): volume and ReplayGain, Q15.
+- **Gain stage** (`tau_gain_stage.sv`): volume, ReplayGain and fades, Q15, with ramps.
+- **Cymo resampler** (`tau_cymo_resamp.sv`, `tau_cymo_feed.sv`): 44.1 to 48 kHz, 160 phases of 32 taps; other rates use a hold path.
 - **Halcyon EQ** (`tau_halcyon.sv`): 17 biquad stages per channel (10 correction, 6 tone, 1 infrasonic), Q2.22
   coefficients in a shadow bank swapped on commit, one multiplier. Design: [CYMO_HALCYON_SPEC.md](../features/audio/CYMO_HALCYON_SPEC.md).
+- **Crossfeed** (`tau_crossfeed.sv`): off, mild, medium or strong; [CROSSFEED_SPEC.md](../features/audio/CROSSFEED_SPEC.md).
 - **I2S** (`sound_i2s.v`): 48 kHz, 32 clocks per channel; a run-time switch for a 16-bit slot.
 - **Measurement units:** `tau_spec_bank.sv` (16 bands, means every 1,024 samples), `tau_wave_meter.sv` (peaks and a
   256-column min/max scope), `tau_audio_stats.sv` (sums of L·L, R·R, L·R).
@@ -84,10 +88,10 @@ SDRAM is not mapped for the CPU: it holds the framebuffers and is reached throug
 
 ## 5. Video and the draw engine (Talos)
 
-- **Picture:** 400 x 360 RGB565 at 60 Hz, a 4x integer scale of the Pocket's 1600 x 1440 panel. Two pixels per 32-bit
-  SDRAM word, 512 words per row; columns 400 to 511 and rows from 360 up are off-screen stash shared by both buffers
-  (`fw2/gfx/gfx.h`).
-- **Talos** (`src/fpga/core/tau_talos.sv`; glue `tau_gfx.sv`, scanout `tau_scanout.sv`): commands are pushed through
+- **Picture:** RGB565 at 60 Hz. 400 x 360 on the Pocket, a 4x integer scale of its 1600 x 1440 panel; 640 x 360 (16:9) in the Dock, chosen
+  by the second scaler mode of `video.json`. A row is 1,024 words of 16 bits; the columns and rows outside the picture are off-screen stash
+  (`fw2/gfx/gfx.h`). Design: [DOCKED_16_9_SPEC.md](../features/graphics/DOCKED_16_9_SPEC.md).
+- **Talos** (`src/fpga/core/tau_talos.sv`; glue `tau_gfx.sv`, scanout `tau_scanout_wide.sv`): commands are pushed through
   `R_FB_GO` into a 256-entry FIFO (`clk_sys` to `clk_sdram`; a push when full is dropped and counted). Opcodes: 0 RUN,
   1 RECT, 2 CHAR, 3 COPY, 4 BLIT, 5 BAR, 6 SBLIT (scaled), 7 CBLIT (palette, 256-entry CLUT), 8 RRECT, 9 FENCE.
   Reference: [TALOS.md](TALOS.md), [TALOS_SCANOUT_CONTRACT.md](TALOS_SCANOUT_CONTRACT.md).
@@ -107,7 +111,7 @@ Player 2, `fw2/` ([fw2/README.md](../../../fw2/README.md), [PLAYER_V2_SPEC.md](P
 - **Modules.** `app/` (start-up and main loop), `platform/`, `stream/` (slots, library, assets, packs), `decode/`,
   `transport/` (playback, browser), `aout/` (output ring, rate, Halcyon), `gfx/`, `ui/` (views, meters, themes),
   `art/`, `settings/`, `diagnostics/`, `cores/` (pure logic, host-tested). `tools/check_deps.py` enforces the include rules.
-- **Decoders.** MP3: **Mera** (`fw2/decode/mp3v2/`), the only MP3 decoder: MPEG-1, 2 and 2.5 Layer III, with the
+- **Decoders.** MP3: [**Mera**](MERA.md) (`fw2/decode/mp3v2/`): MPEG-1, 2 and 2.5 Layer III, with the
   window stage in `tau_mp3_poly.sv`. FLAC: `fw2/decode/flac2_unit.c` and `fw2/cores/flac2_*.h`, up to 48 kHz, 24-bit,
   stereo, with the LPC unit; output rounded to 16 bits. No JPEG decoder: covers are pre-scaled `TIM1` files.
 - **Tempo:** PITCH (resampled speed) and STRETCH (fixed-point WSOLA, `cores/wsola_core.h`), MP3 only.
@@ -116,8 +120,9 @@ Player 2, `fw2/` ([fw2/README.md](../../../fw2/README.md), [PLAYER_V2_SPEC.md](P
   (`cores/pack_strike_core.h`). Every meter source also builds to a WebAssembly twin. Specs:
   [METER_PACKS_PLAYER2.md](../features/meters/METER_PACKS_PLAYER2.md), [EXTERNAL_METERS_SPEC.md](../features/meters/EXTERNAL_METERS_SPEC.md).
 - **Settings.** 16 persist variables in `interact.json` (the Pocket's limit), saved by the Pocket at Quit: volume,
-  repeat, ReplayGain, EQ preset, colour, theme, mode, font, meter and preset, two tuning slots, last played. Per-meter
-  settings go to `tau-meter-settings.bin` (8 KB save RAM, two CRC-checked generations). Layout:
+  repeat, ReplayGain, EQ preset, colour, theme, mode, font, language, crossfeed, docked view, meter and preset, two tuning slots, last played. Per-meter
+  settings go to `tau-meter-settings.bin` (8 KB save RAM, two CRC-checked generations). Favorites, playlists,
+  play counts and the user's themes go to `tau-user.bin` (128 KB in PSRAM, written by the Pocket at Quit). Layout:
   [PERSISTENCE_LAYOUT.md](PERSISTENCE_LAYOUT.md), [METER_SAVE_FILE_SPEC.md](../features/meters/METER_SAVE_FILE_SPEC.md).
 - **Diagnostics.** Code that only the Diagnostic Build carries is registered in `fw2/diag_features.json`
   ([DIAG_FEATURES.md](../features/build-release/DIAG_FEATURES.md)); what users see is in
@@ -137,6 +142,10 @@ Player 2, `fw2/` ([fw2/README.md](../../../fw2/README.md), [PLAYER_V2_SPEC.md](P
 | 9 | `tau-packs.bin` | core folder | [TAU_PACKS_FORMAT.md](TAU_PACKS_FORMAT.md) |
 | 10 | `tau-meters.bin` (optional, the user's) | `common/` | [EXTERNAL_METERS_SPEC.md](../features/meters/EXTERNAL_METERS_SPEC.md) |
 | 11 | `tau-meter-settings.bin` (8,192 bytes, nonvolatile) | `Saves/` | [METER_SAVE_FILE_SPEC.md](../features/meters/METER_SAVE_FILE_SPEC.md) |
+| 12 | `tau-user.bin` (131,072 bytes, nonvolatile) | `Saves/` | [USER_STATE_FILE_SPEC.md](../features/build-release/USER_STATE_FILE_SPEC.md) |
+
+Opened by name, not as slots: `tau-lyrics.bin` (the words for the Lyrics meter), `tau-lang-*.bin` (menu languages) and `tau-presets/`
+(meter presets), all in `common/`.
 
 Source: `tools/tau_data_slots.py`. "Core folder" is `Assets/tau/<core id>/`, `common/` is `Assets/tau/common/`. The
 Report is a pixel grid (`tools/tpg.py`) of the counter record, decoded by `tools/decode_tau_suite.py --grid`.
@@ -146,7 +155,7 @@ Report is a pixel grid (`tools/tpg.py`) of the counter record, decoded by `tools
 | Resource | Figure | Source |
 |---|---|---|
 | Main RAM | 192 KB; stack 5 KB, ring 24 KB, tag zone 4 KB | `fw2/platform/link.ld` |
-| Free heap | 18,112 B normal build, 15,168 B Diagnostic Build (a ratchet, only raised) | `tools/heap_gap_baseline.json`, `tools/check_heap_gap.py` |
+| Free heap | 18,608 B normal build, 15,808 B Diagnostic Build (a ratchet, only raised) | `tools/heap_gap_baseline.json`, `tools/check_heap_gap.py` |
 | Heap floor | 1,024 B, asserted by the link | `link.ld` `_min_free` |
 | Worst measured stack | 1,672 B | B-230 |
 | Cold image | 1 MiB region in PSRAM | `link.ld` |
@@ -160,7 +169,7 @@ FPGA resource use (M10K, DSP, timing) is in each fit's report (`apdt quartus-rep
   and the WebAssembly twins); `make test-host-fast` runs them in parallel. Mutants live in `sim/mutants/` and are applied
   by `sim/mutate.py`; `sim/test_mutants_integrity.py` keeps them valid.
 - **RTL tests:** `make test-rtl` (Icarus testbenches for each block, with `-mutation` variants that must fail).
-- **Fits:** with `apdt` and the release bundle (`--qsf-append tools/release_075_qsf_append.txt --seed N`); a timing claim
+- **Fits:** with `apdt` and the release bundle (`--qsf-append tools/dockdraw_qsf_append.txt --seed N`); a timing claim
   needs two seeds with every corner positive ([PROJECT_RULES.md](../../project/PROJECT_RULES.md), rule 3).
 - **Fail-safes:** every optional hardware unit is probed at start; the firmware falls back when it is missing.
 - **Evidence:** every hardware result is logged in [AUDIT_TRAIL.md](../../project/AUDIT_TRAIL.md) with its label.

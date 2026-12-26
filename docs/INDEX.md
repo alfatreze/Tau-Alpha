@@ -17,7 +17,7 @@ Every Markdown document of the repository outside `third_party/`, `docs/interop/
 
 | File | Title | Status |
 |---|---|---|
-| [DOC_MAP.md](DOC_MAP.md) | Document map (the one index), 2026-12-17 |  |
+| [DOC_MAP.md](DOC_MAP.md) | Document map (the one index), 2026-12-26 |  |
 | [README.md](README.md) | Documentation |  |
 
 ## docs/archive/finished
@@ -531,7 +531,7 @@ Every Markdown document of the repository outside `third_party/`, `docs/interop/
 | [PERSISTENCE_LAYOUT.md](specs/reference/PERSISTENCE_LAYOUT.md) | Persistence by theme: one word per area (LAYOUT 2 added 2026-11-12, P2.3: see the last section, which supersed |  |
 | [PLAYER_V2_SPEC.md](specs/reference/PLAYER_V2_SPEC.md) | Player 2: a new player built around the Cymo audio architecture |  |
 | [PROJECT_REGISTER.md](specs/reference/PROJECT_REGISTER.md) | Tau decision, feature, and issue register |  |
-| [TALOS.md](specs/reference/TALOS.md) | Talos — the 2D draw engine |  |
+| [TALOS.md](specs/reference/TALOS.md) | Talos: the drawing engine |  |
 | [TALOS_SCANOUT_CONTRACT.md](specs/reference/TALOS_SCANOUT_CONTRACT.md) | Contract for the new `tau_scanout` (Talos 2 T5, step 1; D-T01, D-T07) |  |
 | [TAU_PACKS_FORMAT.md](specs/reference/TAU_PACKS_FORMAT.md) | `tau-packs.bin`: the meter bin a Player 2 core ships (v2 since P2.2; the v1 bundle below is history that the t |  |
 | [TECHNICAL_SPEC.md](specs/reference/TECHNICAL_SPEC.md) | Tau technical specification |  |

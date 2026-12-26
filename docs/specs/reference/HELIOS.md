@@ -29,8 +29,7 @@ The bitstream publishes the beam's line counter (`R_SCAN`, MMIO `0xE8`: bit 9 pr
    beam moves).
 
 Without a beam counter every span counts as safe. The constants (`HL_VOFF` 4, `HL_VACT` 360) must match the scanout
-timing in `tau_scanout.sv` (the fill request runs at line counter minus 4; 360 active rows). The comment in
-`helios_core.h` still names the old `mp3_fb.sv`.
+timing in `tau_scanout_wide.sv` (the fill request runs at line counter minus 4; 360 active rows).
 
 ## Dirty regions
 

@@ -1,15 +1,17 @@
-
 # TAUᵅ — Analogue Pocket Music Player
 
 <p align="center"><img src="docs/images/tau-alpha-0.9.0-banner.png" alt="Tau Alpha Music Player 0.9.0: a music player for the Analogue Pocket" width="100%"></p>
 
-A music player for the Analogue Pocket. It plays MP3 and FLAC from the SD card, with a real library, album covers, favorites,
-playlists you can edit on the Pocket, an equalizer, themes and live meters, on the Pocket's own screen and in 16:9 on the TV.
+TAU turns the Analogue Pocket into a music player. It plays the MP3 and FLAC files on your SD card, with album covers, favorites,
+playlists you can edit on the Pocket, an equalizer, lyrics, themes and live meters. Put the Pocket in its Dock and it fills the TV.
 
-It is an openFPGA core: the player, its MP3 decoder and its drawing engine were written for this project, and the heavy audio and
-graphics work runs in the FPGA.
+It is an openFPGA core. Its decoders, audio path, equalizer and drawing engine were written for it.
 
-Current version **v0.9.0** (26 December 2026). See [what is new](CHANGELOG.md).
+**Website: [alpha.tau-six2eight.com](https://alpha.tau-six2eight.com)**. Try the player in your browser, and see every
+[meter](https://alpha.tau-six2eight.com/meters.html) and [theme](https://alpha.tau-six2eight.com/themes.html).
+
+Current version **v0.9.0** (26 December 2026) · [Download](https://github.com/alfatreze/Tau-Alpha/releases/latest) ·
+[User guide](docs/guide/USER_GUIDE.md) · [Changelog](CHANGELOG.md)
 
 <p align="center">
 <img src="docs/images/player/now-playing.png" alt="Now Playing in the theme INDIGO, with the Layered Wave meter" width="400">
@@ -18,75 +20,99 @@ Current version **v0.9.0** (26 December 2026). See [what is new](CHANGELOG.md).
 
 > [!IMPORTANT]
 > TAU needs a library file on the card to show your music. **[Tau Omega](https://github.com/alfatreze/Tau-Omega/releases)**, the free
-> companion app for macOS, Windows and Linux, copies your music and makes it. TAU 0.9 needs Tau Omega **0.6.9 or newer**.
+> companion app for macOS, Windows and Linux, copies your music and makes that file. Use version **0.6.9 or newer**.
 
-## What it does
+## Your music
 
-**Your music**
-- **MP3 and FLAC.** MP3 at every standard bitrate, constant or variable, with gapless playback; FLAC up to 48 kHz and 24-bit (played
-  at 16 bits).
-- **Library.** Artists, albums, all tracks, shuffle all, recent and most played, for up to 16,384 tracks.
-- **Playlists you can edit on the Pocket.** Make one, name it with an on-screen keyboard, add tracks or whole albums, reorder,
-  remove, rename, delete. No computer needed. Playlists synced from your computer (`.m3u`) play next to them and are changed there.
-- **Favorites.** Star a track with two buttons; they have their own list.
-- **Up next.** Queue tracks or whole albums without losing your place in what is playing.
-- **Audiobooks and mixes.** Chapters in MP3 books, FLAC cue sheets as separate tracks, and a hold-to-scrub seek that crosses any
-  track in about ten seconds.
-- **Sleep.** The Pocket's sleep keeps the track, the position and the queue.
+- **MP3 and FLAC.** MP3 at every standard bitrate, constant or variable. FLAC up to 48 kHz and 24-bit, played at 16 bits.
+- **Gapless.** Albums play without a pause between the tracks (MP3 needs the LAME tag, which most encoders write).
+- **A real library.** Artists, albums, all tracks, recent, most played and shuffle, for up to 16,384 tracks.
+- **Playlists you can edit on the Pocket.** Make one, name it with the on-screen keyboard, add tracks or whole albums, reorder,
+  remove, rename, delete. No computer needed. Playlists from your computer (`.m3u`) sit next to them.
+- **Favorites.** Select + A puts a star on the song you hear.
+- **Up next.** Queue tracks or albums without losing your place in what is playing.
+- **Audiobooks and long mixes.** Chapters in MP3 books, cue sheets in FLAC, and a seek that crosses any track in about ten seconds.
+- **Sleep.** Press the power button and carry on later from the same second.
 
-**Sound**
-- **Halcyon EQ.** Eight presets and six simple controls (warmth, bass, vocal, punch, sibilance, air) with a live curve.
-- **Crossfeed** for headphones, in three strengths.
-- **ReplayGain** by track or album, and **speed** from 0.85x to 2x for MP3, with or without a change of pitch.
+<p align="center">
+<img src="docs/images/player/playlist.png" alt="A playlist made on the Pocket" width="270">
+<img src="docs/images/player/playlist-name.png" alt="Naming a playlist with the on-screen keyboard" width="270">
+<img src="docs/images/player/up-next.png" alt="Up next, the queue" width="270">
+</p>
 
-**Looks**
-- **On the TV.** In the Dock, TAU draws a true 16:9 picture, with three layouts for Now Playing.
-- **20 themes** after the colours of the Pocket and older handhelds, each in dark and light, and an editor on the Pocket to make
-  your own.
-- **Eight meters:** Winamp Bars, Winamp Scope, Chladni, Layered Wave, VU Master, Waterfall, Sound Map and Lyrics. Each has presets and
-  its own settings, and goes fullscreen. You can add more, or [write one](sdk/README.md) with the public SDK.
+## Your sound
+
+- **Halcyon equalizer.** Six controls with plain names (warmth, bass, vocal, punch, sibilance, air), eight presets, a live curve, and
+  one button to compare with it off.
+- **Crossfeed.** Headphones sound a little more like speakers, in three strengths.
+- **ReplayGain**, by track or by album, so you stop reaching for the volume.
+- **Speed** from 0.85x to 2x for MP3. Keep the pitch for spoken word, or let it follow.
+
+## Your look
+
+- **20 themes** after the colours of the Pocket and older handhelds, each in dark and light with its own accents. CLASSIC GB and DMG
+  redraw your album covers in four shades.
+- **My Themes.** Make up to eight of your own, on the Pocket or in the [browser](https://alpha.tau-six2eight.com/theme-editor.html).
+- **On the TV.** A true 16:9 picture in the Dock, with three layouts for Now Playing.
 - **Lyrics** that follow the song, from the files or tags you already have.
 - **13 languages** for the menus: English, Japanese, Chinese, French, German, Spanish, Italian, Portuguese, Dutch, Swedish, Danish,
-  Norwegian and Finnish. The translations were made by a computer; corrections are welcome.
+  Norwegian and Finnish. A computer made the translations; corrections are welcome.
 
 <p align="center">
-<img src="docs/images/player/docked-side-by-side.png" alt="Docked: cover and track on the left, the meter on the right" width="640">
-<br><em>In the Dock: SIDE BY SIDE, in the theme GRAPE</em>
+<img src="docs/images/player/docked-side-by-side.png" alt="In the Dock: cover and track on the left, the meter on the right" width="820">
+<br><em>In the Dock, in the theme GRAPE</em>
 </p>
 <p align="center">
-<img src="docs/images/player/themes.png" alt="The theme page" width="400">
-<img src="docs/images/player/theme-classic-gb.png" alt="Now Playing in the theme CLASSIC GB, light, with the cover in its four shades" width="400">
+<img src="docs/images/player/theme-classic-gb.png" alt="Now Playing in the theme CLASSIC GB, light, with the cover in its four shades" width="270">
+<img src="docs/images/player/themes.png" alt="The theme page" width="270">
+<img src="docs/images/player/theme-editor.png" alt="Making a theme on the Pocket" width="270">
 </p>
 <p align="center">
-<img src="docs/images/player/meters.png" alt="The meters page" width="400">
-<img src="docs/images/player/equalizer.png" alt="The Halcyon equalizer" width="400">
+<img src="docs/images/player/equalizer.png" alt="The Halcyon equalizer with its curve and six controls" width="270">
+<img src="docs/images/player/lyrics.png" alt="Lyrics on Now Playing" width="270">
+<img src="docs/images/player/favorites.png" alt="The favorites list" width="270">
 </p>
-<p align="center"><em>These pictures are drawn by the player's own screen code on a computer, with a made-up library.</em></p>
+
+## Meters, and how to make one
+
+Eight meters come with TAU. Each has presets and its own settings, and can go fullscreen.
+
+| | | | |
+|---|---|---|---|
+| <img src="docs/images/player/meter-winamp-bars.png" alt="Winamp Bars" width="200"><br>Winamp Bars | <img src="docs/images/player/meter-winamp-scope.png" alt="Winamp Scope" width="200"><br>Winamp Scope | <img src="docs/images/player/meter-chladni.png" alt="Chladni" width="200"><br>Chladni | <img src="docs/images/player/meter-layered-wave.png" alt="Layered Wave" width="200"><br>Layered Wave |
+| <img src="docs/images/player/meter-vu-master.png" alt="VU Master" width="200"><br>VU Master | <img src="docs/images/player/meter-waterfall.png" alt="Waterfall" width="200"><br>Waterfall | <img src="docs/images/player/meter-sound-map.png" alt="Sound Map" width="200"><br>Sound Map | <img src="docs/images/player/meter-lyrics.png" alt="Lyrics" width="200"><br>Lyrics |
+
+**You can write your own.** The **[Tau Alpha Meter SDK](https://github.com/alfatreze/tau-alpha-meter-sdk)** is free and open source (MIT).
+A meter is a small C program. The SDK builds it, draws a preview on your computer and checks it against the player's rules, without a
+Pocket. Then you add it to the card, with no need to rebuild TAU. Start with its
+[getting started page](https://github.com/alfatreze/tau-alpha-meter-sdk/blob/main/docs/GETTING_STARTED.md), or read the
+[source of TAU's own meters](https://github.com/alfatreze/tau-alpha-meters).
+
+<p align="center"><em>All pictures on this page are drawn by the player's own screen code on a computer, with a made-up library.</em></p>
 
 ## Install
 
-**With Tau Omega (easiest):** put the SD card in your computer, open Tau Omega, install TAU from it, choose your music folder and sync.
+**With Tau Omega (easiest):** put the SD card in your computer, open [Tau Omega](https://github.com/alfatreze/Tau-Omega/releases), install
+TAU from it, choose your music folder and sync.
 
 **By hand:**
 
-1. Download the **TAU** zip from [Releases](https://github.com/alfatreze/Tau-Alpha/releases) and unzip it onto the root of the SD card,
-   merging with what is there.
+1. Download the **TAU** zip from [Releases](https://github.com/alfatreze/Tau-Alpha/releases/latest) and unzip it onto the root of the SD
+   card, merging with what is there.
 2. Put your music on the card and make the library:
    `python3 tools/sync_media.py /path/to/music --core alfatreze.TAU --library` (from a copy of this repository;
    [details](docs/guide/MEDIA_AND_TOOLS.md)).
 3. Start TAU from the Pocket's menu. **Select** opens the library, **Start** the settings. Settings > CONTROLS lists every button.
 
-The second zip, **TAU Diagnostics**, is the same player with test pages for finding problems. You don't need it to listen.
+**With Pocket Sync:** it can install TAU too, and the [TAU Library](https://github.com/alfatreze/tau-alpha-pocket-sync) plugin makes the
+library, covers and lyrics from inside it. If "Remove duplicate existing files" worries you, untick it the first time and check that your
+music is still in `Assets/tau/common/`.
 
-**Updating** never touches your music, library, covers or anything TAU saved: a release has no `Saves/` or `Settings/` folder. It adds the
-menu languages (`tau-lang-*.bin`), meter presets and a font licence to `Assets/tau/common/`. Coming from 0.8, pick your theme again: the
-themes are new, so the old choice does not carry over.
+**Updates** never touch your music, library, covers or anything TAU saved.
 
-**With Pocket Sync:** its install window may leave `Platforms/` unticked when nothing changed there; that is fine. If "Remove duplicate
-existing files" worries you, untick it the first time and check that your music is still in `Assets/tau/common/`. The
-[TAU Library](https://github.com/alfatreze/tau-alpha-pocket-sync) plugin can rebuild the library, covers and lyrics from inside Pocket Sync.
+**Quit TAU before you take the card out.** The Pocket writes your favorites, playlists and settings when you quit or switch it off.
 
-**Quit TAU before you take the card out:** the Pocket writes your favorites, playlists and settings when you quit or switch it off.
+There is a second zip, **TAU Diagnostics**: the same player with test pages for finding problems. You don't need it to listen.
 
 ## Good to know
 
@@ -96,37 +122,46 @@ existing files" worries you, untick it the first time and check that your music 
 - Lyrics can only show Latin letters. Song names in other alphabets are shown in Latin letters.
 - The full list is in the [user guide](docs/guide/USER_GUIDE.md#known-limitations).
 
+## Under the hood
+
+The Pocket has no chip for decoding music. TAU builds a small RISC-V computer inside the FPGA, and hardware around it for the work that is
+too heavy or too exact for software. Each part has a name and a page:
+
+| Engine | What it does |
+|---|---|
+| **[Mera](docs/specs/reference/MERA.md)** | Decodes MP3. Its own integer-only decoder, helped by a hardware window unit. Never more than one 16-bit step from a floating-point reference, and it plays on through damaged files |
+| **[Cymo](docs/specs/reference/CYMO.md)** | Carries the sound to the output: a one-second buffer that hardware reads by itself, volume and ReplayGain without clicks, a 160-phase resampler from 44.1 to 48 kHz, crossfeed, and speed changes |
+| **[Halcyon](docs/specs/reference/HALCYON.md)** | The equalizer: 17 filters per channel in hardware with 24-bit coefficients, and an automatic preamp so that a boost does not clip |
+| **[Talos](docs/specs/reference/TALOS.md)** | Draws: rectangles, text, covers, scaling, blending and recolouring, so the processor has its time for the music |
+| **[Helios](docs/specs/reference/HELIOS.md)** | Decides when to draw. It follows the line the screen is showing, so the picture does not tear |
+
+FLAC has [its own decoder](docs/specs/features/flac/FLAC.md) with a hardware prediction unit. Meters run as small separate programs, and a
+watchdog stops one that hangs, so it cannot take the music down.
+
 ## Documentation
 
 | Page | What is in it |
 |---|---|
-| [User guide](docs/guide/USER_GUIDE.md) | Every button, the library, favorites and playlists, themes, the TV, meters, lyrics, EQ, speed, known limitations |
-| [Diagnostics](docs/guide/DIAGNOSTICS.md) | The Report, the Info page, the Check, and how to report a problem |
+| [Website](https://alpha.tau-six2eight.com) | The player in your browser, meters, themes, a theme editor, and a [technical page](https://alpha.tau-six2eight.com/technical.html) |
+| [User guide](docs/guide/USER_GUIDE.md) | Every button and page, and the known limitations |
 | [Media and tools](docs/guide/MEDIA_AND_TOOLS.md) | What is on the card, and the scripts for music, covers, lyrics, themes and meters |
-| [Technical specification](docs/specs/reference/TECHNICAL_SPEC.md) | FPGA design, memory map, audio path, draw engine, firmware architecture, file formats, memory budgets, verification |
-| [Talos](docs/specs/reference/TALOS.md) | The 2D draw engine: opcodes, the MMIO register model, what's hardware-confirmed vs shelved, roadmap |
-| [Helios](docs/specs/reference/HELIOS.md) | The UI controller built on Talos: dirty-region tracking, beam-aware drawing, double buffering, roadmap |
-| [Performance](docs/specs/reference/PERFORMANCE.md) | Measured numbers with their sources, mostly from versions 0.4 to 0.6 |
-| [For core developers](docs/guide/DEVELOPERS.md) | Issues faced and fixes, useful techniques, building, testing, Quartus fits, repository map, contributing |
-| [Attributions and licences](docs/legal/ATTRIBUTIONS.md) | Everything Tau builds on and the licence of each part |
+| [Diagnostics](docs/guide/DIAGNOSTICS.md) | How to report a problem |
+| [Meter SDK](https://github.com/alfatreze/tau-alpha-meter-sdk) | Make your own meter |
+| [How it works](docs/specs/reference/HOW_IT_WORKS.md) | A short tour of the whole design |
+| [Technical specification](docs/specs/reference/TECHNICAL_SPEC.md) | FPGA design, memory map, audio path, file formats, budgets, verification |
+| [For core developers](docs/guide/DEVELOPERS.md) | Building, testing, useful techniques, contributing |
 | [Roadmap](docs/project/ROADMAP.md) | What is next |
-| [How it works](docs/specs/reference/HOW_IT_WORKS.md) | The interesting parts of the build, told as a story |
-| [Documentation map](docs/README.md) | Index of every document in `docs/` (specs, plans, handoffs, test scripts, issues) |
+| [All documents](docs/README.md) | The index of `docs/` |
 
-## Provenance
+## Credits and licence
 
-Tau started as a fork of an earlier Analogue Pocket MP3 player. None of that code remains in the tree: the player, the decoder (Mera), the graphics engine (Talos) and the SoC are Tau's own, under Apache-2.0. Third-party components keep their own licences (see [NOTICE.md](NOTICE.md)).
-Release history in [CHANGELOG.md](CHANGELOG.md). 
+Tau began as a fork of an earlier Analogue Pocket MP3 player. None of that code remains: the player, the decoders, the engines and the
+computer around them are Tau's own, under the [Apache License 2.0](LICENSE). Releases up to v0.7.5 were published under the MIT licence
+and stay so.
 
-See [NOTICE.md](NOTICE.md) for third-party licensing boundaries, [docs/legal/ATTRIBUTIONS.md](docs/legal/ATTRIBUTIONS.md) for the full credits.
-
-## License
-
-Tau is licensed under the [Apache License 2.0](LICENSE); attributions are in [NOTICE.md](NOTICE.md). Everything under
-`third_party/` and the files named in NOTICE.md keep their own licences, and the Apache licence here relicenses none of
-them ([Space Grotesk](third_party/font/OFL-SpaceGrotesk.txt) is SIL OFL 1.1, Tamzen has its own permissive text).
-Releases up to v0.7.5 were published under the MIT licence and stay so. Details, and the rule that GPL RTL may be
-studied but never copied in, are in [docs/legal/ATTRIBUTIONS.md](docs/legal/ATTRIBUTIONS.md).
+Everything under `third_party/` and the files named in [NOTICE.md](NOTICE.md) keep their own licences; the Apache licence relicenses none
+of them ([Space Grotesk](third_party/font/OFL-SpaceGrotesk.txt) is SIL OFL 1.1, Tamzen has its own permissive text). Full credits, and the
+rule that GPL code may be studied but never copied in, are in [docs/legal/ATTRIBUTIONS.md](docs/legal/ATTRIBUTIONS.md).
 
 ## Donations
 Use and abuse Tau. If you want to contribute, I'd mostly love detailed reports on issues, suggestions and feature ideas.
