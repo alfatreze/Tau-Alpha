@@ -15,7 +15,7 @@ def run(mutant):
         if mutant == "sparkle_all": a = "if (lv < av + (WF_ONSET << 4) || fresh >= WF_MAX_NEW) continue;"; assert a in src; src = src.replace(a, "if (lv < 16u) continue;")
         if mutant == "sparkle_stay": a = "h = zget(i), nh = h > dec ? h - dec : 0u,"; assert a in src; src = src.replace(a, "h = zget(i), nh = h,")
         if mutant == "sparkle_col": a = "centre = b * (cols - 1u) / (MTR_BANDS - 1u);"; assert a in src; src = src.replace(a, "centre = 0u;")
-        if mutant == "caps": a = "#define WF_COLS 67u"; assert a in src; src = src.replace(a, "#define WF_COLS 48u").replace("#define WF_ROWS 54u", "#define WF_ROWS 40u")
+        if mutant == "caps": a = "#define WF_COLS 107u"; assert a in src; src = src.replace(a, "#define WF_COLS 48u").replace("#define WF_ROWS 54u", "#define WF_ROWS 40u")
         if mutant == "scatter": a = "q = (uint32_t)spec[band] >> 4;"; assert a in src; src = src.replace(a, "q = (uint32_t)spec[(band * 7u + 3u) & 15u] >> 4;")
         (d / "fw2/ui/meter_waterfall_grid.c").write_text(src)
         for f in ("ui/meter.h", "ui/theme.h", "gfx/gfx.h", "cores/trstr_core.h", "generated/meter_presets.h", "cores/ramp_core.h", "cores/meter_core.h", "ui/meter_grid.h", "cores/cellgrid_core.h"): (d / "fw2" / f).write_text((ROOT / "fw2" / f).read_text())

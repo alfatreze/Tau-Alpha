@@ -17,12 +17,12 @@ import meter_package as mpk, meter_bin as mb, meter_desc as md, mpreset
 PASS, FAIL, WARN, SKIP, INFO = "pass", "fail", "warn", "skip", "info"
 ROLES_DARK = [0x1082, 0x0000, 0x2945, 0x18E3, 0xFFFF, 0x94B2, 0xFD20, 0x0000, 0x07FF, 0x07E0, 0xFFE0, 0xF800, 0x0841, 0x2124, 0x39E7, 0xF800, 0x4208, 0x0000, 0xFD20, 0xF800, 0x2104]
 BG = 0x0841
-BOXES = {"main": (16, 154, 368, 122), "cfg": (20, 26, 360, 100), "full": (0, 0, 400, 323), "small": (40, 200, 120, 40), "tiny": (100, 100, 16, 8)}   # the player's three boxes: Now Playing, the Configure preview, fullscreen (fw2/ui/regions.h, configure_view.c, fullscreen_view.c); small and tiny are robustness boxes
+BOXES = {"main": (16, 154, 368, 122), "cfg": (20, 26, 360, 100), "full": (0, 0, 400, 323), "wide": (0, 0, 640, 323), "widenp": (16, 154, 608, 122), "small": (40, 200, 120, 40), "tiny": (100, 100, 16, 8)}   # the player's three boxes: Now Playing, the Configure preview, fullscreen (fw2/ui/regions.h, configure_view.c, fullscreen_view.c); wide and widenp are the docked picture's, only for a meter that declares ABI 1.4; small and tiny are robustness boxes
 ROBUST = ("small", "tiny")
 STACK_WARN, STACK_FAIL = 2048, 3584          # policy: the player's stack is 5 KiB (0x1400) and its own peak was measured at about 1.7 KiB, so a meter should stay well under 3.5 KiB (Layered Wave, the biggest, uses 3.0 to 3.3 KiB)
 WINDOW_CODE_ORG = 0x24970000
 SCRATCH_ORG, SCRATCH_CAP = 0x26C00, 0x1000
-FW_ABI_MINOR, FW_ABI_MAJOR = 3, 1
+FW_ABI_MINOR, FW_ABI_MAJOR = 4, 1
 
 
 class Result:
@@ -248,6 +248,8 @@ def scenario(name, quick=False):
         add(1, force=1); add(6); add(1, "cfg", force=1); add(5, "cfg"); add(1, "full", force=1); add(5, "full"); add(1, "main", force=1); add(4)
     elif name == "loud":
         add(1, "full", force=1); add(10, "full", kind="loud")
+    elif name == "wide":
+        add(1, "wide", force=1); add(10, "wide", kind="loud"); add(8, "wide"); add(1, "widenp", force=1); add(6, "widenp"); add(1, "full", force=1); add(4, "full"); add(1, "wide", force=1); add(4, "wide")
     elif name == "degrade":
         add(1, force=1); add(4); add(4, degrade=1); add(4, degrade=2); add(2)
     elif name == "tiny":
@@ -305,6 +307,7 @@ def run_checks(rep, path, pack, man, h, d, presets, profile, quick, preview_path
     with tempfile.TemporaryDirectory() as td:
         binf = Path(td) / "meter.bin"; binf.write_bytes(pack)
         names = ["music", "loud", "tiny"] if quick else ["music", "pause", "move", "loud", "degrade", "tiny"]
+        if abi_minor >= 4: names.append("wide")
         results = {}
         max_cyc = max_cmds = max_cyc_f = max_cmds_f = max_stack = 0; fault_done = set(); bounds_done = set(); over_done = set()
         retmismatch = False

@@ -41,7 +41,7 @@ static uint8_t win[WIN_SIZE], scr[SCR_SIZE], stk[STK_SIZE], host[HOST_SIZE];
 static uint16_t plane[512 * 1024];                    /* the engine's memory, only for the mailbox read-back path */
 static uint32_t reg[32], pc;
 static struct { uint32_t size, entry, data_off, data_size, scr_org, bss, ps_off, ps_size; } hdr;
-static int stackfill_v, loaded, profile_shipped, abi_minor = 3, blend_ready_v = 1, soft_limit;
+static int stackfill_v, loaded, profile_shipped, abi_minor = 4, blend_ready_v = 1, soft_limit;
 static ps_t ps; static int struck;
 /* per tick */
 static uint64_t instr, cyc_extra; static uint32_t calls, cmds, stack_lo; static int faulted; static char fault_msg[200]; static uint32_t fault_pc, fault_addr;

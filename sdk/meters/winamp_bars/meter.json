@@ -115,7 +115,7 @@
     }
   },
   "default_preset": 0,
-  "abi": "1.0",
+  "abi": "1.4",
   "sources": [
     "src/fw2/ui/meter_pack_winamp_bars.c"
   ],

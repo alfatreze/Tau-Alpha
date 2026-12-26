@@ -84,12 +84,14 @@ The scan-out reads 640 words a line while the wide frame is on screen and 400 ot
 Tests: `make test-rtl-gfx-draw640`, `make test-rtl-wide-regs-soc`, the 640-word cases of `sim/sdram_sched_a/run_tests.sh`, and `sim/sdram_sched_a/run_gfx_cost.sh 1 5 1` for the drawing cost and late lines on the real memory path. Results are in B-1513.
 
 ## 13. The player for the wide engine (B-1515, 2026-12-26)
-`fw2/build.sh WIDE=1` (`P2_WIDE`) builds the player for bitstream rev 28; the default is `WIDE=0`, unchanged, until the wide build has run on a Pocket. **Works on a Pocket and a Dock (TAU DEV 282, owner report, B-1517).**
+`fw2/build.sh WIDE=1` (`P2_WIDE`) builds the player for bitstream rev 28; it is the default since B-1520 (`WIDE=0` still builds the 400-wide player for a rev 27 bitstream). `tools/package_dev_build.py` reads the bitstream's fit manifest and picks the matching firmware and the two scaler modes by itself. **Works on a Pocket and a Dock (TAU DEV 282, owner report, B-1517).**
 - **Handheld picture:** the same as the plain build's, pixel for pixel, in 114 pictures of a software model (every view, meter and fullscreen meter, a track change, 12 theme and mode pairs); About differs in its hardware number, as it must.
 - **Docking:** the main loop reads the docked bit (`R_INPUT` bit 17). On a change the view is repainted for the new width in the idle buffer, flipped, and only then the picture width is written (`views_dock`, `gfx_width_commit`). While the screen is blanked it stays black.
 - **Layouts:** `np_lays` in `fw2/ui/nowplaying.c`, one row for the handheld and one for each docked layout; `NP_*` read the row in use. The setting is Settings > Appearance > DOCKED VIEW (`np_dock_view`): SIDE BY SIDE (C1, default), BIG COVER (A), FULL WIDTH (B). Saved in word 1 bits 25-26. The screens without a library use FULL WIDTH.
 - **Cover:** the rounded copy in the stash is made at 192 or 256 pixels (columns 640 to 895 of rows 400 to 655) by the scaled blit in pieces, then fades in as before.
-- **Meters:** a loadable meter gets a box of at most 400 columns, centred (`MTR_BOX_MAX`): its arrays were sized for the handheld screen. It matters in FULL WIDTH and in the fullscreen view only. A mailbox address of a pack stays row * 512 + column; the host translates it, so existing packs run.
+- **Meters:** the eight shipped meters fill the docked width (608 in FULL WIDTH, 640 in fullscreen): their packs declare ABI 1.4, a minor that adds no call and only says that the pack takes a box wider than 400. A pack with a lower minor (another author's) gets at most 400 columns, centred (`MTR_BOX_MAX`, `act.wide`): its arrays may be sized for the handheld screen. Layered Wave draws cells of an even width above 400 columns, so its per-column arrays do not grow. A mailbox address of a pack stays row * 512 + column; the host translates it, so existing packs run.
 - **Grids:** five columns at 640, three at 400.
 
-Not done: meters wider than 400 columns (a new minor of the pack ABI), the cost of the larger cover's fade on hardware.
+- **Layered Wave in fullscreen** (handheld and docked, B-1519): the wave reaches 60% of the height; the rows outside it are only background, so a picture clears and presents the wave's rows alone.
+
+Not done: the cost of the wider meters measured on hardware, the cost of the larger cover's fade on hardware.

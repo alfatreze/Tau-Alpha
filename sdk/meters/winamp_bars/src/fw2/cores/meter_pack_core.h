@@ -28,11 +28,14 @@
 /* Versioned ABI: the u16 in the pack header is major << 8 | minor. A MAJOR change breaks packs (a field removed, reordered or resized, a call's meaning changed): old packs are refused. A MINOR change only APPENDS (a host table
  * entry, an mtr_in_t field): the firmware runs every pack whose minor is not above its own, because the pack never touches what it was not built against. A pack declares the minor it NEEDS (the highest appended entry it
  * uses: `#define MTR_PACK_NEEDS_MINOR n` in its source, default 0), not the firmware's current one, so it keeps running on firmware that predates later additions. sim/test_p2_meter_pack.py fails until the tracked
- * prefix fingerprints and the minor agree with the two structs. */
+ * prefix fingerprints and the minor agree with the two structs.
+ * Minor 4 appends nothing: it is a promise. A pack that declares it takes a box wider than 400 columns (the docked 16:9 picture: up to 640). A pack with a lower minor never gets one
+ * (MTR_PACK_WIDE_MINOR, act_from_row in fw2/ui/meters_packs.c): it was written for the 400-column screen and may size arrays by it, so it is drawn 400 wide in the middle. */
 #define MTR_PACK_ABI_MAJOR 1u
 #ifndef MTR_PACK_ABI_MINOR
-#define MTR_PACK_ABI_MINOR 3u
+#define MTR_PACK_ABI_MINOR 4u
 #endif
+#define MTR_PACK_WIDE_MINOR 4u
 #define MTR_PACK_ABI ((MTR_PACK_ABI_MAJOR << 8) | MTR_PACK_ABI_MINOR)
 #ifndef MTR_PACK_SCRATCH_ORG
 #define MTR_PACK_SCRATCH_ORG  0x00026C00u

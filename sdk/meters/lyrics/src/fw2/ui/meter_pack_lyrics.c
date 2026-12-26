@@ -5,7 +5,7 @@
  * by tools/player2/new_meter.py: see meter_pack_winamp_bars.c for the pattern. Build: tools/player2/pack_meter.py lyrics. */
 #define P2_PACK 1
 #include <stdint.h>
-#define MTR_PACK_NEEDS_MINOR 3
+#define MTR_PACK_NEEDS_MINOR 4                    /* a box up to 640 wide (ABI 1.4) */
 #include "meter_pack.h"
 #include "../cores/lyrics_row.h"
 #include "theme.h"

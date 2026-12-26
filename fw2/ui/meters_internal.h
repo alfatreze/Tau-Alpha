@@ -49,7 +49,7 @@
  * or a hang (cut by the watchdog within one tick) show within a second or two of drawing, a meter that fails on its first onset or first forced repaint shows within
  * a few seconds more, and a person who picks a meter and quits at once is still unlikely to be inside the window. */
 #define MTR_COMMIT_SECS 5u
-#define MTR_BOX_MAX 400u                                            /* the widest box a loadable meter gets: its arrays are sized for the handheld screen (the docked picture is 640 wide) */
+#define MTR_BOX_MAX 400u                                            /* the widest box a pack below ABI 1.4 gets: its arrays may be sized for the handheld screen (the docked picture is 640 wide) */
 #define MTR_NAME_LEN 24u                                            /* a TOC name field (1..23 characters and the NUL) */
 
 /* ---- ONE active-meter record (external meters P2.4): the only per-meter hot state is that of the meter on screen. Everything else about a row is read from the TOC copy in PSRAM when it is needed; what is remembered per row
@@ -60,7 +60,7 @@ typedef struct {
     /* the selected preset; edited since it was chosen; presets from METR or files (0: the meter's own); the preset FILE chosen (id + 1); the shipped slot 0..6 (7:
      * another meter: the statistics row); 1 while its preset files are in use */
     uint8_t pre, custom, user_n, want_id, slot, ext;
-    uint8_t wide;                                                   /* 1: may get a box wider than MTR_BOX_MAX (the built-in meter); a pack was written for the 400-column screen */
+    uint8_t wide;                                                   /* 1: may get a box wider than MTR_BOX_MAX (the built-in meter, a pack that declares ABI 1.4) */
     mb_t budget;                                                    /* the meter's own degrade level, from the draw commands it issues (cores/meter_budget_core.h) */
     char name[MTR_NAME_LEN];                                        /* a pack meter's name (from its TOC row); the built-in one reads meter_table */
 } act_t;

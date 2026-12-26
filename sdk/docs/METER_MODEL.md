@@ -15,7 +15,7 @@
 8. **Failure.** A tick over its cycle limit is a *strike* (three strikes, one forgiven for every 64 clean ticks, switch the meter off for the session); a tick that does not return is cut off by the hardware watchdog and the meter is struck out at once; a refused or struck-out meter is replaced by the built-in Winamp Bars. After a reset or watchdog while a meter was active, the next boot starts on Winamp Bars. A newly installed meter is never selected automatically ([TRUST.md](TRUST.md)).
 
 ## The rectangle
-The meter owns the rectangle `(in->x, in->y, in->w, in->h)` and never draws outside it. The player gives three today: Now Playing 368 x 122 at (16, 154), the Configure preview 360 x 100 at (20, 26), fullscreen 400 x 323 at (0, 0). Size yourself from `in->w` and `in->h`, not from these numbers. The suite also runs your meter in a 120 x 40 and a 16 x 8 box and warns when it draws outside them.
+The meter owns the rectangle `(in->x, in->y, in->w, in->h)` and never draws outside it. The player gives three today: Now Playing 368 x 122 at (16, 154), the Configure preview 360 x 100 at (20, 26), fullscreen 400 x 323 at (0, 0). On a docked Pocket the picture is 640 wide: a meter that declares `"abi": "1.4"` then gets up to 640 x 323, any other meter is drawn 400 wide in the middle. Declare it only when every array sized by the width holds 640 columns; the suite then runs the wide boxes too. Size yourself from `in->w` and `in->h`, not from these numbers. The suite also runs your meter in a 120 x 40 and a 16 x 8 box and warns when it draws outside them.
 
 ## Memory
 | What | Where | Size |

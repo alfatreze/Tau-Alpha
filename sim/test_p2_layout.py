@@ -21,8 +21,7 @@ OK = {("fw2/gfx/gfx.h", "#define GFX_W 400u"): "the one place the width is a num
       ("fw2/ui/nowplaying.c", "{  8u,  8u, 128u, 152u, 240u,"): "the handheld row of the layout table, compared with ui_consts.h and regions.h below",
       ("fw2/ui/meters_internal.h", "#define MTR_BOX_MAX 400u"): "the widest box of a loadable meter, not a position",
       ("fw2/ui/layered_wave.inc", "LW_HMAX >= 400u + 4u"): "the history ring's size, not a position; checked again with the wide layout",
-      ("fw2/ui/layered_wave.inc", "MV_LAYERED_WAVE(RES), 16, 400)"): "the most columns the ring holds (the meter's own setting), not a position",
-      ("fw2/ui/layered_wave.inc", "uint8_t sc_ph[400]"): "one entry per column of the ring, the same limit"}
+      ("fw2/ui/layered_wave.inc", "MV_LAYERED_WAVE(RES), 16, 400)"): "the most columns the ring holds (the meter's own setting), not a position"}
 used = set()
 for d in ("fw2/ui", "fw2/gfx"):
     for p in sorted((R / d).iterdir()):
@@ -65,5 +64,6 @@ for i, r in enumerate(rows[1:], 1):
         chk(x + w <= 640 and y + h <= 332, f"layout {i}: {a} leaves the picture or runs into the footer")
         for b, (X, Y, W, H) in box.items(): chk(a >= b or x + w <= X or X + W <= x or y + h <= Y or Y + H <= y, f"layout {i}: {a} and {b} overlap")
 g = (R / "fw2/gfx/gfx.h").read_text()
-chk("#define P2_WIDE 0" in g and re.search(r"#else\n#define GFX_W 400u\n#define GFX_STRIDE 512u\n#endif", g), "the default build is the 400-wide one")
+chk("#define P2_WIDE 0" in g and re.search(r"#else\n#define GFX_W 400u\n#define GFX_STRIDE 512u\n#endif", g), "the header alone is the 400-wide screen (the host tests); fw2/build.sh decides for the player")
+chk('WIDE="${WIDE:-1}"' in (R / "fw2/build.sh").read_text(), "the player is built for the docked picture unless WIDE=0 is asked for")
 print("\n".join(bad) if bad else "PASSED: fw2/ui and fw2/gfx have no fixed 400-pixel positions; the handheld layout is unchanged"); print("FAILED" if bad else "", end=""); sys.exit(bool(bad))

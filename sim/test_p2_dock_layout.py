@@ -61,4 +61,14 @@ check("the wide build at 400: the handheld grids", b[1] == a[1], b)
 check("the wide build at 640: five columns, 20 themes and 15 meters on a page, every step right", b[2] == "cols 5 themes 20 meters 15 bad 0", b)
 g = (R / "fw2/cores/grid_core.h").read_text(); s = "sel / MG_COLS, last"; assert s in g
 check("control: a grid that steps by three columns at 640 is caught", run(1, core=g.replace(s, "sel / 3u, last"))[2].split()[-1] != "0")
+# a pack gets the docked width only when it says it can take it (ABI 1.4): every shipped one does, and the arrays sized by the width hold 640 columns
+import re
+rd = lambda f: (R / f).read_text()
+core, packs, tick = rd("fw2/cores/meter_pack_core.h"), rd("fw2/ui/meters_packs.c"), rd("fw2/ui/meters_tick.c")
+wide = int(re.search(r"#define MTR_PACK_WIDE_MINOR (\d+)u", core).group(1))
+check("a pack below the wide minor stays 400 wide, in the middle", "act.wide = (uint8_t)((r->abi & 0xFFu) >= MTR_PACK_WIDE_MINOR);" in packs and "!act.wide && bw > MTR_BOX_MAX ? MTR_BOX_MAX : bw" in tick)
+for k in ("winamp_bars", "winamp_scope", "vu_master", "chladni", "layered_wave", "waterfall_grid", "sound_map", "lyrics"):
+    m = re.search(r"#define MTR_PACK_NEEDS_MINOR (\d+)", rd("fw2/ui/meter_pack_%s.c" % k)); check("%s takes the docked width" % k, m and int(m.group(1)) == wide, m and m.group(0))
+num = lambda f, n: int(re.search(r"#define %s\s+(\d+)u" % n, rd(f)).group(1))
+check("the grids hold every cell of 640 x 323 at the smallest cell", num("fw2/ui/meter_waterfall_grid.c", "WF_COLS") >= 640 // 6 and num("fw2/ui/meter_sound_map.c", "SMP_COLS") >= 640 // 6 and num("fw2/ui/meter_sound_map.c", "SMP_HIST") >= 640 // 6)
 print("PASSED" if not fails else "FAILED"); sys.exit(bool(fails))

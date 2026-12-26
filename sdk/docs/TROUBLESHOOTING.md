@@ -11,7 +11,7 @@
 | `meter.json has no 'author'` ... | a missing field | [MANIFEST.md](MANIFEST.md) |
 | `source file src/x.c does not exist` | `sources` lists a missing file | fix the list |
 | `the project has no LICENSE file` | a package must carry its licence | add `LICENSE` |
-| `abi 1.3 in meter.json ... this SDK knows ABI 1.0 to 1.2` | a newer ABI than this SDK | update the SDK |
+| `abi 1.5 in meter.json ... this SDK knows ABI 1.0 to 1.4` | a newer ABI than this SDK | update the SDK |
 | compiler errors | your C | the first message is the one to read |
 
 ## The player's refusal codes

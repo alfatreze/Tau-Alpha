@@ -3,6 +3,7 @@
 /* Chladni as a loadable meter pack: meter_chladni.c included unchanged under P2_PACK (see meter_pack_winamp_bars.c). The figure maths (chladni_core.h) and its tables are in the slot; the figure state (about
  * 2.7 KB) is the working state in the on-chip scratch. The plane is written through the host's mailbox calls and drawn with its scaled blit. Build: tools/player2/pack_meter.py chladni. */
 #define P2_PACK 1
+#define MTR_PACK_NEEDS_MINOR 4                    /* ABI 1.4: a box up to 640 wide (the docked picture) */
 #include <stdint.h>
 #include "meter_pack.h"
 #include "theme.h"

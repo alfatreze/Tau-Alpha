@@ -292,7 +292,8 @@ static const char *dyn_str(uint32_t m, uint32_t id, int32_t choice, char *buf, u
 }
 static void act_from_row(const mb_row_t *r)                       /* the pack meter of this TOC row is about to become the meter on screen: its name, limits, parameter count and identity from the TOC alone (no pack is read) */
 {
-    act.hash = r->id_hash; act.cmds = r->cmds; act.cyc = r->max_cycles; act.off = act.len = 0u; act.np = r->nparams; act.rev = r->params_rev; act.wide = 0u;
+    act.hash = r->id_hash; act.cmds = r->cmds; act.cyc = r->max_cycles; act.off = act.len = 0u; act.np = r->nparams; act.rev = r->params_rev;
+    act.wide = (uint8_t)((r->abi & 0xFFu) >= MTR_PACK_WIDE_MINOR);
     act.slot = (uint8_t)slot_of_hash(r->id_hash); act.mid = (uint16_t)mid_of_slot(act.slot);
     act.pre = act.custom = act.user_n = act.want_id = act.ext = 0u; mb_reset(&act.budget);
     for (uint32_t i = 0; i < sizeof act.name; i++) act.name[i] = i < sizeof r->name ? r->name[i] : 0;

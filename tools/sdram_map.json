@@ -128,6 +128,23 @@
       ]
     },
     {
+      "name": "waterfall entering-row plane, the docked part",
+      "rows": [
+        722,
+        735
+      ],
+      "cols": [
+        400,
+        640
+      ],
+      "const": [
+        "fw2/ui/meter_waterfall_grid.c",
+        "WF_PLANE_Y",
+        722
+      ],
+      "wide_only": true
+    },
+    {
       "name": "meter previews",
       "rows": [
         740,

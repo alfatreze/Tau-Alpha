@@ -124,7 +124,7 @@ with tempfile.TemporaryDirectory() as td:
     o = run(exe, "user %s\nboot\nselect 1\ntick 0\nstate\n" % p); s = state(o)
     check("a pack not linked for the window (origin) is refused (E15)", s["cur"] == 0 and s["err"] == 15 and "F" not in o, str(s))
     def abi_up(es):
-        es = list(es); e = es[1]; pk = bytearray(e.pack); pk[4] = 4; es[1] = mb.Entry(**{**e.__dict__, "pack": bytes(pk)}); return es
+        es = list(es); e = es[1]; pk = bytearray(e.pack); pk[4] = 9; es[1] = mb.Entry(**{**e.__dict__, "pack": bytes(pk)}); return es
     o = run(exe, "user %s\nboot\nstate\n" % bin_of(KEYS, "abi.bin", abi_up)); s = state(o)
     check("a pack that needs an ABI above the firmware's: its row is not available (listed as absent), the others are, the bin is not refused", s["present"] == [1, 0, 1, 1] and s["mtoc_err"] == 0, str(s))
     def tau_up(es):

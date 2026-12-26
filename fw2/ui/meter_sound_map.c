@@ -16,7 +16,7 @@
 #include "../cores/audio_stats_core.h"
 #include "meter_grid.h"
 #include "../cores/histring_core.h"
-#define SMP_COLS 66u                                        /* the most cells the fullscreen box holds at the smallest cell */
+#define SMP_COLS 106u                                       /* the most cells the docked fullscreen box (640 wide) holds at the smallest cell */
 #define SMP_ROWS 53u
 #define SMP_HIST 128u                                       /* a memory ring: samples (a multiple of 4) */
 #define SMP_LABEL_W 50u                                     /* the character map's label column */

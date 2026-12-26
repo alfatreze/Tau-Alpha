@@ -24,6 +24,14 @@ src = root / "dist"
 # The old player's variants (profile, diagnostic, tempo, --release-diagnostic) called the retired fw/build.sh and were removed (B-1316).
 KIND, DEFAULT_NOTE = "Player 2 build (new player, docs/specs/reference/PLAYER_V2_SPEC.md)", "new player, S2 platform page"
 
+def fit_macros(rbf):
+    """the macros of the bitstream's fit manifest (<rbf>.json), None when there is none"""
+    f = Path(str(rbf) + ".json") if rbf else None
+    return json.loads(f.read_text()).get("macros", []) if f is not None and f.is_file() else None
+def wide_firmware(macros, dist_video):
+    """1 when the bitstream has the 1,024-word draw engine, so the firmware must be the WIDE=1 build. No manifest: dist/'s bitstream, which has it when dist/'s video.json has the docked scaler mode."""
+    if macros is not None: return int("TAU_WIDE_DRAW" in macros)
+    return int(len(dist_video["video"]["scaler_modes"]) > 1)
 def wants_packs(build_flags):
     """a build with PACKS=1 carries the meter bins: data slot 9 (tau-packs.bin, shipped, core-specific) and slot 10 (tau-meters.bin, the user's, never shipped)"""
     return "PACKS=1" in (build_flags or "")
@@ -62,7 +70,7 @@ def main():
                     "0x30000000) and ships a ZEROED seed file in Saves/<platform>/<core>/ (the installer creates it when missing and never overwrites it). Needs a Diagnostic Build (DIAG=1) and a bitstream built with TAU_SAVE")
     ap.add_argument("--slot128-probe", action="store_true", help="a TEST package for the 128 KiB nonvolatile slot (0.9 user-state file, RTL_BUNDLE_0_9.md section 1a): data slot 12, tau-slot-probe.bin, 131,072 bytes at 0x50000000, a zeroed seed file. Needs --rbf with a fit manifest that lists TAU_SLOT128; read the result with tools/decode_slot_probe.py")
     ap.add_argument("--dock-probe", action="store_true", help="a TEST package for the docked 16:9 raster (RTL_BUNDLE_0_9.md R2, DOCKED_16_9_SPEC.md section 8): video.json gets ONE scaler mode, 640 x 360, aspect 16:9, and the core shows tau_dock_probe's test picture on it (the Pocket's own screen too). Needs --rbf with a fit manifest that lists TAU_DOCKPROBE and TAU_VID24")
-    ap.add_argument("--wide-raster", action="store_true", help="the one 24 MHz raster for both screens (DOCKED_16_9_SPEC.md section 10): video.json gets TWO scaler modes, slot 0 = 400 x 360 10:9 (handheld), slot 1 = 640 x 360 16:9 (docked). Needs --rbf with a fit manifest that lists TAU_WIDE_RASTER and TAU_VID24")
+    ap.add_argument("--wide-raster", action="store_true", help="the one 24 MHz raster for both screens (DOCKED_16_9_SPEC.md section 10): video.json gets TWO scaler modes, slot 0 = 400 x 360 10:9 (handheld), slot 1 = 640 x 360 16:9 (docked). On by itself when the fit manifest of --rbf lists TAU_WIDE_RASTER")
     ap.add_argument("--user-state-no-seed", action="store_true", help="with --user-state: parameters 0x22 and no seed file (a release; an update must never carry a file over the user's)")
     ap.add_argument("--user-state", action="store_true", help="declare the user-state file (data slot 12, tau-user.bin, 128 KiB; 0.9 favorites). Needs --rbf whose fit manifest lists TAU_USERSLOT")
     ap.add_argument("--userslot-probe", action="store_true", help="a TEST package for the PSRAM-backed user-state slot (RTL_BUNDLE_0_9.md R5): data slot 12, tau-slot-probe.bin, 131,072 bytes at 0x50000000, seeded with the fixed pattern of tools/decode_userslot_probe.py; the file must come back identical after a Quit. Needs --rbf with a fit manifest that lists TAU_USERSLOT")
@@ -87,7 +95,7 @@ def main():
 
     rom = root / "work/diagnostics/player2/tau.rom"
     if args.build_flags is not None:
-        env = dict(os.environ)
+        env = dict(os.environ); flags = {}
         for kv in args.build_flags.split(","):
             kv = kv.strip()
             if not kv:
@@ -95,7 +103,13 @@ def main():
             if "=" not in kv:
                 sys.exit(f"--build-flags: '{kv}' is not KEY=VAL")
             k, v = kv.split("=", 1)
-            env[k.strip()] = v.strip()
+            env[k.strip()] = flags[k.strip()] = v.strip()
+        # the firmware and the bitstream refuse each other when one has 1,024-word rows and the other has not: the bitstream decides
+        fit = args.rbf if args.rbf is None or args.rbf.is_absolute() else root / args.rbf
+        want = wide_firmware(fit_macros(fit), json.loads((root / "dist/Cores/alfatreze.TAU/video.json").read_text()))
+        if "WIDE" in flags and flags["WIDE"] != str(want):
+            sys.exit(f"--build-flags WIDE={flags['WIDE']} does not go with this bitstream (it needs WIDE={want}): leave WIDE out")
+        env["WIDE"] = str(want)
         print(f"building player2 ({args.build_flags}) ...", file=sys.stderr)
         r = subprocess.run(["bash", "fw2/build.sh"], cwd=root, env=env)
         if r.returncode != 0:
@@ -142,8 +156,7 @@ def main():
     mac_wr = json.loads(Path(str(rbf) + ".json").read_text()).get("macros", []) if args.rbf and Path(str(rbf) + ".json").is_file() else []
     if args.wide_raster and (args.dock_probe or not {"TAU_WIDE_RASTER", "TAU_VID24"} <= set(mac_wr)):
         sys.exit("--wide-raster needs --rbf with its fit manifest (<rbf>.json) that lists TAU_WIDE_RASTER and TAU_VID24, and no --dock-probe")
-    if "TAU_WIDE_RASTER" in mac_wr and not args.wide_raster:
-        sys.exit("this bitstream has the wide raster and asks for scaler slot 1 when docked: package it with --wide-raster")
+    if "TAU_WIDE_RASTER" in mac_wr: args.wide_raster = True      # it asks for scaler slot 1 when docked
     if args.user_state:
         if args.slot128_probe or args.userslot_probe: sys.exit("--user-state and the slot probes all use data slot 12: pick one")
         man_st = Path(str(rbf) + ".json") if args.rbf else None

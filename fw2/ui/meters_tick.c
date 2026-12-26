@@ -109,7 +109,11 @@ void meters_tick(int allowed)
     if (meter_stats.cmds_last > meter_stats.cmds_max) meter_stats.cmds_max = meter_stats.cmds_last;
     meter_stats.compose_cyc = 0;
     if (!in.force) meter_cost_note(act.slot, meter_stats.cmds_last);                       /* before the compose copy: the tick's own cost */
-    if (comp) { const uint32_t c0 = cycles(); gfx_compose_present(bx, by, bw, bh); meter_stats.compose_cyc = cycles() - c0; }
+    if (comp) {                                                    /* only the rows it wrote: the rest is what is shown already */
+        const uint32_t c0 = cycles(), y0 = (rows >> 16) > by ? rows >> 16 : by, y1 = (rows & 0xFFFFu) < by + bh ? rows & 0xFFFFu : by + bh;
+        gfx_compose_present(bx, y0, bw, y1 > y0 ? y1 - y0 : 0u);
+        meter_stats.compose_cyc = cycles() - c0;
+    }
     const uint32_t spent = cycles() - t;
     meter_stats.ticks++; meter_stats.last_cyc = spent;
     const uint32_t sr = act.slot < 8u ? act.slot : 7u;            /* the statistics row of a shipped meter (slot 0..7); any other meter shares the last */

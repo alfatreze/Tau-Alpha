@@ -18524,3 +18524,19 @@ Evidence: HOST and the software model. Not run on a Pocket (TAU DEV 282 is the b
 - Model, before against after: 114 pictures on the handheld build and 114 docked, none differ.
 - `make test-host-fast`: 283 lines, one failure, the pinned `dist/` baseline of B-1515, not related.
 - The timing of the wide engine is accepted with seed 1 (D-T42).
+
+## B-1519 (2026-12-26): the shipped meters fill the docked picture, and Layered Wave is lower in fullscreen (branch rtl-0.9)
+**Evidence: host tests, the SDK's conformance suite and a software model of the player. NOT run on a Pocket.** Owner: "go head with wide", and "for layered wave we should adjust how much of the screen it draws at fullscreen ... the max height it reaches".
+- **Pack ABI 1.4.** It adds no call and no field: a pack that declares it takes a box wider than 400 columns. The firmware gives the docked width (608 or 640) to such a pack and keeps every other one 400 wide in the middle (`act_from_row`). The eight shipped packs declare it, so they need this firmware; the player ships them itself. A meter collection package built from this tree is refused by v0.8.0 and older ("needs another ABI").
+- Waterfall and Sound Map hold 107 and 106 columns of cells (67 and 66 before); on-chip scratch use 3.7 KB and 3.1 KB of the 4 KB. The waterfall's entering-row plane uses stash columns up to 640 (register updated). Lyrics rows hold 127 bytes. Layered Wave uses cells of an even width above 400 columns, so smoothing and blending work there without larger arrays.
+- **Layered Wave in fullscreen:** the wave reaches 96 rows each side of the middle (161 before), about 60% of the box, handheld and docked. Only those rows are cleared.
+- **Composed meters:** the copy to the shown buffer takes only the rows the tick wrote. By pixel count a fullscreen Layered Wave picture clears and copies about a quarter less; the time saved is not measured.
+- Model: 1,296 pictures over time, every meter and preset. Old firmware against new with the same packs: 0 differ. Handheld, old packs against new: only Layered Wave in fullscreen differs. Clearing the band against clearing the whole box: 0 differ, handheld and docked.
+- SDK: `TAU_METER_ABI_MINOR` 4, the suite runs 640 x 323 and 608 x 122 boxes for a meter that declares 1.4; no shipped meter draws outside its box in any preset. Estimated cost at 640 against 400: up to 1.6 times for Waterfall's still modes and Sound Map, about the same for the others. With very loud input Waterfall's FINE GRID goes over its command ceiling (it did at 400 too), and then draws with less detail.
+- The software model cut a pack's box sizes at 511 columns, so the wide waterfall stood still in it; the firmware never did. Fixed in the model (`work/screens`, not in the repository).
+
+## B-1520 (2026-12-26): the docked 16:9 player is the default 0.9 build (branch rtl-0.9)
+**Evidence: host tests. The Diagnostic Build of the wide player ran on a Pocket and a Dock (B-1517); the normal build (`DIAG=0`) has not run there yet.**
+- `fw2/build.sh` builds `WIDE=1` unless told otherwise.
+- `tools/package_dev_build.py`, and `tools/make_release.py` through it, take the firmware width and the two scaler modes from the bitstream's fit manifest, and refuse a `WIDE` that does not go with it. `sim/test_package_wide.py`.
+- `dist/` still holds the v0.8.0 bitstream; the release step replaces it. The 0.9 candidate is `work/dockdraw-s1` (D-T42).

@@ -19,7 +19,7 @@
 #include <stddef.h>
 
 #define TAU_METER_ABI_MAJOR 1u
-#define TAU_METER_ABI_MINOR 3u                 /* what this header describes; a meter's "abi" in meter.json is the minor it needs (0 to 3) */
+#define TAU_METER_ABI_MINOR 4u                 /* what this header describes; a meter's "abi" in meter.json is the minor it needs (0 to 4; 4 adds no call: it says the meter takes a box wider than 400) */
 #define MTR_BANDS 16u                          /* spectrum bands in mtr_in_t.spec */
 #define MTR_STATS 4u                           /* words in the stats array the meter may publish */
 #define MTR_MAX_PARAMS 48u                     /* parameters per meter */
@@ -45,7 +45,7 @@ typedef struct {
     uint8_t stats_ok;             /* [1.1] 1 when the hardware statistics block is present (rms_l, rms_r, corr and crest are real) */
 } mtr_in_t;
 
-/* The host table. Every call is made through a function pointer the player filled in. Coordinates are pixels of the 400 x 360 screen; colours are RGB565. */
+/* The host table. Every call is made through a function pointer the player filled in. Coordinates are pixels of the screen, 400 x 360, or 640 x 360 on a docked Pocket for a meter that declares "abi": "1.4"; colours are RGB565. */
 typedef struct {
     uint32_t         abi;                                                   /* [1.0] the player's ABI: major << 8 | minor */
     void           (*rect)(uint32_t x, uint32_t y, uint32_t w, uint32_t h, uint16_t colour);   /* [1.0] fill a rectangle (one engine command); the player clips it around fullscreen exclusions */

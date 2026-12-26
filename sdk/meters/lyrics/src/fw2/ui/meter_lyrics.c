@@ -26,7 +26,7 @@ static void lyr_tick(const mtr_in_t *in)
     const uint32_t mid = (rows - 1u) / 2u, top = in->y + (in->h - rows * LYR_H) / 2u;
     if (in->force) { gfx_rect(in->x, in->y, in->w, in->h, in->bg); for (uint32_t i = 0; i < LYR_ROWS; i++) drawn[i] = 0; }
     for (uint32_t i = 0; i < rows; i++) {
-        char t[64];
+        char t[128];                                       /* a docked row is 612 px: about 75 letters, or 38 CJK characters of three bytes */
         t[0] = 0;
         const uint32_t r = lyrics_row((int32_t)i - (int32_t)mid, in->w - 28u, t, sizeof t);   /* 16: gfx drops a glyph that starts in the last 16 px; 12: the marker's room */
         const uint16_t col = (r & (LYR_F_CURRENT | LYR_F_PLAIN)) ? UI_WHITE : UI_DIM;     /* the sung line is text with an accent marker: no accent has to read as text */

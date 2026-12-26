@@ -116,7 +116,7 @@ with tempfile.TemporaryDirectory() as td:
     check("a hidden row is skipped by the list and its flags say not visible, not selectable (flags 0)", lst(o) == "list 6: 0 1 2 4 5 6" and flg(o)[0].split()[2:4] == ["3", "0"], o)
     cs = [l for l in o if l.startswith("cur ")]
     check("... X from row 2 goes to 4", cs[-2:] == ["cur 4", "cur 5"], cs)
-    def abi_up(es): es[2].pack = bytearray(es[2].pack); es[2].pack[4] = 4; es[2].pack = bytes(es[2].pack)
+    def abi_up(es): es[2].pack = bytearray(es[2].pack); es[2].pack[4] = 9; es[2].pack = bytes(es[2].pack)
     def tau_up(es): es[4].tau_min = 0x7F00
     un = binf(mod(shipped, lambda es: (abi_up(es), tau_up(es))), "una.bin")
     o = run(exe, "user %s\nboot\nlist\nflags 2\nflags 4\nselect 2\nstate\nwalk 7\n" % un); s = state(o)
