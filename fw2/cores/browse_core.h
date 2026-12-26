@@ -1,22 +1,27 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright 2026 alfatreze
 /* fw2/cores/browse_core.h -- Player 2 library browser navigation (spec section 11): a stack of list levels (Home > Artists > Albums of > Tracks of ..., Home > Albums > Tracks of, Home > Tracks,
- * Home > Playlists > Tracks of) with a selection and a scroll window per level. Pure: the library is reached through two callbacks, so the same code is host-tested against a synthetic
- * library (sim/test_p2_browse.py) and drives the real one on the device. Invariants (checked): the selection is always inside the visible window, the window never runs past the end,
+ * Home > Playlists > Tracks of, Home > Favorites) with a selection and a scroll window per level. Pure: the library is reached through two callbacks, so the same code is host-tested against a
+ * synthetic library (sim/test_p2_browse.py) and drives the real one on the device. Invariants (checked): the selection is always inside the visible window, the window never runs past the end,
  * Back restores the parent's selection exactly, up/down wrap. */
 #ifndef BROWSE_CORE_H
 #define BROWSE_CORE_H
 #include <stdint.h>
-enum { BK_HOME = 0, BK_ARTISTS, BK_ALBUMS, BK_ALBUMS_OF, BK_TRACKS_OF, BK_TRACKS, BK_LISTS, BK_TRACKS_LIST };
+enum { BK_HOME = 0, BK_ARTISTS, BK_ALBUMS, BK_ALBUMS_OF, BK_TRACKS_OF, BK_TRACKS, BK_LISTS, BK_TRACKS_LIST, BK_FAVS, BK_MOST, BK_RECENT, BK_ULIST };
+/* a child of BK_LISTS: an index playlist is its number; a user playlist carries BL_USER; the last row may be BL_NEW ("+ NEW PLAYLIST") */
+#define BL_USER 0x10000u
+#define BL_NEW  0x20000u
 typedef struct {
     uint32_t (*count)(uint8_t kind, uint32_t parent);                   /* rows of a level */
     uint32_t (*child)(uint8_t kind, uint32_t parent, uint32_t pos);     /* the id behind row `pos`: artist, album, track or playlist id */
 } br_ops_t;
 typedef struct { uint8_t kind; uint32_t parent; uint32_t sel, top, count; } br_lv_t;
 #define BR_DEPTH 4u
+#define BR_ITEM_NOW 8u
 typedef struct { br_lv_t st[BR_DEPTH]; uint8_t depth; uint8_t rows; } br_t;
 /* What Enter did. BR_PLAY carries the level it was pressed on (kind/parent) and the row, for the caller to build a queue from. BR_SHUFFLE_ALL is the Home action row. */
-typedef enum { BR_NONE = 0, BR_PUSHED, BR_PLAY, BR_SHUFFLE_ALL } br_act_t;
+/* BR_NOW: the now playing row; the caller opens what is playing with br_push. */
+typedef enum { BR_NONE = 0, BR_PUSHED, BR_PLAY, BR_SHUFFLE_ALL, BR_NEWLIST, BR_NOW } br_act_t;
 typedef struct { br_act_t act; uint8_t kind; uint32_t parent, pos, id; } br_result_t;
 
 static inline br_lv_t *br_cur(br_t *b) { return &b->st[b->depth]; }
@@ -62,6 +67,15 @@ static inline int br_back(br_t *b)
     b->depth--;
     return 1;
 }
+/* open a level below the current one with row `sel` under the cursor; 0 when the stack is full */
+static inline int br_push(br_t *b, const br_ops_t *o, uint8_t kind, uint32_t parent, uint32_t sel)
+{
+    if (b->depth + 1u >= BR_DEPTH) return 0;
+    b->depth++;
+    br_open(b, o, kind, parent);
+    br_cur(b)->sel = sel; br_fix(b);
+    return 1;
+}
 static inline br_result_t br_enter(br_t *b, const br_ops_t *o)
 {
     br_result_t r = { BR_NONE, 0, 0, 0, 0 };
@@ -70,20 +84,21 @@ static inline br_result_t br_enter(br_t *b, const br_ops_t *o)
     r.kind = l->kind; r.parent = l->parent; r.pos = l->sel;
     uint8_t next = 0xFF; uint32_t par = 0;
     switch (l->kind) {
-    case BK_HOME:
-        if (l->sel == 0u) next = BK_ARTISTS; else if (l->sel == 1u) next = BK_ALBUMS; else if (l->sel == 2u) next = BK_TRACKS;
-        else if (l->sel == 3u) { r.act = BR_SHUFFLE_ALL; return r; }
-        else next = BK_LISTS;
-        break;
+    case BK_HOME: {                                        /* child = the item: 0 artists, 1 albums, 2 tracks, 3 shuffle all, 4 playlists, 5 favorites, 6 most played, 7 recent, 8 now playing */
+        const uint32_t item = o->child(BK_HOME, 0, l->sel);
+        if (item == BR_ITEM_NOW) { r.act = BR_NOW; return r; }
+        if (item == 3u) { r.act = BR_SHUFFLE_ALL; return r; }
+        next = item == 0u ? BK_ARTISTS : item == 1u ? BK_ALBUMS : item == 2u ? BK_TRACKS : item == 5u ? BK_FAVS : item == 6u ? BK_MOST : item == 7u ? BK_RECENT : BK_LISTS;
+        break; }
     case BK_ARTISTS:    next = BK_ALBUMS_OF;  par = o->child(l->kind, l->parent, l->sel); break;
     case BK_ALBUMS:
     case BK_ALBUMS_OF:  next = BK_TRACKS_OF;  par = o->child(l->kind, l->parent, l->sel); break;
-    case BK_LISTS:      next = BK_TRACKS_LIST; par = o->child(l->kind, l->parent, l->sel); break;
+    case BK_LISTS:      par = o->child(l->kind, l->parent, l->sel);
+        if (par & BL_NEW) { r.act = BR_NEWLIST; return r; }
+        next = (par & BL_USER) ? BK_ULIST : BK_TRACKS_LIST; par &= 0xFFFFu; break;
     default:            r.act = BR_PLAY; r.id = o->child(l->kind, l->parent, l->sel); return r;      /* a track row */
     }
-    if (b->depth + 1u >= BR_DEPTH) return r;
-    b->depth++;
-    br_open(b, o, next, par);
+    if (!br_push(b, o, next, par, 0u)) return r;
     r.act = BR_PUSHED; r.kind = next; r.parent = par;
     return r;
 }

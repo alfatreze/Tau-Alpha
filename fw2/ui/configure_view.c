@@ -19,7 +19,7 @@
 #define BG   UI_BG_SCREEN
 #define PREV_X 20u
 #define PREV_Y 26u
-#define PREV_W 360u
+#define PREV_W (GFX_W - 40u)
 #define PREV_H 100u
 #define LIST_Y 134u
 #define ROW_H  24u
@@ -40,7 +40,7 @@ static void rebuild(void) { cf_build(&cf, (const cf_pd_t *)def()->pd, def()->np,
 static void paint_all(void)
 {
     gfx_rect(0, 0, GFX_W, GFX_H, BG);
-    char t[32] = "CONFIGURE: "; uint32_t n = 11; for (const char *s = def()->name; *s && n < 30u; s++) t[n++] = *s; t[n] = 0;
+    char t[56]; uint32_t n = 0; for (const char *h = gfx_str("CONFIGURE: "); *h && n < 30u; h++) t[n++] = *h; for (const char *s = def()->name; *s && n < 54u; s++) t[n++] = *s; t[n] = 0;
     gfx_text(20, 4, t, UI_ACCENT, BG);
     meters_enter(PREV_X, PREV_Y, PREV_W, PREV_H);
     dirty = 1;
@@ -95,13 +95,13 @@ void configure_view_draw_list(void)
         const uint32_t i = cf.top + k, y = LIST_Y + k * ROW_H;
         if (i >= cf.n) { gfx_rect(0, y, GFX_W, ROW_H, BG); continue; }
         const int on = i == cf.sel; const uint16_t bg = on ? UI_ACCENT : BG, fg = on ? UI_ON_ACCENT : UI_WHITE, dm = on ? UI_ON_ACCENT : UI_DIM;
-        const uint8_t id = cf.rows[i]; const char *label; char v[20] = "", lb[24], cv[24];
-        if (id == CF_PRESET) { label = "PRESET"; const char *s = meters_preset_name(); uint32_t n = 0; while (*s && n < 18u) v[n++] = *s++; v[n] = 0; }
+        const uint8_t id = cf.rows[i]; const char *label; char v[40] = "", lb[24], cv[24];
+        if (id == CF_PRESET) { label = "PRESET"; const char *s = gfx_str(meters_preset_name()); uint32_t n = 0; while (*s && n < 38u) v[n++] = *s++; v[n] = 0; }
         else if (id == CF_RESET) label = "RESET TO PRESET";
         else {
             const mpd_t *p = &d->pd[id]; label = meters_param_label(meter, id, lb, sizeof lb); const uint32_t val = d->mv[id];
             if (p->type == 3u) { v[0] = 0; }
-            else if (p->type == 2u) { v[0] = val ? 'O' : 'O'; v[1] = val ? 'N' : 'F'; v[2] = val ? 0 : 'F'; v[3] = 0; }
+            else if (p->type == 2u) { const char *s = gfx_str(val ? "ON" : "OFF"); uint32_t n = 0; while (*s && n < 38u) v[n++] = *s++; v[n] = 0; }
             else if (p->type == 1u) { const char *s = meters_param_choice(meter, id, val < p->nval ? val : 0u, cv, sizeof cv); uint32_t n = 0; while (*s && n < 18u) v[n++] = *s++; v[n] = 0; }
             else put_num(v, val);
         }

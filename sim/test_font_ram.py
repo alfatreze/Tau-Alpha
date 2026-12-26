@@ -20,7 +20,7 @@ def check(name, ok, extra=""):
 RAM_V = ROOT / "src/fpga/core/font_ram.v"
 def atlas():
     w = load_font_words(RAM_V)
-    assert len(w) == 6112, len(w)
+    assert len(w) == 6144, len(w)          # 191 Latin-1 glyphs and the star (glyph 191)
     for k in range(32): w[1056 + k] = (0x13579BDF ^ ((k * 0x01010101) & 0xFFFFFFFF)) & 0xFFFFFFFF
     for k in range(32): w[6080 + k] = (0xF0E1D2C3 + k * 0x00010203) & 0xFFFFFFFF
     return w
@@ -31,6 +31,9 @@ def reference():
     r.font_words = atlas()
     for addr, code in ((96, 0x41), (112, 0xFF), (128, 0xE9)): r.char(addr, code, 0xFFFF, 0x0000, 0, 0, latin1=True)
     r.char(144, 0x41, 0xFFFF, 0x0000, 0, 0, light=True, latin1=True)   # the light weight table on the patched 'A' (intermediate coverage)
+    r.char(160, 0x80, 0xFFFF, 0x0000, 0, 0, latin1=True)               # the star from the power-up image (its words are not patched yet)
+    r.font_words = [*r.font_words[:6112], *((0x2468ACE0 ^ (k * 0x00030507)) & 0xFFFFFFFF for k in range(32))]   # the CPU patches the star words (the earlier patches are kept)
+    r.char(176, 0x80, 0xFFFF, 0x0000, 0, 0, latin1=True)               # the star again: the patched words
     return r.mem
 def run(mut=None):
     BUILD.mkdir(parents=True, exist_ok=True)
@@ -48,10 +51,11 @@ bad = [(a, exp.get(a), act.get(a)) for a in sorted(set(exp) | set(act)) if exp.g
 check(f"the RTL scene equals the reference renderer exactly ({len(act)} words: ASCII, Latin-1, blank codes, two patched glyphs)", not bad, bad[:3])
 check("the patched 'A' differs from the power-up 'A' (the write port really changed the picture)", any(exp[96 + r * 512 + c] != exp[r * 512 + c] for r in range(16) for c in range(16)))
 check("e-acute drawn before and after the patches is identical (the other glyphs were not disturbed)", all(exp[16 + r * 512 + c] == exp[128 + r * 512 + c] for r in range(16) for c in range(16)))
+check("the star (code 0x80) draws ink from the power-up image, and different ink after the CPU patched words 6112..6143", any(exp[160 + r * 512 + c] != 0 for r in range(16) for c in range(16)) and any(exp[160 + r * 512 + c] != exp[176 + r * 512 + c] for r in range(16) for c in range(16)))
 check("the blank codes (0x7F, 0x9F) draw only the background", all(exp[64 + r * 512 + c] == 0 and exp[80 + r * 512 + c] == 0 for r in range(16) for c in range(16)))
 r = subprocess.run([sys.executable, str(ROOT / "tools/gen_font_atlases.py"), "--check"], capture_output=True, text=True)
 check("font_ram.v equals the generator's default font (Tamzen Regular)", r.returncode == 0 and "STALE" not in r.stdout, r.stdout[-200:])
-for mut, what in (("BUG_FONT_NO_HI", "glyph bit 7 ignored"), ("BUG_FONT_RANGE", "the 0xA0 range one glyph off"), ("BUG_FONT_NO_WRITE", "the write port ignored"), ("BUG_IGNORE_TEXT_LIGHT", "the light weight table ignored")):
+for mut, what in (("BUG_FONT_NO_HI", "glyph bit 7 ignored"), ("BUG_FONT_RANGE", "the 0xA0 range one glyph off"), ("BUG_FONT_NO_WRITE", "the write port ignored"), ("BUG_FONT_STAR", "the star one glyph too low"), ("BUG_IGNORE_TEXT_LIGHT", "the light weight table ignored")):
     m = run(mut)
     check(f"mutant {mut} ({what}) is caught", m != act)
 print("PASSED" if not fails else f"FAILED ({fails})")

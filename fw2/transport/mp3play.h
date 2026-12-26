@@ -6,6 +6,7 @@
 #ifndef P2_MP3PLAY_H
 #define P2_MP3PLAY_H
 #include <stdint.h>
+#include "../cores/upnext_core.h"
 #include "player_state.h"
 #include "mp3play_status.h"
 #include "../cores/timeline_core.h"
@@ -39,6 +40,9 @@ extern uint8_t mp3play_accept_all;               /* Settings > Diagnostics > Acc
 static inline void mp3play_accept_all_set(uint8_t on) { mp3play_accept_all = on; }
 void mp3play_dip_begin(void);                     /* a gain dip around a change that would be heard as a step (Halcyon recall) */
 void mp3play_dip_end(void);
+uint32_t mp3play_xfeed_get(void);                 /* headphone crossfeed, 0 off .. 3 strong; the choice is kept on a bitstream without it */
+void mp3play_xfeed_set(uint32_t mode);
+int mp3play_xfeed_present(void);
 void mp3play_act(uint32_t act, int32_t arg);      /* arg: seconds (seek), source pairs (seek_abs: queued, latest wins), steps (volume, tempo), +1/-1 (album) */
 void mp3play_scrub_set(uint32_t on, uint32_t pos_pairs);   /* a scrub in progress: the clock and bar show pos_pairs; nothing is sought until the release */
 void mp3play_pump(void);
@@ -75,4 +79,14 @@ uint32_t mp3play_a16_get(void);
 uint32_t mp3play_is_flac(void);
 uint32_t mp3play_pref_get(uint32_t id);
 void     mp3play_pref_set(uint32_t id, uint32_t v);
+/* Up next: a temporary list played before the queue goes on (cores/upnext_core.h). */
+enum { UNE_REMOVE, UNE_CLEAR, UNE_UP, UNE_DOWN };
+uint32_t mp3play_upnext_add(const uint16_t *ids, uint32_t n, int next);      /* -> how many fitted */
+const un_t *mp3play_upnext(void);
+const uint16_t *mp3play_queue(uint32_t *n);                       /* the play queue in its current order (for "save as playlist") */
+uint32_t mp3play_upnext_edit(int op, uint32_t i);    /* -> the entry's place after a move */
+void mp3play_ulist_deleted(uint32_t i);        /* user playlist i was removed: the queue's source and the last-played word follow */
+void mp3play_upnext_play(uint32_t i);                                       /* play entry i now; the entries before it are dropped */
+uint32_t mp3play_queue_src(uint32_t *parent);                               /* the browser level (BK_*) the play queue was made from, or LQ_ALL_NATURAL */
+uint32_t mp3play_upnext_then(void);                                         /* the queue's track after Up next, 0xFFFFFFFF = none */
 #endif

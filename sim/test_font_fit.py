@@ -20,7 +20,11 @@ def load(name):
     return list(body[off:off + n])
 fonts = {"SemiBold": load("SpaceGrotesk-SemiBold.tfnt"), "Bold": load("SpaceGrotesk-Bold.tfnt"), "Tamzen": load("Tamzen8x16r.tfnt"), "Tamzen Bold": load("Tamzen8x16b.tfnt")}
 def width(adv, s, extra=0):
-    return sum(adv[(ord(c) - 0x20) if 0x20 <= ord(c) <= 0x7E else 0] + extra for c in s)
+    # a menu table's C escapes: a two-byte code (gfx/gfx.h) is one 16 px character whatever the font; other bytes above ASCII are one Latin-1 letter
+    wide = len(re.findall(r"\\x[01][0-9A-F]\\x[89A-F][0-9A-F]", s))
+    s = re.sub(r"\\x[01][0-9A-F]\\x[89A-F][0-9A-F]", "", s)
+    s = re.sub(r"\\x[0-9A-F]{2}(\" \")?", "N", s).replace('" "', "")
+    return 16 * wide + sum(adv[(ord(c) - 0x20) if 0x20 <= ord(c) <= 0x7E else 0] + extra for c in s)
 def strings():
     out = []
     for f in sorted((ROOT / "fw2").rglob("*.c")):

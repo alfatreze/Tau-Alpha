@@ -1,0 +1,9 @@
+TITLE "Cue"
+PERFORMER "Example"
+FILE "disc.flac" WAVE
+  TRACK 01 AUDIO
+    TITLE "One"
+    INDEX 01 00:00:00
+  TRACK 02 AUDIO
+    TITLE "Two"
+    INDEX 01 00:20:00

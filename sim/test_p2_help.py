@@ -21,9 +21,9 @@ def run(exe, keys): return subprocess.run([str(exe)], input=keys, capture_output
 with tempfile.TemporaryDirectory() as td:
     g = build(td, 0)
     o = run(g, ""); m = re.match(r"open page=0 pages=(\d+)", o[0]); n = int(m[1])
-    check("Help has three pages and opens on the first", n == 3, o[0])
-    o = run(g, "U"); check("Up from the first page wraps to the last", o[1] == "U page=2 close=0", o[1])
-    o = run(g, "D D D"); check("Down three times wraps back to the first page", o[3] == "D page=0 close=0", o[3])
+    check("Help has four pages and opens on the first", n == 4, o[0])
+    o = run(g, "U"); check("Up from the first page wraps to the last", o[1] == "U page=3 close=0", o[1])
+    o = run(g, "D D D D"); check("Down four times wraps back to the first page", o[4] == "D page=0 close=0", o[4])
     o = run(g, "D L"); check("Left closes Help", o[2].endswith("close=1"), o)
     o = run(g, "D B"); check("B closes Help", o[2].endswith("close=1"), o)
     o = run(g, "k 2 10 0 0 k 2 13 0 0 k 2 128 0 0 k 1 0 0 0 k 1 0 5 0 k 1 0 5 1 k 0 0 0 0")

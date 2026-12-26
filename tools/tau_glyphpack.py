@@ -14,6 +14,7 @@ import zlib
 MAGIC = b"TGLP"
 VERSION = 1
 CELL = 16
+BASELINE = 14                                # the ideographic box is 0.88 em above the baseline and 0.12 em below: this centres it in the cell
 
 
 def quantise(cov, bpp):
@@ -93,12 +94,10 @@ def render_cells(font_path, chars, px=CELL):
     """Render each character to a CELL x CELL coverage grid with PIL (needs Pillow; the font file is the caller's)."""
     from PIL import Image, ImageDraw, ImageFont
     font = ImageFont.truetype(font_path, px, layout_engine=ImageFont.Layout.BASIC)
-    asc, desc = font.getmetrics()
-    top = max(0, (CELL - (asc + desc)) // 2)
     cells = {}
     for ch in chars:
         im = Image.new("L", (CELL, CELL), 0)
-        ImageDraw.Draw(im).text((0, top), ch, font=font, fill=255)
+        ImageDraw.Draw(im).text((0, BASELINE), ch, font=font, fill=255, anchor="ls")
         pix = im.load()
         cells[ord(ch)] = [[pix[x, y] for x in range(CELL)] for y in range(CELL)]
     return cells

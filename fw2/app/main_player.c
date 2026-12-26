@@ -19,8 +19,13 @@
 #include "../settings/settings.h"
 #include "../transport/mp3play.h"
 #include "../transport/sleep_resume.h"
+#include "../transport/browser.h"
+#include "../cores/lyrics_row.h"
+#include "../ui/lang.h"
 #include "../ui/views.h"
 #include "../ui/chapters_view.h"
+#include "../transport/ustate.h"
+#include "../stream/library.h"
 #include "../ui/nowplaying.h"
 #include "../ui/theme.h"
 #include "../ui/meter.h"
@@ -74,6 +79,7 @@ static const views_diag_t diag_pages = { about_page_init, nodiag_keys, about_pag
                                          nodiag_void, nodiag_void, report_page_set_payload, about_page_init, about_page_key, about_page_draw };
 #endif
 
+P2_COLD_TEXT static const struct ul_s *ulists_ro(void) { return ustate_lists(); }
 int main(void)
 {
     if (!platform_version_ok()) platform_halt_pattern();
@@ -93,6 +99,9 @@ int main(void)
     /* BEFORE the saved settings are applied: it resets theme, mode and colour to the defaults, so after them it threw the restored colour away and the next settings
      * service published the default over the saved one */
     theme_init();
+    ustate_boot();                                                   /* before the last-played track is restored: it may come from the favorites list */
+    theme_user_load();                                               /* before the saved theme is applied: it may be one of the user's */
+    if (ustate_present()) { library_set_favs(ustate_fav_word); library_set_stats(ustate_top); library_set_ulists(ulists_ro); }
     if (!counters_aout_init) {                                       /* the assets (user Halcyon presets) are read before the saved preset is applied */
         mp3play_init(caps.cymo); assets_load(); hand_out_assets();
         uint32_t sv[SF_COUNT]; settings_init_t(sv, meters_shipped_max_of); mp3play_settings_set(sv); appearance_set(sv); mp3play_last_restore(&sv[SF_LAST0]); settings_view_init_choices();
@@ -105,13 +114,17 @@ int main(void)
     uint32_t prev = 0, t_prev = cycles(), loops = 0, loop_max = 0;
     for (;;) {
         uint32_t t0 = cycles();
-        uint32_t keys = REG(R_INPUT) & 0xFFFFu, edge = keys & ~prev, rel = prev & ~keys; prev = keys;
+        const uint32_t inp = REG(R_INPUT);
+        uint32_t keys = inp & 0xFFFFu, edge = keys & ~prev, rel = prev & ~keys; prev = keys;
         uint32_t now = cycles();
         blank.sel = blank_sel;
         { const int bs = bl_step(&blank, now, CLK_HZ, edge | rel);
           if (bs == BL_SLEEP) gfx_rect(0, 0, GFX_W, GFX_H, 0);                              /* black: playback goes on, nothing is drawn */
           if (bs == BL_WAKE) views_refresh();                                               /* the first press wakes the screen and is swallowed */
           if (bs == BL_WAKE || blank.blanked) { edge = 0; rel = 0; keys = 0; } }
+#if P2_WIDE
+        views_dock((inp >> 17) & 1u, !blank.blanked);
+#endif
         const uint32_t cur = views_cur(), np_like = (cur == V_NOWPLAYING || cur == V_FULLSCREEN);
         { uint32_t rep = 0;
           if (cur == V_LIBRARY || cur == V_CHAPTERS || cur == V_SETTINGS || cur == V_INFO ||
@@ -134,9 +147,10 @@ int main(void)
         else if (cur == V_REPORT) { if (edge) views_input(edge); }
         else if ((rel & KEY_START) && !st_used)                                               /* Start: Settings (closes Settings or the library) */
             views_switch(cur == V_SETTINGS || cur == V_LIBRARY || cur == V_CHAPTERS || cur == V_HALCYON ||
-                           cur == V_CONFIGURE || cur == V_CONTROLS || cur == V_HELP || cur == V_ABOUT ? V_NOWPLAYING : V_SETTINGS);
+                           cur == V_CONFIGURE || cur == V_CONTROLS || cur == V_HELP || cur == V_ABOUT || cur == V_THEMEEDIT ? V_NOWPLAYING : V_SETTINGS);
         else if ((rel & KEY_SELECT) && !sel_used) {                                           /* Select: the library (back a level inside it) */
-            if (cur == V_LIBRARY) views_input(KEY_B); else views_switch(np_like ? (nowplaying_fallback() ? V_HELP : V_LIBRARY) : V_NOWPLAYING);
+            if (cur == V_LIBRARY) { if (!browser_typing()) views_input(KEY_B); }
+            else if (cur != V_THEMEEDIT) views_switch(np_like ? (nowplaying_fallback() ? V_HELP : V_LIBRARY) : V_NOWPLAYING);
         }
         else if ((keys & KEY_SELECT) && (edge & KEY_B)) views_switch(np_like ? (P2_DIAG ? V_INFO : V_ABOUT) : V_NOWPLAYING);
         else if (np_like) {
@@ -150,6 +164,7 @@ int main(void)
                 if (edge & KEY_L1) mp3play_act(MPA_REPEAT, 0);
                 if (edge & KEY_Y) views_switch(cur == V_FULLSCREEN ? V_NOWPLAYING : V_FULLSCREEN);       /* Select+Y: the fullscreen meter */
                 if (edge & KEY_X) meters_preset_next();                                                    /* Select+X: the next preset of this meter */
+                if ((edge & KEY_A) && mp3play_np()->valid) (void)ustate_fav_toggle(mp3play_np()->id);      /* Select+A: favorite, shown by the FAV tag */
             } else {
                 if (lr_dir) mp3play_act(lr_dir & KEY_RIGHT ? MPA_NEXT : MPA_PREV, 0);
                 if (edge) views_input(edge);
@@ -167,7 +182,10 @@ int main(void)
 #endif
         loops++; counters_publish_pass(loops, keys);
         (void)counters_uptime_tick(now, CLK_HZ);                                             /* every pass: mc_update needs a call at least every 64 s, which the Info and Report pages alone do not give */
+        ui_lang_ensure();
         if (theme_take_changed() | font_take_changed()) views_refresh();                                                 /* a colour, theme or mode change repaints the view in place */
+        ustate_tick();                                                                      /* play statistics, screen on or off */
+        lyrics_service();                                                                   /* the lyrics meter's words, when it asked */
         if (!blank.blanked) { views_mark(); views_flush(); }                                                       /* the view marks what changed; the dirty regions the beam is not in are drawn */
         uint32_t d = cycles() - t_prev; t_prev = cycles();
         if (d > loop_max) { loop_max = d; counters_publish_loop_max(d); }

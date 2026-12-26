@@ -19,7 +19,7 @@
 #include <stddef.h>
 
 #define TAU_METER_ABI_MAJOR 1u
-#define TAU_METER_ABI_MINOR 2u                 /* what this header describes; a meter's "abi" in meter.json is the minor it needs (0, 1 or 2) */
+#define TAU_METER_ABI_MINOR 4u                 /* what this header describes; a meter's "abi" in meter.json is the minor it needs (0 to 4; 4 adds no call: it says the meter takes a box wider than 400) */
 #define MTR_BANDS 16u                          /* spectrum bands in mtr_in_t.spec */
 #define MTR_STATS 4u                           /* words in the stats array the meter may publish */
 #define MTR_MAX_PARAMS 48u                     /* parameters per meter */
@@ -45,7 +45,7 @@ typedef struct {
     uint8_t stats_ok;             /* [1.1] 1 when the hardware statistics block is present (rms_l, rms_r, corr and crest are real) */
 } mtr_in_t;
 
-/* The host table. Every call is made through a function pointer the player filled in. Coordinates are pixels of the 400 x 360 screen; colours are RGB565. */
+/* The host table. Every call is made through a function pointer the player filled in. Coordinates are pixels of the screen, 400 x 360, or 640 x 360 on a docked Pocket for a meter that declares "abi": "1.4"; colours are RGB565. */
 typedef struct {
     uint32_t         abi;                                                   /* [1.0] the player's ABI: major << 8 | minor */
     void           (*rect)(uint32_t x, uint32_t y, uint32_t w, uint32_t h, uint16_t colour);   /* [1.0] fill a rectangle (one engine command); the player clips it around fullscreen exclusions */
@@ -69,6 +69,7 @@ typedef struct {
     void           (*clut_load)(uint32_t start, const uint16_t *colors, uint32_t n);                                 /* [1.0] palette entries start..: load yours before your cblit calls (other users overwrite it) */
     void           (*cblit)(uint32_t sx, uint32_t sy, uint32_t dx, uint32_t dy, uint32_t w, uint32_t h);              /* [1.0] palette indices from the stash at (sx, sy) through the palette to the drawing buffer; w <= 127 */
     void           (*scroll_left)(uint32_t x, uint32_t y, uint32_t w, uint32_t h, uint32_t d);                      /* [1.2] the box moves left d columns; the d columns it vacates at the right keep their old pixels (paint them yourself) */
+    uint32_t       (*lyric)(int32_t row, uint32_t maxw, char *out, uint32_t cap);                                  /* [1.3] screen row `row` of the words being sung (0 = current, -1 above), wrapped to maxw pixels, into out; returns its width | MTR_LYRIC_CURRENT | MTR_LYRIC_PLAIN, 0 = nothing */
 } mtr_host_api_t;
 
 /* The theme roles (indices into api->role). */
@@ -89,6 +90,9 @@ extern uint32_t tau_meter_cmds;                  /* draw commands issued so far 
 #define mtr_bar(x, y, w, h, lit, fg, bg)   (tau_meter_cmds++, tau_meter_api->bar((x), (y), (w), (h), (lit), (fg), (bg)))
 #define mtr_scroll_down(x, y, w, h, d)     (tau_meter_cmds++, tau_meter_api->scroll_down((x), (y), (w), (h), (d)))
 #define mtr_scroll_left(x, y, w, h, d)     (tau_meter_cmds++, tau_meter_api->scroll_left((x), (y), (w), (h), (d)))   /* needs "abi": "1.2" */
+#define MTR_LYRIC_CURRENT 0x10000u               /* mtr_lyric: the line being sung */
+#define MTR_LYRIC_PLAIN   0x20000u               /* mtr_lyric: words with no times */
+#define mtr_lyric(row, maxw, out, cap)     tau_meter_api->lyric((row), (maxw), (out), (cap))   /* needs "abi": "1.3" */
 #define mtr_blit(sx, sy, dx, dy, w, h)     (tau_meter_cmds++, tau_meter_api->blit((sx), (sy), (dx), (dy), (w), (h)))
 #define mtr_rect_stash(x, y, w, h, c)      (tau_meter_cmds++, tau_meter_api->rect_stash((x), (y), (w), (h), (c)))
 #define mtr_fence()                        tau_meter_api->fence()

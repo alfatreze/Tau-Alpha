@@ -16,7 +16,7 @@
 typedef struct { uint8_t word, shift, width; uint32_t min, max, def; } sf_field_t;
 /* THE LAYOUT: one register-file word per area, the persist ids unchanged (tools/persist_registry.json records what each id means by version):
  *   word 0  Playback + layout version  (layout version 4 bits: 0 = the legacy layout, 1 = the layout by area (v0.7.x), 2 = this one; which tuning slot is newer; room for shuffle, stretch, speed)
- *   word 1  Appearance                 (accent colour, theme, polarity, font)
+ *   word 1  Appearance                 (accent colour, theme, polarity, font, docked view)
  *   word 2  Audio                      (volume, repeat, ReplayGain, Halcyon preset)
  *   word 5  The selected meter         (its id_hash, 31 bits: the identity of an external meter, EXTERNAL_METERS_SPEC.md section 5; 0 = none = Winamp Bars)
  *   word 6  Its preset                 (the position in the pack's own list 4 bits, the preset file's id + 1 7 bits; scratch bits 16..11 for a resumed migration; bit 29 marks the word converted)
@@ -27,6 +27,7 @@ typedef struct { uint8_t word, shift, width; uint32_t min, max, def; } sf_field_
 #define SF_METERS_MAX 7u               /* the shipped meters of layout 0 and 1 (cores/shipped_meter_ids.h): the table indexes a migration maps to an id_hash; the migration only */
 enum { SF_VOLUME = 0, SF_REPEAT, SF_RGMODE, SF_HALCYON, SF_COLOUR, SF_THEME, SF_POLARITY, SF_METER_HASH, SF_FONT, SF_LAYOUT, SF_TUNE_NEW, SF_METER_PRE_POS, SF_METER_PRE_ID,
        SF_TUNE0, SF_TUNE1, SF_TUNE2, SF_TUNE3, SF_TUNE4, SF_TUNE5, SF_TUNE6, SF_TUNE7,
+       SF_XFEED, SF_LANG, SF_DOCK,
        SF_LAST0, SF_LAST1, SF_COUNT };
 #define SF_LAYOUT_VERSION 2u
 #define SF_WORDS 32u                   /* the register file: 32 words (the wide file; an older 16-word bitstream cannot hold word 16 and up) */
@@ -36,8 +37,8 @@ static const sf_field_t sf_table[SF_COUNT] = {
     { 2u,  7u, 2u,  0u, 2u,   0u  },   /* repeat: 0 off, 1 all, 2 one */
     { 2u,  9u, 2u,  0u, 2u,   0u  },   /* ReplayGain mode: 0 off, 1 track, 2 album (3 is not a mode) */
     { 2u, 11u, 5u,  0u, 30u,  0u  },   /* Halcyon EQ preset: 0 off, 1..8 built-in, 9.. user presets */
-    { 1u,  0u, 5u,  0u, 18u,  1u  },   /* accent colour: the 19 Analogue Pocket colours, default WHITE */
-    { 1u,  5u, 6u,  0u, 31u,  0u  },   /* theme: built-in themes then the file themes */
+    { 1u, 15u, 4u,  0u, 15u,  0u  },   /* accent: its position in the theme's list */
+    { 1u, 19u, 6u,  0u, 31u,  0u  },   /* theme: built-in themes then the file themes (bits 0..10 of this word held the colour and theme before 0.9: left unread) */
     { 1u, 11u, 1u,  0u, 1u,   0u  },   /* mode: 0 dark, 1 light */
     SF_T31(5u),                        /* the selected meter: the low 31 bits of its id_hash (0 = none: Winamp Bars) */
     { 1u, 12u, 3u,  0u, 7u,   0u  },   /* the font: 0 = the font the bitstream powers up with (Tamzen Regular), 1 Tamzen Bold, 2 Space Grotesk SemiBold, 3 Space Grotesk Bold, 4..7 from tau-assets.bin */
@@ -47,13 +48,16 @@ static const sf_field_t sf_table[SF_COUNT] = {
     { 6u,  4u, 7u, 0u, 127u, 0u },     /* the preset FILE the selected meter was set to: 0 = none (the meter's defaults), else the preset's id + 1 (ids 0..126) */
     /* the tuning pool: slot A = words 8..11 (persist ids 20..23), slot B = words 16, 17, 18, 21 (ids 27, 28, 29 and 33); 31 bits each (cores/tune_core.h) */
     SF_T31(8u), SF_T31(9u), SF_T31(10u), SF_T31(11u), SF_T31(16u), SF_T31(17u), SF_T31(18u), SF_T31(21u),
+    { 2u, 16u, 2u,  0u, 3u,   0u  },   /* headphone crossfeed: 0 off, 1 light, 2 medium, 3 strong (cores/xfeed_core.h) */
+    { 2u, 18u, 4u,  0u, 12u,  0u  },   /* menu language: 0 English, then ja zh fr de es it pt nl sv da no fi (ui/lang.h) */
+    { 1u, 25u, 2u,  0u, 2u,   0u  },   /* the docked Now Playing: 0 side by side, 1 big cover, 2 full width (ui/nowplaying.c np_lays) */
     /* the last played track (cores/lastplayed_core.h): words 19 and 20 = persist ids 31 and 32 (a record that fails its check is ignored) */
     SF_T31(19u), SF_T31(20u),
 };
 /* THE MARKS. Bit 30 of words 1 and 2 (a legacy word is converted INTO them from layout 0) and bit 29 of word 6 mark a word as already in layout 2; no field reaches them. Word 5 holds 31 bits of hash and cannot carry one, so word 6
  * keeps, below its fields, the old meter INDEX (bits 16..11, scratch): a migration that loses power between word 6 and word 5 is resumed by rebuilding word 5 from that index. A migration (layout 0 or 1 -> 2) writes the words in
  * sf_write_order, chosen so that a source word is overwritten only after every word built from it:
- *   layout 0: w1 (colour, theme, polarity, font) from legacy w1, w16, w17, w18    w2 (volume, repeat, ReplayGain, Halcyon) from legacy w0, w2, w6, w17
+ *   layout 0: w1 (polarity, font) from legacy w17, w18; the old colour and theme are dropped    w2 (volume, repeat, ReplayGain, Halcyon) from legacy w0, w2, w6, w17
  *             w6 (selected preset + scratch) from legacy w5, w18, w15             w5 (hash) from legacy w5 (or the scratch of w6)
  *   layout 1: w6 (selected preset + scratch) from w5, w6, w15                     w5 (hash) from w5 (or the scratch of w6)     w15 emptied after w6;  tuning slots B (16, 17, 18, 21) and A (8..11) converted slot by slot
  * so w1, w2, w6 first, then w5, w15, the words that become empty or converted (16, 17, 18, 21, 8..11), the last played words (the same meaning in every layout), and word 0 last (the version: a power loss before that leaves the old
@@ -69,7 +73,7 @@ static const uint8_t sf_write_order[] = { 1u, 2u, 6u, 5u, 15u, 16u, 17u, 18u, 21
 typedef struct { uint8_t field, word, shift, width; uint32_t min, max, def; } sf_legacy_t;
 static const sf_legacy_t sf_legacy[] = {
     { SF_VOLUME,  0u,  0u, 32u, 0u, 100u, 94u }, { SF_REPEAT, 2u, 0u, 32u, 0u, 2u, 0u }, { SF_RGMODE, 17u, 4u, 2u, 0u, 2u, 0u }, { SF_HALCYON, 6u, 0u, 32u, 0u, 30u, 0u },
-    { SF_COLOUR,  1u,  0u, 32u, 0u, 18u, 1u }, { SF_THEME, 16u, 0u, 32u, 0u, 31u, 0u }, { SF_POLARITY, 17u, 0u, 1u, 0u, 1u, 0u }, { SF_LG_METER, 5u, 0u, 32u, 0u, 14u, 0u },
+    { SF_POLARITY, 17u, 0u, 1u, 0u, 1u, 0u }, { SF_LG_METER, 5u, 0u, 32u, 0u, 14u, 0u },
     { SF_LG_METER + 1u, 18u, 0u, 4u, 0u, 7u, 0u }, { SF_LG_METER + 1u + 1, 18u, 4u, 4u, 0u, 7u, 0u }, { SF_LG_METER + 1u + 2, 18u, 8u, 4u, 0u, 7u, 0u },
     { SF_LG_METER + 1u + 3, 18u, 12u, 4u, 0u, 15u, 0u }, { SF_LG_METER + 1u + 4, 18u, 16u, 4u, 0u, 7u, 0u },
     { SF_FONT, 18u, 20u, 3u, 0u, 7u, 0u }, { SF_LG_METER + 1u + 5, 18u, 23u, 4u, 0u, 7u, 0u }, { SF_LG_METER + 1u + 6, 15u, 0u, 4u, 0u, 15u, 0u },
@@ -111,11 +115,11 @@ static inline int sf_needs_migration(const uint32_t *words) { return sf_is_legac
 /* the identity of a shipped meter by its layout-0/1 table index: the 31 bits that are persisted (0 = none for an index that is not a shipped meter), and the key of its tunings (TUNE_KEY_NONE for none) */
 static inline uint32_t sf_hash31_of_index(uint32_t i)
 {
-    return i < SHIPPED_METERS_N ? (shipped_meter_hash[i] & 0x7FFFFFFFu) : 0u;
+    return i < SF_METERS_MAX ? (shipped_meter_hash[i] & 0x7FFFFFFFu) : 0u;
 }
 static inline uint32_t sf_key_of_index(uint32_t i)
 {
-    return i < SHIPPED_METERS_N ? tune_key(shipped_meter_hash[i], shipped_meter_rev[i]) : TUNE_KEY_NONE;
+    return i < SF_METERS_MAX ? tune_key(shipped_meter_hash[i], shipped_meter_rev[i]) : TUNE_KEY_NONE;
 }
 typedef const uint16_t *(*sf_max_of_t)(uint32_t meter, uint32_t *np);
 /* The values a LEGACY register file held, every field validated with its own ranges, the other fields at their default. The legacy meter index goes to *idx_out and the per-meter preset positions stay in local scratch (the

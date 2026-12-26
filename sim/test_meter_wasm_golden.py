@@ -67,11 +67,20 @@ static void pr_bon(uint32_t a) { printf("blend_on %u\n", a); }
 #define gfx_blend_blit(a, b, c, d, e, f) p6("blend_blit", a, b, c, d, e, f)
 #define gfx_blend_off()               printf("blend_off\n")
 uint16_t th_role[TR_COUNT];
+/* the lab's sample words (meters/_wasm_meter.js "lyric"), for the lyrics meter */
+uint32_t lyrics_row(int32_t row, uint32_t maxw, char *out, uint32_t cap)
+{
+    static const char *const w[5] = { "Words of the song", "one line at a time", "the one being sung", "sits in the middle", "and the next waits" };
+    const char *s = row >= -2 && row <= 2 ? w[row + 2] : ""; uint32_t n = 0; (void)maxw;
+    for (; s[n] && n + 1u < cap; n++) out[n] = s[n];
+    out[n] = 0;
+    return (n * 9u) | (row == 0 ? 0x10000u : 0u);
+}
 @INCLUDES@
 #include "@SRC@"
 int main(int argc, char **argv) {
     FILE *f = fopen(argv[1], "r"); int nframes; if (fscanf(f, "%d %d", &blend_flag, &nframes) != 2) return 2;
-    for (int i = 0; i < TR_COUNT; i++) { unsigned v; if (fscanf(f, "%u", &v) != 1) return 2; th_role[i] = (uint16_t)v; }
+    for (int i = 0; i < TR_ON_CHROME; i++) { unsigned v; if (fscanf(f, "%u", &v) != 1) return 2; th_role[i] = (uint16_t)v; }     /* the roles a meter may use */
     uint16_t params[@NPARAMS@];
     for (int i = 0; i < @NPARAMS@; i++) { unsigned v; if (fscanf(f, "%u", &v) != 1) return 2; params[i] = (uint16_t)v; }
     for (int n = 0; n < nframes; n++) {
@@ -134,7 +143,7 @@ with tempfile.TemporaryDirectory() as tmp:
         scen = [s for s in allscen if s["key"] == key]
         bad, total = compare(scen, native(key, scen, tmp))
         kinds = sorted({l.split()[0] for s in scen for f in s["log"] for l in f})
-        check("%s: every scenario draws identically through the lab's module and the real source: %d commands in %d scenarios (%s)" % (key, total, len(scen), ", ".join(kinds)), bad == 0 and total > 1000, (bad, total))
+        check("%s: every scenario draws identically through the lab's module and the real source: %d commands in %d scenarios (%s)" % (key, total, len(scen), ", ".join(kinds)), bad == 0 and total > (100 if key == "lyrics" else 1000), (bad, total))     # lyrics redraws only rows that changed
     # a control: the real source with another parameter must differ from the module's log
     s0 = next(s for s in allscen if s["key"] == "winamp_bars" and s["name"].startswith("winamp_bars/preset")); s1 = json.loads(json.dumps(s0)); s1["params"][0] = (s1["params"][0] + 3) % 16
     with contextlib.redirect_stdout(io.StringIO()): bad2, _ = compare([s0], native("winamp_bars", [s1], tmp))

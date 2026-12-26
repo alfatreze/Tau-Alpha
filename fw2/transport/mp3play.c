@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright 2026 alfatreze
+#include "../cores/settings_core.h"
 #include "mp3play_internal.h"
 #include "../stream/io_guard.h"
 /* The parts of the unit (mp3play_internal.h). */
@@ -43,6 +44,7 @@ SMALL void mp3play_init(int cymo_present)
     mp.volume = 94u; mp.rg_mode = RG_TRACK; mp.tempo_idx = TEMPO_IDX_ONE; mp.speed_idx = SPEED_IDX_ONE; mp.sel_pitch = 2u; mp.sel_stretch = 0u; mp.seek_idx = 0u;                              /* the default volume; ReplayGain on Track */
     gain_apply_heard(); REG_WR(R_GAIN_CTRL, 1u | (3u << 4) | 2u);       /* snap to the volume target: no ramp from a stale value */
     aout_snap_t s = aout_snap(); tl_init(&mp_tl, s.cnt); gov_init(&mp_gov, AOUT_USABLE);
+    q.up = (un_t *)(uintptr_t)0xA4570400u; un_clear(q.up);                            /* Up next: in free PSRAM, lost at power-off */
     if (lib_state != 1) return;
     uint16_t *ids = library_queue_buf(), *orig = library_orig_buf();
     for (uint32_t i = 0; i < lib_n_tracks && i < 16384u; i++) ids[i] = orig[i] = (uint16_t)i;
@@ -128,7 +130,7 @@ P2_COLD_TEXT static void shuffle_set(uint32_t on)
 }
 
 /* The player's commands, called by the input layer (fw2/app/main_player.c) once it has turned presses, taps and holds into intents. */
-SMALL void mp3play_act(uint32_t act, int32_t arg)
+P2_COLD_TEXT void mp3play_act(uint32_t act, int32_t arg)      /* key presses only: a fetch from slow memory is not felt */
 {
     if (lib_state != 1) return;
     switch (act) {
@@ -274,13 +276,14 @@ void mp3play_last_restore(const uint32_t *w)
     lastw[0] = w[0]; lastw[1] = w[1];
     np_refresh(0, l.id); np.valid = 1; last_state = 1u;                 /* Now Playing shows it, stopped */
 }
-void mp3play_settings_get(uint32_t *v) { v[0] = mp.volume; v[1] = q.repeat; v[2] = mp.rg_mode; v[3] = halcyon_saved; }
+void mp3play_settings_get(uint32_t *v) { v[0] = mp.volume; v[1] = q.repeat; v[2] = mp.rg_mode; v[3] = halcyon_saved; v[SF_XFEED] = mp3play_xfeed_get(); }
 SMALL void mp3play_settings_set(const uint32_t *v)
 {
     mp.volume = v[0]; q.repeat = (uint8_t)v[1]; lp.repeat = v[1];
     if (mp.rg_mode != v[2]) { mp.rg_mode = v[2]; rg_for_track(lp.cur_id); heard_g = dec_g; }
     gain_apply_heard();
     halcyon_restore(v[3]);                                       /* the saved preset (or one chosen in Core Settings) */
+    mp3play_xfeed_set(v[SF_XFEED]);
 }
 
 /* ---- Now Playing data ---- */
@@ -315,6 +318,46 @@ SMALL const np_info_t *mp3play_np(void)
     np.tempo_q8 = np.varispeed ? (uint32_t)speed_num[mp.speed_idx] * Q8_ONE / speed_den[mp.speed_idx] : tempo_q8[mp.tempo_idx];
     np.gov = mp.gov_mode; np.degrade = mp.degrade;
     return &np;
+}
+
+/* Up next (the library's QUEUE tab). */
+P2_COLD_TEXT uint32_t mp3play_upnext_add(const uint16_t *ids, uint32_t n, int next)
+{
+    uint32_t i = 0;
+    while (i < n && un_add(q.up, ids[i], next)) i++;
+    cue_repeek();
+    return i;
+}
+P2_COLD_TEXT uint32_t mp3play_queue_src(uint32_t *parent) { *parent = qsrc_parent; return qsrc_kind; }
+P2_COLD_TEXT void mp3play_ulist_deleted(uint32_t i)
+{
+    if (qsrc_kind != BK_ULIST || qsrc_parent < i) return;
+    if (qsrc_parent > i) qsrc_parent--;
+    else { qsrc_kind = LQ_ALL_NATURAL; qsrc_parent = 0; }              /* the list being played is gone: the queue goes on, shuffle off rebuilds from the whole library */
+    lastp_t l; if (lastp_unpack(lastw, &l)) { l.kind = qsrc_kind; l.parent = qsrc_parent; lastp_pack(&l, lastw); }
+}
+P2_COLD_TEXT const un_t *mp3play_upnext(void) { return q.up; }
+P2_COLD_TEXT const uint16_t *mp3play_queue(uint32_t *n) { *n = q.n; return q.ids; }
+P2_COLD_TEXT uint32_t mp3play_upnext_edit(int op, uint32_t i)
+{
+    if (op == UNE_REMOVE) un_remove(q.up, i);
+    else if (op == UNE_CLEAR) un_clear(q.up);
+    else i = un_move(q.up, i, op == UNE_UP ? -1 : 1);
+    cue_repeek();
+    return i;
+}
+P2_COLD_TEXT void mp3play_upnext_play(uint32_t i)
+{
+    if (i >= q.up->n || !q.n) return;
+    un_drop(q.up, i);
+    flush_and_start(queue_next(&q, 0));
+}
+/* the queue's own track that follows once Up next is done; 0xFFFFFFFF at its end */
+P2_COLD_TEXT uint32_t mp3play_upnext_then(void)
+{
+    if (!q.n) return 0xFFFFFFFFu;
+    if (q.pos + 1u < q.n) return q.ids[q.pos + 1u];
+    return q.repeat == RPT_ALL ? q.ids[0] : 0xFFFFFFFFu;
 }
 
 /* The next track to start begins at `pairs` of its file (an ID3 chapter): armed before mp3play_play_queue, used once by begin_track (cue_open). */

@@ -1,0 +1,16 @@
+{
+  "presets": [
+    {
+      "name": "CENTRED",
+      "values": {
+        "align": 0
+      }
+    },
+    {
+      "name": "LEFT",
+      "values": {
+        "align": 1
+      }
+    }
+  ]
+}

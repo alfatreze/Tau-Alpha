@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: Apache-2.0
 # Copyright 2026 alfatreze
-.PHONY: test-rtl-sleep-ctl test-rtl-sleep-soc test-rtl-save-ram test-rtl-save-soc test-rtl-wdog test-rtl-wdog-soc test-rtl-i2s-diag-soc test-rtl-rtc-cdc test-rtl-rtc-soc test-rtl-sdr-stat-win test-rtl-sdr-stat-soc test-rtl-gfx-move test-rtl-gfx-fill test-rtl-scanout-trace test-rtl-gfx-cblit test-rtl-gfx-status-soc test-rtl-gfx-t3 new-meter test-rtl-audio-stats test-rtl-audio-stats-mutation test-rtl-stats-soc test-rtl-font-ram test-rtl-font-soc test-rtl-audio-pair test-rtl-halcyon-soc test-rtl-halcyon test-rtl-halcyon-mutation test-rtl-gain-stage test-rtl-gain-stage-mutation test-rtl-gain-boost test-rtl-gain-boost-mutation test-rtl-clut-wr test-rtl-clut-wr-mutation test-rtl-psram-ifetch check check-firmware check-fpga firmware fpga test test-host test-rtl rtl-lint test-rtl-fb test-rtl-tgt test-rtl-sdram-decode test-rtl-sdram-wb-adapter test-rtl-sdram-bridge-mux test-rtl-sdram-phase2-path test-rtl-sdram-cpu-window-probe test-rtl-sdram-cpu-return-probe test-rtl-sdram-adapter-return-probe test-rtl-sdram-mux-return-probe test-rtl-cdc-gray-ctr test-rtl-cdc-sync1 test-rtl-vs-counter test-rtl-spec-bank test-rtl-wave-meter test-rtl-mp3-poly test-rtl-mp3-poly-mutation test-rtl-mp3-poly-pipeline test-rtl-cymo-resamp test-rtl-cymo-resamp-mutation test-rtl-cymo-feed test-rtl-cymo-feed-mutation test-rtl-gray-bus test-rtl-fb-mutation test-rtl-pcm-prime card-check
+.PHONY: test-rtl-sleep-ctl test-rtl-sleep-soc test-rtl-save-ram test-rtl-save-soc test-rtl-wdog test-rtl-wdog-soc test-rtl-i2s-diag-soc test-rtl-rtc-cdc test-rtl-rtc-soc test-rtl-sdr-stat-win test-rtl-sdr-stat-soc test-rtl-gfx-move test-rtl-gfx-fill test-rtl-scanout-trace test-rtl-gfx-cblit test-rtl-gfx-status-soc test-rtl-gfx-t3 new-meter test-rtl-audio-stats test-rtl-audio-stats-mutation test-rtl-stats-soc test-rtl-font-ram test-rtl-font-soc test-rtl-audio-pair test-rtl-halcyon-soc test-rtl-halcyon test-rtl-halcyon-mutation test-rtl-gain-stage test-rtl-gain-stage-mutation test-rtl-gain-boost test-rtl-gain-boost-mutation test-rtl-clut-wr test-rtl-clut-wr-mutation test-rtl-psram-ifetch check check-firmware check-fpga firmware fpga test test-host test-rtl rtl-lint test-rtl-fb test-rtl-tgt test-rtl-sdram-decode test-rtl-sdram-wb-adapter test-rtl-sdram-bridge-mux test-rtl-sdram-phase2-path test-rtl-sdram-cpu-window-probe test-rtl-sdram-cpu-return-probe test-rtl-sdram-adapter-return-probe test-rtl-sdram-mux-return-probe test-rtl-cdc-gray-ctr test-rtl-cdc-sync1 test-rtl-vs-counter test-rtl-spec-bank test-rtl-wave-meter test-rtl-mp3-poly test-rtl-mp3-poly-mutation test-rtl-mp3-poly-pipeline test-rtl-cymo-resamp test-rtl-cymo-resamp-mutation test-rtl-cymo-feed test-rtl-cymo-feed-mutation test-rtl-gray-bus test-rtl-fb-mutation test-rtl-pcm-prime card-check test-rtl-scanout-wide test-rtl-scanout-modes test-rtl-gfx-wide test-rtl-gfx-draw640 test-rtl-wide-regs-soc test-rtl-dock-probe test-rtl-bridge-docked
 
 PYTHON ?= python3
 # Build tools (tools/toolchain.py, B-985): the RISC-V compiler is found the same way for every script (RISCV_TOOLCHAIN_BIN, this tree, the main checkout when this is a git worktree, PATH), and a macOS
@@ -88,7 +88,7 @@ test-host:
 	$(PYTHON) sim/test_cymo_gain_model.py
 	@if command -v node >/dev/null 2>&1; then $(PYTHON) tools/meters/preview/build.py --check && node tools/meters/preview/test.js </dev/null && $(PYTHON) sim/test_p2_meter_golden.py && $(PYTHON) sim/test_layered_wave_golden.py && $(PYTHON) sim/test_layered_wave_wasm.py && $(PYTHON) sim/test_meter_trace.py && $(PYTHON) sim/test_sound_map_twin.py; else echo "node not found: meter preview and golden-frame tests skipped"; fi
 	$(PYTHON) tools/gen_themes.py --check
-	$(PYTHON) sim/test_palette_source.py
+	$(PYTHON) tools/theme_set.py --check
 	$(PYTHON) sim/test_library_check_limits.py
 	$(PYTHON) sim/test_check_heap_gap.py
 	$(PYTHON) sim/test_canvas_clamps.py
@@ -167,6 +167,17 @@ test-host:
 	$(PYTHON) sim/test_p2_mset_file.py
 	$(PYTHON) sim/test_p2_mset_backend.py
 	$(PYTHON) sim/test_p2_mset_vectors.py
+	$(PYTHON) sim/test_p2_ustate_file.py
+	$(PYTHON) sim/test_p2_ustate_rebase.py
+	$(PYTHON) sim/test_p2_stats.py
+	$(PYTHON) sim/test_p2_upnext.py
+	$(PYTHON) sim/test_p2_xfeed.py
+	$(PYTHON) sim/test_p2_trackkey.py
+	$(PYTHON) sim/test_p2_keyboard.py
+	$(PYTHON) sim/test_p2_uplist.py
+	$(PYTHON) sim/test_p2_playlists.py
+	$(PYTHON) sim/test_p2_lyrics.py
+	$(PYTHON) sim/test_p2_psram_map.py
 	$(PYTHON) sim/test_p2_report.py
 	$(PYTHON) sim/test_p2_stream.py
 	$(PYTHON) sim/test_p2_stream_idle.py
@@ -222,6 +233,9 @@ test-host:
 	$(PYTHON) sim/test_p2_configure.py
 	$(PYTHON) sim/test_p2_configure_view.py
 	$(PYTHON) sim/test_p2_controls.py
+	$(PYTHON) sim/test_p2_layout.py
+	$(PYTHON) sim/test_p2_dock_layout.py
+	$(PYTHON) sim/test_package_wide.py
 	$(PYTHON) sim/test_p2_help.py
 	$(PYTHON) sim/test_p2_metr.py
 	$(PYTHON) sim/test_p2_colour.py
@@ -265,11 +279,18 @@ test-host:
 	$(PYTHON) sim/test_p2_chladni_dbuf.py
 	$(PYTHON) sim/test_p2_xfade.py
 	$(PYTHON) sim/test_p2_art_probe.py
+	$(PYTHON) sim/test_p2_art_tiny.py
 	$(PYTHON) sim/test_p2_helios.py
 	$(PYTHON) sim/test_p2_views.py
 	$(PYTHON) sim/test_p2_menupages.py
 	$(PYTHON) sim/test_p2_halcyon_sel.py
 	$(PYTHON) sim/test_p2_theme.py
+	$(PYTHON) sim/test_p2_thememaker.py
+	$(PYTHON) sim/test_p2_glyphpack.py
+	$(PYTHON) sim/test_p2_cjk.py
+	$(PYTHON) sim/test_p2_lang.py
+	$(PYTHON) sim/test_build_lang.py
+	$(PYTHON) sim/test_p2_artrecolor.py
 	$(PYTHON) sim/test_p2_queue.py
 	$(PYTHON) sim/test_p2_gain.py
 	$(PYTHON) sim/test_p2_flac2.py
@@ -315,7 +336,7 @@ test-host:
 	$(PYTHON) sim/test_fit_manifest.py
 	$(PYTHON) tools/talos_v2_model/test_model.py --fast
 
-test-rtl: test-rtl-step4b-blocks test-rtl-sync-block test-rtl-save-ram test-rtl-save-soc test-rtl-sleep-ctl test-rtl-sleep-soc test-rtl-wdog test-rtl-wdog-soc test-rtl-i2s-diag-soc test-rtl-rtc-cdc test-rtl-rtc-soc test-rtl-sdr-stat-win test-rtl-sdr-stat-soc test-rtl-font-ram test-rtl-font-soc test-rtl-gain-boost test-rtl-gain-boost-mutation test-rtl-clut-wr test-rtl-clut-wr-mutation test-rtl-fb test-rtl-fb-mutation test-rtl-gfx-t3 test-rtl-gfx-cblit test-rtl-scanout-trace test-rtl-gfx-fill test-rtl-gfx-move test-rtl-gfx-status-soc test-rtl-helios-dbuf test-rtl-blit-reference test-rtl-talos-v2-diff test-rtl-tgt test-rtl-pcm test-rtl-pcm-prime test-rtl-pcm-under test-rtl-pcm-under-mutation test-rtl-sdram-decode test-rtl-sdram-wb-adapter test-rtl-sdram-bridge-mux test-rtl-sdram-phase2-path test-rtl-sdram-cpu-window-probe test-rtl-sdram-cpu-return-probe test-rtl-sdram-adapter-return-probe test-rtl-cdc-gray-ctr test-rtl-cdc-sync1 test-rtl-vs-counter test-rtl-spec-bank test-rtl-wave-meter test-rtl-audio-stats test-rtl-audio-stats-mutation test-rtl-stats-soc test-rtl-mp3-poly test-rtl-mp3-poly-mutation test-rtl-mp3-poly-pipeline test-rtl-dbg-port test-rtl-dbg-watch test-dbg-tools test-rtl-flac-lpc test-rtl-flac-lpc-mutation test-rtl-cymo-resamp test-rtl-cymo-resamp-mutation test-rtl-cymo-feed test-rtl-cymo-feed-mutation test-rtl-pcm-ring test-rtl-pcm-ring-mutation test-rtl-gain-stage test-rtl-gain-stage-mutation test-rtl-halcyon test-rtl-halcyon-mutation test-rtl-halcyon-soc test-rtl-audio-pair test-rtl-gray-bus test-rtl-main-ram test-rtl-psram-idle test-rtl-psram-async test-rtl-psram-wb-return test-rtl-psram-mutation test-rtl-psram-probe test-rtl-psram-ifetch
+test-rtl: test-rtl-step4b-blocks test-rtl-sync-block test-rtl-save-ram test-rtl-save-soc test-rtl-sleep-ctl test-rtl-sleep-soc test-rtl-wdog test-rtl-wdog-soc test-rtl-i2s-diag-soc test-rtl-rtc-cdc test-rtl-rtc-soc test-rtl-sdr-stat-win test-rtl-sdr-stat-soc test-rtl-font-ram test-rtl-font-soc test-rtl-gain-boost test-rtl-gain-boost-mutation test-rtl-clut-wr test-rtl-clut-wr-mutation test-rtl-fb test-rtl-fb-mutation test-rtl-gfx-t3 test-rtl-gfx-cblit test-rtl-scanout-trace test-rtl-gfx-fill test-rtl-gfx-move test-rtl-gfx-status-soc test-rtl-helios-dbuf test-rtl-blit-reference test-rtl-talos-v2-diff test-rtl-tgt test-rtl-pcm test-rtl-pcm-prime test-rtl-pcm-under test-rtl-pcm-under-mutation test-rtl-sdram-decode test-rtl-sdram-wb-adapter test-rtl-sdram-bridge-mux test-rtl-sdram-phase2-path test-rtl-sdram-cpu-window-probe test-rtl-sdram-cpu-return-probe test-rtl-sdram-adapter-return-probe test-rtl-cdc-gray-ctr test-rtl-cdc-sync1 test-rtl-vs-counter test-rtl-spec-bank test-rtl-wave-meter test-rtl-audio-stats test-rtl-audio-stats-mutation test-rtl-stats-soc test-rtl-mp3-poly test-rtl-mp3-poly-mutation test-rtl-mp3-poly-pipeline test-rtl-dbg-port test-rtl-dbg-watch test-dbg-tools test-rtl-flac-lpc test-rtl-flac-lpc-mutation test-rtl-cymo-resamp test-rtl-cymo-resamp-mutation test-rtl-cymo-feed test-rtl-cymo-feed-mutation test-rtl-pcm-ring test-rtl-pcm-ring-mutation test-rtl-gain-stage test-rtl-gain-stage-mutation test-rtl-halcyon test-rtl-halcyon-mutation test-rtl-halcyon-soc test-rtl-audio-pair test-rtl-gray-bus test-rtl-main-ram test-rtl-psram-idle test-rtl-psram-async test-rtl-psram-wb-return test-rtl-psram-mutation test-rtl-psram-probe test-rtl-psram-ifetch test-rtl-crossfeed test-rtl-crossfeed-soc test-rtl-slot-probe test-rtl-user-slot test-rtl-scanout-wide test-rtl-scanout-modes test-rtl-gfx-wide test-rtl-gfx-draw640 test-rtl-wide-regs-soc test-rtl-dock-probe test-rtl-bridge-docked
 
 $(RTL_BUILD_DIR):
 	mkdir -p $@
@@ -616,6 +637,40 @@ test-rtl-halcyon-soc: $(RTL_BUILD_DIR)/tau_soc_sim.v
 	@set -e; for wide in 0 1; do $(IVERILOG) -g2012 -Isrc/fpga/core -Ptb_halcyon_soc.WIDE=$$wide -o $(RTL_BUILD_DIR)/tb_halcyon_soc.vvp $(HALCYON_SOC_SRC); \
 	  $(VVP) $(RTL_BUILD_DIR)/tb_halcyon_soc.vvp +ROM=$(RTL_BUILD_DIR)/fw_halcyon.bin | tee $(RTL_BUILD_DIR)/halcyon_soc.log | tail -13; grep -q "^PASSED" $(RTL_BUILD_DIR)/halcyon_soc.log; done
 
+# 0.9 goal 9.1: the crossfeed glue in tau_soc.v (CROSSFEED_ENABLE) with the real CPU (firmware sim/fw_crossfeed/main.c), behind the gain stage or the live resampler, each with and without the Halcyon engine;
+# it also counts the crossfeed's ticks against the output samples. The mutant ticks at the track rate with the resampler live (the audio levels stay right, only the count sees it).
+CROSSFEED_SOC_SRC = $(subst sim/tb_halcyon_soc.v,sim/tb_crossfeed_soc.v,$(HALCYON_SOC_SRC)) src/fpga/core/tau_crossfeed.sv
+test-rtl-crossfeed:
+	$(PYTHON) sim/test_crossfeed_rtl.py
+test-rtl-crossfeed-soc: $(RTL_BUILD_DIR)/tau_soc_sim.v
+	$(RV_BIN)/riscv-none-elf-gcc -march=rv32im -mabi=ilp32 -mno-relax -O2 -ffreestanding -nostdlib -nostartfiles -Wl,--no-warn-rwx-segments -T sim/fw_ifetch/link.ld sim/fw_ifetch/start.S sim/fw_crossfeed/main.c -o $(RTL_BUILD_DIR)/fw_crossfeed.elf
+	$(RV_BIN)/riscv-none-elf-objcopy -O binary $(RTL_BUILD_DIR)/fw_crossfeed.elf $(RTL_BUILD_DIR)/fw_crossfeed.bin
+	@set -e; for cfg in "0 0" "1 0" "0 1" "1 1"; do set -- $$cfg; $(IVERILOG) -g2012 -Isrc/fpga/core -Ptb_crossfeed_soc.HAL=$$1 -Ptb_crossfeed_soc.CYMO=$$2 -o $(RTL_BUILD_DIR)/tb_crossfeed_soc.vvp $(CROSSFEED_SOC_SRC); \
+	  $(VVP) $(RTL_BUILD_DIR)/tb_crossfeed_soc.vvp +ROM=$(RTL_BUILD_DIR)/fw_crossfeed.bin | tee $(RTL_BUILD_DIR)/crossfeed_soc.log | tail -10; grep -q "^PASSED" $(RTL_BUILD_DIR)/crossfeed_soc.log; done
+	sed 's/(cymo_busy_d & ~cymo_busy) : pcm_sample_tick/pcm_sample_tick : pcm_sample_tick/' $(RTL_BUILD_DIR)/tau_soc_sim.v > $(RTL_BUILD_DIR)/tau_soc_xfmut.v
+	@if cmp -s $(RTL_BUILD_DIR)/tau_soc_sim.v $(RTL_BUILD_DIR)/tau_soc_xfmut.v; then echo "MUTANT NOT APPLIED: crossfeed tick source"; exit 1; fi
+	@set -e; $(IVERILOG) -g2012 -Isrc/fpga/core -Ptb_crossfeed_soc.CYMO=1 -o $(RTL_BUILD_DIR)/tb_crossfeed_soc_mut.vvp $(subst tau_soc_sim.v,tau_soc_xfmut.v,$(CROSSFEED_SOC_SRC)); \
+	  $(VVP) $(RTL_BUILD_DIR)/tb_crossfeed_soc_mut.vvp +ROM=$(RTL_BUILD_DIR)/fw_crossfeed.bin > $(RTL_BUILD_DIR)/crossfeed_soc_mut.log; \
+	  if grep -q "^PASSED" $(RTL_BUILD_DIR)/crossfeed_soc_mut.log; then echo "MUTANT SURVIVED: crossfeed tick at the track rate"; exit 1; else grep "FAIL" $(RTL_BUILD_DIR)/crossfeed_soc_mut.log; echo "mutant killed: crossfeed tick at the track rate"; fi
+
+# 0.9: the 128 KiB nonvolatile slot probe (tau_slot_probe.sv, TAU_SLOT128): the RTL bench with a model of the Pocket's load and Quit, four boots, 3 mutants, then the decoder on the bench's file.
+test-rtl-slot-probe:
+	$(PYTHON) sim/test_slot_probe.py
+	@set -e; for b in 1 2 3; do $(IVERILOG) -g2012 -Ptb_tau_slot_probe.BUG=$$b -o $(RTL_BUILD_DIR)/tb_slot_mut.vvp sim/tb_tau_slot_probe.v src/fpga/core/tau_slot_probe.sv; \
+	  if $(VVP) $(RTL_BUILD_DIR)/tb_slot_mut.vvp | grep -q "^PASSED"; then echo "MUTANT SURVIVED: tau_slot_probe BUG=$$b"; exit 1; else echo "mutant killed: tau_slot_probe BUG=$$b"; fi; done
+
+# 0.9 R5: the 128 KiB user-state slot in PSRAM (tau_user_slot.sv, TAU_USERSLOT) behind the real PSRAM controller and the strict chip model: boot write, firmware access through the CPU window, Quit read-out
+# with the prefetch (75 and 40 cycles per read), a jump; the cases of the review of 2026-12-24 (second delivery, read with the CPU running, re-read, short reset pulses, read at sleep);
+# mutants 4 (prefetch overwrites a needed bank), 5 (a miss is reported as a hit), 6 (a miss restarts the prefetch at every strobe), 7 (a fetch launched as the reset begins is not dropped), 8 (block 0 has no store of its own),
+# 9 (00A0 does not open the read phase), 10 (the file-loaded flag is not sticky), 11 (the slot gets no priority over a busy CPU at sleep). Each mutant runs the case that shows it (number:CASES below). The whole target is long (more than half an hour).
+USERSLOT_SRC = sim/tb_tau_user_slot.v src/fpga/core/tau_user_slot.sv src/fpga/core/tau_cdc_gray_ctr.sv src/fpga/core/tau_psram_probe.sv src/fpga/core/tau_psram_async.sv sim/psram_chip_model.v
+test-rtl-user-slot: | $(RTL_BUILD_DIR)
+	$(PYTHON) sim/test_userslot_probe.py
+	@set -e; for cfg in "" "-Ptb_tau_user_slot.RGAP=40"; do $(IVERILOG) -g2012 $$cfg -o $(RTL_BUILD_DIR)/tb_user_slot.vvp $(USERSLOT_SRC); \
+	  $(VVP) $(RTL_BUILD_DIR)/tb_user_slot.vvp | tee $(RTL_BUILD_DIR)/user_slot.log | tail -6; grep -q "^PASSED" $(RTL_BUILD_DIR)/user_slot.log; done
+	@set -e; for m in 4:0 5:0 6:0 7:8 8:4 9:16 10:1 11:16; do b=$${m%%:*}; $(IVERILOG) -g2012 -Ptb_tau_user_slot.BUG=$$b -Ptb_tau_user_slot.CASES=$${m##*:} -o $(RTL_BUILD_DIR)/tb_user_slot_mut.vvp $(USERSLOT_SRC); \
+	  if $(VVP) $(RTL_BUILD_DIR)/tb_user_slot_mut.vvp | grep -q "^PASSED"; then echo "MUTANT SURVIVED: tau_user_slot BUG=$$b"; exit 1; else echo "mutant killed: tau_user_slot BUG=$$b"; fi; done
+
 # Talos 2 T3: the status registers in tau_soc.v (R_FB_GO bit 1, 0x1B8/0x1BC/0x1C0) with the real CPU reading them (firmware sim/fw_gfxstat/main.c); swapped inputs (SWAP=1) must fail it.
 GFXST_SOC_SRC = $(subst sim/tb_halcyon_soc.v,sim/tb_gfx_status_soc.v,$(HALCYON_SOC_SRC))
 test-rtl-gfx-status-soc: $(RTL_BUILD_DIR)/tau_soc_sim.v
@@ -625,6 +680,16 @@ test-rtl-gfx-status-soc: $(RTL_BUILD_DIR)/tau_soc_sim.v
 	  $(VVP) $(RTL_BUILD_DIR)/tb_gfx_status_soc.vvp +ROM=$(RTL_BUILD_DIR)/fw_gfxstat.bin | tee $(RTL_BUILD_DIR)/gfx_status_soc.log | tail -14; grep -q "^PASSED" $(RTL_BUILD_DIR)/gfx_status_soc.log
 	@set -e; $(IVERILOG) -g2012 -Isrc/fpga/core -Ptb_gfx_status_soc.SWAP=1 -o $(RTL_BUILD_DIR)/tb_gfx_status_soc_mut.vvp $(GFXST_SOC_SRC); \
 	  if $(VVP) $(RTL_BUILD_DIR)/tb_gfx_status_soc_mut.vvp +ROM=$(RTL_BUILD_DIR)/fw_gfxstat.bin | grep -q "^FAIL"; then echo "mutant killed: fence/underflow swapped"; else echo "MUTANT SURVIVED: swapped inputs"; exit 1; fi
+
+# Docked 16:9: the picture-width bits, the 20-bit framebuffer address and the 11-bit blit strides of tau_soc (WIDE_DRAW), read and written by the real CPU; without the parameter the same firmware must fail.
+test-rtl-wide-regs-soc: $(RTL_BUILD_DIR)/tau_soc_sim.v
+	$(RV_BIN)/riscv-none-elf-gcc -DWIDE -march=rv32im -mabi=ilp32 -mno-relax -O2 -ffreestanding -nostdlib -nostartfiles -Wl,--no-warn-rwx-segments -T sim/fw_ifetch/link.ld sim/fw_ifetch/start.S sim/fw_gfxstat/main.c -o $(RTL_BUILD_DIR)/fw_widereg.elf
+	$(RV_BIN)/riscv-none-elf-objcopy -O binary $(RTL_BUILD_DIR)/fw_widereg.elf $(RTL_BUILD_DIR)/fw_widereg.bin
+	@set -e; $(IVERILOG) -g2012 -Isrc/fpga/core -Ptb_gfx_status_soc.WIDE=1 -o $(RTL_BUILD_DIR)/tb_widereg.vvp $(GFXST_SOC_SRC); \
+	  $(VVP) $(RTL_BUILD_DIR)/tb_widereg.vvp +ROM=$(RTL_BUILD_DIR)/fw_widereg.bin | tee $(RTL_BUILD_DIR)/widereg.log | tail -14; grep -q "^PASSED" $(RTL_BUILD_DIR)/widereg.log
+	@set -e; $(IVERILOG) -g2012 -Isrc/fpga/core -Ptb_gfx_status_soc.WIDE=0 -o $(RTL_BUILD_DIR)/tb_widereg_mut.vvp $(GFXST_SOC_SRC); \
+	  $(VVP) $(RTL_BUILD_DIR)/tb_widereg_mut.vvp +ROM=$(RTL_BUILD_DIR)/fw_widereg.bin > $(RTL_BUILD_DIR)/widereg_mut.log 2>&1 || true; \
+	  if grep -q "FAIL" $(RTL_BUILD_DIR)/widereg_mut.log; then echo "mutant killed: no wide registers"; else echo "MUTANT SURVIVED: no wide registers"; exit 1; fi
 
 # Pack watchdog (docs/specs/features/meters/PACK_WATCHDOG_PLAN.md, W1): tau_wdog.sv against its contract (directed cases + 200,000 random cycles vs a reference model); every mutant must be killed.
 # The host side of the debug port (tools/dbg/pocket_dbg.py): packing and decoding checked against the real RTL.
@@ -685,7 +750,7 @@ test-rtl-font-soc: $(RTL_BUILD_DIR)/tau_soc_sim.v
 	$(RV_BIN)/riscv-none-elf-objcopy -O binary $(RTL_BUILD_DIR)/fw_font.elf $(RTL_BUILD_DIR)/fw_font.bin
 	@set -e; $(IVERILOG) -g2012 -Isrc/fpga/core -o $(RTL_BUILD_DIR)/tb_font_soc.vvp $(FONT_SOC_SRC); \
 	  $(VVP) $(RTL_BUILD_DIR)/tb_font_soc.vvp +ROM=$(RTL_BUILD_DIR)/fw_font.bin | tee $(RTL_BUILD_DIR)/font_soc.log | tail -14; grep -q "^PASSED" $(RTL_BUILD_DIR)/font_soc.log
-	@set -e; for b in BUG_FONT_NO_INC BUG_FONT_NO_GEN; do $(IVERILOG) -g2012 -Isrc/fpga/core -Ptb_font_soc.$$b=1 -o $(RTL_BUILD_DIR)/tb_font_soc_mut.vvp $(FONT_SOC_SRC); \
+	@set -e; for b in BUG_FONT_NO_INC BUG_FONT_NO_GEN BUG_FONT_NO_STAR_WIN; do $(IVERILOG) -g2012 -Isrc/fpga/core -Ptb_font_soc.$$b=1 -o $(RTL_BUILD_DIR)/tb_font_soc_mut.vvp $(FONT_SOC_SRC); \
 	  if $(VVP) $(RTL_BUILD_DIR)/tb_font_soc_mut.vvp +ROM=$(RTL_BUILD_DIR)/fw_font.bin | grep -q "^FAIL"; then echo "mutant killed: $$b"; else echo "MUTANT SURVIVED: $$b"; exit 1; fi; done
 
 # The audio statistics registers in tau_soc.v (STATS_CTL/IDX/DATA) with the real CPU driving them (firmware sim/fw_stats/main.c; sim/tb_stats_soc.v forces eight known samples into the block's tap); the block left out (ENABLE=0) must fail it.
@@ -900,6 +965,53 @@ test-rtl-scanout-trace: $(SCANOUT_TRACE_SRC) $(SCANOUT_GOLDEN) | $(RTL_BUILD_DIR
 	  else echo "MUTANT SURVIVED: BUG=$$b"; exit 1; fi; done
 	@echo "test-rtl-scanout-trace: PASSED"
 
+# ---- Docked 16:9 scanout (R2, B-1425): tau_scanout_wide (640 x 360, 800 x 500 at 24 MHz) against an engine model that writes a known pattern per line and column; the late engine must be counted; eight BUG_* mutants must FAIL ----
+SCANOUT_WIDE_SRC = sim/tb_tau_scanout_wide.v src/fpga/core/tau_scanout_wide.sv src/fpga/core/tau_cdc_gray_bus.sv src/fpga/core/tau_cdc_gray_ctr.sv
+test-rtl-scanout-wide: | $(RTL_BUILD_DIR)
+	@set -e; $(IVERILOG) -g2012 -o $(RTL_BUILD_DIR)/tb_so_wide.vvp $(SCANOUT_WIDE_SRC); $(IVERILOG) -g2012 -Ptb_tau_scanout_wide.LATE=1 -o $(RTL_BUILD_DIR)/tb_so_wide_late.vvp $(SCANOUT_WIDE_SRC); \
+	for b in 1 2 3 4 5 6 7 8; do $(IVERILOG) -g2012 -Ptb_tau_scanout_wide.BUG=$$b -o $(RTL_BUILD_DIR)/tb_so_wide_m$$b.vvp $(SCANOUT_WIDE_SRC); done; \
+	( $(VVP) $(RTL_BUILD_DIR)/tb_so_wide.vvp > $(RTL_BUILD_DIR)/so_wide.out ) & ( $(VVP) $(RTL_BUILD_DIR)/tb_so_wide_late.vvp > $(RTL_BUILD_DIR)/so_wide_late.out ) & \
+	for b in 1 2 3 4 5 6 7 8; do ( $(VVP) $(RTL_BUILD_DIR)/tb_so_wide_m$$b.vvp > $(RTL_BUILD_DIR)/so_wide_m$$b.out ) & done; wait; \
+	grep -q "^PASSED" $(RTL_BUILD_DIR)/so_wide.out; grep -q "^PASSED" $(RTL_BUILD_DIR)/so_wide_late.out; cat $(RTL_BUILD_DIR)/so_wide.out | head -1; \
+	for b in 1 2 3 4 5 6 7 8; do if grep -q "^FAILED" $(RTL_BUILD_DIR)/so_wide_m$$b.out; then echo "mutant killed: BUG=$$b"; else echo "MUTANT SURVIVED: BUG=$$b"; exit 1; fi; done
+	@echo "test-rtl-scanout-wide: PASSED"
+
+# ---- Handheld and docked width in one raster: the switch with its scaler-slot word, both ways; the mutants must FAIL ----
+SCANOUT_MODES_SRC = sim/tb_tau_scanout_modes.v src/fpga/core/tau_scanout_wide.sv src/fpga/core/tau_cdc_gray_bus.sv src/fpga/core/tau_cdc_gray_ctr.sv
+test-rtl-scanout-modes: | $(RTL_BUILD_DIR)
+	@set -e; for b in 0 1 2 3 4; do $(IVERILOG) -g2012 -Ptb_tau_scanout_modes.BUG=$$b -o $(RTL_BUILD_DIR)/tb_so_modes_$$b.vvp $(SCANOUT_MODES_SRC); done; \
+	for b in 0 1 2 3 4; do ( $(VVP) $(RTL_BUILD_DIR)/tb_so_modes_$$b.vvp > $(RTL_BUILD_DIR)/so_modes_$$b.out ) & done; wait; \
+	head -3 $(RTL_BUILD_DIR)/so_modes_0.out; grep -q "^PASSED" $(RTL_BUILD_DIR)/so_modes_0.out; \
+	for b in 1 2 3 4; do if grep -q "^FAILED" $(RTL_BUILD_DIR)/so_modes_$$b.out; then echo "mutant killed: BUG=$$b"; else echo "MUTANT SURVIVED: BUG=$$b"; exit 1; fi; done
+	@echo "test-rtl-scanout-modes: PASSED"
+
+# ---- Docked test B: the real draw engine behind the one 24 MHz raster; a 399-word fill must FAIL ----
+GFX_WIDE_SRC = sim/tb_tau_gfx_wide.v $(addprefix src/fpga/core/,tau_gfx.sv tau_talos.sv tau_scanout.sv tau_scanout_wide.sv tau_dock_probe.sv tau_cdc_gray_ctr.sv tau_cdc_gray_bus.sv tau_cdc_sync1.sv font_rom.v font_ram.v)
+test-rtl-gfx-wide: | $(RTL_BUILD_DIR)
+	@set -e; for b in 0 1; do $(IVERILOG) -g2012 -Isrc/fpga/core -Ptb_tau_gfx_wide.MUT=$$b -o $(RTL_BUILD_DIR)/tb_gfx_wide_$$b.vvp $(GFX_WIDE_SRC); done; \
+	for b in 0 1; do ( $(VVP) $(RTL_BUILD_DIR)/tb_gfx_wide_$$b.vvp > $(RTL_BUILD_DIR)/gfx_wide_$$b.out ) & done; wait; \
+	cat $(RTL_BUILD_DIR)/gfx_wide_0.out; grep -q "^PASSED" $(RTL_BUILD_DIR)/gfx_wide_0.out; \
+	if grep -q "^FAILED" $(RTL_BUILD_DIR)/gfx_wide_1.out; then echo "mutant killed: 399-word fill"; else echo "MUTANT SURVIVED: 399-word fill"; exit 1; fi
+	@echo "test-rtl-gfx-wide: PASSED"
+
+# ---- Docked 16:9: the 1,024-word draw engine (WIDE_DRAW) against today's, every opcode, and its 640-wide picture; seven mutants must FAIL ----
+test-rtl-gfx-draw640: | $(RTL_BUILD_DIR)
+	IVERILOG="$(IVERILOG)" VVP="$(VVP)" RTL_BUILD_DIR="$(RTL_BUILD_DIR)" bash sim/run_gfx_draw640.sh
+
+# ---- Docked 16:9 test picture (R2, B-1427): tau_dock_probe into the real tau_scanout_wide; pixels checked at points taken from the description ----
+test-rtl-dock-probe: | $(RTL_BUILD_DIR)
+	@set -e; $(IVERILOG) -g2012 -o $(RTL_BUILD_DIR)/tb_dock_probe.vvp sim/tb_tau_dock_probe.v src/fpga/core/tau_dock_probe.sv src/fpga/core/tau_scanout_wide.sv src/fpga/core/tau_cdc_gray_bus.sv src/fpga/core/tau_cdc_gray_ctr.sv; \
+	  $(VVP) $(RTL_BUILD_DIR)/tb_dock_probe.vvp | tee $(RTL_BUILD_DIR)/dock_probe.log | tail -3; grep -q "^PASSED" $(RTL_BUILD_DIR)/dock_probe.log
+
+# ---- Docked state (APF host command 0x00B2) through the real core_bridge_cmd.v; a copy with the flag assignment removed must FAIL ----
+BRIDGE_DOCK_SRC = sim/tb_bridge_docked.v src/fpga/apf/common.v sim/stub_mf_datatable.v
+test-rtl-bridge-docked: $(RTL_BUILD_DIR)/core_bridge_cmd_sim.v
+	@set -e; $(IVERILOG) -g2012 -o $(RTL_BUILD_DIR)/tb_bridge_docked.vvp $(BRIDGE_DOCK_SRC) $(RTL_BUILD_DIR)/core_bridge_cmd_sim.v; \
+	  $(VVP) $(RTL_BUILD_DIR)/tb_bridge_docked.vvp | tee $(RTL_BUILD_DIR)/bridge_docked.log | tail -3; grep -q "^PASSED" $(RTL_BUILD_DIR)/bridge_docked.log
+	@set -e; sed 's/osnotify_docked <= host_20\[0\];/;/' $(RTL_BUILD_DIR)/core_bridge_cmd_sim.v > $(RTL_BUILD_DIR)/core_bridge_cmd_mut.v; \
+	  $(IVERILOG) -g2012 -o $(RTL_BUILD_DIR)/tb_bridge_docked_mut.vvp $(BRIDGE_DOCK_SRC) $(RTL_BUILD_DIR)/core_bridge_cmd_mut.v; \
+	  if $(VVP) $(RTL_BUILD_DIR)/tb_bridge_docked_mut.vvp | grep -q "^PASSED"; then echo "MUTANT SURVIVED: 00B2 not stored"; exit 1; else echo "mutant killed: 00B2 not stored"; fi
+
 # ---- Wall clock (APF host command 0x0090): the real core_bridge_cmd.v (an Icarus-readable copy, sim/make_bridge_sim.py) into tau_rtc_cdc.sv, three system clocks and phases; the two mutants must FAIL ----
 RTC_CDC_SRC = sim/tb_rtc_cdc.v src/fpga/core/tau_rtc_cdc.sv $(RTL_BUILD_DIR)/core_bridge_cmd_sim.v src/fpga/apf/common.v sim/stub_mf_datatable.v
 $(RTL_BUILD_DIR)/core_bridge_cmd_sim.v: src/fpga/core/core_bridge_cmd.v sim/make_bridge_sim.py | $(RTL_BUILD_DIR)
@@ -1016,6 +1128,7 @@ test-rtl-sdr-stat-win: | $(RTL_BUILD_DIR)
 rtl-lint:
 	$(VERILATOR) $(VERILATOR_LINT_FLAGS) --top-module tau_scanout -Isrc/fpga/core src/fpga/core/tau_scanout.sv src/fpga/core/tau_cdc_gray_bus.sv src/fpga/core/tau_cdc_gray_ctr.sv
 	$(VERILATOR) $(VERILATOR_LINT_FLAGS) --top-module tau_gfx src/fpga/core/tau_gfx.sv src/fpga/core/tau_talos.sv src/fpga/core/tau_scanout.sv src/fpga/core/tau_cdc_gray_ctr.sv src/fpga/core/tau_cdc_gray_bus.sv src/fpga/core/font_rom.v src/fpga/core/font_ram.v
+	$(VERILATOR) $(VERILATOR_LINT_FLAGS) --top-module tau_gfx -GWIDE_RASTER=1 -GWIDE_DRAW=1 -Isrc/fpga/core src/fpga/core/tau_gfx.sv src/fpga/core/tau_talos.sv src/fpga/core/tau_scanout_wide.sv src/fpga/core/tau_dock_probe.sv src/fpga/core/tau_cdc_sync1.sv src/fpga/core/tau_cdc_gray_ctr.sv src/fpga/core/tau_cdc_gray_bus.sv src/fpga/core/font_rom.v src/fpga/core/font_ram.v
 	$(VERILATOR) $(VERILATOR_LINT_FLAGS) --top-module tau_dbg_port src/fpga/core/tau_dbg_port.sv
 	$(VERILATOR) $(VERILATOR_LINT_FLAGS) --top-module tau_dbg_watch src/fpga/core/tau_dbg_watch.sv
 	$(VERILATOR) $(VERILATOR_LINT_FLAGS) --top-module tau_save_ram -Isrc/fpga/core src/fpga/core/tau_save_ram.sv src/fpga/core/tau_cdc_gray_ctr.sv
@@ -1032,6 +1145,11 @@ rtl-lint:
 	$(VERILATOR) $(VERILATOR_LINT_FLAGS) --top-module tau_sdram_bridge_mux src/fpga/core/tau_sdram_bridge_mux.sv
 	$(VERILATOR) $(VERILATOR_LINT_FLAGS) --top-module tau_cdc_gray_ctr src/fpga/core/tau_cdc_gray_ctr.sv
 	$(VERILATOR) $(VERILATOR_LINT_FLAGS) --top-module tau_cdc_sync1 src/fpga/core/tau_cdc_sync1.sv
+	$(VERILATOR) $(VERILATOR_LINT_FLAGS) --top-module tau_crossfeed src/fpga/core/tau_crossfeed.sv
+	$(VERILATOR) $(VERILATOR_LINT_FLAGS) --top-module tau_dock_probe src/fpga/core/tau_dock_probe.sv
+	$(VERILATOR) $(VERILATOR_LINT_FLAGS) --top-module tau_scanout_wide -Isrc/fpga/core src/fpga/core/tau_scanout_wide.sv src/fpga/core/tau_cdc_gray_bus.sv src/fpga/core/tau_cdc_gray_ctr.sv
+	$(VERILATOR) $(VERILATOR_LINT_FLAGS) --top-module tau_user_slot -Isrc/fpga/core src/fpga/core/tau_user_slot.sv src/fpga/core/tau_cdc_gray_ctr.sv
+	$(VERILATOR) $(VERILATOR_LINT_FLAGS) --top-module tau_slot_probe -Isrc/fpga/core src/fpga/core/tau_slot_probe.sv src/fpga/core/tau_cdc_gray_ctr.sv
 	$(VERILATOR) $(VERILATOR_LINT_FLAGS) --top-module tau_clut_wr src/fpga/core/tau_clut_wr.sv
 	$(VERILATOR) $(VERILATOR_LINT_FLAGS) --top-module tau_cdc_gray_bus src/fpga/core/tau_cdc_gray_bus.sv
 	$(VERILATOR) $(VERILATOR_LINT_FLAGS) --top-module tau_spec_bank src/fpga/core/tau_spec_bank.sv

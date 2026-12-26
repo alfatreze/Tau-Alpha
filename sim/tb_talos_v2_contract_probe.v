@@ -65,6 +65,12 @@ module tb_talos_v2_contract_probe;
     wire [24:0] p0_addr; wire [15:0] p0_data; wire [10:0] p0_len; wire p0_str, p0_wr, p0_rd, p0_eb;
     wire [15:0] p0_q; wire p0_av, p0_rdy, p0_da; wire [10:0] wsa; wire [15:0] wsq; wire is_fill; wire [9:0] rd_len;
     wire lb_we; wire [9:0] lb_waddr; wire [15:0] lb_wdata; wire fdi; wire [9:0] fdl; wire fseen;
+    wire [10:0] lb_wa;      // the engine's {half, column} port: 10 column bits since the 1,024-word engine (DOCKED_16_9_SPEC.md section 12), 9 in the GAL one
+`ifdef GAL
+    assign lb_waddr = lb_wa[9:0];
+`else
+    assign lb_waddr = {lb_wa[10], lb_wa[8:0]};
+`endif
     tau_talos #(.BLIT_BLEND_ENABLE(1), .DBUF_ENABLE(1), .FONT_RAM_ENABLE(0)) dut (
         .reset(reset), .clk_sys(clk_sys), .clk_sdram(clk_sdram), .clk_vid(clk_vid),
         .cmd_push(cmd_push), .cmd_op(cmd_op), .cmd_addr(cmd_addr), .cmd_w(cmd_w), .cmd_h(cmd_h), .cmd_fg(cmd_fg), .cmd_bg(cmd_bg),
@@ -78,7 +84,7 @@ module tb_talos_v2_contract_probe;
         .p0_wr_req(p0_wr), .p0_rd_req(p0_rd), .p0_end_burst_req(p0_eb), .p0_available(p0_av), .p0_ready(p0_rdy), .p0_data_available(p0_da),
         .wsrc_addr(wsa), .wsrc_q(wsq), .p0_is_fill(is_fill), .p0_rd_len(rd_len),
         .fill_req_tgl(fill_tgl), .fill_line_req(fill_line), .vblank_tgl(1'b0),
-        .lb_we(lb_we), .lb_waddr(lb_waddr), .lb_wdata(lb_wdata), .fill_done_inc(fdi), .fill_done_line(fdl), .fill_seen(fseen),
+        .lb_we(lb_we), .lb_waddr(lb_wa), .lb_wdata(lb_wdata), .fill_done_inc(fdi), .fill_done_line(fdl), .fill_seen(fseen),
         .gfx_idle(idle), .gfx_fence(fence), .gfx_free(free), .gfx_ovf(ovf)
 `ifdef GAL
         , .view_en(1'b0), .view_base(25'd0), .view_stride(16'd1200), .view_dbl(1'b0), .vlb_we(), .vlb_waddr(), .vlb_wdata(), .view_active()

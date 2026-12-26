@@ -22,7 +22,7 @@ module tb_halcyon_soc;
     tau_soc #(.HALCYON_ENABLE(1), .CYMO_RESAMP_ENABLE(1), .WIDE_EQ_ENABLE(WIDE)) u_soc (
         .clk(clk), .rst(rst), .clk_74a(clk74),
         .ld_wr(ld_wr), .ld_addr(ld_addr), .ld_data(ld_data),
-        .cont_key(cont_key), .in_menu(1'b0),
+        .cont_key(cont_key), .in_menu(1'b0), .docked(1'b0),
         .dataslot_update(1'b0), .dataslot_update_id(16'd0), .dataslot_update_size(32'd0),
         .dataslot_allcomplete(1'b0),
         .tgt_busy(1'b0), .tgt_done(1'b0), .tgt_seq(8'd0), .tgt_err(3'd0),

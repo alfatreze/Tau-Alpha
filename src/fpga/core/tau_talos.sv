@@ -121,6 +121,7 @@ module tau_talos #(
     parameter FONT_RAM_ENABLE = 0,
     parameter BUG_FONT_NO_HI = 0,        // 1: glyph bit 7 (cmd_glyph_hi[0]) ignored -> 0x80.. codes read the ASCII range
     parameter BUG_FONT_RANGE = 0,        // 1: the 0xA0.. range starts one glyph too high
+    parameter BUG_FONT_STAR = 0,         // 1: the star (code 0x80) reads one glyph too low (the last Latin-1 glyph)
     parameter BUG_FONT_NO_WRITE = 0,     // 1: the CPU write port is ignored
     // Mutation-test hook only (sim/tb_tau_gfx_t3.v MUT=1): 1 bumps the fence counter when ANY command retires, not
     // only FENCE. Never set outside that test.
@@ -139,7 +140,11 @@ module tau_talos #(
     // Talos 2 T3b: the number of words a scanout fill reads per line. The picture is 400 pixels wide; the old engine read the whole 512-word stride (a fill every
     // scanline, about a fifth of its cycles wasted). 512 = the old behaviour (the differential test with the pre-split original runs with it), 400 = the picture only.
     // (tb_tau_gfx_fill.v drives 399 as a mutant.)
-    parameter FILL_WORDS = 400
+    parameter FILL_WORDS = 400,
+    // Docked 16:9 (DOCKED_16_9_SPEC.md section 12). 0 = 512 words per framebuffer row, as always. 1 = 1,024 words per row (exactly one SDRAM row), 20-bit frame offsets
+    // (cmd_addr bit 19, source offset bit 3 of cmd_fg), 11-bit blit strides, and a scanout fill of 640 words while fill_wide is 1. DBUF_BASE1 is unchanged: the 1,024 rows
+    // of picture and stash end exactly there. Widths stay 9 bits: a fill wider than 511 is two commands (the memory port takes at most 512 words a write anyway).
+    parameter WIDE_DRAW = 0
 ) (
     // Clocks and reset. reset is treated as synchronous in each domain it reaches.
     input  wire        reset,
@@ -149,7 +154,7 @@ module tau_talos #(
     // Command push (clk_sys): one cycle of cmd_push appends the command carried on the cmd_* inputs.
     input  wire        cmd_push,
     input  wire [3:0]  cmd_op,      // 0=RUN 1=RECT 2=CHAR 3=COPY 4=BLIT 5=BAR 6=SBLIT 7=CBLIT 8=RRECT (B11)
-    input  wire [18:0] cmd_addr,    // destination word offset (frame offset; the blit class adds its sticky base)
+    input  wire [19:0] cmd_addr,    // destination word offset (frame offset; the blit class adds its sticky base)
     input  wire [8:0]  cmd_w,       // width in words
     input  wire [8:0]  cmd_h,       // height in rows
     input  wire [15:0] cmd_fg,      // foreground colour; for the blit class and COPY its low 3 bits are source offset bits [18:16]
@@ -182,9 +187,9 @@ module tau_talos #(
     // R_BLT_IDX/R_BLT_DATA registers. Read only by OP_BLIT below; RUN/RECT/
     // CHAR/COPY are entirely unaffected (unchanged FB_BASE/512-stride math).
     input  wire [24:0] blt_src_base,
-    input  wire [9:0]  blt_src_stride,
+    input  wire [10:0] blt_src_stride,
     input  wire [24:0] blt_dst_base,
-    input  wire [9:0]  blt_dst_stride,
+    input  wire [10:0] blt_dst_stride,
     // Phase F B2: colour-key transparency. Read only when blit_mode (OP_BLIT);
     // OP_COPY is untouched and never keys, matching B1's own precedent of
     // leaving COPY as the simple, unmodified case.
@@ -275,7 +280,8 @@ module tau_talos #(
     input  wire [9:0]  fill_line_req,
     input  wire        vblank_tgl,
     output reg         lb_we,
-    output reg  [9:0]  lb_waddr,
+    input  wire        fill_wide,           // clk_sdram: the picture being scanned is 640 wide (WIDE_DRAW only; changes in vertical blanking)
+    output reg  [10:0] lb_waddr,            // {half, column}
     output reg  [15:0] lb_wdata,
     // Talos 2 T3: the completion of each scanout fill (for tau_scanout's underflow check) ...
     output reg         fill_done_inc,        // clk_sdram pulse: one fill finished
@@ -291,7 +297,10 @@ module tau_talos #(
 );
     // Picture geometry the double-buffer boundary below is derived from: visible rows and words per row.
     localparam V_ACT = 11'd360;
-    localparam STRIDE = 11'd512;   // words per framebuffer row
+    wire [10:0] src_stride_w = {(WIDE_DRAW != 0) && blt_src_stride[10], blt_src_stride[9:0]};     // the new top bit counts only with WIDE_DRAW
+    wire [10:0] dst_stride_w = {(WIDE_DRAW != 0) && blt_dst_stride[10], blt_dst_stride[9:0]};
+    localparam SL = (WIDE_DRAW != 0) ? 10 : 9;              // log2 of the words per framebuffer row
+    localparam [19:0] ROW = 20'd1 << SL;                   // words per framebuffer row: 512 or 1,024
     // Helios H2 (B-340): buffer 1 sits 2 MiB (1,048,576 words) above buffer 0 -- comfortably clear of
     // every off-screen stash row packed just above V_ACT (the highest in use today, TIMG_PROBE_ROW=1023,
     // is 1023*512=523,776 words, about half this margin), so the two visible-framebuffer copies and the
@@ -299,14 +308,14 @@ module tau_talos #(
     // V_ACT*STRIDE -- the address boundary between "a genuine on-screen row" (gets the buffer swap) and
     // "off-screen scratch" (never does, regardless of dbuf_cpu_buf/dbuf_disp_buf).
     localparam [24:0] DBUF_BASE1        = 25'd1048576;
-    localparam [18:0] DBUF_VISIBLE_WORDS = 19'd184320;   // V_ACT (360) * STRIDE (512)
+    localparam [19:0] DBUF_VISIBLE_WORDS = 20'd360 << SL;   // V_ACT * ROW
 
     // Applies the buffer-1 offset to an ordinary (non-blit) FB_BASE-relative address, only when it is
     // inside the visible framebuffer and only when DBUF_ENABLE is actually built -- both false by
     // construction on every bitstream shipped before this, so this function is a byte-for-byte no-op
     // (`dbuf_addr(a, sel) == {6'd0, a}` always) unless DBUF_ENABLE=1 AND sel=1 AND a is on-screen.
-    function [24:0] dbuf_addr(input [18:0] a, input sel);
-        dbuf_addr = (DBUF_ENABLE != 0 && sel && a < DBUF_VISIBLE_WORDS) ? ({6'd0, a} + DBUF_BASE1) : {6'd0, a};
+    function [24:0] dbuf_addr(input [19:0] a, input sel);
+        dbuf_addr = (DBUF_ENABLE != 0 && sel && a < DBUF_VISIBLE_WORDS) ? ({5'd0, a} + DBUF_BASE1) : {5'd0, a};
     endfunction
 
     // Opcode numbers below are the cmd_op field values, see the cmd_op port comment.
@@ -505,9 +514,9 @@ module tau_talos #(
             // B12 (B-454): cmd_glyph_hi (2 bits) claims 2 of those 4 remaining padding bits (now 2)
             // -- every field before it (op/addr/fg/bg/w/h/glyph/sx/sy) keeps its EXACT existing bit
             // position; only the tail padding shrinks 4->2 to make room.
-            cmd_mem[wr_ptr[FAW-1:0]] <= {cmd_op, cmd_addr, cmd_fg, cmd_bg, cmd_w, cmd_h,
+            cmd_mem[wr_ptr[FAW-1:0]] <= {cmd_op, cmd_addr[18:0], cmd_fg, cmd_bg, cmd_w, cmd_h,
                                          cmd_glyph,
-                                         cmd_sx, cmd_sy, cmd_glyph_hi, 2'd0};
+                                         cmd_sx, cmd_sy, cmd_glyph_hi, 1'b0, (WIDE_DRAW != 0) && cmd_addr[19]};
         end
 
     // The write pointer as clk_sdram sees it, two flops behind, so the queue looks empty a little longer than it is
@@ -522,9 +531,10 @@ module tau_talos #(
     reg  [CW-1:0] cmd_q;     // the queue head, registered one clk_sdram cycle after rd_ptr names it (hence pop_d)
     always @(posedge clk_sdram) cmd_q <= cmd_mem_rd;
     wire [3:0]  q_op    = cmd_q[87:84];
-    wire [18:0] q_addr  = cmd_q[83:65];
+    wire [19:0] q_addr  = {cmd_q[0], cmd_q[83:65]};           // bit 19 rides in the last padding bit, so no other field moved
     wire [15:0] q_fg    = cmd_q[64:49];
     wire [15:0] q_bg    = cmd_q[48:33];
+    wire [19:0] q_src   = {(WIDE_DRAW != 0) && q_fg[3], q_fg[2:0], q_bg};      // COPY and the blit class: the source offset
     wire [8:0]  q_w     = cmd_q[32:24];
     wire [8:0]  q_h     = cmd_q[23:15];
     assign q_sx = cmd_q[7:6];
@@ -580,6 +590,7 @@ module tau_talos #(
     generate if (FONT_RAM_ENABLE != 0) begin : g_char_base
         // Latin-1: the glyph code is 8 bits, bit 7 is cmd_glyph_hi[0] (R_FB_GO bit 15, packed at cmd_mem_rd[2]).
         // Atlas order: 0x20..0x7E are glyphs 0..94, 0xA0..0xFF are glyphs 95..190 (0x7F..0x9F: the blank glyph 0).
+        // Code 0x80 is the favourites star (glyph 191, RAM words 6112..6143); the other C1 codes stay blank.
         // A glyph below 0x80 is sent exactly as before, so the old firmware's CHAR commands (bit 15 = 0) are unchanged.
         wire        hi    = (BUG_FONT_NO_HI != 0) ? 1'b0 : cmd_mem_rd[2];
         wire [7:0]  g8    = {hi, pre_glyph};
@@ -587,6 +598,7 @@ module tau_talos #(
         wire [7:0]  gidx_hi = g8 - 8'hA0 + 8'd95 + ((BUG_FONT_RANGE != 0) ? 8'd1 : 8'd0);   // 95..190 for 0xA0..0xFF
         always @(posedge clk_sdram)
             q_char_base <= ((g8 >= 8'h20) && (g8 <= 8'h7E)) ? {gidx_lo, 5'd0}
+                         : (g8 == 8'h80)                    ? {((BUG_FONT_STAR != 0) ? 8'd190 : 8'd191), 5'd0}
                          : (g8 >= 8'hA0)                    ? {gidx_hi, 5'd0}
                          : 13'd0;
     end else begin : g_char_base_rom
@@ -717,7 +729,9 @@ module tau_talos #(
     reg [2:0] fill_req_s  = 0;
     wire      fill_req_edge = (fill_req_s[2] ^ fill_req_s[1]);
     reg       fill_pending = 0;
-    reg [8:0] fill_cnt     = 9'd0;
+    reg [9:0] fill_cnt     = 10'd0;
+    reg       fill_w640    = 1'b0;       // this fill reads 640 words (sampled when it is issued)
+    wire [9:0] fill_words  = fill_w640 ? 10'd640 : FILL_WORDS[9:0];
     reg [9:0] fill_line    = 10'd0;      // the line of the request being served; fill_line_req is stable while its toggle is seen
     always @(posedge clk_sdram) if (fill_req_edge) fill_line <= fill_line_req;
 
@@ -739,7 +753,7 @@ module tau_talos #(
     // char_fg is the fill/foreground colour of every command that draws (RECT, BAR, RRECT corners, CHAR),
     // char_bg is the CHAR background; char_addr is the frame offset of the next row to write (19-bit word offset).
     reg [15:0] char_fg = 16'd0, char_bg = 16'd0;
-    reg [18:0] char_addr = 19'd0;
+    reg [19:0] char_addr = 20'd0;
     // Cell extent across (7 bits, the row buffer index width), rows still to write, and the two flags that
     // say a row is wanted (char_rows_left_nz) and that the finished row is waiting to be streamed out.
     reg [6:0]  char_w = 7'd0;
@@ -756,12 +770,12 @@ module tau_talos #(
     reg [3:0]  ex = 4'd0, ey = 4'd0;
     // RECT-shaped fills (RUN, RECT, BAR segments, RRECT corners): next row address, rows left, row width.
     reg        rect_active = 1'b0;
-    reg [18:0] rect_addr = 19'd0;
+    reg [19:0] rect_addr = 20'd0;
     reg [8:0]  rect_rows = 9'd0, rect_w = 9'd0;
     // COPY/BLIT row read: copy_mode picks the burst read path, copy_src is the COPY source row (19-bit
     // word offset), copy_cnt counts the words of the row read so far (and is the glyphbuf write index).
     reg        copy_mode = 1'b0;
-    reg [18:0] copy_src = 19'd0;
+    reg [19:0] copy_src = 20'd0;
     reg [7:0]  copy_cnt = 8'd0;
     reg [12:0] char_base;               // glyph index * 32 (ASCII: (glyph - 0x20) * 32)
     // The font row of a CHAR cell is 16 pixels x 4 bits = 64 bits, held as two 32-bit words (pixels 0..7 and
@@ -772,7 +786,7 @@ module tau_talos #(
     // for the whole row, so these are combinational decodes (the old path leaves them open and synthesis removes them).
     // A_COPYRD / A_KEYDST / A_CBLIT_BURST end at copy_cnt == char_w[6:0]-1 in 8-bit arithmetic: char_w[6:0] == 0 reads 256.
     assign p0_is_fill = (astate == A_FILL);
-    assign p0_rd_len  = (astate == A_FILL) ? FILL_WORDS[9:0]
+    assign p0_rd_len  = (astate == A_FILL) ? fill_words
                       : (astate == A_SBLIT || astate == A_CBLIT_RD) ? 10'd1
                       : (char_w[6:0] == 7'd0) ? 10'd256 : {3'd0, char_w[6:0]};
     reg [1:0]  rowf_cnt = 2'd0;   // row fetch sequencer step: the font memory answers one cycle after its address
@@ -805,7 +819,7 @@ module tau_talos #(
     // engine re-arms rect_active with these values instead of going idle --
     // the width (rect_w) is shared between both segments and untouched.
     reg        bar2_pending;
-    reg [18:0] bar2_addr;
+    reg [19:0] bar2_addr;
     reg [8:0]  bar2_rows;
     reg [15:0] bar2_fg;
 
@@ -823,7 +837,7 @@ module tau_talos #(
     reg        rrect_pending;    // set at dispatch: the main fill about to run is an OP_RRECT's
     reg        rrect_active;     // true from the main fill's retirement until the last corner
     reg [3:0]  rrect_r;          // radius, 0..15 (dy = r - row is looked up in rc_cut_lut)
-    reg [18:0] rrect_x0;         // word address of the rect's top-left corner
+    reg [19:0] rrect_x0;         // word address of the rect's top-left corner
     reg [8:0]  rrect_w, rrect_h;
     reg [15:0] rrect_bg;
     reg [3:0]  rrect_row;        // 0..r-1
@@ -857,19 +871,19 @@ module tau_talos #(
     // short of the right edge (x0 + w - cut); TL/TR read row (y0 + row), BL/BR read the mirrored
     // row (y0 + h - 1 - row). STRIDE (512) per row is a plain left-shift, no multiplier -- the
     // same "cheap because STRIDE is a power of two" property every other opcode's row step relies on.
-    function [18:0] f_rrect_seg_addr(input [18:0] x0, input [8:0] w, input [8:0] h,
+    function [19:0] f_rrect_seg_addr(input [19:0] x0, input [8:0] w, input [8:0] h,
                                       input [3:0] row, input [1:0] seg, input [4:0] cut);
-        reg [18:0] row_addr, mirror_addr;
+        reg [19:0] row_addr, mirror_addr;
         begin
-            row_addr    = x0 + {6'd0, row, 9'd0};
-            mirror_addr = x0 + {(h - 9'd1 - {5'd0, row}), 9'd0};
+            row_addr    = x0 + ({16'd0, row} << SL);
+            mirror_addr = x0 + ({11'd0, h - 9'd1 - {5'd0, row}} << SL);
             f_rrect_seg_addr = (seg[1] ? mirror_addr : row_addr)
-                             + (seg[0] ? {10'd0, w - {4'd0, cut}} : 19'd0);
+                             + (seg[0] ? {11'd0, w - {4'd0, cut}} : 20'd0);
         end
     endfunction
 
     reg [4:0]  q_rrect_cut;         // cut for the row/seg about to be current (registered ahead)
-    reg [18:0] q_rrect_seg_addr;    // address for the row/seg about to be current (registered ahead)
+    reg [19:0] q_rrect_seg_addr;    // address for the row/seg about to be current (registered ahead)
 
     // B2 state: whether THIS row's destination has already been pre-read into
     // glyphbuf. Set when A_KEYDST's burst completes, cleared at the end of
@@ -1146,9 +1160,10 @@ module tau_talos #(
             case (astate)
                 A_IDLE: begin
                     if (fill_pending && can_sdram) begin
-                        p0_addr   <= dbuf_addr({fill_line, 9'd0}, dbuf_disp_buf);   // *512; H2 (B-340): buffer-1 offset if that's what's displayed
+                        p0_addr   <= dbuf_addr({10'd0, fill_line} << SL, dbuf_disp_buf);   // * ROW; H2 (B-340): buffer-1 offset if that's what's displayed
                         p0_rd_req <= 1'b1;
-                        fill_cnt  <= 9'd0;
+                        fill_cnt  <= 10'd0;
+                        fill_w640 <= (WIDE_DRAW != 0) && fill_wide;
                         fill_lb   <= fill_line[0];   // the half of the line buffer is the line's parity
                         astate    <= A_FILL;
                     // A finished row is streamed out before anything else is started for the command.
@@ -1346,7 +1361,7 @@ module tau_talos #(
                                 rrect_active  <= 1'b0;
                                 sblit_mode   <= 1'b0;
                                 cblit_mode   <= 1'b0;
-                                copy_src          <= {q_fg[2:0], q_bg};
+                                copy_src          <= q_src;
                                 char_w            <= q_w[6:0];   // the low 7 bits, as the row buffer index
                                 char_rows_left    <= q_h;
                                 char_rows_left_nz <= (q_w != 9'd0) && (q_h != 9'd0);
@@ -1366,8 +1381,8 @@ module tau_talos #(
                                 rrect_active  <= 1'b0;
                                 sblit_mode   <= 1'b0;
                                 cblit_mode   <= 1'b0;
-                                blit_dst_addr <= blt_dst_base + {6'd0, q_addr};
-                                blit_src_addr <= blt_src_base + {6'd0, {q_fg[2:0], q_bg}};
+                                blit_dst_addr <= blt_dst_base + {5'd0, q_addr};
+                                blit_src_addr <= blt_src_base + {5'd0, q_src};
                                 char_w            <= q_w[6:0];   // the low 7 bits, as the row buffer index
                                 char_rows_left    <= q_h;
                                 char_rows_left_nz <= (q_w != 9'd0) && (q_h != 9'd0);
@@ -1388,7 +1403,7 @@ module tau_talos #(
                                     rect_rows    <= bar_unlit;
                                     rect_active  <= (q_w != 9'd0);
                                     char_fg      <= q_bg;   // unlit colour first
-                                    bar2_addr    <= q_addr + {1'b0, bar_unlit, 9'd0};
+                                    bar2_addr    <= q_addr + ({11'd0, bar_unlit} << SL);
                                     bar2_rows    <= bar_lit;
                                     bar2_fg      <= q_fg;   // lit colour, queued
                                     bar2_pending <= (bar_lit != 9'd0) && (q_w != 9'd0);
@@ -1415,8 +1430,8 @@ module tau_talos #(
                                 bar2_pending <= 1'b0;
                                 rrect_pending <= 1'b0;
                                 rrect_active  <= 1'b0;
-                                blit_dst_addr      <= blt_dst_base + {6'd0, q_addr};
-                                sblit_src_row_addr <= blt_src_base + {6'd0, {q_fg[2:0], q_bg}};
+                                blit_dst_addr      <= blt_dst_base + {5'd0, q_addr};
+                                sblit_src_row_addr <= blt_src_base + {5'd0, q_src};
                                 {char_num, char_den}   <= scale_nd(q_sx);
                                 {char_numy, char_deny} <= scale_nd(q_sy);
                                 char_w            <= sblit_out_w[6:0];
@@ -1440,8 +1455,8 @@ module tau_talos #(
                                 bar2_pending <= 1'b0;
                                 rrect_pending <= 1'b0;
                                 rrect_active  <= 1'b0;
-                                blit_dst_addr <= blt_dst_base + {6'd0, q_addr};
-                                blit_src_addr <= blt_src_base + {6'd0, {q_fg[2:0], q_bg}};
+                                blit_dst_addr <= blt_dst_base + {5'd0, q_addr};
+                                blit_src_addr <= blt_src_base + {5'd0, q_src};
                                 char_w            <= q_w[6:0];   // the low 7 bits, as the row buffer index
                                 char_rows_left    <= q_h;
                                 char_rows_left_nz <= (q_w != 9'd0) && (q_h != 9'd0);
@@ -1465,8 +1480,8 @@ module tau_talos #(
                         lb_we    <= 1'b1;                      // one word of the scan-out line per beat
                         lb_waddr <= {fill_lb, fill_cnt};
                         lb_wdata <= p0_q;
-                        fill_cnt <= fill_cnt + 9'd1;
-                        if (fill_cnt == FILL_WORDS - 1) begin
+                        fill_cnt <= fill_cnt + 10'd1;
+                        if (fill_cnt == fill_words - 10'd1) begin
                             p0_end_burst_req <= 1'b1;
                             astate           <= A_FILL_END;   // one more cycle, so the last word is in the line buffer
                         end
@@ -1481,12 +1496,12 @@ module tau_talos #(
                 A_WRWAIT: begin
                     if (p0_ready) begin
                         astate         <= A_IDLE;
-                        char_addr      <= char_addr + 19'd512;   // next row (CHAR/COPY)
-                        copy_src       <= copy_src + 19'd512;
+                        char_addr      <= char_addr + ROW;   // next row (CHAR/COPY)
+                        copy_src       <= copy_src + ROW;
                         // BLIT's own address pair steps by the sticky stride instead
                         // (dead but harmless for every other op, same as ey/acc_y below).
-                        blit_dst_addr  <= blit_dst_addr + (BUG_IGNORE_BLIT_STRIDE ? 25'd512 : {15'd0, blt_dst_stride});
-                        blit_src_addr  <= blit_src_addr + (BUG_IGNORE_BLIT_STRIDE ? 25'd512 : {15'd0, blt_src_stride});
+                        blit_dst_addr  <= blit_dst_addr + (BUG_IGNORE_BLIT_STRIDE ? {5'd0, ROW} : {14'd0, dst_stride_w});
+                        blit_src_addr  <= blit_src_addr + (BUG_IGNORE_BLIT_STRIDE ? {5'd0, ROW} : {14'd0, src_stride_w});
                         char_rows_left <= char_rows_left - 9'd1;
                         if (char_rows_left == 9'd1) begin
                             char_rows_left_nz <= 1'b0;       // that was the command's last row
@@ -1513,14 +1528,14 @@ module tau_talos #(
                         if (acc_y + char_numy >= char_deny) begin
                             acc_y <= acc_y + char_numy - char_deny;
                             if (sblit_mode)
-                                sblit_src_row_addr <= sblit_src_row_addr + {15'd0, blt_src_stride};
+                                sblit_src_row_addr <= sblit_src_row_addr + {14'd0, src_stride_w};
                             else
                                 ey <= ey + 4'd1;
                             end else begin
                                 acc_y <= acc_y + char_numy;
                             end
                         // Flat fills: next row address and rows left (the retirement test below overrides them).
-                        rect_addr <= rect_addr + 19'd512;
+                        rect_addr <= rect_addr + ROW;
                         rect_rows <= rect_rows - 9'd1;
                         if (rect_rows == 9'd1) begin
                             // Phase F B6: the last row of the current segment just

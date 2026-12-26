@@ -1,6 +1,6 @@
 # Headphone crossfeed (0.9 goal 9.1): draft spec
 
-Status: **DRAFT, not built.** 2026-12-20. Scope: `RELEASE_0_9_SCOPE.md` section 3.1; written design: `CYMO_HEADPHONE_PLAN.md` section 4 (parked as D-H03; the owner has now put it in 0.9); host model `tools/lab/cymo_crossfeed_model.py` (B-621). RTL phase (E): shares one fit pair with the docked layout (`DOCKED_16_9_SPEC.md`). Defaults below are taken without owner input (D-R02 item 5).
+Status: **PARTLY BUILT** (branch `rtl-0.9`): RTL and benches (B-1410), Settings > Audio > Crossfeed and persistence (B-1447). Not in any bitstream yet: the next fit uses `tools/userslot_xfeed_qsf_append.txt`; until then the row reads N/A. Not done: fit, loopback measurement, listening. Scope: `RELEASE_0_9_SCOPE.md` section 3.1; written design: `CYMO_HEADPHONE_PLAN.md` section 4 (parked as D-H03; the owner has now put it in 0.9); host model `tools/lab/cymo_crossfeed_model.py` (B-621). RTL phase (E): shares one fit pair with the docked layout (`DOCKED_16_9_SPEC.md`). Defaults below are taken without owner input (D-R02 item 5).
 
 ## 1. Behaviour
 Settings > Audio gets a row **Crossfeed: Off / Light / Medium / Strong** (default Off). It applies to every format (the stage sits after the decoders, so it is format independent) and costs no CPU. Mono sources pass bit-exact. Presets (defaults from the plan): Light 0.20, Medium 0.30, Strong 0.45 of the difference signal.

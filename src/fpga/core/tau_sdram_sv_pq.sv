@@ -21,6 +21,7 @@ module tau_sdram_sv_pq #(
     parameter integer BANK_HASH = 2,        // 0 plain, 1 ^[21:20], 2 ^[21:20]^[23:22], 3 per-region skew table
     parameter integer MAXG_RD   = 128,
     parameter integer MAXG_WR   = 128,
+    parameter integer MAX_LEN   = 512,      // longest 1D request accepted (at most 1,023); pieces are cut at MAXG and at the SDRAM row as always
     parameter integer SKR       = 8             // skew region table entries
 ) (
     input  wire        clk,
@@ -85,7 +86,7 @@ module tau_sdram_sv_pq #(
 `ifdef MUT_BADREQ
     wire        bad1d = (req_len == 10'd0) || (req_len > 10'd600);
 `else
-    wire        bad1d = (req_len == 10'd0) || (req_len > 10'd512);
+    wire        bad1d = (req_len == 10'd0) || (req_len > MAX_LEN[9:0]);
 `endif
     wire        bad2d = (EN_2D == 0) || req_we || (req_w == 6'd0) || (req_h == 6'd0) || (area > 12'd512);
     wire        bad_n = req_2d ? bad2d : bad1d;

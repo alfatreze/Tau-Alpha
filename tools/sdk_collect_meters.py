@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: Apache-2.0
 # Copyright 2026 alfatreze
-"""Collect the seven shipped meters as SDK projects: sdk/meters/<key>/ (the collection repository `tau-alpha-meters`, see docs/archive/finished/RELEASE_075_PLAN.md W3).
+"""Collect the eight shipped meters as SDK projects: sdk/meters/<key>/ (the collection repository `tau-alpha-meters`, see docs/archive/finished/RELEASE_075_PLAN.md W3).
 
   python3 tools/sdk_collect_meters.py [OUT_DIR]        default sdk/meters; writes meters/<key>/{meter.json, presets.json, thumb.json, LICENSE, README.md, src/fw2/...}
 
@@ -12,7 +12,7 @@ import json, re, shutil, sys
 from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "tools/player2"))
-KEYS = ["winamp_bars", "winamp_scope", "vu_master", "chladni", "layered_wave", "waterfall_grid", "sound_map"]
+KEYS = ["winamp_bars", "winamp_scope", "vu_master", "chladni", "layered_wave", "waterfall_grid", "sound_map", "lyrics"]
 INCDIRS = [ROOT / "fw2/ui", ROOT / "fw2/cores"]
 
 

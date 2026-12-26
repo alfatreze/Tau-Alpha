@@ -25,7 +25,7 @@ def build(d, mutant):
     if mutant == 1: a = "static const uint8_t off[4] = { 0, 0, 24, 45 }"; assert a in src; src = src.replace(a, "static const uint8_t off[4] = { 0, 0, 21, 45 }")
     if mutant == 2: a = "const uint32_t sig = ((uint32_t)cfg.palette << 16) | bg;"; assert a in src; src = src.replace(a, "const uint32_t sig = bg;")
     (d / "fw2/ui/wf.c").write_text(src)
-    for f in ("ui/meter.h", "ui/theme.h", "gfx/gfx.h", "generated/meter_presets.h", "cores/ramp_core.h", "cores/meter_core.h", "ui/meter_grid.h", "cores/cellgrid_core.h", "cores/gfx_touch_core.h"): (d / "fw2" / f).write_text((ROOT / "fw2" / f).read_text())
+    for f in ("ui/meter.h", "ui/theme.h", "gfx/gfx.h", "generated/meter_presets.h", "cores/ramp_core.h", "cores/meter_core.h", "ui/meter_grid.h", "cores/cellgrid_core.h", "cores/gfx_touch_core.h", "cores/trstr_core.h"): (d / "fw2" / f).write_text((ROOT / "fw2" / f).read_text())
     (d / "sim/h.c").write_text((ROOT / "sim/p2_waterfall_equiv_harness.c").read_text())
     r = subprocess.run(["cc", "-std=gnu11", "-O1", "-w", "-DPALETTE_TEST", '-DWF_SRC="../fw2/ui/wf.c"', "-o", str(d / "h"), str(d / "sim/h.c")], capture_output=True, text=True)
     if r.returncode: print(r.stderr); sys.exit(1)

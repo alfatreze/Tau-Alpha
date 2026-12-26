@@ -110,7 +110,7 @@ def main():
         check("Direction LEFT is one scroll-left command a picture, Direction RIGHT is two to four blits (a move right in chunks of 120 columns)", all(f[3] == 1 for r in rl for f in r if f[0] != 0 and f[1] > 0) and all(2 <= f[3] <= 4 for r in rs for f in r if f[0] != 0 and f[1] > 0))
         mres = sweep(tmp, mutant_blob(tmp), PRESETS, 2, None, 1)
         check("control: a pack that never issues the scroll command is caught", bool(verdict(mres, pv)))
-        mt = sweep(tmp, mutant_blob(tmp, "notaper", "    if (p->taper > 0u) lw_scroll_taper(p, in, cl->bg, cy, Hh);\n", "\n"), PRESETS, 2)
+        mt = sweep(tmp, mutant_blob(tmp, "notaper", "    if (p->taper > 0u) lw_scroll_taper(p, in, cl->bg, cy, Hh, lay);\n", "\n"), PRESETS, 2)
         check("control: a pack that never covers the tail is caught", not all(mean(mt, i) >= mean(rn, i) + 15 for i in tp))
     print("FAILED" if fails else "PASSED"); sys.exit(1 if fails else 0)
 if __name__ == "__main__": main()

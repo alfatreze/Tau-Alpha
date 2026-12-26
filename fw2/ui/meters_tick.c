@@ -72,7 +72,17 @@ void meters_tick(int allowed)
     const uint32_t t = cycles(), dt = (t - last_t) / (CLK_HZ / 1000u); last_t = t;
     uint32_t pl = 0, pr = 0;
     if (caps.wave) { const uint32_t pk = REG_RD(R_WAVE_PK); pl = ((pk & 0xFFFFu) * 3u) / 4u; pr = ((pk >> 16) * 3u) / 4u; REG_WR(R_WAVE_CTL, 1u); }      /* peaks since the last tick, then cleared */
-    mtr_in_t in = { lvl, frame++, (uint16_t)(dt > TICK_DT_MAX_MS ? TICK_DT_MAX_MS : dt), (uint16_t)bx, (uint16_t)by, (uint16_t)bw, (uint16_t)bh, th_role[TR_BG_BOTTOM], (uint8_t)force_next, (uint8_t)mp3play_paused_now(), pl, pr, (uint8_t)dg };
+#if P2_WIDE
+    const uint32_t mw = !act.wide && bw > MTR_BOX_MAX ? MTR_BOX_MAX : bw, mx = bx + (bw - mw) / 2u;
+    /* a pack: centred in the box the page gave. Here, not in meters_enter: a pack may become the meter after the page was entered (boot) */
+    if (force_next && mw < bw) {                        /* what a wider meter left beside it */
+        gfx_rect(bx, by, mx - bx, bh, th_role[TR_BG_BOTTOM]);
+        gfx_rect(mx + mw, by, bx + bw - mx - mw, bh, th_role[TR_BG_BOTTOM]);
+    }
+#else
+    const uint32_t mw = bw, mx = bx;
+#endif
+    mtr_in_t in = { lvl, frame++, (uint16_t)(dt > TICK_DT_MAX_MS ? TICK_DT_MAX_MS : dt), (uint16_t)mx, (uint16_t)by, (uint16_t)mw, (uint16_t)bh, th_role[TR_BG_BOTTOM], (uint8_t)force_next, (uint8_t)mp3play_paused_now(), pl, pr, (uint8_t)dg };
     /* ABI 1.1 statistics. Nothing is accumulated while paused (the block is still drained so a resume starts a fresh window). */
     if (caps.stats && stats_take(&in.rms_l, &in.rms_r, &in.corr)) in.stats_ok = 1u; else in.rms_l = in.rms_r = 0u, in.corr = 0;
     if (in.paused) { in.rms_l = in.rms_r = 0u; in.corr = 0; }
@@ -99,10 +109,15 @@ void meters_tick(int allowed)
     if (meter_stats.cmds_last > meter_stats.cmds_max) meter_stats.cmds_max = meter_stats.cmds_last;
     meter_stats.compose_cyc = 0;
     if (!in.force) meter_cost_note(act.slot, meter_stats.cmds_last);                       /* before the compose copy: the tick's own cost */
-    if (comp) { const uint32_t c0 = cycles(); gfx_compose_present(bx, by, bw, bh); meter_stats.compose_cyc = cycles() - c0; }
+    if (comp) {                                                    /* only the rows it wrote: the rest is what is shown already */
+        const uint32_t c0 = cycles(), y0 = (rows >> 16) > by ? rows >> 16 : by, y1 = (rows & 0xFFFFu) < by + bh ? rows & 0xFFFFu : by + bh;
+        gfx_compose_present(bx, y0, bw, y1 > y0 ? y1 - y0 : 0u);
+        meter_stats.compose_cyc = cycles() - c0;
+    }
     const uint32_t spent = cycles() - t;
     meter_stats.ticks++; meter_stats.last_cyc = spent;
-    if (spent > meter_stats.max_cyc[act.slot]) meter_stats.max_cyc[act.slot] = spent;                         /* the statistics row of a shipped meter (slot 0..6), 7 for any other meter */
+    const uint32_t sr = act.slot < 8u ? act.slot : 7u;            /* the statistics row of a shipped meter (slot 0..7); any other meter shares the last */
+    if (spent > meter_stats.max_cyc[sr]) meter_stats.max_cyc[sr] = spent;
     /* a drawn tick that ends MTR_COMMIT_SECS after the selection, with nothing cut in between: the meter is clean, the saved selection follows it */
     if (pend_on) { const uint32_t el = (cycles() - pend_t0) / CLK_HZ; msel_clean_s = el; if (el >= MTR_COMMIT_SECS) commit_now(); }
 }

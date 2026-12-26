@@ -50,7 +50,7 @@ def abi_minor(d):
     try: major, minor = (int(x) for x in a.split("."))
     except ValueError: raise BuildError("abi %r in meter.json is not major.minor" % a)
     if major != 1: raise BuildError("abi %r: this SDK builds ABI 1.x meters" % a)
-    if minor > 2: raise BuildError("abi 1.%d: this SDK knows ABI 1.0 to 1.2" % minor)
+    if minor > 4: raise BuildError("abi 1.%d: this SDK knows ABI 1.0 to 1.4" % minor)
     return minor
 
 

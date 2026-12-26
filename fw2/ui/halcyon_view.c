@@ -21,7 +21,7 @@
 #define BAND  UI_PANEL
 #define TRACK UI_TRACK
 #define HP_X 20u
-#define HP_W 360u
+#define HP_W (GFX_W - 40u)
 #define HP_Y 38u
 #define HP_H 120u
 #define ROWS_Y 166u
@@ -102,7 +102,7 @@ static void row(uint32_t i, int on)
     gfx_rect(0, y, GFX_W, ROW_H, bg);
     gfx_text(HP_X, y + 1u, ctl_name[i], on ? UI_ON_ACCENT : DIM, bg);
     const int32_t v = halcyon_ctl(i);
-    const uint32_t bx = HP_X + 112u, bw = 200u, by = y + 7u;
+    const uint32_t bx = HP_X + 112u, bw = GFX_W - 200u, by = y + 7u;
     gfx_rect(bx, by, bw, 6u, on ? UI_TRACK : UI_PANEL);
     const uint16_t fill = on ? UI_ON_ACCENT : DIM;
     if (i == 4u) { if (v > 0) gfx_rect(bx, by, (uint32_t)v * 40u, 6u, fill); }                       /* sibilance 0..5: a dip depth from the left */
@@ -136,11 +136,11 @@ void halcyon_view_draw(void)
     const int32_t atten = halcyon_curve_get(db);
     plot(db);
     for (uint32_t i = 0; i < 6u; i++) row(i, i + 1u == sel);
-    char t[44], *q = t; const uint32_t tenths = ((uint32_t)atten * 10u) / 8u;
-    const char *a = "PREAMP -"; while (*a) *q++ = *a++;
+    char t[80], *q = t; const uint32_t tenths = ((uint32_t)atten * 10u) / 8u;
+    const char *a = gfx_str("PREAMP -"); while (*a) *q++ = *a++;
     dec(q, tenths / 10u); while (*q) q++; *q++ = '.'; dec(q, tenths % 10u); while (*q) q++;
     const char *b = (atten || halcyon_ctl(0) || halcyon_ctl(1) || halcyon_ctl(2) || halcyon_ctl(3) || halcyon_ctl(4) || halcyon_ctl(5)) ? " DB  17 HZ HIGH-PASS ON" : " DB  FLAT: BYPASS";
-    while (*b) *q++ = *b++; *q = 0;
+    for (b = gfx_str(b); *b; ) *q++ = *b++; *q = 0;
     gfx_text(HP_X, FOOT_Y + 2u, t, FAINT, BG);
     gfx_text(20, 322, sel ? "UP DOWN ROW  L R ADJUST  L1 R1 PRESET" : "UP DOWN ROW  L R PRESET", DIM, BG);
     gfx_text(20, 340, "X A/B  Y RESET  B BACK", DIM, BG);

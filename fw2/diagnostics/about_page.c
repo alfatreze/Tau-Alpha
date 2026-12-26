@@ -8,9 +8,13 @@
 #include "../platform/platform.h"
 #include "../transport/mp3play.h"
 #include "../transport/player_state.h"
+#include "../transport/ustate.h"
 #include "../stream/library.h"
 #include "../aout/aout.h"
 #include "../aout/halcyon.h"
+#include "../gfx/gfx.h"
+#include "../ui/lang.h"
+#define AB_TR(s) gfx_str(s)
 #include "../cores/about_core.h"
 #include "../cores/helios_core.h"
 #include "../cores/monoclock_core.h"
@@ -45,8 +49,8 @@ static void gather(about_in_t *in)
     for (i = 0; i < 31u && p->quality[i]; i++) in->quality[i] = p->quality[i];
     in->quality[i] = 0;
     in->rg_mode = (uint8_t)p->rg_mode; in->eq = halcyon_name(); in->tempo_q8 = p->tempo_q8; in->varispeed = (uint8_t)p->varispeed; in->volume = p->volume;
-    in->theme = theme_name(th_theme); in->light = th_pol; in->colour = th_palette_name[th_pal < 19u ? th_pal : 0u];
-    in->font = font_names[font_cur < 4u ? font_cur : 0u]; in->meter = meters_def(meters_cur())->name; in->art_on = np_art_on;
+    in->theme = theme_name(th_theme); in->light = th_pol; in->colour = theme_accent_name(th_theme, th_pal);
+    in->font = ui_lang_cjk() ? "NOTO SANS" : font_names[font_cur < 4u ? font_cur : 0u]; in->meter = meters_def(meters_cur())->name; in->art_on = np_art_on;
     uint32_t run = 0, err = 0, file = 0, seen = 0;
 #if P2_PACKS
     meters_pack_info(&run, &err, &file, &seen);
@@ -59,6 +63,8 @@ static void gather(about_in_t *in)
     in->settings_file = (uint8_t)meter_settings_state();
     in->dropouts = aout_stats.dry; in->read_errors = lp_stream.fails_total + lp.open_err;
     in->uptime_s = counters_uptime_s;                                 /* the main loop's clock (the same as the Info page and the Report) */
+    in->played = in->listened_s = 0;
+    in->has_stats = (uint8_t)ustate_totals(lib_n_tracks, &in->listened_s, &in->played);
 }
 
 void about_page_init(void)

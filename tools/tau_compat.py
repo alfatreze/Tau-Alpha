@@ -376,7 +376,8 @@ GENERATED_NO_SLOT = ("tau-names.bin", "tau-names.json")
 # The files of nonvolatile data slots (the Pocket writes them back at Quit, so they are the USER's state, the one thing an update must never overwrite): they live in Saves/<platform>/<core>/ (parameter bit 1)
 # or Saves/<platform>/common/. A zip may ship ONE zeroed seed so the first boot has a file to load (the Pocket only writes back a slot it loaded: docs/specs/features/meters/METER_SAVE_FILE_SPEC.md); an installer creates it
 # when missing and leaves an existing one alone (role "user", "seed" true). tau-save-probe.bin is the S1 spike's 8 KB probe file; tau-meter-settings.bin is the release file (format v1 of the same spec).
-SAVE_FILES = ("tau-save-probe.bin", "tau-meter-settings.bin")
+# tau-slot-probe.bin: the 128 KiB slot test of 0.9 (tools/decode_slot_probe.py), a DEV-only file. tau-user.bin: the 0.9 user-state file (favorites; format v1, tools/user_state.py).
+SAVE_FILES = ("tau-save-probe.bin", "tau-meter-settings.bin", "tau-slot-probe.bin", "tau-user.bin")
 # Slots opened by name at run time (no filename), by extension set.
 BY_EXTENSION = {("flac", "mp3"): "media", ("timg",): "cover"}
 
@@ -417,12 +418,14 @@ def layout(pkg, root=ROOT, obsolete=()):
             role, slot = "owned", by_name[path[len(common):]]
         elif path.startswith("Platforms/"):
             role, slot = "shared", None
+        elif any(path.startswith(f"Assets/{p}/common/tau-lang-") for p in (pkg.get("platforms") or [plat])):    # the menu languages and their font licence: the player runs in English without them
+            role, slot = "shared", None
         elif any(path.startswith(f"Assets/{p}/common/tau-presets/") for p in (pkg.get("platforms") or [plat])):    # the factory meter presets (B-982): seeded when missing, a user's edited copy is only a warning (Tau Omega writes the user's). A Preview core keeps them in TAU's common/ (its media platform, the last of platform_ids), not under its own platform (P2.6: the Preview release failed here)
             role, slot = "shared", None
         else:
             raise CompatError(f"{pkg['zip']}: {path} has no layout role (not the core's folders, not a data-slot file, not Platforms/)")
         e = {"path": path, "role": role, "sha256": h, "slot": slot["id"] if slot else None,
-             "required": (slot is None and "/common/tau-presets/" not in path) or bool(slot and slot.get("required"))}      # a file with no data slot (core.json, data.json, the bitstream...) is essential; only a data-slot file the core can run without (tau-cold.bin, tau-loading.bin, tau-packs.bin) is optional (R-011, B-876)
+             "required": (slot is None and "/common/tau-presets/" not in path and "/common/tau-lang-" not in path) or bool(slot and slot.get("required"))}      # a file with no data slot (core.json, data.json, the bitstream...) is essential; only a data-slot file the core can run without (tau-cold.bin, tau-loading.bin, tau-packs.bin) is optional (R-011, B-876)
         out.append(e)
     shipped = {e["path"] for e in out}
     # Where each slot's file lives on the card: parameter bit 1 (core folder) and bits [25:24] (which of platform_ids). Dev builds read

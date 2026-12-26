@@ -68,7 +68,7 @@ def run(mutant, seed, left=False):
         if mutant == "rtl":
             a = "for (uint32_t xo = d; xo < w; xo += SCROLL_COLS) gfx_blit(x + xo, y, x + xo - d, y, w - xo < SCROLL_COLS ? w - xo : SCROLL_COLS, h);"; assert a in src
             src = src.replace(a, "for (uint32_t xo = ((w - d - 1u) / SCROLL_COLS) * SCROLL_COLS + d; ; xo -= SCROLL_COLS) { gfx_blit(x + xo, y, x + xo - d, y, w - xo < SCROLL_COLS ? w - xo : SCROLL_COLS, h); if (xo == d) break; }")
-        (d / "fw2/gfx/scroll.c").write_text(src); (d / "fw2/gfx/gfx.h").write_text((ROOT / "fw2/gfx/gfx.h").read_text()); (d / "sim/h.c").write_text(C)
+        (d / "fw2/gfx/scroll.c").write_text(src); (d / "fw2/gfx/gfx.h").write_text((ROOT / "fw2/gfx/gfx.h").read_text()); (d / "fw2/cores").mkdir(parents=True, exist_ok=True); (d / "fw2/cores/trstr_core.h").write_text((ROOT / "fw2/cores/trstr_core.h").read_text()); (d / "sim/h.c").write_text(C)
         r = subprocess.run(["cc", "-std=gnu11", "-O1", "-w", "-o", str(d / "h"), str(d / "sim/h.c")], capture_output=True, text=True)
         if r.returncode: print(r.stderr); sys.exit(1)
         return [tuple(int(v) for v in ln.split()) for ln in subprocess.run([str(d / "h"), str(seed)] + (["left"] if left else []), capture_output=True, text=True).stdout.splitlines()]

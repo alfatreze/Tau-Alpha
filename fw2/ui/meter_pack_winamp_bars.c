@@ -4,6 +4,7 @@
  * firmware-only part (presets, the live parameter array) and the services it uses are redirected to the host table the entry point receives. Its working state is ordinary .data/.bss, which the
  * link script places in the on-chip meter scratch area. Build: tools/player2/pack_meter.py winamp_bars. */
 #define P2_PACK 1
+#define MTR_PACK_NEEDS_MINOR 4                    /* ABI 1.4: a box up to 640 wide (the docked picture) */
 #include <stdint.h>
 #include "meter_pack.h"
 #include "theme.h"

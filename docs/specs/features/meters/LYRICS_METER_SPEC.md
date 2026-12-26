@@ -1,6 +1,6 @@
 # Lyrics meter (0.9 goal 9.7): draft spec
 
-Status: **DRAFT, not built.** 2026-12-20. Scope: `RELEASE_0_9_SCOPE.md` section 3.7. Last phase (F): needs a pack API bump and Omega's extractor. Defaults below are taken without owner input (D-R02 item 5).
+Status: **built on branch rtl-0.9, not run on a Pocket** (2026-12-23, B-1456): one file `tau-lyrics.bin` (`../../reference/LYRICS_FILE.md`) instead of a file per track; the meter asks the player for wrapped rows through pack ABI 1.3 (`lyric`); one setting, ALIGN. Extractor in Omega not built. The draft below is kept as written. Drafted 2026-12-20. Scope: `RELEASE_0_9_SCOPE.md` section 3.7. Last phase (F): needs a pack API bump and Omega's extractor. Defaults below are taken without owner input (D-R02 item 5).
 
 ## 1. Behaviour
 A meter view that shows lyrics for the playing track: three lines (previous, current, next) with the accent colour on the current line. **Synced lyrics** (timed lines) scroll by playback time; **unsynced lyrics** scroll by playback progress (an estimate, labelled as such by a subtle mark). Without lyrics the meter shows the title and artist instead of an empty screen. After a seek the line is re-found from the new position.

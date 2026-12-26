@@ -45,7 +45,7 @@ module tb_wall_soc;
     tau_soc #(.RTC_ENABLE((MODE != 1) && (OFF == 0)), .SDA_ENABLE((MODE == 1) && (OFF == 0)), .BUG_RTC(BUG_RTC), .I2S_DIAG_ENABLE(MODE == 3)) u_soc (
         .clk(clk), .rst(rst), .clk_74a(clk74),
         .ld_wr(ld_wr), .ld_addr(ld_addr), .ld_data(ld_data),
-        .cont_key(32'd0), .in_menu(1'b0),
+        .cont_key(32'd0), .in_menu(1'b0), .docked(1'b0),
         .dataslot_update(1'b0), .dataslot_update_id(16'd0), .dataslot_update_size(32'd0),
         .dataslot_allcomplete(1'b0),
         .tgt_busy(1'b0), .tgt_done(1'b0), .tgt_seq(8'd0), .tgt_err(3'd0),

@@ -1,0 +1,26 @@
+{
+ "w": 56,
+ "h": 32,
+ "palette": [
+  4259,
+  27469,
+  24028,
+  4259,
+  4259,
+  4259,
+  4259,
+  4259
+ ],
+ "palette_roles": [
+  "chrome",
+  "faint",
+  "accent",
+  null,
+  null,
+  null,
+  null,
+  null
+ ],
+ "rle": "1f1f1f1f1f1f1f0d270124012a1b270124012a1f1f1f1f1f1f25012b012301261425012b012301261f1f1f1f1f1f1f11480145014c01470d480145014c01470d480145014c01470d480145014c01471f1f1f1f1f1f1f1524012901261d24012901261f1f1f1f1f1f042a012301271c2a012301271f1f1f1e",
+ "note": "56x32 preview, 8-colour RGB565 palette (fallback) with theme roles, raster run-length: byte = (palette index << 5) | (run - 1). Drawn after the meter's own picture (2026-12-24)."
+}

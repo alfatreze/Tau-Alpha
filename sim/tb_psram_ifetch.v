@@ -37,7 +37,7 @@ module tb_psram_ifetch;
     tau_soc #(.PHASE2_WINDOW_ENABLE(1), .PSRAM_WINDOW_ENABLE(1), .PSRAM_IFETCH_ENABLE(IFETCH), .IFETCH_GAP(IFETCH_GAP)) u_soc (
         .clk(clk), .rst(rst), .clk_74a(clk74),
         .ld_wr(ld_wr), .ld_addr(ld_addr), .ld_data(ld_data),
-        .cont_key(cont_key), .in_menu(1'b0),
+        .cont_key(cont_key), .in_menu(1'b0), .docked(1'b0),
         .dataslot_update(1'b0), .dataslot_update_id(16'd0), .dataslot_update_size(32'd0),
         .dataslot_allcomplete(1'b0),
         .tgt_busy(1'b0), .tgt_done(1'b0), .tgt_seq(8'd0), .tgt_err(3'd0),
@@ -53,9 +53,10 @@ module tb_psram_ifetch;
     wire [21:16] a0, a1;  wire [15:0] dq0, dq1;
     wire adv0, adv1, ce00, ce01, ce10, ce11, oe0, oe1, we0, we1, ub0, ub1, lb0, lb1, clk0, clk1, cre0, cre1;
     tau_psram_probe #(.INIT_CYC(100), .T_ACC(T_ACC), .WIN_PRESENT(1)) u_probe (
-        .clk(clk), .rst(rst), .xm_reg(xm_reg), .xm_wr(xm_wr), .xm_wdata(xm_wdata), .xm_rdata(xm_rdata),
+        .clk(clk), .rst(rst), .rst_ctl(rst), .xm_reg(xm_reg), .xm_wr(xm_wr), .xm_wdata(xm_wdata), .xm_rdata(xm_rdata),
         .win_req(pw_req), .win_we(pw_we), .win_word(pw_word), .win_wdata(pw_wdata), .win_be(pw_be),
         .win_done(pw_done), .win_rdata(pw_rdata), .win_guard(pw_guard),
+        .slot_req(1'b0), .slot_burst(1'b0), .slot_we(1'b0), .slot_word(23'd0), .slot_wdata(32'd0), .slot_be(4'd0), .slot_done(), .slot_rdata(), .ctl_idle(), .slot_st1(32'd0), .slot_st2(32'd0),
         .cram0_a(a0), .cram0_dq(dq0), .cram0_wait(1'b1), .cram0_clk(clk0), .cram0_adv_n(adv0),
         .cram0_cre(cre0), .cram0_ce0_n(ce00), .cram0_ce1_n(ce01), .cram0_oe_n(oe0),
         .cram0_we_n(we0), .cram0_ub_n(ub0), .cram0_lb_n(lb0),

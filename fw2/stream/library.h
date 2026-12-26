@@ -40,10 +40,23 @@ void     library_br_text(uint8_t kind, uint32_t parent, uint32_t pos, char *out,
 #define LQ_ALL_NATURAL 0xFEu                                                /* every track in id order (the natural order of Shuffle All) */
 #define LQ_ALL_SHUFFLED 0xFFu
 /* Fills q (u16 track ids) with the queue for Play on row `pos` of a level; *start is where playback begins in it. Returns the length. */
+void     library_set_favs(uint32_t (*word)(uint32_t w));  /* favorites by track id, 32 a word: gives Home its FAVORITES row (the app wires it: stream does not know the user-state file) */
+void     library_set_stats(uint32_t (*top)(int recent, uint32_t n_tracks, const volatile uint16_t **ids));   /* MOST PLAYED and RECENT, wired the same way */
+int      library_src_name(uint8_t kind, uint32_t parent, char *out, uint32_t cap);      /* the album's, artist's or playlist's own name for a level; 0 = it has none */
+void     library_album_facts(uint32_t album, char *artist, uint32_t cap, uint32_t *year, uint32_t *n, uint32_t *secs);
 uint32_t library_build_id(void);                     /* the loaded library's build id (a record of another build is not trusted), 0 when none is loaded */
 uint32_t library_build_queue(uint8_t kind, uint32_t parent, uint32_t pos, uint16_t *q, uint32_t cap, uint32_t *start, uint32_t seed);
 /* The track's pre-converted cover file (album folder + tau-art/cover_128.pal256.timg), 0 when the index says the album has no such sidecar. */
 uint32_t library_cover_path(uint32_t id, char *out, uint32_t cap);
 uint16_t *library_queue_buf(void);
 uint16_t *library_orig_buf(void);                                   /* the natural order, kept to undo a shuffle */                                  /* PSRAM array of LIB_MAX_TRACKS u16 */
+/* User playlists (cores/uplist_core.h): `get` gives the section, or 0 when there is no user-state file. Call library_ulist_changed after every edit. */
+struct ul_s;
+void library_set_ulists(const struct ul_s *(*get)(void));
+void library_ulist_changed(void);
+void library_ulist_moved(uint32_t i, uint32_t from, uint32_t to);      /* two tracks of playlist i swapped */
+void library_ulist_removed(uint32_t i, uint32_t k, uint32_t left);     /* track k of playlist i removed, `left` remain */
+uint64_t library_track_key(uint32_t id);                 /* cores/trackkey_core.h; 0 = no library or no such track */
+uint32_t library_lyrics(uint32_t id, uint8_t *dst, uint32_t cap, uint32_t *flags);      /* the track's words (cores/lyrics_core.h), 0 = none */
+uint32_t library_lang(const char *name, uint8_t *dst, uint32_t cap);      /* a language file of the library folder into dst -> its length, 0 = none or too big */
 #endif

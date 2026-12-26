@@ -685,7 +685,7 @@
       "label": "Experimental"
     }
   ],
-  "abi": "1.2",
+  "abi": "1.4",
   "sources": [
     "src/fw2/ui/meter_pack_layered_wave.c"
   ],

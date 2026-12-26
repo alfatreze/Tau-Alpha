@@ -115,7 +115,7 @@ wire [2:0]  soc_tgt_err;
 
 wire        soc_fb_cmd_push;
 wire [3:0]  soc_fb_cmd_op;
-wire [18:0] soc_fb_cmd_addr;
+wire [19:0] soc_fb_cmd_addr;
 wire [8:0]  soc_fb_cmd_w, soc_fb_cmd_h;
 wire [15:0] soc_fb_cmd_fg, soc_fb_cmd_bg;
 wire [6:0]  soc_fb_cmd_glyph;
@@ -126,7 +126,8 @@ wire        soc_gfx_idle;   wire [31:0] soc_gfx_fence;   wire [8:0] soc_gfx_free
 wire        soc_text_light, fb_text_light;   // theme/gamma: text weight table select, clk_sys -> clk_sdram
 // Phase F B1 (section 9): sticky blit addressing state, tau_soc -> tau_gfx.
 wire [24:0] soc_blt_src_base, soc_blt_dst_base;
-wire [9:0]  soc_blt_src_stride, soc_blt_dst_stride;
+wire [10:0] soc_blt_src_stride, soc_blt_dst_stride;
+wire        soc_wide_req, vid_wide_act;                  // docked 16:9: the width the firmware asks for, the width on screen
 // Phase F B2: colour-key transparency, sticky field 4.
 wire        soc_blt_key_en;
 wire [15:0] soc_blt_key;
@@ -330,12 +331,57 @@ wire [31:0] soc_sdram_wb_debug_adapter_rdata, soc_sdram_wb_debug_cpu_rdata;
 `endif
 // Helios H2 (B-340): double buffering. Independent of TAU_BLIT (it touches the plain RECT/CHAR/COPY
 // dispatch path mp3_fb.sv has always had, not the blit-engine sticky fields).
+// Docked 16:9 (DOCKED_16_9_SPEC.md sections 10 and 12). TAU_WIDE_RASTER: the one 24 MHz raster for both screens, with either
+//   TAU_WIDE_TEST ("test B"): 512-word rows, the docked picture is the test picture, the docked flag picks the width; or
+//   TAU_WIDE_DRAW: 1,024-word rows, the engine draws and fills 640 columns, the firmware picks the width (R_DBUF_DISP). CORE_VERSION rev 28.
+`ifdef TAU_WIDE_RASTER
+`ifndef TAU_VID24
+`error "TAU_WIDE_RASTER needs TAU_VID24 (the 24 MHz pixel clock)"
+`endif
+`ifdef TAU_WIDE_DRAW
+`ifdef TAU_WIDE_TEST
+`error "TAU_WIDE_DRAW and TAU_WIDE_TEST exclude each other"
+`endif
+`else
+`ifndef TAU_WIDE_TEST
+`error "TAU_WIDE_RASTER needs TAU_WIDE_DRAW or TAU_WIDE_TEST: without them nothing fills columns 400 to 639"
+`endif
+`endif
+`define TAU_WIDE_RASTER_EN 1
+`else
+`define TAU_WIDE_RASTER_EN 0
+`endif
+`ifdef TAU_WIDE_TEST
+`define TAU_WIDE_TEST_EN 1
+`else
+`define TAU_WIDE_TEST_EN 0
+`endif
+`ifdef TAU_WIDE_DRAW
+`ifndef TAU_WIDE_RASTER
+`error "TAU_WIDE_DRAW needs TAU_WIDE_RASTER"
+`endif
+`ifndef TAU_FONT_RAM
+`error "TAU_WIDE_DRAW needs TAU_FONT_RAM (CORE_VERSION rev 28 is rev 27 plus the wide rows)"
+`endif
+`ifndef TAU_DBUF
+`error "TAU_WIDE_DRAW needs TAU_DBUF (the picture-width bits are in R_DBUF_DISP)"
+`endif
+`define TAU_WIDE_DRAW_EN 1
+`else
+`define TAU_WIDE_DRAW_EN 0
+`endif
 `ifdef TAU_DBUF
 `define TAU_DBUF_EN 1
 `else
 `define TAU_DBUF_EN 0
 `endif
 // Writable Latin-1 font memory (docs/features/FONT_SPEC.md): the engine's glyph RAM, loaded by the CPU through tau_soc.v's FONT_* registers.
+// 0.9 goal 9.1 (B-1410): the headphone crossfeed at the audio output; off unless the bundle defines TAU_CROSSFEED (a 0.8 bundle is unchanged).
+`ifdef TAU_CROSSFEED
+`define TAU_CROSSFEED_EN 1
+`else
+`define TAU_CROSSFEED_EN 0
+`endif
 `ifdef TAU_FONT_RAM
 `define TAU_FONT_RAM_EN 1
 `else
@@ -427,9 +473,9 @@ assign soc_vblank_rd = 17'd0;
 `endif
 
 `ifdef TAU_PHASE2_WINDOW
-tau_soc #(.PHASE2_WINDOW_ENABLE(1), .PSRAM_WINDOW_ENABLE(`TAU_PSRAM_WIN_EN), .PSRAM_IFETCH_ENABLE(`TAU_PSRAM_IFE_EN), .SDRAM_BUSY_ENABLE(`TAU_SDR_BUSY_EN), .BLIT_ENABLE(`TAU_BLIT_EN), .VBLANK_ENABLE(`TAU_VBLANK_EN), .SPEC_ENABLE(`TAU_SPEC_EN), .WAVE_ENABLE(`TAU_WAVE_EN), .STATS_ENABLE(`TAU_STATS_EN), .POLY_ENABLE(`TAU_POLY_EN), .DBUF_ENABLE(`TAU_DBUF_EN), .LPC_ENABLE(`TAU_LPC_EN), .CYMO_RESAMP_ENABLE(`TAU_CYMO_RESAMP_EN), .I2S_DIAG_ENABLE(`TAU_I2S_DIAG_EN), .AUDIO16_ENABLE(`TAU_AUDIO16_EN), .GAIN_ENABLE(`TAU_GAIN_EN), .PCM_RING_ENABLE(`TAU_PCM_RING_EN), .GAIN_BOOST(`TAU_GAIN_BOOST_EN), .HALCYON_ENABLE(`TAU_HALCYON_EN), .WIDE_EQ_ENABLE(`TAU_WIDE_EQ_EN), .FONT_RAM_ENABLE(`TAU_FONT_RAM_EN), .RTC_ENABLE(`TAU_RTC_EN), .SDA_ENABLE(`TAU_SDA_EN), .WDOG_ENABLE(`TAU_WDOG_EN), .SAVE_ENABLE(`TAU_SAVE_EN), .SLEEP_ENABLE(`TAU_SLEEP_EN)) u_soc (
+tau_soc #(.PHASE2_WINDOW_ENABLE(1), .PSRAM_WINDOW_ENABLE(`TAU_PSRAM_WIN_EN), .PSRAM_IFETCH_ENABLE(`TAU_PSRAM_IFE_EN), .SDRAM_BUSY_ENABLE(`TAU_SDR_BUSY_EN), .BLIT_ENABLE(`TAU_BLIT_EN), .VBLANK_ENABLE(`TAU_VBLANK_EN), .SPEC_ENABLE(`TAU_SPEC_EN), .WAVE_ENABLE(`TAU_WAVE_EN), .STATS_ENABLE(`TAU_STATS_EN), .POLY_ENABLE(`TAU_POLY_EN), .DBUF_ENABLE(`TAU_DBUF_EN), .WIDE_DRAW(`TAU_WIDE_DRAW_EN), .LPC_ENABLE(`TAU_LPC_EN), .CYMO_RESAMP_ENABLE(`TAU_CYMO_RESAMP_EN), .I2S_DIAG_ENABLE(`TAU_I2S_DIAG_EN), .AUDIO16_ENABLE(`TAU_AUDIO16_EN), .GAIN_ENABLE(`TAU_GAIN_EN), .PCM_RING_ENABLE(`TAU_PCM_RING_EN), .GAIN_BOOST(`TAU_GAIN_BOOST_EN), .HALCYON_ENABLE(`TAU_HALCYON_EN), .WIDE_EQ_ENABLE(`TAU_WIDE_EQ_EN), .FONT_RAM_ENABLE(`TAU_FONT_RAM_EN), .CROSSFEED_ENABLE(`TAU_CROSSFEED_EN), .RTC_ENABLE(`TAU_RTC_EN), .SDA_ENABLE(`TAU_SDA_EN), .WDOG_ENABLE(`TAU_WDOG_EN), .SAVE_ENABLE(`TAU_SAVE_EN), .SLEEP_ENABLE(`TAU_SLEEP_EN)) u_soc (
 `else
-tau_soc #(.SDRAM_BUSY_ENABLE(`TAU_SDR_BUSY_EN), .BLIT_ENABLE(`TAU_BLIT_EN), .VBLANK_ENABLE(`TAU_VBLANK_EN), .SPEC_ENABLE(`TAU_SPEC_EN), .WAVE_ENABLE(`TAU_WAVE_EN), .STATS_ENABLE(`TAU_STATS_EN), .POLY_ENABLE(`TAU_POLY_EN), .DBUF_ENABLE(`TAU_DBUF_EN), .LPC_ENABLE(`TAU_LPC_EN), .CYMO_RESAMP_ENABLE(`TAU_CYMO_RESAMP_EN), .I2S_DIAG_ENABLE(`TAU_I2S_DIAG_EN), .AUDIO16_ENABLE(`TAU_AUDIO16_EN), .GAIN_ENABLE(`TAU_GAIN_EN), .PCM_RING_ENABLE(`TAU_PCM_RING_EN), .GAIN_BOOST(`TAU_GAIN_BOOST_EN), .HALCYON_ENABLE(`TAU_HALCYON_EN), .WIDE_EQ_ENABLE(`TAU_WIDE_EQ_EN), .FONT_RAM_ENABLE(`TAU_FONT_RAM_EN), .RTC_ENABLE(`TAU_RTC_EN), .SDA_ENABLE(`TAU_SDA_EN), .WDOG_ENABLE(`TAU_WDOG_EN), .SAVE_ENABLE(`TAU_SAVE_EN), .SLEEP_ENABLE(`TAU_SLEEP_EN)) u_soc (
+tau_soc #(.SDRAM_BUSY_ENABLE(`TAU_SDR_BUSY_EN), .BLIT_ENABLE(`TAU_BLIT_EN), .VBLANK_ENABLE(`TAU_VBLANK_EN), .SPEC_ENABLE(`TAU_SPEC_EN), .WAVE_ENABLE(`TAU_WAVE_EN), .STATS_ENABLE(`TAU_STATS_EN), .POLY_ENABLE(`TAU_POLY_EN), .DBUF_ENABLE(`TAU_DBUF_EN), .WIDE_DRAW(`TAU_WIDE_DRAW_EN), .LPC_ENABLE(`TAU_LPC_EN), .CYMO_RESAMP_ENABLE(`TAU_CYMO_RESAMP_EN), .I2S_DIAG_ENABLE(`TAU_I2S_DIAG_EN), .AUDIO16_ENABLE(`TAU_AUDIO16_EN), .GAIN_ENABLE(`TAU_GAIN_EN), .PCM_RING_ENABLE(`TAU_PCM_RING_EN), .GAIN_BOOST(`TAU_GAIN_BOOST_EN), .HALCYON_ENABLE(`TAU_HALCYON_EN), .WIDE_EQ_ENABLE(`TAU_WIDE_EQ_EN), .FONT_RAM_ENABLE(`TAU_FONT_RAM_EN), .CROSSFEED_ENABLE(`TAU_CROSSFEED_EN), .RTC_ENABLE(`TAU_RTC_EN), .SDA_ENABLE(`TAU_SDA_EN), .WDOG_ENABLE(`TAU_WDOG_EN), .SAVE_ENABLE(`TAU_SAVE_EN), .SLEEP_ENABLE(`TAU_SLEEP_EN)) u_soc (
 `endif
     .clk     (clk_sys),
     .rst     (cpu_reset),
@@ -442,6 +488,7 @@ tau_soc #(.SDRAM_BUSY_ENABLE(`TAU_SDR_BUSY_EN), .BLIT_ENABLE(`TAU_BLIT_EN), .VBL
     // in_menu: the Pocket's OS menu is open (firmware pauses). A core cannot quit itself; that is an OS action.
     .cont_key (cont1_key),
     .in_menu  (osnotify_inmenu),
+    .docked   (osnotify_docked),     // R_INPUT bit 17; an older bitstream reads 0 (not docked), so firmware needs no probe
 
     // A data slot was replaced (008A), with its id and new size; the shell already provides these nets.
     .dataslot_update      (dataslot_update),
@@ -558,7 +605,7 @@ tau_soc #(.SDRAM_BUSY_ENABLE(`TAU_SDR_BUSY_EN), .BLIT_ENABLE(`TAU_BLIT_EN), .VBL
     .dbuf_cpu_buf     (soc_dbuf_cpu_buf),
     .dbuf_flip_req_tgl(soc_dbuf_flip_req_tgl),
     .dbuf_disp_buf    (soc_dbuf_disp_buf),
-    .dbuf_flip_pending(soc_dbuf_flip_pending),
+    .dbuf_flip_pending(soc_dbuf_flip_pending), .wide_req(soc_wide_req), .wide_act(vid_wide_act),
     .blt_src_base   (soc_blt_src_base),
     .blt_src_stride (soc_blt_src_stride),
     .blt_dst_base   (soc_blt_dst_base),
@@ -580,13 +627,36 @@ tau_soc #(.SDRAM_BUSY_ENABLE(`TAU_SDR_BUSY_EN), .BLIT_ENABLE(`TAU_BLIT_EN), .VBL
 // PSRAM diagnostic (P2). Opt-in TAU_PSRAM_PROBE only; it owns the CRAM pins and
 // the expansion-MMIO window. Without the macro the pins stay tied idle in
 // core_top.v and the window reads as zero.
+// The PSRAM controller is reset by the CPU reset, as before, unless the bridge user-state slot (TAU_USERSLOT) uses it while the CPU is in reset (boot load, Quit read-out): then only the power-up reset.
+wire        slot_psram_req, slot_psram_burst, slot_psram_we, slot_psram_done, slot_psram_idle;
+wire [22:0] slot_psram_word;
+wire [31:0] slot_psram_wdata, slot_psram_rdata;
+wire [3:0]  slot_psram_be;
+`ifdef TAU_USERSLOT
+`ifdef TAU_SLOT128
+`error "TAU_USERSLOT and TAU_SLOT128 both use bridge region 5"
+`endif
+wire        psram_rst_ctl = (reset_ctr != 8'h0);
+wire [31:0] slot_us_st1, slot_us_st2;
+tau_user_slot #(.REGION(4'h5), .BASE_WORD(23'h280000), .NB(4)) u_user_slot (
+    .clk_74a(clk_74a), .bridge_addr(bridge_addr), .bridge_rd(bridge_rd), .bridge_wr(bridge_wr), .bridge_wr_data(bridge_wr_data), .bridge_rdata(userslot_bridge_rd_data), .savestate_start(savestate_start),
+    .clk_sys(clk_sys), .cpu_reset(cpu_reset), .s_req(slot_psram_req), .s_burst(slot_psram_burst), .s_we(slot_psram_we), .s_word(slot_psram_word), .s_wdata(slot_psram_wdata), .s_be(slot_psram_be),
+    .s_done(slot_psram_done), .s_rdata(slot_psram_rdata), .mem_idle(slot_psram_idle), .status(slot_us_st1), .status2(slot_us_st2)
+);
+`else
+wire        psram_rst_ctl = cpu_reset;
+wire [31:0] slot_us_st1 = 32'd0, slot_us_st2 = 32'd0;
+assign slot_psram_req = 1'b0, slot_psram_burst = 1'b0, slot_psram_we = 1'b0, slot_psram_word = 23'd0, slot_psram_wdata = 32'd0, slot_psram_be = 4'd0;
+`endif
 `ifdef TAU_PSRAM_PROBE
 tau_psram_probe #(.WIN_PRESENT(`TAU_PSRAM_WIN_EN)) u_psram (
-    .clk(clk_sys), .rst(cpu_reset),
+    .clk(clk_sys), .rst(cpu_reset), .rst_ctl(psram_rst_ctl),
     .xm_reg(soc_xm_reg), .xm_wr(soc_xm_wr), .xm_wdata(soc_xm_wdata), .xm_rdata(soc_xm_rdata),
     .win_req(soc_psram_req), .win_we(soc_psram_we), .win_word(soc_psram_word),
     .win_wdata(soc_psram_wdata), .win_be(soc_psram_be),
     .win_done(soc_psram_done), .win_rdata(soc_psram_rdata), .win_guard(soc_psram_guard),
+    .slot_req(slot_psram_req), .slot_burst(slot_psram_burst), .slot_we(slot_psram_we), .slot_word(slot_psram_word), .slot_wdata(slot_psram_wdata), .slot_be(slot_psram_be),
+    .slot_done(slot_psram_done), .slot_rdata(slot_psram_rdata), .ctl_idle(slot_psram_idle), .slot_st1(slot_us_st1), .slot_st2(slot_us_st2),
     .cram0_a(cram0_a), .cram0_dq(cram0_dq), .cram0_wait(cram0_wait), .cram0_clk(cram0_clk),
     .cram0_adv_n(cram0_adv_n), .cram0_cre(cram0_cre),
     .cram0_ce0_n(cram0_ce0_n), .cram0_ce1_n(cram0_ce1_n),
@@ -701,7 +771,7 @@ tau_sdr_stat_win u_sdr_stat_win (
 `else
 assign soc_sda_status = 32'd0, soc_sda_val = 32'd0;   // TAU_NO_SDA: no statistics window
 `endif
-tau_sdram_sched_a #(.CNT_EN(`TAU_SDA_EN)) u_sdram_sched_a (
+tau_sdram_sched_a #(.CNT_EN(`TAU_SDA_EN), .MAX_LEN(`TAU_WIDE_DRAW_EN ? 640 : 512)) u_sdram_sched_a (
     .clk(clk_sdram), .rst_in(~pll_locked), .rst_out(sa_rst_sdram), .init_done(sdram_init_complete), .busy(sa_busy),
     .p0_addr(fb_p0_addr), .p0_data(fb_p0_data), .p0_byte_en(fb_p0_byte_en), .p0_wr_len(fb_p0_wr_len),
     .p0_wr_stream(fb_p0_wr_stream), .p0_wr_req(fb_p0_wr_req), .p0_rd_req(fb_p0_rd_req),
@@ -812,7 +882,7 @@ wire sdram_probe_bar = vid_de_w && (sdram_probe_y < 9'd8) &&
 tau_cdc_sync1 #(.STAGES(3)) u_text_light_sync (.clk_dst(clk_sdram), .d_src(soc_text_light), .q_dst(fb_text_light));
 tau_cdc_sync1 #(.STAGES(3)) u_dbuf_cpu_buf_sync (.clk_dst(clk_sdram), .d_src(soc_dbuf_cpu_buf), .q_dst(fb_dbuf_cpu_buf));   // Helios H2 (B-340), same treatment as text_light
 
-tau_gfx #(.BLIT_BLEND_ENABLE(`TAU_BLIT_BLEND_EN), .DBUF_ENABLE(`TAU_DBUF_EN), .FONT_RAM_ENABLE(`TAU_FONT_RAM_EN)) u_fb (
+tau_gfx #(.WIDE_RASTER(`TAU_WIDE_RASTER_EN), .WIDE_DRAW(`TAU_WIDE_DRAW_EN), .WIDE_TEST(`TAU_WIDE_TEST_EN), .BLIT_BLEND_ENABLE(`TAU_BLIT_BLEND_EN), .DBUF_ENABLE(`TAU_DBUF_EN), .FONT_RAM_ENABLE(`TAU_FONT_RAM_EN)) u_fb (
     .reset    (~pll_locked),
     .clk_sys  (clk_sys),
     .clk_sdram(clk_sdram),
@@ -874,22 +944,40 @@ tau_gfx #(.BLIT_BLEND_ENABLE(`TAU_BLIT_BLEND_EN), .DBUF_ENABLE(`TAU_DBUF_EN), .F
     .p0_available(fb_p0_available), .p0_ready(fb_p0_ready), .p0_data_available(fb_p0_data_available),
     .p0_is_fill(fb_p0_is_fill), .p0_rd_len(fb_p0_rd_len),
 
-    .video_rgb(vid_rgb_w), .video_de(vid_de_w), .video_hs(vid_hs_w), .video_vs(vid_vs_w), .scan_vc(vid_vc_w),
+    .video_rgb(vid_rgb_w), .video_de(vid_de_w), .video_hs(vid_hs_w), .video_vs(vid_vs_w), .wide_req((`TAU_WIDE_TEST_EN != 0) ? osnotify_docked : soc_wide_req), .wide_act(vid_wide_act), .scan_vc(vid_vc_w),
     .gfx_idle(soc_gfx_idle), .gfx_fence(soc_gfx_fence), .gfx_free(soc_gfx_free), .gfx_ovf(soc_gfx_ovf), .gfx_underflow(soc_gfx_underflow)
 );
 
+`ifdef TAU_DOCKPROBE
+// Docked 16:9 test picture (R2, DOCKED_16_9_SPEC.md section 8): the 640 x 360 raster of tau_scanout_wide at the 24 MHz pixel clock (TAU_VID24 is required), filled by
+// tau_dock_probe instead of the draw engine, replaces the video outputs above. The player keeps running (audio, buttons); the engine's own scanout runs unused.
+`ifndef TAU_VID24
+`error "TAU_DOCKPROBE needs TAU_VID24 (the 24 MHz pixel clock)"
+`endif
+wire        dp_lb_we, dp_done_inc, dp_seen, dp_rt, dp_vt, dp_de, dp_hs, dp_vs;
+wire [10:0] dp_lb_waddr; wire [15:0] dp_lb_wdata, dp_cnt; wire [9:0] dp_done_line, dp_fl; wire [23:0] dp_rgb; wire [8:0] dp_vc;
+tau_dock_probe u_dock_probe (.clk_sdram(clk_sdram), .fill_req_tgl(dp_rt), .fill_line_req(dp_fl),
+    .lb_we(dp_lb_we), .lb_waddr(dp_lb_waddr), .lb_wdata(dp_lb_wdata), .fill_done_inc(dp_done_inc), .fill_done_line(dp_done_line), .fill_seen(dp_seen));
+tau_scanout_wide #(.SLOT_WIDE(3'd0)) u_scanout_wide (.wide_req(1'b1), .wide_act(), .reset(~pll_locked), .clk_sys(clk_sys), .clk_sdram(clk_sdram), .clk_vid(clk_vid), .cmd_push(1'b1),
+    .lb_we(dp_lb_we), .lb_waddr(dp_lb_waddr), .lb_wdata(dp_lb_wdata), .fill_done_inc(dp_done_inc), .fill_done_line(dp_done_line), .fill_seen(dp_seen),
+    .underflow_cnt(dp_cnt), .fill_req_tgl(dp_rt), .fill_line_req(dp_fl), .vblank_tgl(dp_vt),
+    .video_rgb(dp_rgb), .video_de(dp_de), .video_hs(dp_hs), .video_vs(dp_vs), .scan_vc(dp_vc));
+wire [23:0] vid_rgb_o = dp_rgb; wire vid_de_o = dp_de, vid_hs_o = dp_hs, vid_vs_o = dp_vs;
+`else
+wire [23:0] vid_rgb_o = vid_rgb_w; wire vid_de_o = vid_de_w, vid_hs_o = vid_hs_w, vid_vs_o = vid_vs_w;
+`endif
 `ifdef TAU_PHASE2_PROBE
 assign video_rgb          = sdram_probe_bar ?
-                            (sdram_probe_pixel ? 24'h40FF40 : 24'hFF3030) : vid_rgb_w;
+                            (sdram_probe_pixel ? 24'h40FF40 : 24'hFF3030) : vid_rgb_o;
 `else
-assign video_rgb          = vid_rgb_w;
+assign video_rgb          = vid_rgb_o;
 `endif
 assign video_rgb_clock    = clk_vid;
 assign video_rgb_clock_90 = clk_vid_90;
-assign video_de           = vid_de_w;
+assign video_de           = vid_de_o;
 assign video_skip         = 1'b0;
-assign video_vs           = vid_vs_w;
-assign video_hs           = vid_hs_w;
+assign video_vs           = vid_vs_o;
+assign video_hs           = vid_hs_o;
 
 // -- 7. Audio -------------------------------------------------------------------
 // The firmware writes signed 16-bit two's complement samples to the audio register at the sample rate, so the I2S
@@ -913,6 +1001,14 @@ tau_save_ram #(.AW(11), .REGION(4'h3)) u_save_ram (
 );
 `else
 assign soc_save_idx_rd = 32'd0, soc_save_data_rd = 32'd0, soc_save_status = 32'd0;
+`endif
+
+// -- 8b2. 128 KiB slot test (TAU_SLOT128) ---------------------------------------------
+// A computed 131,072-byte file behind the bridge region 0x50000000, no memory: tau_slot_probe.sv checks what the Pocket loads and serves a fresh pattern at Quit. Test core only.
+`ifdef TAU_SLOT128
+tau_slot_probe #(.REGION(4'h5)) u_slot_probe (
+    .clk_74a(clk_74a), .rst(1'b0), .bridge_addr(bridge_addr), .bridge_rd(bridge_rd), .bridge_wr(bridge_wr), .bridge_wr_data(bridge_wr_data), .bridge_rdata(slot128_bridge_rd_data)
+);
 `endif
 
 // -- 8c. Sleep record RAM and handshake (TAU_SLEEP) --------------------------------------

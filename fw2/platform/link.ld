@@ -27,6 +27,7 @@ SECTIONS {
 		*/meter_waterfall_grid.o(.rodata .rodata.* .srodata .srodata.*)
 		*/meterlist_thumb.o(.rodata .rodata.* .srodata .srodata.*)
 		*/meterlist_view.o(.rodata .rodata.* .srodata .srodata.*)
+		*/grid_view.o(.rodata .rodata.* .srodata .srodata.*)
 		*/meter_winamp_bars.o(.rodata .rodata.* .srodata .srodata.*)
 		*/meter_winamp_scope.o(.rodata .rodata.* .srodata .srodata.*)
 		*/meter_vu_master.o(.rodata .rodata.* .srodata .srodata.*)
@@ -44,6 +45,8 @@ SECTIONS {
 		*/check_page.o(.rodata .rodata.* .srodata .srodata.*)
 		*/blit_check.o(.rodata .rodata.* .srodata .srodata.*)
 		*/font.o(.rodata .rodata.* .srodata .srodata.*)
+		*/cjk.o(.rodata .rodata.* .srodata .srodata.*)
+		*/lang.o(.rodata .rodata.* .srodata .srodata.*)
 		*/font_data.o(.rodata .rodata.* .srodata .srodata.*)
 		*/icon.o(.rodata .rodata.* .srodata .srodata.*)
 		*/icon_data.o(.rodata .rodata.* .srodata .srodata.*)
@@ -56,10 +59,12 @@ SECTIONS {
 		*/halcyon_view.o(.rodata .rodata.* .srodata .srodata.*)
 		*/controls_view.o(.rodata .rodata.* .srodata .srodata.*)
 		*/chapters_view.o(.rodata .rodata.* .srodata .srodata.*)
+		*/themeedit_view.o(.rodata .rodata.* .srodata .srodata.*)
 		*/help_view.o(.rodata .rodata.* .srodata .srodata.*)
 		*/about_page.o(.rodata .rodata.* .srodata .srodata.*)
 		*/assets.o(.rodata .rodata.* .srodata .srodata.*)
 		*/theme_file.o(.rodata .rodata.* .srodata .srodata.*)
+		*/theme.o(.rodata .rodata.* .srodata .srodata.*)
 		*(.cold_data .cold_data.*)
 		. = ALIGN(4);
 		_cold_end = .;
@@ -73,6 +78,7 @@ SECTIONS {
 		*/meter_waterfall_grid.o(.text .text.*)
 		*/meterlist_thumb.o(.text .text.*)
 		*/meterlist_view.o(.text .text.*)
+		*/grid_view.o(.text .text.*)
 		*/meter_winamp_bars.o(.text .text.*)
 		*/meter_winamp_scope.o(.text .text.*)
 		*/meter_vu_master.o(.text .text.*)
@@ -91,6 +97,8 @@ SECTIONS {
 		*/sdram_soak.o(.text .text.*)
 		*/blit_check.o(.text .text.*)
 		*/font.o(.text .text.*)
+		*/cjk.o(.text .text.*)
+		*/lang.o(.text .text.*)
 		*/icon.o(.text .text.*)
 		*/report_record.o(.text .text.*)
 		*/art.o(.text .text.*)
@@ -101,6 +109,7 @@ SECTIONS {
 		*/halcyon_view.o(.text .text.*)
 		*/controls_view.o(.text .text.*)
 		*/chapters_view.o(.text .text.*)
+		*/themeedit_view.o(.text .text.*)
 		*/help_view.o(.text .text.*)
 		*/about_page.o(.text .text.*)
 		*/assets.o(.text .text.*)
@@ -114,7 +123,7 @@ SECTIONS {
 	.psram_state (NOLOAD) : { __psram_state_start = .; *(.psram_state .psram_state.*) . = ALIGN(4); __psram_state_end = .; } > psram_state
 	/* .text.mp3v2_hot.*: the MP3 decoder's hot loops (fw2/decode/mp3v2/spectrum.h MP3V2_HOT), sorted by key so each loop is one contiguous run in the I$ */
 	.text   : { KEEP(*(.text._start)) *(SORT_BY_NAME(.text.mp3v2_hot.*)) *(.text .text.*) } > ram
-	.rodata : { *(.rodata .rodata.*) *(.srodata .srodata.*) } > ram
+	.rodata : { _rodata_start = .; *(.rodata .rodata.*) *(.srodata .srodata.*) _rodata_end = .; } > ram
 	.data   : { *(.data .data.*) *(.sdata .sdata.*) } > ram
 	.bss    : { __bss_start = .; *(.bss .bss.*) *(.sbss .sbss.*) *(COMMON) __bss_end = .; } > ram
 	. = ALIGN(16);

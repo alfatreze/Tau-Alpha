@@ -61,9 +61,9 @@ def build(d, mutant=None):
     for sub_ in ("gfx", "platform", "cores", "generated", "diagnostics", "transport"): (d / "fw2" / sub_).mkdir()
     src.write(ui); (ui / "meterlist_view.c").write_text(vsrc); (ui / "meters_settings.c").write_text(ms)
     bug = 9 if mutant == "collide_ignored" else 0      # mutant 9 of the copied sources (sim/mutants/meterbin_core_h.mut)
-    rels = [f for f in ("ui/meterlist_thumb.c", "ui/meterlist_thumb.h", "ui/meterlist_view.h", "ui/meters_settings.c", "ui/meters_settings.h", "cores/bytes_core.h", "cores/mset_file_core.h", "generated/meter_thumbs.h", "ui/meter.h", "ui/meters_toc.h", "ui/meters_stats.h", "ui/meters_cost.h", "gfx/gfx_engine.h", "transport/mp3play_status.h", "ui/theme.h", "ui/meter_pack.h", "ui/appearance.h", "ui/appearance.c", "gfx/gfx.h", "gfx/font.h", "platform/mmio.h", "platform/platform.h", "platform/psram_alias.h", "ui/ui_consts.h", "cores/spectrum_core.h", "cores/metr_core.h", "cores/tune_core.h", "cores/meter_budget_core.h", "cores/pack_strike_core.h",
+    rels = [f for f in ("ui/meterlist_thumb.c", "ui/meterlist_thumb.h", "ui/meterlist_view.h", "ui/meters_settings.c", "ui/meters_settings.h", "cores/bytes_core.h", "cores/mset_file_core.h", "generated/meter_thumbs.h", "ui/meter.h", "ui/meters_toc.h", "ui/meters_stats.h", "ui/meters_cost.h", "gfx/gfx_engine.h", "transport/mp3play_status.h", "ui/theme.h", "ui/meter_pack.h", "cores/lyrics_row.h", "ui/appearance.h", "ui/lang.h", "ui/appearance.c", "gfx/gfx.h", "gfx/font.h", "platform/mmio.h", "platform/platform.h", "platform/psram_alias.h", "ui/ui_consts.h", "cores/spectrum_core.h", "cores/metr_core.h", "cores/tune_core.h", "cores/meter_budget_core.h", "cores/pack_strike_core.h",
               "cores/helios_core.h", "cores/shipped_meter_ids.h", "cores/meter_desc_core.h", "cores/mpreset_core.h", "cores/mpreset_host.h", "cores/meter_pack_core.h", "cores/meterbin_core.h", "cores/library_core.h", "cores/audio_stats_core.h",
-              "cores/settings_core.h", "generated/meter_presets.h", "generated/meter_registry.h", "cores/gfx_touch_core.h", "cores/ramp_core.h")
+              "cores/settings_core.h", "generated/meter_presets.h", "generated/meter_registry.h", "cores/gfx_touch_core.h", "cores/trstr_core.h", "cores/ramp_core.h")
             if (ROOT / "fw2" / f).exists() and not (d / "fw2" / f).exists()]
     for f, text in mutate.texts(["fw2/" + f for f in rels], bug).items():
         (d / f).parent.mkdir(parents=True, exist_ok=True); (d / f).write_text(text)
@@ -85,7 +85,7 @@ def lastsel(o): return [l for l in o if l.startswith("restarted")][-1]
 def mans(k): return mm.load(ROOT / "meters" / k / "meter.json")
 with tempfile.TemporaryDirectory() as td:
     tmp = Path(td)
-    (tmp / "wk").mkdir(); shipped = bp.build_entries(tmp / "wk")
+    (tmp / "wk").mkdir(); shipped = bp.build_entries(tmp / "wk")[:7]                       # the registry is tested with seven real rows (and synthetic ones)
     exe = build(tmp / "good")
     def binf(entries, name): p = tmp / name; p.write_bytes(mb.compose(entries)); return p
     b7 = binf(shipped, "b7.bin")
@@ -116,7 +116,7 @@ with tempfile.TemporaryDirectory() as td:
     check("a hidden row is skipped by the list and its flags say not visible, not selectable (flags 0)", lst(o) == "list 6: 0 1 2 4 5 6" and flg(o)[0].split()[2:4] == ["3", "0"], o)
     cs = [l for l in o if l.startswith("cur ")]
     check("... X from row 2 goes to 4", cs[-2:] == ["cur 4", "cur 5"], cs)
-    def abi_up(es): es[2].pack = bytearray(es[2].pack); es[2].pack[4] = 3; es[2].pack = bytes(es[2].pack)
+    def abi_up(es): es[2].pack = bytearray(es[2].pack); es[2].pack[4] = 9; es[2].pack = bytes(es[2].pack)
     def tau_up(es): es[4].tau_min = 0x7F00
     un = binf(mod(shipped, lambda es: (abi_up(es), tau_up(es))), "una.bin")
     o = run(exe, "user %s\nboot\nlist\nflags 2\nflags 4\nselect 2\nstate\nwalk 7\n" % un); s = state(o)
@@ -174,9 +174,9 @@ with tempfile.TemporaryDirectory() as td:
     check("... and the flags of those two rows carry NO_TUNING (8), another row's do not", fl[0] & 8 and fl[1] & 8 and not fl[2] & 8, fl)
     # ---------- the parameter maxima the migration needs, from the generated table
     mx = [tc.maxes(d) for d in sorted((mm.load(f) for f in (ROOT / "meters").glob("*/meter.json") if True), key=lambda d: d.get("p2", {}).get("slot", 99)) if "p2" in d]
-    o = run(exe, "".join("maxes %d\n" % i for i in range(8)))
+    o = run(exe, "".join("maxes %d\n" % i for i in range(9)))
     got = [list(map(int, l.split()[1:])) for l in o]
-    check("meters_shipped_max_of(i) returns the parameter maxima of each shipped meter exactly as the manifests give them (tune_capacity.maxes); an index past the seven answers none", [g[1:] for g in got[:7]] == mx and [g[0] for g in got[:7]] == [len(m) for m in mx] and got[7] == [0], str(got[7]))
+    check("meters_shipped_max_of(i) returns the parameter maxima of each shipped meter exactly as the manifests give them (tune_capacity.maxes); an index past the eight answers none", [g[1:] for g in got[:8]] == mx and [g[0] for g in got[:8]] == [len(m) for m in mx] and got[8] == [0], str(got[8]))
     # ---------- P2.5: the METER list: one order with X, rows from the TOC, greyed and hidden rows, scroll feedback, the whole page drawn
     sys.path.insert(0, str(ROOT / "tools/player2"))
     def load_adv(name):
@@ -284,7 +284,7 @@ with tempfile.TemporaryDirectory() as td:
     check("a refused row ('!') and the current row ('*') are on their own rows, right of the icon column, in the widest-advance font", [t[4] for t in mk].count("!") == 1 and all(int(t[1]) >= 316 for t in mk), mk)
     # the hint line: A sets, X configures
     vs = (ROOT / "fw2/ui/meterlist_view.c").read_text()
-    check("the hint line says what the keys do: A SET and X CONFIGURE (not 'A PICK')", "UP DOWN  A SET  X CONFIGURE" in vs and "A PICK" not in vs)
+    check("the hint line says what the keys do: A SET and X CONFIGURE (not 'A PICK')", "A SET  X CONFIGURE  Y GRID" in vs and "A PICK" not in vs)
     # Configure of a row that is not the set one: a preview of THAT meter, the set meter comes back, nothing is committed
     def sc(*cmds): return "user %s\nboot\nselect 5\n%s" % (ONEGO, CL) + "\n".join(cmds) + "\n"
     o = run(exe, sc("cstat", "cbegin 12", "advance 6", "tick 0", "save", "cend", "tick 0", "save", "cstat"))

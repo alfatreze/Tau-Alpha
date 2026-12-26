@@ -24,6 +24,14 @@ src = root / "dist"
 # The old player's variants (profile, diagnostic, tempo, --release-diagnostic) called the retired fw/build.sh and were removed (B-1316).
 KIND, DEFAULT_NOTE = "Player 2 build (new player, docs/specs/reference/PLAYER_V2_SPEC.md)", "new player, S2 platform page"
 
+def fit_macros(rbf):
+    """the macros of the bitstream's fit manifest (<rbf>.json), None when there is none"""
+    f = Path(str(rbf) + ".json") if rbf else None
+    return json.loads(f.read_text()).get("macros", []) if f is not None and f.is_file() else None
+def wide_firmware(macros, dist_video):
+    """1 when the bitstream has the 1,024-word draw engine, so the firmware must be the WIDE=1 build. No manifest: dist/'s bitstream, which has it when dist/'s video.json has the docked scaler mode."""
+    if macros is not None: return int("TAU_WIDE_DRAW" in macros)
+    return int(len(dist_video["video"]["scaler_modes"]) > 1)
 def wants_packs(build_flags):
     """a build with PACKS=1 carries the meter bins: data slot 9 (tau-packs.bin, shipped, core-specific) and slot 10 (tau-meters.bin, the user's, never shipped)"""
     return "PACKS=1" in (build_flags or "")
@@ -60,6 +68,12 @@ def main():
     ap.add_argument("--preset-probe", action="store_true", help="a TEST package for the preset-read measurement (docs/specs/features/meters/METER_PRESETS_EXTERNAL.md step 0b, B-963): writes preset-probe.bin (200 bytes: \"TPRB\" then byte i = (i*37+11) & 255) into the core's Assets folder, which the Diagnostic Build of this firmware opens and reads on every new track (Report rows PP ...)")
     ap.add_argument("--save-probe", action="store_true", help="a TEST package for the meter save file's S1 spike (docs/specs/features/meters/METER_SAVE_FILE_SPEC.md, the S1 ladder in section 7.2): declares the nonvolatile data slot 11 (tau-save-probe.bin, 8,192 bytes, address "
                     "0x30000000) and ships a ZEROED seed file in Saves/<platform>/<core>/ (the installer creates it when missing and never overwrites it). Needs a Diagnostic Build (DIAG=1) and a bitstream built with TAU_SAVE")
+    ap.add_argument("--slot128-probe", action="store_true", help="a TEST package for the 128 KiB nonvolatile slot (0.9 user-state file, RTL_BUNDLE_0_9.md section 1a): data slot 12, tau-slot-probe.bin, 131,072 bytes at 0x50000000, a zeroed seed file. Needs --rbf with a fit manifest that lists TAU_SLOT128; read the result with tools/decode_slot_probe.py")
+    ap.add_argument("--dock-probe", action="store_true", help="a TEST package for the docked 16:9 raster (RTL_BUNDLE_0_9.md R2, DOCKED_16_9_SPEC.md section 8): video.json gets ONE scaler mode, 640 x 360, aspect 16:9, and the core shows tau_dock_probe's test picture on it (the Pocket's own screen too). Needs --rbf with a fit manifest that lists TAU_DOCKPROBE and TAU_VID24")
+    ap.add_argument("--wide-raster", action="store_true", help="the one 24 MHz raster for both screens (DOCKED_16_9_SPEC.md section 10): video.json gets TWO scaler modes, slot 0 = 400 x 360 10:9 (handheld), slot 1 = 640 x 360 16:9 (docked). On by itself when the fit manifest of --rbf lists TAU_WIDE_RASTER")
+    ap.add_argument("--user-state-no-seed", action="store_true", help="with --user-state: parameters 0x22 and no seed file (a release; an update must never carry a file over the user's)")
+    ap.add_argument("--user-state", action="store_true", help="declare the user-state file (data slot 12, tau-user.bin, 128 KiB; 0.9 favorites). Needs --rbf whose fit manifest lists TAU_USERSLOT")
+    ap.add_argument("--userslot-probe", action="store_true", help="a TEST package for the PSRAM-backed user-state slot (RTL_BUNDLE_0_9.md R5): data slot 12, tau-slot-probe.bin, 131,072 bytes at 0x50000000, seeded with the fixed pattern of tools/decode_userslot_probe.py; the file must come back identical after a Quit. Needs --rbf with a fit manifest that lists TAU_USERSLOT")
     ap.add_argument("--save-file", action="store_true", help="declare the REAL meter-settings save slot (data slot 11, tau-meter-settings.bin, 8,192 bytes, address 0x30000000) and ship a ZEROED seed in Saves/<platform>/<core>/ (never overwritten by the installer). "
                     "Needs --rbf with a fit manifest that lists TAU_SAVE, and NO SAVE_PROBE=1 in --build-flags (the probe would overwrite the settings). Works for the normal build (DIAG=0) and the Diagnostic Build")
     ap.add_argument("--save-file-params", choices=("0x2", "0x22"), default="0x2", help="with --save-file: the slot's parameters; 0x22 adds bit 5 (the Pocket fills the memory with 0xFF if the file is missing): probe 2, does the Pocket create the file itself")
@@ -81,7 +95,7 @@ def main():
 
     rom = root / "work/diagnostics/player2/tau.rom"
     if args.build_flags is not None:
-        env = dict(os.environ)
+        env = dict(os.environ); flags = {}
         for kv in args.build_flags.split(","):
             kv = kv.strip()
             if not kv:
@@ -89,7 +103,13 @@ def main():
             if "=" not in kv:
                 sys.exit(f"--build-flags: '{kv}' is not KEY=VAL")
             k, v = kv.split("=", 1)
-            env[k.strip()] = v.strip()
+            env[k.strip()] = flags[k.strip()] = v.strip()
+        # the firmware and the bitstream refuse each other when one has 1,024-word rows and the other has not: the bitstream decides
+        fit = args.rbf if args.rbf is None or args.rbf.is_absolute() else root / args.rbf
+        want = wide_firmware(fit_macros(fit), json.loads((root / "dist/Cores/alfatreze.TAU/video.json").read_text()))
+        if "WIDE" in flags and flags["WIDE"] != str(want):
+            sys.exit(f"--build-flags WIDE={flags['WIDE']} does not go with this bitstream (it needs WIDE={want}): leave WIDE out")
+        env["WIDE"] = str(want)
         print(f"building player2 ({args.build_flags}) ...", file=sys.stderr)
         r = subprocess.run(["bash", "fw2/build.sh"], cwd=root, env=env)
         if r.returncode != 0:
@@ -128,6 +148,29 @@ def main():
     flags_list = (args.build_flags or "").split(",")
     if (args.save_file_no_seed or args.save_file_params != "0x2") and not args.save_file:
         sys.exit("--save-file-no-seed and --save-file-params need --save-file")
+    if args.dock_probe:
+        man_dp = Path(str(rbf) + ".json") if args.rbf else None
+        mac_dp = json.loads(man_dp.read_text()).get("macros", []) if man_dp is not None and man_dp.is_file() else []
+        if "TAU_DOCKPROBE" not in mac_dp or "TAU_VID24" not in mac_dp:
+            sys.exit("--dock-probe needs --rbf with its fit manifest (<rbf>.json) that lists TAU_DOCKPROBE and TAU_VID24: another bitstream would show the 400 x 360 picture on a 640 x 360 mode")
+    mac_wr = json.loads(Path(str(rbf) + ".json").read_text()).get("macros", []) if args.rbf and Path(str(rbf) + ".json").is_file() else []
+    if args.wide_raster and (args.dock_probe or not {"TAU_WIDE_RASTER", "TAU_VID24"} <= set(mac_wr)):
+        sys.exit("--wide-raster needs --rbf with its fit manifest (<rbf>.json) that lists TAU_WIDE_RASTER and TAU_VID24, and no --dock-probe")
+    if "TAU_WIDE_RASTER" in mac_wr: args.wide_raster = True      # it asks for scaler slot 1 when docked
+    if args.user_state:
+        if args.slot128_probe or args.userslot_probe: sys.exit("--user-state and the slot probes all use data slot 12: pick one")
+        man_st = Path(str(rbf) + ".json") if args.rbf else None
+        if man_st is None or not man_st.is_file() or "TAU_USERSLOT" not in json.loads(man_st.read_text()).get("macros", []):
+            sys.exit("--user-state needs --rbf with its fit manifest (<rbf>.json) that lists TAU_USERSLOT")
+    if args.userslot_probe:
+        if args.slot128_probe: sys.exit("--userslot-probe and --slot128-probe both use data slot 12: pick one")
+        man_us = Path(str(rbf) + ".json") if args.rbf else None
+        if man_us is None or not man_us.is_file() or "TAU_USERSLOT" not in json.loads(man_us.read_text()).get("macros", []):
+            sys.exit("--userslot-probe needs --rbf with its fit manifest (<rbf>.json) that lists TAU_USERSLOT: a bitstream without the slot would give back a zero file")
+    if args.slot128_probe:
+        man_s128 = Path(str(rbf) + ".json") if args.rbf else None
+        if man_s128 is None or not man_s128.is_file() or "TAU_SLOT128" not in json.loads(man_s128.read_text()).get("macros", []):
+            sys.exit("--slot128-probe needs --rbf with its fit manifest (<rbf>.json) that lists TAU_SLOT128: a bitstream without the probe would show a zero file forever")
     if args.save_probe and args.save_file:
         sys.exit("--save-probe and --save-file are two different uses of data slot 11: pick one")
     if args.save_probe and "SAVE_PROBE=1" not in flags_list:
@@ -204,6 +247,10 @@ def main():
         desc = desc[:60] + "..."
     m["description"] = desc
     save(c / "core.json", j)
+    if args.dock_probe:      # the docked 16:9 test: the one scaler mode is the wide raster (video.json of dist/ is 400 x 360, 10:9)
+        save(c / "video.json", {"video": {"magic": "APF_VER_1", "scaler_modes": [{"width": 640, "height": 360, "aspect_w": 16, "aspect_h": 9, "rotation": 0, "mirror": 0}]}})
+    if args.wide_raster:     # the slot numbers are tau_scanout_wide.sv's SLOT_NARROW and SLOT_WIDE
+        save(c / "video.json", {"video": {"magic": "APF_VER_1", "scaler_modes": [{"width": w, "height": 360, "aspect_w": a, "aspect_h": 9, "rotation": 0, "mirror": 0} for w, a in ((400, 10), (640, 16))]}})
     sys.path.insert(0, str(root / "tools"))
     import tau_compat
     (c / tau_compat.CORE_MARKER).write_text(json.dumps(tau_compat.core_marker(root), separators=(",", ":")) + "\n")     # which library index version this core reads (Tau Omega's shared-library rule)
@@ -218,6 +265,10 @@ def main():
     if with_packs: declare_packs_slots(c)               # data slots 9 and 10; the bin itself is built below, once the asset folder exists
     if args.save_file:
         slots_lib.add_save_slot(c, args.save_file_params)                                   # data slot 11 = tau-meter-settings.bin (the real file); its seed is written below
+    if args.slot128_probe or args.userslot_probe:
+        slots_lib.add_slot128_probe_slot(c)                              # data slot 12 = tau-slot-probe.bin (nonvolatile, 128 KiB at 0x50000000); its zeroed seed is written below
+    if args.user_state:
+        slots_lib.add_user_state_slot(c, "0x22" if args.user_state_no_seed else "0x2")      # data slot 12 = tau-user.bin; its zeroed seed is written below (a release: no seed, the Pocket creates it)
     if args.save_probe:
         slots_lib.add_save_probe_slot(c, args.save_probe_params)     # data slot 11 = tau-save-probe.bin (nonvolatile, 8 KB at 0x30000000); its seed file is written below
     slots_lib.add_assets_slot(c)                        # data slot 8 = tau-assets.bin (extra themes; optional file)
@@ -234,6 +285,19 @@ def main():
         sd = out / "Saves" / platform / core_id
         sd.mkdir(parents=True)
         (sd / "tau-save-probe.bin").write_bytes(bytes(slots_lib.SAVE_SIZE))
+    if args.slot128_probe:
+        sd = out / "Saves" / platform / core_id
+        sd.mkdir(parents=True, exist_ok=True)
+        (sd / "tau-slot-probe.bin").write_bytes(bytes(slots_lib.SLOT128_SIZE))
+    if args.user_state and not args.user_state_no_seed:
+        sd = out / "Saves" / platform / core_id
+        sd.mkdir(parents=True, exist_ok=True)
+        (sd / "tau-user.bin").write_bytes(bytes(slots_lib.USER_STATE_SIZE))
+    if args.userslot_probe:
+        import decode_userslot_probe
+        sd = out / "Saves" / platform / core_id
+        sd.mkdir(parents=True, exist_ok=True)
+        (sd / "tau-slot-probe.bin").write_bytes(decode_userslot_probe.seed())
     if args.save_file and not args.save_file_no_seed:
         sd = out / "Saves" / platform / core_id
         sd.mkdir(parents=True)

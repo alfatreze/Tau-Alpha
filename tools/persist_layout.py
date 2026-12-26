@@ -38,22 +38,23 @@ TUNE_BITS, TUNE_HEAD_V1, TUNE_HEAD_V2, TUNE_SEED_V1, TUNE_SEED_V2 = 124, 24, 39,
 
 
 def shipped_meters():
-    """[(index, id_hash, params_rev)] of the seven shipped meters, read from fw2/cores/shipped_meter_ids.h (the one place; P2.0 overwrites it with the real ids)."""
+    """[(index, id_hash, params_rev)] of the shipped meters, read from fw2/cores/shipped_meter_ids.h (the one place; P2.0 overwrites it with the real ids)."""
     t = (Path(__file__).resolve().parent.parent / "fw2/cores/shipped_meter_ids.h").read_text()
     return [(int(i), int(h, 16), int(r)) for i, h, r in re.findall(r"X\((\d+),\s*0x([0-9A-Fa-f]+)u,\s*(\d+)u\)", t)]
 
 
 SHIPPED = shipped_meters()
+V1_METERS = 7       # layouts 0 and 1 knew these many (SF_METERS_MAX): a later meter has no index there
 
 
 def hash31_of_index(i):
     """The persisted selection (31 bits of id_hash) of a layout-0/1 meter index; 0 (= none, the player falls back to Winamp Bars) for an index that is not a shipped meter."""
-    return SHIPPED[i][1] & HASH31 if 0 <= i < len(SHIPPED) else 0
+    return SHIPPED[i][1] & HASH31 if 0 <= i < V1_METERS else 0
 
 
 def key_of_index(i):
     """The 20-bit key of a tuning record: the low 16 bits of id_hash and the low 4 bits of params_rev; None for an index that is not a shipped meter."""
-    return tune_key(SHIPPED[i][1], SHIPPED[i][2]) if 0 <= i < len(SHIPPED) else None
+    return tune_key(SHIPPED[i][1], SHIPPED[i][2]) if 0 <= i < V1_METERS else None
 
 
 def tune_key(id_hash, params_rev): return (id_hash & 0xFFFF) | ((params_rev & 15) << 16)
@@ -63,11 +64,14 @@ def _fields():
     """(name, word, shift, width, min, max, default) in the firmware's order (sf_table). The fifteen layout-1 compatibility entries (METER, MPRE0..6, MPID0..6; no storage) of P2.3 are gone since P2.4: the legacy reader keeps the old index and
     preset positions in local scratch."""
     t = [("VOLUME", 2, 0, 7, 0, 100, 94), ("REPEAT", 2, 7, 2, 0, 2, 0), ("RGMODE", 2, 9, 2, 0, 2, 0), ("HALCYON", 2, 11, 5, 0, 30, 0),
-         ("COLOUR", 1, 0, 5, 0, 18, 1), ("THEME", 1, 5, 6, 0, 31, 0), ("POLARITY", 1, 11, 1, 0, 1, 0), ("METER_HASH", 5, 0, 31, 0, HASH31, 0), ("FONT", 1, 12, 3, 0, 7, 0),
+         ("COLOUR", 1, 15, 4, 0, 15, 0), ("THEME", 1, 19, 6, 0, 31, 0), ("POLARITY", 1, 11, 1, 0, 1, 0), ("METER_HASH", 5, 0, 31, 0, HASH31, 0), ("FONT", 1, 12, 3, 0, 7, 0),
          ("LAYOUT", 0, 27, 4, 0, 15, LAYOUT_VERSION), ("TUNE_NEW", 0, 26, 1, 0, 1, 0),
          ("METER_PRE_POS", 6, 0, 4, 0, 15, 0), ("METER_PRE_ID", 6, 4, 7, 0, 127, 0)]
     for k, w in enumerate((8, 9, 10, 11, 16, 17, 18, 21)):      # two tuning slots of four words (slot A ids 20-23, slot B ids 27-29 and 33)
         t.append(("TUNE%d" % k, w, 0, 31, 0, 0x7FFFFFFF, 0))
+    t.append(("XFEED", 2, 16, 2, 0, 3, 0))                                                        # headphone crossfeed (0.9)
+    t.append(("LANG", 2, 18, 4, 0, 12, 0))                                                         # menu language (0.9)
+    t.append(("DOCK", 1, 25, 2, 0, 2, 0))                                                         # the docked Now Playing (0.9)
     t += [("LAST0", 19, 0, 31, 0, 0x7FFFFFFF, 0), ("LAST1", 20, 0, 31, 0, 0x7FFFFFFF, 0)]       # the last played track (ids 31, 32: the same in every layout)
     return t
 
@@ -75,8 +79,8 @@ def _fields():
 FIELDS = _fields()
 NAMES = [f[0] for f in FIELDS]
 # layout 0 (v0.6.1 .. TAU DEV 181): name -> (word, shift, width, min, max, default); a width of 32 is a whole word
-LEGACY = {"VOLUME": (0, 0, 32, 0, 100, 94), "REPEAT": (2, 0, 32, 0, 2, 0), "RGMODE": (17, 4, 2, 0, 2, 0), "HALCYON": (6, 0, 32, 0, 30, 0), "COLOUR": (1, 0, 32, 0, 18, 1),
-          "THEME": (16, 0, 32, 0, 31, 0), "POLARITY": (17, 0, 1, 0, 1, 0), "METER": (5, 0, 32, 0, 14, 0), "MPRE0": (18, 0, 4, 0, 7, 0), "MPRE1": (18, 4, 4, 0, 7, 0),
+LEGACY = {"VOLUME": (0, 0, 32, 0, 100, 94), "REPEAT": (2, 0, 32, 0, 2, 0), "RGMODE": (17, 4, 2, 0, 2, 0), "HALCYON": (6, 0, 32, 0, 30, 0), 
+          "POLARITY": (17, 0, 1, 0, 1, 0), "METER": (5, 0, 32, 0, 14, 0), "MPRE0": (18, 0, 4, 0, 7, 0), "MPRE1": (18, 4, 4, 0, 7, 0),
           "MPRE2": (18, 8, 4, 0, 7, 0), "MPRE3": (18, 12, 4, 0, 15, 0), "MPRE4": (18, 16, 4, 0, 7, 0), "FONT": (18, 20, 3, 0, 7, 0), "MPRE5": (18, 23, 4, 0, 7, 0),
           "MPRE6": (15, 0, 4, 0, 15, 0), "LAST0": (19, 0, 31, 0, 0x7FFFFFFF, 0), "LAST1": (20, 0, 31, 0, 0x7FFFFFFF, 0)}
 # layout 1 (TAU DEV 182 .. 219, v0.7.0, v0.7.1): the meter parts only (every other word has the same meaning in layout 2): (word, shift, width, min, max)
@@ -130,7 +134,7 @@ def legacy_unpack(words):
     for name, (word, sh, wd, lo, hi, df) in LEGACY.items():
         v = (words[word] >> sh) & _mask(wd)
         leg[name] = v if lo <= v <= hi else df
-    for name in ("VOLUME", "REPEAT", "RGMODE", "HALCYON", "COLOUR", "THEME", "POLARITY", "FONT", "LAST0", "LAST1"): vals[name] = leg[name]
+    for name in ("VOLUME", "REPEAT", "RGMODE", "HALCYON", "POLARITY", "FONT", "LAST0", "LAST1"): vals[name] = leg[name]
     idx = leg["METER"]
     vals["METER_HASH"] = hash31_of_index(idx)
     vals["METER_PRE_POS"] = leg["MPRE%d" % idx] if idx < 7 else 0
@@ -147,7 +151,7 @@ def _get(words, spec):
 def v1_selection(words):
     """(meter index, preset position, preset id + 1) the layout-1 words select; an index that is not a shipped meter selects nothing (0, 0, 0 with idx kept for the record)."""
     idx = _get(words, V1_METER)
-    if idx >= len(SHIPPED): return idx, 0, 0
+    if idx >= V1_METERS: return idx, 0, 0
     return idx, _get(words, V1_MPRE[idx]), _get(words, V1_MPID[idx])
 
 
@@ -302,7 +306,7 @@ def describe(doc):
 # ---- fixtures for the tests and the golden vectors: the parameter tables of the seven shipped meters, as a layout-1 tuning needs them to be read. FIXTURE ONLY: the firmware reads the real ones from its meters ----
 def fixture_max(i):
     """[largest value of each parameter] of shipped meter i (invented, deterministic: 4 + 3 i parameters); None for any other index"""
-    if not 0 <= i < len(SHIPPED): return None
+    if not 0 <= i < V1_METERS: return None
     r = random.Random(1000 + i)
     return [r.choice([1, 3, 7, 15, 100, 255, 1023, 65535]) for _ in range(4 + 3 * i)]
 
@@ -427,7 +431,7 @@ def golden():
             "layout_version": LAYOUT_VERSION, "fields": [dict(zip(("name", "word", "shift", "width", "min", "max", "default"), f)) for f in FIELDS],
             "id_to_word": {str(i): w for i, w in sorted(ID_TO_WORD.items())}, "write_order": list(WRITE_ORDER), "marks": [list(m) for m in MARKS], "scratch": {"word": 6, "shift": SCRATCH_SHIFT, "width": SCRATCH_WIDTH},
             "shipped_meters": [{"index": i, "id_hash": h, "params_rev": rv, "id_hash31": h & HASH31, "tune_key": tune_key(h, rv)} for i, h, rv in SHIPPED],
-            "tune_max_fixture": {str(i): fixture_max(i) for i in range(len(SHIPPED))},
+            "tune_max_fixture": {str(i): fixture_max(i) for i in range(V1_METERS)},
             "cases": cases, "resume": resume, "cases_v1": cases_v1, "resume_v1": resume_v1}
 
 

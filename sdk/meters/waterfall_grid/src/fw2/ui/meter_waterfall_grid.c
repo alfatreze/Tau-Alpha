@@ -17,13 +17,13 @@
  * DUST: the same still grid with the bands scattered at random over the cells (the first version).
  * SPARKLE: the still grid; a band that jumps well above its own running average (an onset: a hit, a pluck) lights a burst of cells around its column (the louder the jump, the wider the burst and the more cells),
  * which fade back to the dim grid in three steps over the Fade time. Silence and sustained notes light nothing. Only the flashes in a short list are visited and drawn (at most 24 new ones a picture), so the cost follows
- * the events, not the grid. The grid fills the box at any cell size (up to 66 x 53 cells) and is centred in it.
+ * the events, not the grid. The grid fills the box at any cell size (up to 66 x 53 cells on the handheld screen, 106 x 53 on the docked one) and is centred in it.
  * Compose is the host's (manifest p2: composed only in SPECTROGRAM, so the scroll happens in the idle buffer and is never seen tearing). The standard degrade: the host skips windows by mtr_in_t.degrade; the still
  * modes also refresh fewer rows (mtr_degrade_div).
  *
  * A pack-only meter (the framework test): the real code exists only with P2_PACK (meter_pack_waterfall_grid.c); the firmware carries a stub that tells the
  * viewer the pack is missing, so a build without the pack costs a few dozen bytes, not the meter. */
-#define WF_COLS 67u                                      /* the most the fullscreen box holds at the smallest cell (5 px + 1: 400 / 6 columns, 323 / 6 rows): the grid always fills the box */
+#define WF_COLS 107u                                     /* the most the docked fullscreen box holds at the smallest cell (5 px + 1: 640 / 6 columns, 323 / 6 rows): the grid always fills the box */
 #define WF_ROWS 54u
 typedef struct { uint8_t mode, gain, cell, palette, flow; uint16_t speed, fade; } wf_cfg_t;
 static wf_cfg_t cfg = { 0u, 100u, 8u, 1u, 1u, 90u, 450u };
@@ -137,7 +137,7 @@ static void wf_tick(const mtr_in_t *in)
 {
     if (!cg_fit(&wfg.g, in->x, in->y, in->w, in->h, cfg.cell, WF_COLS, WF_ROWS)) return;
     const uint32_t pitch = wfg.g.pitch, cols = wfg.g.cols, rows = wfg.g.rows, gw = cg_w(&wfg.g);
-    const uint16_t bg = in->bg;
+    const uint16_t bg = cfg.palette && ((in->bg >> 5) & 63u) > 10u ? 0u : in->bg;      /* the colour maps are made for black: a theme that is not near black gets a black window */
     wf_palette(&wfg, bg);
     const uint16_t *pal = wfg.pal;
     uint8_t spec[MTR_BANDS];

@@ -35,13 +35,13 @@
 #define O_PARAMS 0x300u
 #define O_STATS 0x400u
 #define O_API 0x500u
-#define N_API 22u
+#define N_API 23u
 
 static uint8_t win[WIN_SIZE], scr[SCR_SIZE], stk[STK_SIZE], host[HOST_SIZE];
 static uint16_t plane[512 * 1024];                    /* the engine's memory, only for the mailbox read-back path */
 static uint32_t reg[32], pc;
 static struct { uint32_t size, entry, data_off, data_size, scr_org, bss, ps_off, ps_size; } hdr;
-static int stackfill_v, loaded, profile_shipped, abi_minor = 2, blend_ready_v = 1, soft_limit;
+static int stackfill_v, loaded, profile_shipped, abi_minor = 4, blend_ready_v = 1, soft_limit;
 static ps_t ps; static int struck;
 /* per tick */
 static uint64_t instr, cyc_extra; static uint32_t calls, cmds, stack_lo; static int faulted; static char fault_msg[200]; static uint32_t fault_pc, fault_addr;
@@ -129,9 +129,9 @@ static void store_mem(uint32_t a, int n, uint32_t v)
 }
 
 /* ---- the host table ---- */
-static const char *NAMES[N_API] = { "abi", "rect", "role", "params", "stats", "text", "rect_stash", "blend_ready", "blend_on", "blend_blit", "blend_off", "mb_write", "mb_read", "fence", "blit", "blit_abs", "sblit", "bar", "scroll_down", "clut_load", "cblit", "scroll_left" };
-static const int NARGS[N_API] = { 0, 5, 0, 0, 0, 5, 5, 0, 1, 6, 0, 2, 2, 0, 6, 6, 7, 7, 5, 3, 6, 5 };
-static const int DRAWS[N_API] = { 0, 1, 0, 0, 0, 1, 1, 0, 0, 1, 0, 0, 0, 0, 1, 1, 1, 1, 1, 0, 1, 1 };
+static const char *NAMES[N_API] = { "abi", "rect", "role", "params", "stats", "text", "rect_stash", "blend_ready", "blend_on", "blend_blit", "blend_off", "mb_write", "mb_read", "fence", "blit", "blit_abs", "sblit", "bar", "scroll_down", "clut_load", "cblit", "scroll_left", "lyric" };
+static const int NARGS[N_API] = { 0, 5, 0, 0, 0, 5, 5, 0, 1, 6, 0, 2, 2, 0, 6, 6, 7, 7, 5, 3, 6, 5, 4 };
+static const int DRAWS[N_API] = { 0, 1, 0, 0, 0, 1, 1, 0, 0, 1, 0, 0, 0, 0, 1, 1, 1, 1, 1, 0, 1, 1, 0 };
 static void put_plane(uint32_t a, uint16_t v) { if (a < 512u * 1024u) plane[a] = v; }
 static void host_call(uint32_t k)
 {
@@ -144,7 +144,7 @@ static void host_call(uint32_t k)
     printf("c %s", NAMES[k]);
     for (int i = 0; i < NARGS[k]; i++) {
         if (k == 5 && i == 2) { printf(" "); for (uint32_t s = a[2], n = 0; n < 200; s++, n++) { uint32_t c = load_mem(s, 1, 1); if (faulted || !c) break; printf("%02x", c); } printf("."); }
-        else if (k == 19 && i == 1) continue;
+        else if ((k == 19 && i == 1) || (k == 22 && i == 2)) continue;
         else if (k == 12 && i == 1) printf(" %u", mbv);
         else printf(" %u", a[i]);
     }
@@ -153,6 +153,13 @@ static void host_call(uint32_t k)
     switch (k) {
     case 1: case 6: for (uint32_t y = a[1]; y < a[1] + a[3] && y < 1024u; y++) for (uint32_t x = a[0]; x < a[0] + a[2] && x < 512u; x++) put_plane(y * 512u + x, (uint16_t)a[4]); break;
     case 5: ret = a[0]; break;
+    case 22: {                                                     /* sample words: rows -2..1 and 3, row 0 is the one being sung */
+        const int32_t row = (int32_t)a[0]; const int some = row >= -2 && row <= 3 && row != 2 && a[3] >= 8u && a[1] >= 64u;
+        if (a[3]) store_mem(a[2], 1, 0u);
+        if (!some) break;
+        const char w[6] = { 'r', 'o', 'w', ' ', (char)('2' + row), 0 };
+        for (uint32_t i = 0; i < 6u; i++) store_mem(a[2] + i, 1, (uint32_t)w[i]);
+        ret = 45u | (row == 0 ? 0x10000u : 0u); break; }
     case 7: ret = (uint32_t)blend_ready_v; break;
     case 11: put_plane(a[0], (uint16_t)a[1]); put_plane(a[0] + 1u, (uint16_t)(a[1] >> 16)); break;
     case 12: store_mem(a[1], 4, mbv); break;
@@ -253,6 +260,7 @@ static void build_api(void)
         uint32_t val = STUB_BASE + 16u * k;
         if (k == 2) val = HOST_ORG + O_ROLE; else if (k == 3) val = HOST_ORG + O_PARAMS; else if (k == 4) val = HOST_ORG + O_STATS;
         if (k == 21 && abi_minor < 2) val = 0;                 /* scroll_left is ABI 1.2: a meter that declares less must not call it */
+        if (k == 22 && abi_minor < 3) val = 0;                 /* lyric is ABI 1.3 */
         wr_le(t + 4 * k, 4, val);
     }
 }

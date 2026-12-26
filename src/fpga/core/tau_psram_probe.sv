@@ -19,7 +19,8 @@
 //   0x9C RDATA  R   read response, loaded at DONE and held until the next DONE
 //   0xA0 CFG    RW  [3:0] extra read-capture clocks, [7:4] extra write clocks;
 //                   [15:8] read-only: the build's read-sample index T_ACC;
-//                   [16] read-only: CPU window present in this build
+//                   [16] read-only: CPU window present in this build;
+//                   [31:29] read-only: the user-state slot (see the read mux)
 //   0xA4 LAST   R   [22:0] word, [23] WE, [27:24] byte enables of the last
 //                   accepted request (latched when it was accepted)
 //   0xA8 COUNT  R   completed mailbox ops, 32 bits
@@ -49,7 +50,8 @@ module tau_psram_probe #(
     parameter WIN_PRESENT = 0       // 1 when the CPU-window client is wired (read back in CFG[16])
 ) (
     input  wire        clk,
-    input  wire        rst,
+    input  wire        rst,            // the CPU reset: clears the MMIO mailbox and the window counters
+    input  wire        rst_ctl,        // the controller and its owner lock: power-up only (0.9: the bridge user-state slot uses the controller while the CPU is in reset); tie to rst for the old behaviour
 
     // expansion-MMIO port from tau_soc
     input  wire [7:0]  xm_reg,
@@ -66,6 +68,21 @@ module tau_psram_probe #(
     output wire        win_done,
     output wire [31:0] win_rdata,
     output wire        win_guard,
+
+    // bridge user-state slot client (tau_user_slot.sv; tie slot_req low when unused): level request held until slot_done; served after the window and the mailbox,
+    // except while slot_burst is high (a block is being fetched for the Pocket): then two slot operations go first after each window operation, or a CPU that keeps the window
+    // busy (a commit of the user file) starves the read-out at sleep: one word is needed every 67 clocks, and a window and a slot operation together take about 72
+    input  wire        slot_req,
+    input  wire        slot_burst,     // the slot has more requests coming at once (it must keep making them while this is high); tie low when unused
+    input  wire        slot_we,
+    input  wire [22:0] slot_word,
+    input  wire [31:0] slot_wdata,
+    input  wire [3:0]  slot_be,
+    output wire        slot_done,
+    output wire [31:0] slot_rdata,
+    output wire        ctl_idle,       // no operation granted or running
+    input  wire [31:0] slot_st1,       // the slot's counters; three facts from them are read in R_CFG bits 31:29 (all 0 when the slot is not built)
+    input  wire [31:0] slot_st2,
 
     // chip 0
     output wire [21:16] cram0_a,  inout wire [15:0] cram0_dq,
@@ -109,28 +126,37 @@ module tau_psram_probe #(
     wire [31:0] c_rdata;
 
     // ---- controller ownership: window (priority) or mailbox ------------------
-    reg  [1:0]  owner;                       // 0 free, 1 mailbox, 2 window
+    reg  [1:0]  owner;                       // 0 free, 1 mailbox, 2 window, 3 slot
+    reg  [1:0]  slot_run = 2'd2;             // slot operations since the last window operation, up to 2
+    wire        slot_first = slot_burst && slot_run != 2'd2;
     wire        ctl_req = (owner != 2'd0);
     wire        own_win = (owner == 2'd2);
-    wire        ctl_we  = own_win ? win_we    : t_we;
-    wire [22:0] ctl_word= own_win ? win_word  : t_word;
-    wire [31:0] ctl_wdata = own_win ? win_wdata : t_wdata;
-    wire [3:0]  ctl_be  = own_win ? win_be    : t_be;
+    wire        own_slot = (owner == 2'd3);
+    wire        ctl_we  = own_slot ? slot_we    : own_win ? win_we    : t_we;
+    wire [22:0] ctl_word= own_slot ? slot_word  : own_win ? win_word  : t_word;
+    wire [31:0] ctl_wdata = own_slot ? slot_wdata : own_win ? win_wdata : t_wdata;
+    wire [3:0]  ctl_be  = own_slot ? slot_be    : own_win ? win_be    : t_be;
+    assign slot_done  = c_done && own_slot;
+    assign slot_rdata = c_rdata;
+    assign ctl_idle   = (owner == 2'd0) && !c_busy;
     assign win_done  = c_done && own_win;
     wire   mb_done   = c_done && (owner == 2'd1);
     assign win_rdata = c_rdata;
     assign win_guard = c_guard;
     always @(posedge clk) begin
-        if (rst)                         owner <= 2'd0;
+        if (c_done) begin if (own_win) slot_run <= 2'd0; else if (own_slot && slot_run != 2'd2) slot_run <= slot_run + 2'd1; end
+        if (rst_ctl)                     owner <= 2'd0;
         else if (c_done)                 owner <= 2'd0;
         else if (owner == 2'd0 && !c_busy) begin
-            if (win_req)      owner <= 2'd2;
+            if (slot_first) begin if (slot_req) owner <= 2'd3; end
+            else if (win_req) owner <= 2'd2;
             else if (req)     owner <= 2'd1;
+            else if (slot_req) owner <= 2'd3;
         end
     end
 
     tau_psram_async #(.INIT_CYC(INIT_CYC), .T_ACC(T_ACC)) u_ctl (
-        .clk(clk), .rst(rst),
+        .clk(clk), .rst(rst_ctl),
         .req(ctl_req), .we(ctl_we), .cpu_word(ctl_word), .wdata(ctl_wdata), .be(ctl_be),
         .cfg_rd_extra(cfg_r[3:0]), .cfg_wr_extra(cfg_r[7:4]), .clr_sticky(clr),
         .done(c_done), .rdata(c_rdata), .guard(c_guard), .busy(c_busy),
@@ -211,7 +237,9 @@ module tau_psram_probe #(
             R_STATUS: xm_rdata = {16'd0, count[7:0], wait_hi, wait_lo, sgh, sce,
                                   guard_l, timeout_l, done_l, (req | c_busy)};
             R_RDATA:  xm_rdata = rdata_l;
-            R_CFG:    xm_rdata = {15'd0, WIN_PRESENT[0], T_ACC[7:0], cfg_r};
+            // bits 31:29: the user-state slot (0.9; all 0 without it). 31 sticky since power-up: the last word (32767) of the file was accepted from the bridge; 30 at least one bridge read missed the
+            // prefetch cache (a 16-bit counter since power-up is not zero); 29 at least one bridge word was lost because the write FIFO was full (the same kind of counter). 31 alone does not prove that every word arrived.
+            R_CFG:    xm_rdata = {slot_st1[15], |slot_st1[31:16], |slot_st2[31:16], 12'd0, WIN_PRESENT[0], T_ACC[7:0], cfg_r};
             R_LAST:   xm_rdata = {4'd0, last_be, last_we, last_word};
             R_COUNT:  xm_rdata = count;
             R_WCOUNT: xm_rdata = wcount;

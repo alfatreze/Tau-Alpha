@@ -28,6 +28,8 @@ cpu | | cpu
 engine | | engine
 engine | QD=2 | engine_qd2
 readsizes | | readsizes
+readsizes | MAXLEN=640 FILL640=1 | readsizes_640
+urgent | MAXLEN=640 | urgent_maxlen640
 mixed | | mixed
 mixed | REFIPS=3900000 | mixed_refresh_half
 urgent | | urgent
@@ -43,6 +45,7 @@ MUT_A_WLEAD | engine | | mut_wlead
 MUT_A_NOFILLPORT | urgent | | mut_nofillport
 MUT_A_CPUBE | cpu | | mut_cpube
 MUT_A_RDLEN | readsizes | | mut_rdlen
+MUT_NONE | readsizes | MAXLEN=512 FILL640=1 | mut_maxlen512
 MUT_A_AVAIL | idle | | mut_avail
 MUT_A_RSTAGE | cpu | | mut_rstage
 EOF

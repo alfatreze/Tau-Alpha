@@ -38,12 +38,22 @@ module mf_pllbase_0002 (
 `endif
         .phase_shift0("0 ps"),
         .duty_cycle0(50),
+`ifdef TAU_VID24
+        // Docked 16:9 test (R2, DOCKED_16_9_SPEC.md section 8): the pixel clock is 24 MHz (600 / 25) and its 90-degree twin (a quarter of 41,667 ps)
+        .output_clock_frequency1("24.000000 MHz"),
+        .phase_shift1("0 ps"),
+        .duty_cycle1(50),
+        .output_clock_frequency2("24.000000 MHz"),
+        .phase_shift2("10417 ps"),
+        .duty_cycle2(50),
+`else
         .output_clock_frequency1("12.000000 MHz"),
         .phase_shift1("0 ps"),
         .duty_cycle1(50),
         .output_clock_frequency2("12.000000 MHz"),
         .phase_shift2("20833 ps"),
         .duty_cycle2(50),
+`endif
         .output_clock_frequency3("100.000000 MHz"),
         .phase_shift3("0 ps"),
         .duty_cycle3(50),

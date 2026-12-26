@@ -71,6 +71,7 @@ module tau_sdram_sched_v #(
     parameter integer WR_DEFER_NS = 1000,            // dagger: ... or when its head has waited this long (write done <= 2 us)
     parameter integer REF_SOFT_DEBT = 4,             // dagger: refresh between grants at this debt when no urgent request waits
     parameter integer REF_HARD_DEBT = 7,             // refresh at the next burst boundary at this debt, whatever waits (PHY max 8)
+    parameter integer MAX_LEN = 512,                 // longest 1D request (tau_sdram_sv_pq); the grants stay at most MAXG words, so the urgent bound does not change
     parameter integer L_MAX = 128,                   // documented urgent bound terms (see the header)
     parameter integer TWR_C = 2, parameter integer TRAS_C = 5, parameter integer TRP_C = 2, parameter integer TRCD_C = 2,
     parameter integer WRP_C = 2, parameter integer DAL_C = 4, parameter integer RRD_C = 2, parameter integer RC_PLAN = 6, parameter integer RW_C = 3,
@@ -205,7 +206,7 @@ module tau_sdram_sched_v #(
     genvar p;
     generate
         for (p = 0; p < NPORTS; p = p + 1) begin : g_p
-            tau_sdram_sv_pq #(.DEPTH(QDEPTH), .EN_2D(ENABLE_2D[p]), .BANK_HASH(BANK_HASH), .SKR(SKEW_REGIONS),
+            tau_sdram_sv_pq #(.DEPTH(QDEPTH), .EN_2D(ENABLE_2D[p]), .BANK_HASH(BANK_HASH), .SKR(SKEW_REGIONS), .MAX_LEN(MAX_LEN),
                 .MAXG_RD(MAXG_RD[p*10 +: 10]), .MAXG_WR(MAXG_WR[p*10 +: 10])) u_pq (
                 .clk(clk), .rst(rst), .req_valid(req_valid[p]), .req_ready(req_ready[p]), .req_we(req_we[p]),
                 .req_addr(req_addr[p*25 +: 25]), .req_len(req_len[p*10 +: 10]), .req_tag(req_tag[p*8 +: 8]),

@@ -91,6 +91,7 @@ module tau_soc #(
     // Helios H2 (B-340): double buffering via base-pointer swap in mp3_fb.sv. Registers 0x118-0x11C.
     // Inert (reads 0, writes ignored) when 0.
     parameter DBUF_ENABLE = 0,
+    parameter WIDE_DRAW = 0,            // docked 16:9: 1,024-word framebuffer rows (20-bit offsets), the picture-width bits of R_DBUF_DISP, CORE_VERSION rev 28
     // FLAC LPC/FIXED reconstruction unit (B-368, docs/research/FLAC_LPC_KERNEL_DESIGN.md): tau_flac_lpc.sv,
     // registers 0x120-0x13C. Inert (reads 0, sample_rd tied off) when 0.
     parameter LPC_ENABLE = 0,
@@ -108,6 +109,7 @@ module tau_soc #(
     parameter GAIN_BOOST = 0,           // B-720: the gain stage may exceed unity (target up to 65535, saturating product); read back in R_GAIN_CTRL bit 30
     // B-639 (Halcyon): the Halcyon EQ engine (tau_halcyon.sv), registers 0x178-0x180; it is the only EQ (the preset EQ and its register 0x68 were removed). With 0 the audio is the unequalised path.
     parameter HALCYON_ENABLE = 0,
+    parameter CROSSFEED_ENABLE = 0,   // 0.9 goal 9.1: the headphone crossfeed at the audio output (tau_crossfeed.sv; R_AUDIO_CFG bits 7, 3:2, read bit 4); 0 = not built, the audio path is unchanged
     // B-646 (wide EQ input): the Cymo resampler's output is 18 bits (the same LSB, two headroom bits: its +1 dB overshoot is no longer hard-clipped at +-32767) and the Halcyon engine takes
     // all 18 bits; the MMIO read still sees the 16-bit clamp. Inert (0) = every path exactly as before.
     parameter WIDE_EQ_ENABLE = 0,
@@ -125,7 +127,8 @@ module tau_soc #(
     // Sleep record RAM and the 00A0/00A4 handshake (tau_sleep_ctl.sv + a second tau_save_ram, outside this module; docs/specs/features/playback/SLEEP_RESUME_SPEC.md): registers 0x68 (control), 0x1F8 (index) and 0x1FC (data). With 0 they read 0, writes are ignored and nothing else changes.
     parameter SLEEP_ENABLE = 0,
     parameter BUG_FONT_NO_INC = 0,      // mutation hooks for sim/tb_font_soc.v (1 must make it fail): the index does not step after a data write / the completed-load counter never counts
-    parameter BUG_FONT_NO_GEN = 0
+    parameter BUG_FONT_NO_GEN = 0,
+    parameter BUG_FONT_NO_STAR_WIN = 0   // 1: the index window stops at the last Latin-1 word (the star region cannot be addressed)
 ) (
     input  wire        clk,
     input  wire        rst,                // active high, hold until firmware loaded
@@ -139,6 +142,7 @@ module tau_soc #(
     // Controller + OS menu state (clk_74a domain; resynced internally)
     input  wire [31:0] cont_key,
     input  wire        in_menu,
+    input  wire        docked,         // APF 00B2, clk_74a domain
 
     // Fires when the user reloads the MP3 slot from the Core menu ("Load MP3"
     // is User-Reloadable, parameters bit 0). Verified against Analogue's docs
@@ -195,7 +199,7 @@ module tau_soc #(
     output reg  [3:0]   fb_cmd_op,   // 4 bits: bit 2 was GO's unused padding bit (OP_BLIT, B1); bit 3 is
                                      // R_FB_GO's dDAT_MOSI[14] (B11) -- free (glyph/sx/sy already occupy
                                      // bits 3-13, so this needed no other field to move).
-    output reg  [18:0]  fb_cmd_addr,
+    output reg  [19:0]  fb_cmd_addr,
     output reg  [8:0]   fb_cmd_w,
     output reg  [8:0]   fb_cmd_h,
     output reg  [15:0]  fb_cmd_fg,
@@ -354,10 +358,12 @@ module tau_soc #(
     output wire         dbuf_flip_req_tgl,
     input  wire         dbuf_disp_buf,
     input  wire         dbuf_flip_pending,
+    output wire         wide_req,        // the picture width the firmware asks for: 1 = 640 columns (R_DBUF_DISP write bit 1 = set it, bit 2 = the value; WIDE_DRAW only)
+    input  wire         wide_act,        // clk_vid: the frame on screen is 640 wide
     output wire [24:0]  blt_src_base,
-    output wire [9:0]   blt_src_stride,
+    output wire [10:0]  blt_src_stride,
     output wire [24:0]  blt_dst_base,
-    output wire [9:0]   blt_dst_stride,
+    output wire [10:0]  blt_dst_stride,
 
     // Phase F B2: colour-key transparency, sticky field 4 (section 9's KEY).
     output wire         blt_key_en,
@@ -889,7 +895,8 @@ module tau_soc #(
     // Writable font memory (FONT_RAM_ENABLE). CTRL: write bit 0 = restart the write index at 0; read [31] present, [27:16] loads completed (counts wraps of the write index through the last word), [15:0] words.
     // IDX (write index, sticky) and DATA (write a word at IDX, then IDX+1; after the last word IDX wraps to 0 and the load counter steps). Same convention as R_CLUT_IDX/DATA and R_HAL_IDX/DATA.
     localparam [8:0] R_FONT_CTRL = 9'h1A0, R_FONT_IDX = 9'h1A4, R_FONT_DATA = 9'h1A8;
-    localparam [12:0] FONT_LAST = 13'd6111;
+    localparam [12:0] FONT_LAST = 13'd6111;   // the last Latin-1 word: the write index wraps here and the load counter steps (the contract of firmware 0.8, unchanged)
+    localparam [12:0] FONT_TOP  = 13'd6143;   // 0.9 (R4): 32 more words, the favourites star (glyph 191); reached only by setting IDX to 6112 or more, never by the sequential load, and it never steps the load counter
     reg [12:0] font_idx = 13'd0; reg [11:0] font_gen = 12'd0;
     localparam [8:0] R_RING_BASE = 9'h184, R_RING_SIZE = 9'h188, R_RING_WPTR = 9'h18C, R_RING_RIDX = 9'h190, R_RING_CTRL = 9'h194, R_RING_CNT = 9'h198, R_UNDER = 9'h19C;
     reg         ring_en = 1'b0, ring_hold = 1'b0;
@@ -910,6 +917,7 @@ module tau_soc #(
     reg        gain_snap = 1'b0, gain_fade_we = 1'b0;
     wire [15:0] gain_cur;
     wire        gain_fading;
+    reg [1:0] xf_mode_reg = 2'd0;   // crossfeed preset: 0 off, 1 light, 2 medium, 3 strong (STICKY; written with R_AUDIO_CFG bit 7 set so the old audio16 writes leave it alone)
     reg audio16_reg = 1'b0;   // B-602: STICKY, reset to 0 (15-bit mapping) in the if(rst) block
     assign audio_full16 = (AUDIO16_ENABLE != 0) ? audio16_reg : 1'b0;
 
@@ -932,7 +940,12 @@ module tau_soc #(
  `ifdef TAU_FONT_RAM
     // The writable Latin-1 font memory changes the glyph atlas (Space Grotesk, 191 glyphs) and the per-glyph advances the firmware must use: firmware written for the ROM font would draw
     // overlapping or gapped text on it, so it is a different contract and a firmware that does not know it must stop at the interlock (CORE_VERSION, not a runtime probe).
+ `ifdef TAU_WIDE_DRAW
+    // Docked 16:9 (parameter WIDE_DRAW, set by the same macro in core_game.vh): 1,024-word framebuffer rows. Every address a firmware computes changes, so each contract must refuse the other's firmware.
+    localparam [31:0] CORE_VERSION = 32'h4D50331C;   // "MP3" + rev 28 (rev 27 + 1,024-word framebuffer rows)
+ `else
     localparam [31:0] CORE_VERSION = 32'h4D50331B;   // "MP3" + rev 27 (rev 26 + the writable Latin-1 font memory)
+ `endif
  `else
     localparam [31:0] CORE_VERSION = 32'h4D50331A;   // "MP3" + rev 26 (192 KB main RAM + clk_sys 66.667 MHz, combined)
  `endif
@@ -963,10 +976,14 @@ module tau_soc #(
     assign text_light = text_light_r;
     reg         dbuf_cpu_buf_r = 1'b0;
     reg         dbuf_flip_req_tgl_r = 1'b0;
+    reg         wide_req_r = 1'b0;
+    reg  [1:0]  wide_act_s = 2'b00;
+    always @(posedge clk) wide_act_s <= {wide_act_s[0], wide_act};
+    assign wide_req          = wide_req_r;
     assign dbuf_cpu_buf      = dbuf_cpu_buf_r;
     assign dbuf_flip_req_tgl = dbuf_flip_req_tgl_r;
     reg  [24:0] blt_src_base_r = 25'd0, blt_dst_base_r = 25'd0;
-    reg  [9:0]  blt_src_stride_r = 10'd512, blt_dst_stride_r = 10'd512;
+    reg  [10:0] blt_src_stride_r = (WIDE_DRAW != 0) ? 11'd1024 : 11'd512, blt_dst_stride_r = (WIDE_DRAW != 0) ? 11'd1024 : 11'd512;
     reg         blt_key_en_r = 1'b0;
     reg  [15:0] blt_key_r = 16'd0;
     reg         blt_blend_en_r = 1'b0;
@@ -974,9 +991,9 @@ module tau_soc #(
     reg  [7:0]  blt_blend_alpha_r = 8'd0;
     reg  [7:0]  blt_reindex_r = 8'd0;
     assign blt_src_base   = (BLIT_ENABLE != 0) ? blt_src_base_r   : 25'd0;
-    assign blt_src_stride = (BLIT_ENABLE != 0) ? blt_src_stride_r : 10'd0;
+    assign blt_src_stride = (BLIT_ENABLE != 0) ? blt_src_stride_r : 11'd0;
     assign blt_dst_base   = (BLIT_ENABLE != 0) ? blt_dst_base_r   : 25'd0;
-    assign blt_dst_stride = (BLIT_ENABLE != 0) ? blt_dst_stride_r : 10'd0;
+    assign blt_dst_stride = (BLIT_ENABLE != 0) ? blt_dst_stride_r : 11'd0;
     assign blt_key_en     = (BLIT_ENABLE != 0) ? blt_key_en_r     : 1'b0;
     assign blt_key        = (BLIT_ENABLE != 0) ? blt_key_r        : 16'd0;
     assign blt_blend_en   = (BLIT_ENABLE != 0) ? blt_blend_en_r   : 1'b0;
@@ -1340,8 +1357,38 @@ module tau_soc #(
             assign hal_o_l = 16'sd0; assign hal_o_r = 16'sd0; assign hal_busy = 1'b0;
         end
     endgenerate
-    assign audio_l = (HALCYON_ENABLE != 0 && hal_en) ? hal_o_l : pre_eq_l;
-    assign audio_r = (HALCYON_ENABLE != 0 && hal_en) ? hal_o_r : pre_eq_r;
+    wire signed [15:0] aud_l = (HALCYON_ENABLE != 0 && hal_en) ? hal_o_l : pre_eq_l;
+    wire signed [15:0] aud_r = (HALCYON_ENABLE != 0 && hal_en) ? hal_o_r : pre_eq_r;
+    // The crossfeed (0.9 goal 9.1) is the last stage before the I2S: it is linear and the EQ is the same on both channels, so the order with Halcyon does not change the
+    // result (a saturating add at the end is the only difference), and one insertion point covers all three sources (Halcyon, the resampler alone, the gain stage alone).
+    // Its tick is the source's "new sample" event delayed 24 clocks (the gain stage takes 12 clocks to publish; ticks are at least 1,388 clocks apart).
+    generate
+        if (CROSSFEED_ENABLE != 0) begin : g_xf
+            reg hal_busy_d = 1'b0;
+            reg [4:0] xf_wait = 5'd0;
+            reg xf_tick = 1'b0;
+            // The resampler's `done` is a held flag that nothing acknowledges in live mode, so it cannot be a tick (B-1479: it kept reloading the delay and every
+            // preset was silent); the end of its computation is the fall of `busy`, as for Halcyon.
+            reg cymo_busy_d = 1'b0;
+            wire xf_src = (HALCYON_ENABLE != 0 && hal_en) ? (hal_busy_d & ~hal_busy) : cymo_live_en ? (cymo_busy_d & ~cymo_busy) : pcm_sample_tick;
+            always @(posedge clk) begin
+                hal_busy_d <= hal_busy;
+                cymo_busy_d <= cymo_busy;
+                xf_tick <= 1'b0;
+                if (rst) xf_wait <= 5'd0;
+                else if (xf_src) xf_wait <= 5'd24;
+                else if (xf_wait != 5'd0) begin xf_wait <= xf_wait - 5'd1; if (xf_wait == 5'd1) xf_tick <= 1'b1; end
+            end
+            wire signed [15:0] xf_ol, xf_or;
+            wire xf_done, xf_busy;
+            tau_crossfeed u_xf (.clk(clk), .rst(rst), .mode(xf_mode_reg), .tick(xf_tick), .in_l(aud_l), .in_r(aud_r), .out_l(xf_ol), .out_r(xf_or), .done(xf_done), .busy(xf_busy));
+            assign audio_l = (xf_mode_reg != 2'd0) ? xf_ol : aud_l;
+            assign audio_r = (xf_mode_reg != 2'd0) ? xf_or : aud_r;
+        end else begin : g_noxf
+            assign audio_l = aud_l;
+            assign audio_r = aud_r;
+        end
+    endgenerate
 
     always @(posedge clk) begin
         con_wr      <= 1'b0;
@@ -1366,7 +1413,7 @@ module tau_soc #(
             tgt_bridgeaddr <= 32'd0; tgt_length <= 32'd0;
             tgt_cmd_sel <= 3'd0;
             dt_addr <= 10'd0; dt_wdata <= 32'd0;
-            fb_cmd_op <= 3'd0; fb_cmd_addr <= 19'd0;
+            fb_cmd_op <= 3'd0; fb_cmd_addr <= 20'd0; wide_req_r <= 1'b0;
             fb_cmd_w  <= 9'd0; fb_cmd_h    <= 9'd0;
             fb_cmd_fg <= 16'd0; fb_cmd_bg  <= 16'd0;
             fb_cmd_glyph <= 7'd0; fb_cmd_sx <= 2'd0; fb_cmd_sy <= 2'd0; fb_cmd_glyph_hi <= 2'd0;
@@ -1378,6 +1425,7 @@ module tau_soc #(
             pcm_rate <= 32'd3435974;   // 48 kHz at clk_sys = 60 MHz
 `endif
             audio16_reg  <= 1'b0;      // B-602: STICKY, back to the 15-bit mapping on reset
+            xf_mode_reg  <= 2'd0;
             hal_en <= 1'b0; hal_bypass <= 1'b0; hal_nact <= 6'd0; hal_idx <= 8'd0; hal_data <= 24'sd0;   // B-639: STICKY, back to 'Halcyon off'
             ring_en <= 1'b0; ring_hold <= 1'b0; ring_base <= 23'd0; ring_size <= 23'd2; ring_wptr <= 23'd0;   // B-741
             gain_en <= 1'b0; gain_target <= 16'd32768; gain_ramp <= 16'd149; gain_shift <= 2'd3;   // B-615: STICKY, back to 'stage off, unity'
@@ -1416,7 +1464,7 @@ module tau_soc #(
                 R_TGT_GO:  begin tgt_cmd_sel <= dDAT_MOSI[2:0]; tgt_go <= 1'b1; end
                 R_DT_ADDR: dt_addr  <= dDAT_MOSI[9:0];
                 R_DT_DATA: begin dt_wdata <= dDAT_MOSI; dt_wren <= 1'b1; end
-                R_FB_ADDR: fb_cmd_addr <= dDAT_MOSI[18:0];
+                R_FB_ADDR: fb_cmd_addr <= dDAT_MOSI[19:0];
                 R_FB_SIZE: begin fb_cmd_w <= dDAT_MOSI[8:0];
                                  fb_cmd_h <= dDAT_MOSI[17:9]; end
                 R_FB_COLOR: begin fb_cmd_fg <= dDAT_MOSI[15:0];
@@ -1448,14 +1496,17 @@ module tau_soc #(
                 9'h108:     begin poly_idx_d <= dDAT_MOSI[4:0]; poly_idx_we <= 1'b1; end
                 9'h114:     text_light_r <= dDAT_MOSI[0];
                 9'h118:     dbuf_cpu_buf_r <= dDAT_MOSI[0];                             // Helios H2 (B-340): which buffer ordinary writes target
-                9'h11C:     if (dDAT_MOSI[0]) dbuf_flip_req_tgl_r <= ~dbuf_flip_req_tgl_r;   // request a flip at the next vblank (mp3_fb.sv applies it)
+                9'h11C:     begin
+                    if (dDAT_MOSI[0]) dbuf_flip_req_tgl_r <= ~dbuf_flip_req_tgl_r;   // request a flip at the next vblank (mp3_fb.sv applies it)
+                    if (WIDE_DRAW != 0 && dDAT_MOSI[1]) wide_req_r <= dDAT_MOSI[2];  // picture width; in effect one to two frames later (bit 3 reads it back)
+                end
                 R_BLT_IDX:  blt_idx <= dDAT_MOSI[2:0];
                 R_BLT_DATA: begin
                     case (blt_idx)
                         3'd0: blt_src_base_r   <= dDAT_MOSI[24:0];
-                        3'd1: blt_src_stride_r <= dDAT_MOSI[9:0];
+                        3'd1: blt_src_stride_r <= dDAT_MOSI[10:0];
                         3'd2: blt_dst_base_r   <= dDAT_MOSI[24:0];
-                        3'd3: blt_dst_stride_r <= dDAT_MOSI[9:0];
+                        3'd3: blt_dst_stride_r <= dDAT_MOSI[10:0];
                         3'd4: begin
                             blt_key_en_r <= dDAT_MOSI[16];
                             blt_key_r    <= dDAT_MOSI[15:0];
@@ -1496,16 +1547,18 @@ module tau_soc #(
                     cymo_start   <= dDAT_MOSI[1];
                     cymo_live_en <= dDAT_MOSI[2];   // STICKY (not reset every cycle below, unlike bits 0/1)
                 end
-                R_AUDIO_CFG: audio16_reg <= dDAT_MOSI[0];   // B-602: STICKY (acts only when AUDIO16_ENABLE is built)
+                R_AUDIO_CFG: begin audio16_reg <= dDAT_MOSI[0]; if (dDAT_MOSI[7]) xf_mode_reg <= dDAT_MOSI[3:2]; end   // B-602: STICKY (acts only when AUDIO16_ENABLE is built); bit 7 = also load the crossfeed preset
                 R_GAIN_CTRL: begin gain_en <= dDAT_MOSI[0]; gain_snap <= dDAT_MOSI[1]; gain_fade_we <= dDAT_MOSI[2]; gain_shift <= dDAT_MOSI[5:4]; end   // B-615
                 R_HAL_CTRL: begin   // B-639
                     hal_en <= dDAT_MOSI[0]; hal_bypass <= dDAT_MOSI[1]; hal_commit <= dDAT_MOSI[2]; hal_clr <= dDAT_MOSI[3]; hal_nact <= dDAT_MOSI[13:8];
                 end
                 R_FONT_CTRL: if (FONT_RAM_ENABLE != 0 && dDAT_MOSI[0]) font_idx <= 13'd0;
-                R_FONT_IDX:  if (FONT_RAM_ENABLE != 0) font_idx <= (dDAT_MOSI[12:0] > FONT_LAST) ? 13'd0 : dDAT_MOSI[12:0];
+                R_FONT_IDX:  if (FONT_RAM_ENABLE != 0) font_idx <= (dDAT_MOSI[12:0] > ((BUG_FONT_NO_STAR_WIN != 0) ? FONT_LAST : FONT_TOP)) ? 13'd0 : dDAT_MOSI[12:0];
                 R_FONT_DATA: if (FONT_RAM_ENABLE != 0) begin
                     fb_font_wdata <= dDAT_MOSI; fb_font_waddr <= font_idx; fb_font_we <= 1'b1;
-                    if (font_idx == FONT_LAST) begin font_idx <= 13'd0; if (BUG_FONT_NO_GEN == 0) font_gen <= font_gen + 12'd1; end else if (BUG_FONT_NO_INC == 0) font_idx <= font_idx + 13'd1;
+                    if (font_idx == FONT_LAST) begin font_idx <= 13'd0; if (BUG_FONT_NO_GEN == 0) font_gen <= font_gen + 12'd1; end
+                    else if (font_idx == FONT_TOP) font_idx <= 13'd0;   // the star region ends without counting a load
+                    else if (BUG_FONT_NO_INC == 0) font_idx <= font_idx + 13'd1;
                 end
                 R_HAL_IDX:  hal_idx <= dDAT_MOSI[7:0];
                 R_HAL_DATA: begin hal_data <= dDAT_MOSI[23:0]; hal_widx <= hal_idx; hal_we <= 1'b1; hal_idx <= hal_idx + 8'd1; end
@@ -1536,10 +1589,10 @@ module tau_soc #(
             R_TGT_GO:  mmio_rdata = {16'd0, tgt_seq, 3'd0, tgt_err, tgt_done, tgt_busy};
             R_PCM_ST:  mmio_rdata = {13'd0, pcm_underrun, pcm_full, pcm_empty,
                                      4'd0, pcm_level};
-            // {in_menu, cont1_key[15:0]}
+            // {docked, in_menu, cont1_key[15:0]}
             //  key bits: 0 up, 1 down, 2 left, 3 right, 4 A, 5 B, 6 X, 7 Y,
             //            14 select, 15 start
-            R_INPUT:   mmio_rdata = {15'd0, menu_s1, key_eff};
+            R_INPUT:   mmio_rdata = {14'd0, dock_s1, menu_s1, key_eff};
             R_VERSION: mmio_rdata = CORE_VERSION;
             //  bit0 reload pending, bit1 slot ready (allcomplete rose since),
             //  bit2 allcomplete level now, bit3 allcomplete fell since reload,
@@ -1571,7 +1624,7 @@ module tau_soc #(
             9'h10C:    mmio_rdata = poly_rd;                                            // MP3 window unit: PCM word at POLY_IDX (B-292)
             9'h114:    mmio_rdata = {1'b1, 30'd0, text_light_r};                       // text weight table select: bit 31 present (0 on a bitstream without it), bit 0 light
             9'h118:    mmio_rdata = (DBUF_ENABLE != 0) ? {1'b1, 30'd0, dbuf_cpu_buf_r} : 32'd0;                                    // bit 31 present, bit 0 echo
-            9'h11C:    mmio_rdata = (DBUF_ENABLE != 0) ? {1'b1, 29'd0, dbuf_flip_pending, dbuf_disp_buf} : 32'd0;                  // bit 31 present, bit 1 flip pending, bit 0 currently displayed
+            9'h11C:    mmio_rdata = (DBUF_ENABLE != 0) ? {1'b1, 26'd0, (WIDE_DRAW != 0), (WIDE_DRAW != 0) && wide_act_s[1], wide_req_r, dbuf_flip_pending, dbuf_disp_buf} : 32'd0;                  // bit 31 present, bit 4 WIDE_DRAW, bit 3 the frame on screen is 640 wide, bit 2 width asked for, bit 1 flip pending, bit 0 currently displayed
             9'h110:    mmio_rdata = (POLY_ENABLE != 0) ? {poly_slots, 13'd0, (POLY_SEQ != 0) ? 1'b1 : 1'b0, poly_busy, 1'b1} : 32'd0;   // bit 0 present, bit 1 busy, bit 2 pipelined sequencer (B-1200), 31:16 slots computed
             8'hF4:     mmio_rdata = wave_rd;                                            // scope column {min, max} at WAVE_IDX (B-283)
             8'hF8:     mmio_rdata = {wave_pk_r, wave_pk_l};                             // level meters: max |R|, max |L| since cleared
@@ -1589,7 +1642,7 @@ module tau_soc #(
             R_GAIN_CTRL:   mmio_rdata = {(GAIN_ENABLE != 0), (GAIN_ENABLE != 0 && GAIN_BOOST != 0), 24'd0, gain_shift, 1'b0, gain_fading, 1'b0, gain_en};   // B-615
             R_HAL_CTRL:    mmio_rdata = {(HALCYON_ENABLE != 0), 17'd0, hal_nact, 5'd0, hal_busy, hal_bypass, hal_en};   // B-639
             R_HAL_IDX:     mmio_rdata = {24'd0, hal_idx};
-            R_FONT_CTRL:   mmio_rdata = (FONT_RAM_ENABLE != 0) ? {1'b1, 3'd0, font_gen, 16'd6112} : 32'd0;
+            R_FONT_CTRL:   mmio_rdata = (FONT_RAM_ENABLE != 0) ? {1'b1, 2'd0, 1'b1, font_gen, 16'd6112} : 32'd0;   // bit 28: the star region (words 6112..6143) exists (0.9)
             R_RTC_ST:      mmio_rdata = {(RTC_ENABLE != 0), 30'd0, rtc_valid_s};         // wall clock: [31] present, [0] valid (the host's 0x0090 has arrived)
             R_RTC_EPOCH:   mmio_rdata = rtc_epoch_s;                                     // epoch seconds as sent by the host (0 until valid)
             R_RTC_DATE:    mmio_rdata = rtc_date_s;                                      // BCD date 0xYYYYMMDD
@@ -1616,7 +1669,7 @@ module tau_soc #(
             R_UNDER:       mmio_rdata = (PCM_RING_ENABLE != 0) ? {1'b1, pcm_under_events, pcm_under_ticks} : 32'd0;   // P6: [31] present, [30:16] runs of empty ticks, [15:0] empty ticks (saturating, reset-only)
             R_GAIN_CUR:    mmio_rdata = {16'd0, gain_cur};
             R_GAIN_STEP:   mmio_rdata = {16'd0, gain_ramp};
-            R_AUDIO_CFG:   mmio_rdata = {30'd0, (AUDIO16_ENABLE != 0), audio_full16};   // B-602: bit 1 present, bit 0 value; 0 when not built
+            R_AUDIO_CFG:   mmio_rdata = {27'd0, (CROSSFEED_ENABLE != 0), (CROSSFEED_ENABLE != 0) ? xf_mode_reg : 2'd0, (AUDIO16_ENABLE != 0), audio_full16};   // B-602: bit 1 present, bit 0 value; 0 when not built
             R_CYMO_DIAG:   mmio_rdata = {cymo_drop_cnt, cymo_stale_cnt}; // B-527: [15:0] consumes that found no pushed sample (repeat), [31:16] ticks dropped because the queue was full; both saturate, both clear on live engage
             default:   mmio_rdata = xm_range ? xm_rdata : 32'h0;
         endcase

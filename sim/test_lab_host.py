@@ -68,7 +68,9 @@ import re
 D = lab.data()
 check("lab-data carries the contract number", D["contract"] == 1 and rd.get("contract") is None, D.get("contract"))   # the ready payload carries it only when the page passes it
 V = D["views"]; fs = (ROOT / "fw2/ui/fullscreen_view.c").read_text(); rg = (ROOT / "fw2/ui/regions.h").read_text()
-def const(txt, name): return int(re.search(r"#define\s+%s\s+(\d+)u?" % name, txt).group(1))
+def const(txt, name):                                          # the handheld value: GFX_W is 400 there
+    e = re.search(r"#define\s+%s\s+(\(?(?:GFX_W|\d)[^/\n]*)" % name, txt).group(1)
+    return eval(re.sub(r"(\d+)u\b", r"\1", e.replace("GFX_W", "400")))
 check("the full view is the firmware's fullscreen figure (400 x 323 at 0,0)", V["rects"]["full"] == {"x": 0, "y": 0, "w": const(fs, "FS_W"), "h": const(fs, "FS_FIG_H")}, V["rects"])
 sm = V["rects"]["small"]
 check("the small view has the firmware's Now Playing meter size and x", (sm["x"], sm["w"], sm["h"]) == (const(rg, "NP_METER_X"), const(rg, "NP_METER_W"), const(rg, "NP_METER_Y1") - const(rg, "NP_METER_Y0")), sm)

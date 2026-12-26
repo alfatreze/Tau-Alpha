@@ -4,6 +4,7 @@
 #include "../cores/mpreset_host.h"                                   /* the preset files of the meter on screen */
 /* PACKS=1 (meters.c includes this part instead of meters_builtin.c): the meter bin, its TOC and previews, the ONE window a pack runs in, the watchdog strikes, Configure of a row that is not the set meter. */
 #include "meter_pack.h"
+#include "../cores/lyrics_row.h"
 #include "../cores/meterbin_core.h"
 static ps_t win_strike;                                             /* the loaded pack's overruns of its cycle limit (cores/pack_strike_core.h); a swap is a new start */
 static uint32_t win_row = UI_NONE8;                                    /* the row whose pack is in the window and running (UI_NONE8: none) */
@@ -59,8 +60,15 @@ static int row_hash_of(uint32_t m, uint32_t *h);
 #define MTR_FLUSH() icache_flush()
 #endif
 static uint32_t pack_stats[MTR_PACK_STATS];
+#if P2_WIDE
+static int pk_mb_write(uint32_t a, uint32_t d) { return gfx_mb_write(gfx_abi_addr(a), d); }
+static int pk_mb_read(uint32_t a, uint32_t *d) { return gfx_mb_read(gfx_abi_addr(a), d); }
+#else
+#define pk_mb_write gfx_mb_write
+#define pk_mb_read gfx_mb_read
+#endif
 static mtr_host_api_t pack_api = { MTR_PACK_ABI, gfx_rect, th_role, 0, pack_stats, gfx_text, gfx_rect_stash, gfx_blend_ready, gfx_blend_on, gfx_blend_blit, gfx_blend_off,
-                                   gfx_mb_write, gfx_mb_read, gfx_fence, gfx_blit, gfx_blit_abs, gfx_sblit, gfx_bar, gfx_scroll_down, gfx_clut_load, gfx_cblit, gfx_scroll_left };
+                                   pk_mb_write, pk_mb_read, gfx_fence, gfx_blit, gfx_blit_abs, gfx_sblit, gfx_bar, gfx_scroll_down, gfx_clut_load, gfx_cblit, gfx_scroll_left, lyrics_row };
 /* The places that touch the Pocket's address space can be replaced by a host test (sim/p2_meter_window_harness.c): the window (written through the data alias, executed at the instruction alias), the scratch and the call. */
 #ifndef PACK_WINDOW_DATA
 #define PACK_WINDOW_DATA PSRAM_DATA_B(MB_WINDOW)
@@ -285,6 +293,7 @@ static const char *dyn_str(uint32_t m, uint32_t id, int32_t choice, char *buf, u
 static void act_from_row(const mb_row_t *r)                       /* the pack meter of this TOC row is about to become the meter on screen: its name, limits, parameter count and identity from the TOC alone (no pack is read) */
 {
     act.hash = r->id_hash; act.cmds = r->cmds; act.cyc = r->max_cycles; act.off = act.len = 0u; act.np = r->nparams; act.rev = r->params_rev;
+    act.wide = (uint8_t)((r->abi & 0xFFu) >= MTR_PACK_WIDE_MINOR);
     act.slot = (uint8_t)slot_of_hash(r->id_hash); act.mid = (uint16_t)mid_of_slot(act.slot);
     act.pre = act.custom = act.user_n = act.want_id = act.ext = 0u; mb_reset(&act.budget);
     for (uint32_t i = 0; i < sizeof act.name; i++) act.name[i] = i < sizeof r->name ? r->name[i] : 0;
@@ -368,7 +377,7 @@ static const char *def_pre_name(uint32_t p) { return cur == fb_row ? meter_table
 static void def_apply(void) { if (cur == fb_row) meter_table[0].apply(); }              /* a pack reads its parameters from the host's table at every tick */
 static void act_builtin(void)                                     /* the built-in meter is the one on screen: its identity from the TOC row of the fallback (the generated tables when there is no bin) */
 {
-    mb_row_t r; act.hash = shipped_meter_hash[0]; act.rev = shipped_meter_rev[0];
+    mb_row_t r; act.hash = shipped_meter_hash[0]; act.rev = shipped_meter_rev[0]; act.wide = 1u;
     if (toc_row(fb_row, &r)) { act.hash = r.id_hash; act.rev = r.params_rev; }
     act.cmds = meter_cmd_budget[0]; act.cyc = meter_cyc_limit[0]; act.off = act.len = 0u; act.mid = meter_manifest_id[0]; act.np = meter_table[0].np;
     act.slot = (uint8_t)slot_of_hash(act.hash);

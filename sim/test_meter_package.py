@@ -22,7 +22,7 @@ def check(name, cond, info=""):
 
 import meter_package as mp, meter_bin as mb, build_packs as bp
 
-SHIPPED = ["winamp_bars", "winamp_scope", "chladni", "layered_wave", "vu_master", "waterfall_grid", "sound_map"]   # p2 slot order
+SHIPPED = ["winamp_bars", "winamp_scope", "chladni", "layered_wave", "vu_master", "waterfall_grid", "sound_map", "lyrics"]   # p2 slot order
 WB_ID = "7dddfe63121e904843088c075cc28ce9"
 tmp = Path(tempfile.mkdtemp())
 
@@ -30,7 +30,7 @@ tmp = Path(tempfile.mkdtemp())
 pk = {}
 for k in SHIPPED:
     pk[k] = mp.pack(k, tmp / "a")
-check("pack writes <id>.tmeter for each of the seven", all(pk[k].name == json.loads((ROOT / "meters" / k / "meter.json").read_text())["id"] + ".tmeter" and pk[k].is_file() for k in SHIPPED))
+check("pack writes <id>.tmeter for each of the eight", all(pk[k].name == json.loads((ROOT / "meters" / k / "meter.json").read_text())["id"] + ".tmeter" and pk[k].is_file() for k in SHIPPED))
 def zread(p):
     with zipfile.ZipFile(p) as z: return {i.filename: z.read(i) for i in z.infolist()}
 FIELDS = ("schema", "id", "name", "version", "author", "licence", "homepage", "abi", "tau_min", "params_rev", "files", "signature")
@@ -56,7 +56,7 @@ again = mp.pack("chladni", tmp / "b")
 check("packing twice gives the same bytes", again.read_bytes() == pk["chladni"].read_bytes())
 
 # ---- 3. verify ----------------------------------------------------------------------------------------------------------------------------------------
-check("the seven shipped packages verify", all(mp.verify(pk[k]) == [] for k in SHIPPED), [mp.verify(pk[k]) for k in SHIPPED])
+check("the eight shipped packages verify", all(mp.verify(pk[k]) == [] for k in SHIPPED), [mp.verify(pk[k]) for k in SHIPPED])
 GOOD = zread(pk["winamp_scope"]); GM = json.loads(GOOD["meter.json"])
 def mutant(name, edit, cap=None):
     """a package made from GOOD by edit(files: dict[name -> bytes], manifest: dict) -> optional extra zip kwargs; returns the verify() messages. repin=True keeps the pins right unless edit says otherwise"""
@@ -157,14 +157,14 @@ check("the mutant builder with no change gives a package that verifies", mutant(
 def spec(path): return [pk[k] for k in SHIPPED]
 bin1 = tmp / "all.bin"; rep = mp.compose(bin1, [pk[k] for k in SHIPPED])
 rows = mb.parse(bin1.read_bytes())
-check("compose of the seven gives a bin the reference reader accepts (whole-file check)", mb.check_file(bin1.read_bytes()) is not None)
+check("compose of the eight gives a bin the reference reader accepts (whole-file check)", mb.check_file(bin1.read_bytes()) is not None)
 names = [r["name"] for r in rows["rows"]] if isinstance(rows, dict) else [r["name"] for r in rows]
-check("compose: rows are in the order given, Winamp Bars first", names == ["WINAMP BARS", "WINAMP SCOPE", "CHLADNI", "LAYERED WAVE", "VU MASTER", "WATERFALL", "SOUND MAP"], names)
+check("compose: rows are in the order given, Winamp Bars first", names == ["WINAMP BARS", "WINAMP SCOPE", "CHLADNI", "LAYERED WAVE", "VU MASTER", "WATERFALL", "SOUND MAP", "LYRICS"], names)
 rl = rows["rows"] if isinstance(rows, dict) else rows
 check("compose: Winamp Bars carries the fallback flag, no other row does", rl[0]["flags"] & mb.FLAG_FALLBACK and not any(r["flags"] & mb.FLAG_FALLBACK for r in rl[1:]))
 bin2 = tmp / "rev.bin"; mp.compose(bin2, [pk[k] for k in reversed(SHIPPED)])
 rl2 = mb.parse(bin2.read_bytes()); rl2 = rl2["rows"] if isinstance(rl2, dict) else rl2
-check("compose: Winamp Bars is moved first even when given last; the rest keep the order given", [r["name"] for r in rl2] == ["WINAMP BARS", "SOUND MAP", "WATERFALL", "VU MASTER", "LAYERED WAVE", "CHLADNI", "WINAMP SCOPE"], [r["name"] for r in rl2])
+check("compose: Winamp Bars is moved first even when given last; the rest keep the order given", [r["name"] for r in rl2] == ["WINAMP BARS", "LYRICS", "SOUND MAP", "WATERFALL", "VU MASTER", "LAYERED WAVE", "CHLADNI", "WINAMP SCOPE"], [r["name"] for r in rl2])
 try: mp.compose(tmp / "nofb.bin", [pk[k] for k in SHIPPED[1:]]); nofb = None
 except mp.PackageError as e: nofb = str(e)
 check("compose without Winamp Bars is refused (the firmware refuses a bin with no fallback row)", nofb and "winamp bars" in nofb.lower(), nofb)
@@ -185,7 +185,7 @@ h = pk["winamp_scope"].stem[:8]
 coll = rewrite(pk["chladni"], tmp / "coll.tmeter", lambda m: m.update(id="aaaa" + h[4:] + "1" * 24))     # same low 16 bits as winamp_scope, other high bits
 rep = mp.compose(tmp / "coll.bin", [pk["winamp_bars"], pk["winamp_scope"], coll])
 check("compose reports rows that share their low 16 bits (they still compose)", rep and any("share" in x.lower() and "16" in x for x in rep.get("warnings", [])) and (tmp / "coll.bin").is_file(), rep)
-rep = mp.compose(tmp / "ok.bin", [pk[k] for k in SHIPPED]); check("no collision in the seven: no warning", not rep.get("warnings"), rep)
+rep = mp.compose(tmp / "ok.bin", [pk[k] for k in SHIPPED]); check("no collision in the eight: no warning", not rep.get("warnings"), rep)
 bad = mutant("badcompose", e_pack(lambda b: b.__setitem__(60, b[60] ^ 1)))
 badp = tmp / "mut_badcompose.tmeter"
 try: mp.compose(tmp / "bad.bin", [pk["winamp_bars"], badp]); be = None
@@ -208,12 +208,12 @@ check("65 meters are refused (the limit is 64)", e65 and "64" in e65, e65)
 shipped_from_pkgs = tmp / "shipped.bin"; mp.compose(shipped_from_pkgs, [pk[k] for k in SHIPPED])
 with tempfile.TemporaryDirectory() as td: src_entries = bp.build_entries(Path(td))
 src_bin = mb.compose(src_entries)
-check("the bin composed from the seven packages is BYTE-IDENTICAL to the bin composed from the sources (what the build made before P2.6)", shipped_from_pkgs.read_bytes() == src_bin,
+check("the bin composed from the eight packages is BYTE-IDENTICAL to the bin composed from the sources (what the build made before P2.6)", shipped_from_pkgs.read_bytes() == src_bin,
       (len(shipped_from_pkgs.read_bytes()), len(src_bin)))
 out_bp = tmp / "bp.bin"; subprocess.run([sys.executable, str(ROOT / "tools/player2/build_packs.py"), str(out_bp)], check=True, capture_output=True)
 check("tools/player2/build_packs.py (the release path) now writes that same bin", out_bp.read_bytes() == src_bin)
 check("build_packs.py composes the shipped bin from the packages (build_from_packages, meter_package.compose), not from the sources", hasattr(bp, "build_from_packages") and "meter_package" in (ROOT / "tools/player2/build_packs.py").read_text())
-check("the shipped bin has seven rows and Winamp Bars as the fallback", len(mb.parse(src_bin)["rows"] if isinstance(mb.parse(src_bin), dict) else mb.parse(src_bin)) == 7)
+check("the shipped bin has eight rows and Winamp Bars as the fallback", len(mb.parse(src_bin)["rows"] if isinstance(mb.parse(src_bin), dict) else mb.parse(src_bin)) == 8)
 for k in SHIPPED:      # the manifests drive the TOC row: params_rev, version
     m = json.loads((ROOT / "meters" / k / "meter.json").read_text())
     r = [r for r in rl if r["id"] == m["id"]][0]

@@ -1,0 +1,455 @@
+{
+ "start": "../after.bin",
+ "library": "../new.tdb",
+ "steps": [
+  {
+   "op": "favorite",
+   "track": 0,
+   "on": true,
+   "after": {
+    "sha256": "5e63575de9f7f2ee8c90a2fa815fcb850f6bffd433765791860176b6e81137d1",
+    "favorites": [
+     0,
+     2,
+     4,
+     6
+    ],
+    "next_number": 2,
+    "playlists": [
+     {
+      "name": "Mine",
+      "keys": [
+       "7e1e2269f66d",
+       "8a37536d8c60",
+       "450ab90c706a"
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "op": "favorite",
+   "track": 4,
+   "on": false,
+   "after": {
+    "sha256": "1b777c38f300dbcf944bea81977df5b34cae6c4e4fb86d421ae6ee0a5de703ce",
+    "favorites": [
+     0,
+     2,
+     6
+    ],
+    "next_number": 2,
+    "playlists": [
+     {
+      "name": "Mine",
+      "keys": [
+       "7e1e2269f66d",
+       "8a37536d8c60",
+       "450ab90c706a"
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "op": "create",
+   "name": "Été 24",
+   "after": {
+    "sha256": "d64dbf8acc819f1e5c67335998bc54402feb3075231c89b536037dc9a6c91757",
+    "favorites": [
+     0,
+     2,
+     6
+    ],
+    "next_number": 3,
+    "playlists": [
+     {
+      "name": "Mine",
+      "keys": [
+       "7e1e2269f66d",
+       "8a37536d8c60",
+       "450ab90c706a"
+      ]
+     },
+     {
+      "name": "Été 24",
+      "keys": []
+     }
+    ]
+   }
+  },
+  {
+   "op": "add",
+   "list": 1,
+   "tracks": [
+    3,
+    0,
+    5
+   ],
+   "after": {
+    "sha256": "dd1f8c4fafd1f0b399860dae157514819e62ef43188444bd62e0372ba51b1201",
+    "favorites": [
+     0,
+     2,
+     6
+    ],
+    "next_number": 3,
+    "playlists": [
+     {
+      "name": "Mine",
+      "keys": [
+       "7e1e2269f66d",
+       "8a37536d8c60",
+       "450ab90c706a"
+      ]
+     },
+     {
+      "name": "Été 24",
+      "keys": [
+       "3bbff8d99ea7",
+       "609ba4c1f0a7",
+       "00596c2b59c5"
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "op": "move",
+   "list": 1,
+   "at": 2,
+   "to": 0,
+   "after": {
+    "sha256": "0e2ecfdfd5aecd638bd6fca94ad7b3c23232ff67af53add692bf73755a046c74",
+    "favorites": [
+     0,
+     2,
+     6
+    ],
+    "next_number": 3,
+    "playlists": [
+     {
+      "name": "Mine",
+      "keys": [
+       "7e1e2269f66d",
+       "8a37536d8c60",
+       "450ab90c706a"
+      ]
+     },
+     {
+      "name": "Été 24",
+      "keys": [
+       "00596c2b59c5",
+       "3bbff8d99ea7",
+       "609ba4c1f0a7"
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "op": "remove",
+   "list": 1,
+   "at": 1,
+   "after": {
+    "sha256": "d7d38c88293c7358e61bf76cfe7259a68ef3921e741532393e56323e8ced54c2",
+    "favorites": [
+     0,
+     2,
+     6
+    ],
+    "next_number": 3,
+    "playlists": [
+     {
+      "name": "Mine",
+      "keys": [
+       "7e1e2269f66d",
+       "8a37536d8c60",
+       "450ab90c706a"
+      ]
+     },
+     {
+      "name": "Été 24",
+      "keys": [
+       "00596c2b59c5",
+       "609ba4c1f0a7"
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "op": "rename",
+   "list": 0,
+   "name": "A name of thirty-one characters",
+   "after": {
+    "sha256": "07c040862c387a29d7d15c5ecccec1808a9950190a8521e252cd7bd32df849e7",
+    "favorites": [
+     0,
+     2,
+     6
+    ],
+    "next_number": 3,
+    "playlists": [
+     {
+      "name": "A name of thirty-one characters",
+      "keys": [
+       "7e1e2269f66d",
+       "8a37536d8c60",
+       "450ab90c706a"
+      ]
+     },
+     {
+      "name": "Été 24",
+      "keys": [
+       "00596c2b59c5",
+       "609ba4c1f0a7"
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "op": "duplicate",
+   "list": 0,
+   "name": "Mine 2",
+   "after": {
+    "sha256": "817b32012131544ed7cb85781faf3aa67d258a29d2b86ee4b6c947569a365288",
+    "favorites": [
+     0,
+     2,
+     6
+    ],
+    "next_number": 4,
+    "playlists": [
+     {
+      "name": "A name of thirty-one characters",
+      "keys": [
+       "7e1e2269f66d",
+       "8a37536d8c60",
+       "450ab90c706a"
+      ]
+     },
+     {
+      "name": "Été 24",
+      "keys": [
+       "00596c2b59c5",
+       "609ba4c1f0a7"
+      ]
+     },
+     {
+      "name": "Mine 2",
+      "keys": [
+       "7e1e2269f66d",
+       "8a37536d8c60",
+       "450ab90c706a"
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "op": "move",
+   "list": 2,
+   "at": 1,
+   "to": 2,
+   "after": {
+    "sha256": "f68121f2eb3dbfeffbe43645a78f53101da64d24b29c7496a4dd7e54b343bc6b",
+    "favorites": [
+     0,
+     2,
+     6
+    ],
+    "next_number": 4,
+    "playlists": [
+     {
+      "name": "A name of thirty-one characters",
+      "keys": [
+       "7e1e2269f66d",
+       "8a37536d8c60",
+       "450ab90c706a"
+      ]
+     },
+     {
+      "name": "Été 24",
+      "keys": [
+       "00596c2b59c5",
+       "609ba4c1f0a7"
+      ]
+     },
+     {
+      "name": "Mine 2",
+      "keys": [
+       "7e1e2269f66d",
+       "450ab90c706a",
+       "8a37536d8c60"
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "op": "move_list",
+   "list": 2,
+   "to": 0,
+   "after": {
+    "sha256": "bd43f9e04f4b75a66fdccad22f9b4a7bca9c3faf23d5a221defb7dbf645a514e",
+    "favorites": [
+     0,
+     2,
+     6
+    ],
+    "next_number": 4,
+    "playlists": [
+     {
+      "name": "Mine 2",
+      "keys": [
+       "7e1e2269f66d",
+       "450ab90c706a",
+       "8a37536d8c60"
+      ]
+     },
+     {
+      "name": "A name of thirty-one characters",
+      "keys": [
+       "7e1e2269f66d",
+       "8a37536d8c60",
+       "450ab90c706a"
+      ]
+     },
+     {
+      "name": "Été 24",
+      "keys": [
+       "00596c2b59c5",
+       "609ba4c1f0a7"
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "op": "import",
+   "name": "From a file",
+   "m3u": [
+    "#EXTM3U",
+    "/Béta/01 Three.mp3",
+    "",
+    "Aaa/01 New.mp3",
+    "Nowhere/x.mp3"
+   ],
+   "tracks": [
+    2,
+    0
+   ],
+   "after": {
+    "sha256": "0d647606f78ddde59aefac557710c7a93c011c5eeacdf0093b2635e349c6de38",
+    "favorites": [
+     0,
+     2,
+     6
+    ],
+    "next_number": 5,
+    "playlists": [
+     {
+      "name": "Mine 2",
+      "keys": [
+       "7e1e2269f66d",
+       "450ab90c706a",
+       "8a37536d8c60"
+      ]
+     },
+     {
+      "name": "A name of thirty-one characters",
+      "keys": [
+       "7e1e2269f66d",
+       "8a37536d8c60",
+       "450ab90c706a"
+      ]
+     },
+     {
+      "name": "Été 24",
+      "keys": [
+       "00596c2b59c5",
+       "609ba4c1f0a7"
+      ]
+     },
+     {
+      "name": "From a file",
+      "keys": [
+       "f69da5ab800e",
+       "609ba4c1f0a7"
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "op": "delete",
+   "list": 1,
+   "after": {
+    "sha256": "9a7464bb43d882d570e0ec952b90677d024f8737fc3ad43d9a2547d80da6ba02",
+    "favorites": [
+     0,
+     2,
+     6
+    ],
+    "next_number": 5,
+    "playlists": [
+     {
+      "name": "Mine 2",
+      "keys": [
+       "7e1e2269f66d",
+       "450ab90c706a",
+       "8a37536d8c60"
+      ]
+     },
+     {
+      "name": "Été 24",
+      "keys": [
+       "00596c2b59c5",
+       "609ba4c1f0a7"
+      ]
+     },
+     {
+      "name": "From a file",
+      "keys": [
+       "f69da5ab800e",
+       "609ba4c1f0a7"
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "op": "restore",
+   "keys": [
+    "7e1e2269f66d",
+    "3bbff8d99ea7"
+   ],
+   "note": "a backup whose only playlist is `Mine` with these keys and whose favorites are tracks 1 and 2: favorites, plays, records and playlists come from it, the other sections stay",
+   "after": {
+    "sha256": "0ead1d80a8411896007073ae37ac41ff5954c6a817229232b8bb94b35c319a33",
+    "favorites": [
+     1,
+     2
+    ],
+    "next_number": 2,
+    "playlists": [
+     {
+      "name": "Mine",
+      "keys": [
+       "7e1e2269f66d",
+       "3bbff8d99ea7"
+      ]
+     }
+    ]
+   }
+  }
+ ],
+ "first_edit_of_a_file_of_zeros": {
+  "op": "favorite",
+  "track": 1,
+  "on": true,
+  "sha256": "3ec8e8228b5d329153d99e39330f0fdb39ee255405d9102d29788461507aa28b"
+ }
+}

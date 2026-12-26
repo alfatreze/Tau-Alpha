@@ -18,12 +18,15 @@ def check(name, ok, extra=""):
     if not ok: fails += 1
 # ---- the layout, stated independently of the C: (name, word, shift, width, min, max, default) ----
 SHIPPED = [(int(i), int(h, 16), int(r)) for i, h, r in re.findall(r"X\((\d+),\s*0x([0-9A-Fa-f]+)u,\s*(\d+)u\)", (ROOT / "fw2/cores/shipped_meter_ids.h").read_text())]
-def hash31(i): return SHIPPED[i][1] & 0x7FFFFFFF if i < len(SHIPPED) else 0
+def hash31(i): return SHIPPED[i][1] & 0x7FFFFFFF if i < 7 else 0
 def model_table():
     t = [("VOLUME", 2, 0, 7, 0, 100, 94), ("REPEAT", 2, 7, 2, 0, 2, 0), ("RGMODE", 2, 9, 2, 0, 2, 0), ("HALCYON", 2, 11, 5, 0, 30, 0),
-         ("COLOUR", 1, 0, 5, 0, 18, 1), ("THEME", 1, 5, 6, 0, 31, 0), ("POLARITY", 1, 11, 1, 0, 1, 0), ("METER_HASH", 5, 0, 31, 0, 0x7FFFFFFF, 0), ("FONT", 1, 12, 3, 0, 7, 0),
+         ("COLOUR", 1, 15, 4, 0, 15, 0), ("THEME", 1, 19, 6, 0, 31, 0), ("POLARITY", 1, 11, 1, 0, 1, 0), ("METER_HASH", 5, 0, 31, 0, 0x7FFFFFFF, 0), ("FONT", 1, 12, 3, 0, 7, 0),
          ("LAYOUT", 0, 27, 4, 0, 15, 2), ("TUNE_NEW", 0, 26, 1, 0, 1, 0), ("METER_PRE_POS", 6, 0, 4, 0, 15, 0), ("METER_PRE_ID", 6, 4, 7, 0, 127, 0)]
     for k, w in enumerate((8, 9, 10, 11, 16, 17, 18, 21)): t.append(("TUNE%d" % k, w, 0, 31, 0, 0x7FFFFFFF, 0))
+    t.append(("XFEED", 2, 16, 2, 0, 3, 0))
+    t.append(("LANG", 2, 18, 4, 0, 12, 0))
+    t.append(("DOCK", 1, 25, 2, 0, 2, 0))
     t += [("LAST0", 19, 0, 31, 0, 0x7FFFFFFF, 0), ("LAST1", 20, 0, 31, 0, 0x7FFFFFFF, 0)]
     return t
 TABLE = model_table(); NAMES = [r[0] for r in TABLE]; IDX = {n: i for i, n in enumerate(NAMES)}
@@ -46,7 +49,7 @@ def m_pack(w, vals):
     for k, b in MARKS: w[k] |= 1 << b
     return w
 # ---- the legacy layout (TAU DEV 181 and older), stated independently: name -> (word, shift, width, min, max, default) ----
-LEGACY = {"VOLUME": (0, 0, 32, 0, 100, 94), "REPEAT": (2, 0, 32, 0, 2, 0), "RGMODE": (17, 4, 2, 0, 2, 0), "HALCYON": (6, 0, 32, 0, 30, 0), "COLOUR": (1, 0, 32, 0, 18, 1), "THEME": (16, 0, 32, 0, 31, 0),
+LEGACY = {"VOLUME": (0, 0, 32, 0, 100, 94), "REPEAT": (2, 0, 32, 0, 2, 0), "RGMODE": (17, 4, 2, 0, 2, 0), "HALCYON": (6, 0, 32, 0, 30, 0), 
           "POLARITY": (17, 0, 1, 0, 1, 0), "METER": (5, 0, 32, 0, 14, 0), "MPRE0": (18, 0, 4, 0, 7, 0), "MPRE1": (18, 4, 4, 0, 7, 0), "MPRE2": (18, 8, 4, 0, 7, 0), "MPRE3": (18, 12, 4, 0, 15, 0),
           "MPRE4": (18, 16, 4, 0, 7, 0), "FONT": (18, 20, 3, 0, 7, 0), "MPRE5": (18, 23, 4, 0, 7, 0), "MPRE6": (15, 0, 4, 0, 15, 0), "LAST0": (19, 0, 31, 0, 0x7FFFFFFF, 0), "LAST1": (20, 0, 31, 0, 0x7FFFFFFF, 0)}
 def legacy_words(settings, junk_tune=0):

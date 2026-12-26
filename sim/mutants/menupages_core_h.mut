@@ -25,3 +25,14 @@ macro: BUG
     return m->page[d] == PG_CHOICE && m->choice_val[d] == V_METER ? MG_VIS_METER : MG_VIS;
 >>> replace
     (void)m; (void)d; return MG_VIS;
+=== mutant 5
+<<< find
+    if (mg_is_grid(m, d) && (edge & (UP | DOWN | LEFT | RIGHT))) {
+>>> replace
+    if (mg_is_grid(m, d) && (edge & (UP | DOWN)) && m->sel[d] / MG_COLS == (n - 1u) / MG_COLS - 1u && (edge & DOWN)) { m->sel[d] = (uint8_t)(m->sel[d] + MG_COLS); mg_fix(m); return e; }
+    if (mg_is_grid(m, d) && (edge & (UP | DOWN | LEFT | RIGHT))) {
+=== mutant 6
+<<< find
+        m->top[d] = (uint8_t)(t * MG_COLS); return;
+>>> replace
+        m->top[d] = (uint8_t)(t * MG_COLS + (sel % MG_COLS)); return;

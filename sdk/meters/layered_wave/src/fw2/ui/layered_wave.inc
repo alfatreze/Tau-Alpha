@@ -52,7 +52,13 @@ static int32_t  lw_s[LW_MAXL], lw_e[LW_NB], lw_key[6], lw_geo[4], lw_soft[17], l
 static uint8_t  lw_ebounds[LW_MAXL + 1u], lw_ebounds_ok, lw_etick, lw_stride, lw_init, lw_dirty;
 /* The history view's per-column constants (P2): the source position, the taper window and the age band of a cell depend only on the width, the resolution, the taper, the cell width and the draw style, not on the layer or the
  * frame, so they are worked out once (three divisions by the width per column) and kept, instead of once per cell per layer per frame. One word per cell column: source (17 bits) << 11 | window (8) << 3 | age band (3). */
-static uint32_t lw_col[LW_HMAX - 4u];
+/* In fullscreen (a box taller than LW_TALL) the wave reaches 60% of the height, in the middle, not all of it (the owner, 2026-12-26).
+ * The rows outside it only ever hold the background, so a picture clears, scrolls and presents the wave's rows alone. */
+#define LW_TALL      300u
+#define LW_TALL_HALF 96
+#define LW_CELLS (LW_HMAX - 4u)            /* the most cells across the box, and the entries of the per-column arrays */
+static uint32_t lw_col[LW_CELLS];
+static inline int32_t lw_even(int32_t s, int32_t w) { return w > (int32_t)LW_CELLS ? (s + 1) & ~1 : s; }      /* the cell width in a box w wide: an even number, so at least 2, on the docked picture */
 static int32_t  lw_ck[9];
 #ifdef LW_SCROLL_VIEW
 static int32_t lw_sacc;                                           /* Q8 pixels of scroll owed */
@@ -346,9 +352,9 @@ COLD_FN3 static uint16_t lw_blend_px(uint16_t bg, uint16_t fg, int32_t mode, int
 
 /* per frame: antialiasing level, blend mode/alpha, box, and (Diagnostic Build) the per-column memory of the layer drawn before (ph/pc) and of the layer being
  * drawn (nh/nc) that blending and the antialiasing edge colour need. It is scratch for one lw_tick, so it lives on the stack, not in static RAM. */
-typedef struct { int32_t L, bm, ba, arr, X, Y, H, W, cy; uint16_t bgc;
+typedef struct { int32_t L, bm, ba, arr, X, Y, H, W, cy, by, bh, full; uint16_t bgc;      /* by, bh: the rows the wave can reach; full: this picture clears the whole box, else only those rows */
 #if TAU_FX_METER_EXPERIMENTAL
-    uint8_t *ph, *nh; uint16_t *pc, *nc;
+    uint8_t *ph, *nh; uint16_t *pc, *nc; int32_t sh;          /* the entry of pixel column x is x >> sh: a box wider than LW_CELLS has cells of an even width (lw_tick), so an entry never spans two */
 #endif
 } lw_lay_t;
 typedef struct { int32_t x0, x1, h, cv; uint16_t c; } lw_run_t;
@@ -357,10 +363,10 @@ COLD_FN3 LW_HOT static void lw_cell(const lw_lay_t *l, int32_t k, int32_t xs, in
 {
 #if TAU_FX_METER_EXPERIMENTAL
     if (l->bm) {                                    /* blending: each layer is clamped to the one outside it, so the colour underneath is known */
-        if (k > 0) { const int32_t ph = l->ph[xc]; if (*hh > ph) { *hh = ph; *cv = 0; } }
-        *c = lw_blend_px(k > 0 ? l->pc[xc] : l->bgc, *c, l->bm - 1, l->ba);
+        if (k > 0) { const int32_t ph = l->ph[xc >> l->sh]; if (*hh > ph) { *hh = ph; *cv = 0; } }
+        *c = lw_blend_px(k > 0 ? l->pc[xc >> l->sh] : l->bgc, *c, l->bm - 1, l->ba);
     }
-    if (l->arr) for (int32_t x = xs; x < xs + wd; x++) { l->nh[x] = (uint8_t)*hh; l->nc[x] = *c; }
+    if (l->arr) for (int32_t x = xs >> l->sh; x < (xs + wd) >> l->sh; x++) { l->nh[x] = (uint8_t)*hh; l->nc[x] = *c; }
 #else
     (void)l; (void)k; (void)xs; (void)wd; (void)xc; (void)hh; (void)cv; (void)c;
 #endif
@@ -370,9 +376,10 @@ COLD_FN3 LW_HOT static void lw_emit(const lw_lay_t *l, int32_t k, const lw_run_t
 #if TAU_FX_METER_EXPERIMENTAL
     if (l->L && r->cv) {                            /* antialiasing: the row just outside each edge, the layer colour mixed over what is there by the coverage */
         const int32_t d = r->h + 1, yt = l->cy - r->h - 1, yb = l->cy + r->h;
-        int32_t a = r->x0, cur = (k > 0 && l->ph[r->x0] >= d) ? (int32_t)l->pc[r->x0] : (int32_t)l->bgc;
-        for (int32_t x = r->x0 + 1; x <= r->x1; x++) {
-            const int32_t u = x < r->x1 ? ((k > 0 && l->ph[x] >= d) ? (int32_t)l->pc[x] : (int32_t)l->bgc) : -1;
+        const int32_t sh = l->sh, st = 1 << sh;
+        int32_t a = r->x0, cur = (k > 0 && l->ph[r->x0 >> sh] >= d) ? (int32_t)l->pc[r->x0 >> sh] : (int32_t)l->bgc;
+        for (int32_t x = r->x0 + st; x <= r->x1; x += st) {
+            const int32_t u = x < r->x1 ? ((k > 0 && l->ph[x >> sh] >= d) ? (int32_t)l->pc[x >> sh] : (int32_t)l->bgc) : -1;
             if (u != cur) {
                 const uint16_t ec = lw_mix((uint16_t)cur, r->c, (r->cv * 256) / l->L);
                 if (yt >= l->Y) lw_rect(l->X + a, yt, x - a, 1, ec);
@@ -389,7 +396,7 @@ COLD_FN3 LW_HOT static void lw_emit(const lw_lay_t *l, int32_t k, const lw_run_t
 COLD_FN3 LW_HOT static void lw_endlayer(const lw_lay_t *l)
 {
 #if TAU_FX_METER_EXPERIMENTAL
-    if (l->arr) for (int32_t x = 0; x < l->W; x++) { l->ph[x] = l->nh[x]; l->pc[x] = l->nc[x]; }
+    if (l->arr) for (int32_t x = 0; x < l->W >> l->sh; x++) { l->ph[x] = l->nh[x]; l->pc[x] = l->nc[x]; }
 #else
     (void)l;
 #endif
@@ -452,7 +459,7 @@ COLD_FN3 LW_VIEW1 static __attribute__((noinline)) void lw_history(const lw_p_t 
     if (!smooth && pushes == 0 && !lw_dirty) return;
     lw_dirty = 0u;
     const int32_t phase = lw_acc, tq = ((int32_t)p->taper + 2) / 5, s = lw_stride, aaL = lay->L, dir = p->dir;
-    lw_rect(X, in->y, W, in->h, cl->bg);
+    if (lay->full) lw_rect(X, in->y, W, in->h, cl->bg); else lw_rect(X, lay->by, W, lay->bh, cl->bg);
     if (!lw_ck_ok || lw_ck[0] != W || lw_ck[1] != res || lw_ck[2] != tq || lw_ck[3] != s || lw_ck[4] != smooth || lw_ck[5] != lw_tc || lw_ck[6] != dir || lw_ck[7] != p->thead || lw_ck[8] != p->ttail) {
         lw_ck[6] = dir; lw_ck[7] = p->thead; lw_ck[8] = p->ttail; lw_ck[0] = W; lw_ck[1] = res; lw_ck[2] = tq; lw_ck[3] = s; lw_ck[4] = smooth; lw_ck[5] = lw_tc; lw_ck_ok = 1u;
         const int32_t wpk = tq == 0 ? 0 : lw_wpk(lw_win_hist, tq);
@@ -541,8 +548,9 @@ COLD_FN3 LW_VIEW2 static __attribute__((noinline)) void lw_curve(const lw_p_t *p
 COLD_FN3 LW_VIEW3 static __attribute__((noinline)) void lw_spectrum(const lw_p_t *p, const mtr_in_t *in, const lw_col_t *cl, int32_t cy, int32_t Hh, const lw_lay_t *lay)
 {
     const int32_t W = in->w, X = in->x, n = p->layers, smooth = p->draw == 1u, tq = ((int32_t)p->taper + 2) / 5, dt = in->dt_ms, aaL = lay->L;
-    const int32_t s = lw_max(lw_stride, (W + (int32_t)p->res - 1) / (int32_t)p->res);   /* Resolution = columns across the width (cell width), never finer than the self-scaling stride allows */
-    lw_rect(X, in->y, W, in->h, cl->bg);
+    /* Resolution = columns across the width (cell width), never finer than the self-scaling stride allows */
+    const int32_t s = lw_even(lw_max(lw_stride, (W + (int32_t)p->res - 1) / (int32_t)p->res), W);
+    if (lay->full) lw_rect(X, in->y, W, in->h, cl->bg); else lw_rect(X, lay->by, W, lay->bh, cl->bg);
     uint8_t bnd[LW_MAXL + 1u];
     if (p->split == 2u) lw_learn(in->spec, n);
     if (p->split != 3u) lw_bounds(p->split, n, bnd, p->xo);   /* frequency splits: each layer draws only the part of the axis it listens to */
@@ -618,9 +626,9 @@ COLD_FN3 static void lw_scroll_right(uint32_t x, uint32_t y, uint32_t w, uint32_
  * what scrolls into a narrower window is covered further: the picture ends up as if each column had been drawn with the window of its place. The head ramp (the window's rise over the first eighth) is not applied: a
  * column that has been drawn cannot grow. The edge is quantised to steps of LW_TAPER_STEP (3) pixels so it costs at most about 2 x (half height / 3 + 1) commands (about 44 in a 122-pixel box), none with the taper off. */
 #define LW_TAPER_STEP 3
-COLD_FN3 static void lw_scroll_taper(const lw_p_t *p, const mtr_in_t *in, uint16_t bg, int32_t cy, int32_t Hh)
+COLD_FN3 static void lw_scroll_taper(const lw_p_t *p, const mtr_in_t *in, uint16_t bg, int32_t cy, int32_t Hh, const lw_lay_t *lay)
 {
-    const int32_t W = in->w, X = in->x, Y = in->y, H = in->h, tq = ((int32_t)p->taper + 2) / 5, s = lw_stride, dir = p->dir;
+    const int32_t W = in->w, X = in->x, Y = lay->by, H = lay->bh, tq = ((int32_t)p->taper + 2) / 5, s = lw_stride, dir = p->dir;
     if (tq == 0) return;
     const int32_t pk = lw_wpk(lw_win_hist, tq);
     int32_t x0 = 0, hp = -1;
@@ -644,7 +652,7 @@ COLD_FN3 static void lw_scroll_taper(const lw_p_t *p, const mtr_in_t *in, uint16
 }
 COLD_FN3 LW_VIEW4 static __attribute__((noinline)) void lw_scroll(const lw_p_t *p, const mtr_in_t *in, const lw_col_t *cl, int32_t cy, int32_t Hh, const lw_lay_t *lay)
 {
-    const int32_t W = in->w, X = in->x, Y = in->y, H = in->h, n = p->layers, res = p->res, dir = p->dir;      /* dir 0: the picture flows right (the newest enters at the left), 1: it flows left */
+    const int32_t W = in->w, X = in->x, Y = lay->by, H = lay->bh, n = p->layers, res = p->res, dir = p->dir;      /* dir 0: the picture flows right (the newest enters at the left), 1: it flows left */
     (void)lw_advance(p, in);
     lw_sacc += (in->dt_ms * (int32_t)p->speed * 256) / 1000;
     const int32_t d = lw_sacc >> 8;
@@ -655,7 +663,7 @@ COLD_FN3 LW_VIEW4 static __attribute__((noinline)) void lw_scroll(const lw_p_t *
     if (lw_dirty || !lw_sgood || d >= W) {                          /* a full repaint from the ring, in cells of the guard's width */
         lw_dirty = 0u; lw_sgood = 1u; lw_sacc = 0;
         const int32_t s = lw_stride;
-        lw_rect(X, Y, W, H, cl->bg);
+        lw_rect(X, in->y, W, in->h, cl->bg);
         for (int32_t k = 0; k < n; k++) {
             lw_unwrap(k, (uint32_t)(res + 4));
             const uint8_t *h = lw_row;
@@ -684,7 +692,7 @@ COLD_FN3 LW_VIEW4 static __attribute__((noinline)) void lw_scroll(const lw_p_t *
             }
         }
     }
-    if (p->taper > 0u) lw_scroll_taper(p, in, cl->bg, cy, Hh);
+    if (p->taper > 0u) lw_scroll_taper(p, in, cl->bg, cy, Hh, lay);
     for (int32_t k = 0; k < n; k++) lw_prev8[k] = cur[k];
 }
 #endif
@@ -756,7 +764,7 @@ COLD_FN3 static int lw_tick(const mtr_in_t *in)
         }
     }
     if (!paused) {
-        const int32_t cy = (int32_t)in->y + (in->h >> 1), Hh = (in->h >> 1) - 1;
+        const int32_t cy = (int32_t)in->y + (in->h >> 1), Hh = in->h > LW_TALL ? LW_TALL_HALF : (in->h >> 1) - 1;
         int32_t bud = LW_BUDGET;
 #if TAU_FX_METER_EXPERIMENTAL
         bud = lw_budgets[p.guard];
@@ -765,22 +773,26 @@ COLD_FN3 static int lw_tick(const mtr_in_t *in)
         lw_cnt = 0;
         lw_lay_t lay;
 #if TAU_FX_METER_EXPERIMENTAL
-        uint8_t sc_ph[400], sc_nh[400]; uint16_t sc_pc[400], sc_nc[400];
+        uint8_t sc_ph[LW_CELLS], sc_nh[LW_CELLS]; uint16_t sc_pc[LW_CELLS], sc_nc[LW_CELLS];
         lay.ph = sc_ph; lay.nh = sc_nh; lay.pc = sc_pc; lay.nc = sc_nc;
 #endif
         lay.L = 0; lay.bm = 0; lay.ba = 0; lay.arr = 0; lay.X = in->x; lay.Y = in->y; lay.H = in->h; lay.W = in->w; lay.cy = cy; lay.bgc = cl.bg;
+        lay.full = lw_dirty; lay.by = in->h > LW_TALL ? cy - Hh - 1 : in->y; lay.bh = in->h > LW_TALL ? 2 * Hh + 2 : in->h;      /* one row more on each side: the antialiased edge */
 #if TAU_FX_METER_EXPERIMENTAL
         lay.L = lw_aa_levels[p.aa]; lay.bm = p.bmode; lay.ba = ((int32_t)p.balpha * 255 + 50) / 100; lay.arr = (lay.L || lay.bm) ? 1 : 0;
+        lay.sh = in->w > LW_CELLS ? 1 : 0;
 #endif
 #ifdef LW_TIMED
         const uint32_t lw_t0 = cycles();
         lw_t_unw = 0;
 #endif
         lw_guard_on = 1u;
+        lw_stride = (uint8_t)lw_even(lw_stride, in->w);
+        const int32_t s0 = lw_stride;
 #ifdef LW_SCROLL_VIEW
         if (p.view == 2u) lw_scroll(&p, in, &cl, cy, Hh, &lay); else
 #endif
-        if (p.view == 1u) lw_spectrum(&p, in, &cl, cy, Hh, &lay); else lw_history(&p, in, &cl, cy, Hh, &lay);
+        if (p.view == 1u) { lw_spectrum(&p, in, &cl, cy, Hh, &lay); lw_dirty = 0u; } else lw_history(&p, in, &cl, cy, Hh, &lay);
 #ifdef LW_TIMED
         if (lw_cnt) { lw_t_cpu = (uint32_t)(cycles() - lw_t0); lw_cmd_last = (uint32_t)lw_cnt; }   /* what the CPU itself spent issuing */
 #endif
@@ -795,6 +807,7 @@ COLD_FN3 static int lw_tick(const mtr_in_t *in)
 #else
         if (bud < 1000000000 && lw_cnt && lw_guard_on) lw_stride = lw_guard_step(lw_stride, (uint32_t)lw_cnt, (uint32_t)bud);
 #endif
+        if (in->w > LW_CELLS) lw_stride = (uint8_t)lw_clamp(2 * (int32_t)lw_stride - s0, 2, 16);      /* the guard moves by one: twice that keeps the width even */
     }
     wviz_force = 0u;
     return !paused && lw_cnt > 0;                                 /* commands were issued: helios_meter() presents the box (if it composed it off-screen) */

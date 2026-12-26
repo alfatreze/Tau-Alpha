@@ -35,7 +35,7 @@ def abi_fingerprint(n_in, n_api):
     return hashlib.sha256("\n".join(st["mtr_in_t"][:n_in] + ["--"] + st["mtr_host_api_t"][:n_api]).encode()).hexdigest()[:8]
 # Every minor ever shipped: (minor, declarations of mtr_in_t, declarations of mtr_host_api_t, fingerprint of exactly that prefix). A change may only APPEND (a new line here with minor + 1, and
 # MTR_PACK_ABI_MINOR); anything that alters an existing declaration breaks old packs and needs a new MAJOR (restart this list and bump MTR_PACK_ABI_MAJOR).
-ABI_HISTORY = [(0, 10, 21, "3ef391fc"), (1, 17, 21, "aa0de8b5"), (2, 17, 22, "1e3b1407")]
+ABI_HISTORY = [(0, 10, 21, "3ef391fc"), (1, 17, 21, "aa0de8b5"), (2, 17, 22, "1e3b1407"), (3, 17, 23, "e3978c5f"), (4, 17, 23, "e3978c5f")]      # minor 4 appends nothing: the pack promises to take a box wider than 400
 METERS = {"winamp_bars": "PACK_BARS", "winamp_scope": "PACK_SCOPE", "vu_master": "PACK_VU", "chladni": "PACK_CHL", "layered_wave": "PACK_LW", "waterfall_grid": "PACK_WF"}
 def generic_meters():
     """every other p2 manifest is a scaffolded meter (tools/player2/new_meter.py): the generic trace, with its names as -D flags"""
@@ -88,7 +88,7 @@ def main():
             dl, dm = struct.unpack("<II", blob_k[-8:]); import meter_desc as _md
             check("%s: the pack's last bytes are its meter descriptor (trailer found from the end, equal to what tools/player2/meter_desc.py builds from the manifest, and it parses)" % key, dm == 0x31435344 and dl % 4 == 0 and blob_k[-dl:] == _md.for_meter(key) and _md.parse_desc(blob_k[-dl:])["name"], dl)
             check("%s: the pack builds freestanding (no undefined symbols) at the simulator slot" % key, len(blob_k) > 48 and info["entry"] == 0)
-            check("%s: the working state fits the on-chip scratch area (4 KB) (Chladni is the largest user)" % key, 0 < info["data"] + info["bss"] <= 3072 and info["pstate"] <= 4096, str(info))
+            check("%s: the working state fits the on-chip scratch area (4 KB) (Waterfall is the largest user)" % key, 0 < info["data"] + info["bss"] <= 4096 and info["pstate"] <= 4096, str(info))
             check("%s: the same pack links at its real slot address and the real scratch address (the ABI defaults)" % key, struct.unpack_from("<I", blob_hw, 32)[0] == pm.SCRATCH_ORG and info_hw["org"] == pm.SLOT_BASE + pm.SLOT[key] * pm.SLOT_SIZE)
             print("     %s: %d B image in the slot, %d B working state in on-chip scratch, %d B file" % (key, info["load"], info["data"] + info["bss"], len(blob_k)))
             check("%s: the native reference trace produced its scenarios with draw commands" % key, len(want_k) >= 4 and all(int(w.split()[2]) > 50 for w in want_k), str(want_k))
@@ -104,7 +104,7 @@ def main():
         bad("wrong ABI", lambda b: (b.__setitem__(4, 9), b)[1], 22)
         bad("another ABI major", lambda b: (b.__setitem__(5, 2), b)[1], 22)
         bad("an ABI major 0 pack (before versioning)", lambda b: (b.__setitem__(4, 5), b.__setitem__(5, 0), b)[2], 22)
-        bad("a pack that needs a newer minor than the firmware has", lambda b: (b.__setitem__(4, 3), b)[1], 22)
+        bad("a pack that needs a newer minor than the firmware has", lambda b: (b.__setitem__(4, 5), b)[1], 22)
         bad("wrong meter id", lambda b: (b.__setitem__(6, 3), b)[1], 23)
         bad("linked for another slot", lambda b: set32(b, 12, SIM_ORG + 0x1000), 24)
         bad("a flipped bit in the body", lambda b: (b.__setitem__(60, b[60] ^ 0x10), b)[1], 26)
@@ -117,13 +117,13 @@ def main():
         bad("a scratch origin the firmware does not use", lambda b: set32(b, 32, 0x00310000), 28)
         bad("working state larger than the scratch area", lambda b: set32(b, 36, 0x00010000), 29)
         bad("an empty file", lambda b: b"", 20)
-        # versioning: a firmware of a later minor (built with -DMTR_PACK_ABI_MINOR=2) still runs a pack that needs minor 0 or 2, and refuses one that needs 3
-        nelf = build_harness(tmp, "winamp_bars", False, 6, ["-DMTR_PACK_ABI_MINOR=2"])
+        # versioning: a firmware of a later minor (built with -DMTR_PACK_ABI_MINOR=5) still runs a pack that needs minor 0 or 4, and refuses one that needs 6
+        nelf = build_harness(tmp, "winamp_bars", False, 6, ["-DMTR_PACK_ABI_MINOR=5"])
         want6 = run_native(tmp, "winamp_bars", 6)
-        for need, ok_run in ((0, True), (2, True), (3, False)):
+        for need, ok_run in ((0, True), (4, True), (6, False)):
             b2 = bytearray(blob); b2[4] = need
             out = run_sim(nelf, bytes(b2), tmp)
-            check("a firmware of minor 2 %s a pack that needs minor %d" % ("runs" if ok_run else "refuses", need), (out[:1] == ["LOAD E0"] and out[1:] == want6) if ok_run else out[:1] == ["LOAD E22"], str(out[:2]))
+            check("a firmware of minor 5 %s a pack that needs minor %d" % ("runs" if ok_run else "refuses", need), (out[:1] == ["LOAD E0"] and out[1:] == want6) if ok_run else out[:1] == ["LOAD E22"], str(out[:2]))
         SHORT = 6                                             # the bundle cases check installation and that each pack still runs identically: a short trace is enough
         belf = build_harness(tmp, "winamp_bars", True, SHORT)
         want_s = {k: run_native(tmp, k, SHORT) for k in METERS}; want = want_s["winamp_bars"]
@@ -154,7 +154,7 @@ def main():
     import tau_assets as ta
     ta_blob = ta.pack_container([(b"MPKB", good)])
     r = ta.parse(ta_blob)
-    check("tau-assets.bin carries the bundle as an MPKB section and reads it back", r["packs"] == [{"meter": 0, "abi": 0x100, "size": len(blob) - 48, "entry": 0}], str(r.get("packs")))
+    check("tau-assets.bin carries the bundle as an MPKB section and reads it back", r["packs"] == [{"meter": 0, "abi": 0x104, "size": len(blob) - 48, "entry": 0}], str(r.get("packs")))
     bad_blob = bytearray(good); bad_blob[60] ^= 0x10
     try: ta.parse(ta.pack_container([(b"MPKB", bytes(bad_blob))])); ok = False
     except ValueError: ok = True

@@ -134,6 +134,21 @@ static const mpkd_t mpk_smp[4] = { { 3196, 0 }, { 15786, 100 }, { 62569, 8 }, { 
 #pragma GCC diagnostic pop
 #pragma GCC diagnostic push
 #pragma GCC diagnostic ignored "-Wunused-const-variable"
+enum { MPP_LYR_ALIGN, MPP_LYR_N };
+#define MPP_LYR_PRESETS 1u
+static const char *const mpp_lyr_name[MPP_LYR_PRESETS] = { "DEFAULT" };
+static const uint16_t mpp_lyr[MPP_LYR_PRESETS][MPP_LYR_N] = {
+    { 0 },   /* DEFAULT */
+};
+static const char *const mpl_lyr_align[] = { "CENTRE", "LEFT" };
+static const mpd_t mpd_lyr[1] = {
+    { "ALIGN", 1, 0, 0, 1, 1, 2, mpl_lyr_align, 255, 0 },
+};
+#define MPD_LYR_N 1u
+static const mpkd_t mpk_lyr[1] = { { 1010, 0 } };
+#pragma GCC diagnostic pop
+#pragma GCC diagnostic push
+#pragma GCC diagnostic ignored "-Wunused-const-variable"
 static const char *const mpl_lw_view[] = { "HISTORY", "SPECTRUM", "SCROLL" };
 static const char *const mpl_lw_split[] = { "OCTAVES", "BASS FINE", "ENERGY", "DYNAMICS", "CUSTOM" };
 static const char *const mpl_lw_outer[] = { "BASS", "TREBLE" };

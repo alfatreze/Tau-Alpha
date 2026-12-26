@@ -1,0 +1,39 @@
+# Mutants of fw2/cores/ustate_file_core.h (red-then-green: sim/test_p2_ustate_file.py builds each one and must fail; sim/mutate.py applies them).
+# Each edit's find text must occur exactly once in the source (sim/test_mutants_integrity.py).
+file: fw2/cores/ustate_file_core.h
+macro: BUG
+=== mutant 1
+<<< find
+    const uint32_t dst = (s->active < 0) ? 0u : (uint32_t)(1 - s->active), base = dst * US_BANK_BYTES;
+>>> replace
+    const uint32_t dst = (s->active < 0) ? 0u : (uint32_t)(s->active), base = dst * US_BANK_BYTES;
+=== mutant 2
+<<< find
+    us_word_put(io, base + 28u, ~hc);
+>>> replace
+    us_word_put(io, base + 28u, hc);
+=== mutant 3
+<<< find
+            if (sid != US_FAVS && sid != US_STAT && sid != US_SOVF && sid != US_PLST) {
+>>> replace
+            if (sid != US_FAVS && sid != US_STAT && sid != US_SOVF && sid != US_PLST && !sid) {
+=== mutant 4
+<<< find
+        if (us_sec_crc(io, id, len, at + US_SEC_HDR) != crc) return;
+>>> replace
+        (void)us_sec_crc;
+=== mutant 5
+<<< find
+    if (s->g[0].valid && s->g[1].valid) s->active = ((int32_t)(s->g[1].seq - s->g[0].seq) > 0) ? 1 : 0;
+>>> replace
+    if (s->g[0].valid && s->g[1].valid) s->active = (s->g[1].seq > s->g[0].seq) ? 1 : 0;
+=== mutant 6
+<<< find
+        us_put8(io, at, n < 255u ? n + 1u : 255u);
+>>> replace
+        us_put8(io, at, n + 1u);
+=== mutant 7
+<<< find
+    const uint32_t build = (s->active < 0 || !s->g[s->active].build) ? lib_build : s->g[s->active].build;
+>>> replace
+    const uint32_t build = lib_build;

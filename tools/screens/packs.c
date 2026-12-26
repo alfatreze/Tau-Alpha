@@ -29,14 +29,14 @@ static int host_wd_run(uint32_t limit, void (*fn)(const void *), const void *arg
 #define G_STACK  0x2FFF0u                  /* 23 KB of stack below the top of on-chip RAM; the player gives a pack about 4 */
 #define G_LIMIT  60000000u                 /* instructions in one picture: about a second of the Pocket's processor */
 uint32_t packs_last_fault, packs_last_pc;
-_Static_assert(sizeof(void *) == 4u && sizeof(mtr_host_api_t) == 22u * 4u, "the pack ABI is ILP32 on both sides");
+_Static_assert(sizeof(void *) == 4u && sizeof(mtr_host_api_t) == 23u * 4u, "the pack ABI is ILP32 on both sides");
 static void put(uint32_t at, const void *s, uint32_t n) { const uint8_t *p = s; for (uint32_t i = 0; i < n; i++) rv_ram[at + i] = p[i]; }
 static uint32_t pack_call(uint32_t e, const void *vin)
 {
-    mtr_in_t in = *(const mtr_in_t *)vin; uint32_t t[22];
+    mtr_in_t in = *(const mtr_in_t *)vin; uint32_t t[23];
     put(G_SPEC, in.spec, MTR_BANDS); in.spec = (const uint8_t *)(uintptr_t)G_SPEC; in.wave = 0;
     put(G_IN, &in, sizeof in); put(G_ROLE, th_role, sizeof th_role); put(G_PARAM, act_mv, sizeof act_mv); put(G_STATS, pack_stats, sizeof pack_stats);
-    for (uint32_t i = 0; i < 22u; i++) t[i] = RV_TRAP + 4u * i;
+    for (uint32_t i = 0; i < 23u; i++) t[i] = RV_TRAP + 4u * i;
     t[0] = MTR_PACK_ABI; t[2] = G_ROLE; t[3] = G_PARAM; t[4] = G_STATS;
     put(G_API, t, sizeof t);
     const uint32_t r = rv_call(e, G_IN, G_API, G_STACK, G_LIMIT);
@@ -72,6 +72,11 @@ uint32_t rv_trap(uint32_t k, const uint32_t *a)                    /* host table
         return 0; }
     case 20: gfx_cblit(a[0], a[1], a[2], a[3], a[4] & 511u, a[5] & 511u); return 0;
     case 21: gfx_scroll_left(a[0], a[1], a[2] & 511u, a[3] & 511u, a[4]); return 0;
+    case 22: {                                                      /* lyrics_row(row, width, out, cap) */
+        char s[256]; const uint32_t cap = a[3] < sizeof s ? a[3] : sizeof s; if (!cap) return 0;
+        const uint32_t r = lyrics_row((int32_t)a[0], a[1], s, cap);
+        for (uint32_t i = 0; i < cap; i++) { p = rv_ptr(a[2] + i, 1u); if (!p) { rv_fault = RV_E_ADDR; return 0; } *p = (uint8_t)s[i]; if (!s[i]) break; }
+        return r; }
     default: rv_fault = RV_E_ADDR; return 0;
     }
 }

@@ -3,9 +3,9 @@
 # Copyright 2026 alfatreze
 """Tau's social preview (1280x640) and README banner (2000x640), in the layout of Tau Gallery's pair (https://github.com/alfatreze/Tau-Gallery, docs/images) but set in Space Grotesk.
 
-    python3 tools/make_social_images.py --shots a.png b.png c.png d.png [--version 0.8.0] [--out docs/images]
+    python3 tools/make_social_images.py --shots a.png b.png c.png d.png [--version 0.9.0] [--out docs/images]
 
-`--shots`: up to four Pocket screenshots (400x360 PNGs, Menu+Start on the Pocket), placed in the order given. Nothing is downloaded and no font is
+`--shots`: up to four 400x360 PNGs of the player (docs/images/player/, or Pocket screenshots taken with Menu+Start), placed in the order given. Nothing is downloaded and no font is
 fetched: the type is third_party/font/SpaceGrotesk-Bold.ttf and -SemiBold.ttf (OFL, third_party/font/OFL-SpaceGrotesk.txt). Deterministic: the same inputs give the
 same bytes. The words and the colours are the constants below; change them here, not in the pictures.
 
@@ -22,11 +22,11 @@ BOLD, SEMI = FONT_DIR / "SpaceGrotesk-Bold.ttf", FONT_DIR / "SpaceGrotesk-SemiBo
 
 TITLE = ["TAU ALPHA", "MUSIC PLAYER"]
 SUBTITLE = "for the Analogue Pocket"
-BULLETS = ["New Mera faster MP3 decoder",
-           "Cue and markers support",
-           "Sleep mode",
-           "Improved seeking",
-           "Up to 64 meters + SDK to build your own"]
+BULLETS = ["Playlists you can edit on the Pocket",
+           "Favorites, Up next and lyrics",
+           "16:9 picture on the TV",
+           "20 themes, or make your own",
+           "Crossfeed, and menus in 13 languages"]
 FOOT = "Free and open source"
 FOOT_URL = "github.com/alfatreze/Tau-Alpha"
 
@@ -119,8 +119,8 @@ def banner(shots, version):
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--shots", nargs="+", required=True, type=Path, help="1 to 4 Pocket screenshots (400x360 PNG)")
-    ap.add_argument("--version", default="0.8.0")
+    ap.add_argument("--shots", nargs="+", required=True, type=Path, help="1 to 4 pictures of the player (400x360 PNG)")
+    ap.add_argument("--version", default="0.9.0")
     ap.add_argument("--out", type=Path, default=ROOT / "docs/images")
     a = ap.parse_args()
     shots = []

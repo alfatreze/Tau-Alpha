@@ -1,0 +1,19 @@
+# Mutants of fw2/cores/keyboard_core.h (red-then-green: a host test builds each one and must fail; sim/mutate.py applies them).
+# Each edit's find text must occur exactly once in the source (sim/test_mutants_integrity.py).
+file: fw2/cores/keyboard_core.h
+macro: BUG
+=== mutant 1
+<<< find
+        k->sel = (uint8_t)(y * w + x); k->pend = 0;
+>>> replace
+        k->sel = (uint8_t)(y * w + x);
+=== mutant 2
+<<< find
+    if (!k->pend || (uint32_t)(now_ms - k->pend_ms) < KB_APPLY_MS) return 0;
+>>> replace
+    if (!k->pend || (uint32_t)(now_ms - k->pend_ms) < 0xFFFFFFFFu) return 0;
+=== mutant 3
+<<< find
+            k->pend_i = (uint8_t)((k->pend_i + 1u) % n);
+>>> replace
+            k->pend_i = (uint8_t)((k->pend_i + 1u) % (n - 1u));

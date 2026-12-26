@@ -2,6 +2,38 @@
 
 What changed in each release, newest first. Lines starting `- Omega:` are copied into the release's `tau-compat.json` notes for Tau Omega.
 
+## v0.9.0 — 26 December 2026
+
+Your music, your way: favorites, playlists you can edit on the Pocket, a queue, a real 16:9 picture on the TV, new themes, lyrics and 13 languages. It has a new bitstream and needs **Tau Omega 0.6.9 or newer**. Two zips again: **TAU** and **TAU Diagnostics**.
+
+### New
+- **On the TV.** In the Dock, TAU now draws a true 16:9 picture. Now Playing has three layouts there (Settings > APPEARANCE > DOCKED VIEW): SIDE BY SIDE, BIG COVER and FULL WIDTH. Meters fill the screen. The Pocket's own screen looks as before.
+- **Favorites.** Select + A stars the playing track, Select + X a track in the library. They have their own list.
+- **Playlists you can edit on the Pocket.** Make them, name them, add, reorder and remove tracks, rename and delete, all without a computer: up to 32, next to the ones you sync (those are changed on the computer). Names are typed on a full keyboard or a phone pad.
+- **Up next.** Press X on a track, album or playlist to play it next or add it to the queue. L or R in the library shows what is coming; you can sort it, or save it as a playlist.
+- **Recent and Most played.** Two new lists in the library; About shows how much you listened.
+- **A new library page.** It shows what is playing at the top, with its cover, and counts and icons for everything below.
+- **20 new themes** after the colours of the Pocket and older handhelds, each in dark and light with its own accents. DMG and CLASSIC GB redraw album covers in their shades. **MY THEMES** lets you make up to eight of your own on the Pocket.
+- **Lyrics,** a new meter: the words of the song, with the line being sung lit up. They come from `.lrc` or `.txt` files next to your music or from the tags; nothing is downloaded.
+- **Crossfeed** for headphones (Settings > AUDIO), in three strengths.
+- **13 languages** for the menus: English, Japanese, Chinese, French, German, Spanish, Italian, Portuguese, Dutch, Swedish, Danish, Norwegian and Finnish. The translations were made by a computer and not yet checked by native speakers; corrections are welcome.
+
+### Improved
+- **Themes and meters are picked from pictures.** Y switches to a list.
+- **Layered Wave** is lower in fullscreen, so it is easier to look at.
+- **Seeking in fullscreen** shows where you started, where you will land, and the times.
+- **Playlist names** can have 63 characters (31 before).
+- **CONTROLS, Help and the Pocket's own button list** are complete and correct again.
+
+### Good to know
+- **Pick your theme again.** The themes are new, so the theme and accent of 0.8 do not carry over; OCEAN is gone. Your other settings, your music and your library do.
+- **Quit TAU before you take the card out.** The Pocket saves favorites, playlists and play counts when you quit or switch it off.
+- **Sync with Tau Omega 0.6.9 or newer.** An older version makes a library that favorites and play counts do not follow.
+- Omega: `min_omega` is 0.6.9. The bitstream is `CORE_VERSION` 4D50331C (revision 28) and `video.json` has two scaler modes, 400x360 for the Pocket and 640x360 for the Dock.
+- Omega: new user file `Saves/<platform>/<core folder>/tau-user.bin` (data slot 12, exactly 131,072 bytes: favorites, play counts, playlists, the user's themes). The Pocket creates and writes it; a package must never replace it.
+- Omega: new files in `Assets/tau/common/`: `tau-lang-*.bin` and `tau-lang-OFL.txt` (in the release) and the optional `tau-lyrics.bin` (user data).
+- Omega: meter packs now declare ABI 1.4. It adds no call: a pack that declares it takes a box wider than 400 pixels. Packs that declare 1.3 or lower keep working and stay 400 wide in the Dock. TAU 0.8.0 and older refuse a pack that declares 1.4.
+
 ## v0.8.0 — 20 December 2026
 
 ### New

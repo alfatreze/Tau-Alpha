@@ -103,6 +103,13 @@ def main():
         check("playlist resolved to ids, missing line dropped", ix.n["playlists"] == 2 and any("dropped" in w for w in warns))
         fav = next(l for l in ix.lists if ix.str(l[0]) == "Favs")
         check("repeats kept in a list (3 entries, first and last equal)", fav[2] == 3 and ix.items[fav[1]] == ix.items[fav[1] + 2])
+        long = "000 NieR Gestalt & RepliCant Original Soundtrack"
+        for i, n in enumerate([long, "x" * 70, "X" * 71]):         # the last two are one name once cut: the second gets a number
+            (root / f"{n}.m3u").write_text("Aurora/Skies/03 Third.mp3\n")
+        ln = [p["name"] for p in L.scan(root, playlists=True)[1]]
+        check("playlist names keep 63 characters, a repeated one gets a number", long in ln and {len(n) for n in ln if n[0] in "xX"} == {63, 62} and any(n.endswith("x 2") or n.endswith("X 2") for n in ln), ln)
+        for n in (long, "x" * 70, "X" * 71):
+            (root / f"{n}.m3u").unlink()
         lo, _ = ix.sec["letters"]
         lt = struct.unpack_from("<81H", d1, lo)
         check("letter table: '#' first, 'Z' points at Zed", lt[0] == 0 and lt[26] == 3, lt[:27])

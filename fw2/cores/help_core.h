@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright 2026 alfatreze
 /* fw2/cores/help_core.h -- Player 2 Help (Menu > HELP) and the fallback screens of Now Playing when there is no usable library.
- * Help is three pages of text (add music with Tau Omega, where things are on the card, the Python alternative from the repo); Up and Down turn the page (wrapping, Helios's rule), B or Left goes back.
+ * Help is four pages of text
+ * (add music with Tau Omega, favorites and playlists, where things are on the card, the Python alternative from the repo); Up and Down turn the page (wrapping, Helios's rule), B or Left goes back.
  * The fallback classification says which of four screens Now Playing shows instead of the empty player: no library file, an unreadable one (the LIB_E_* code is shown), an empty one, or a library whose track
  * files are not on the card. Every fallback screen shows the Tau Omega address. Lines are at most HP_MAXCH characters so they fit the widest font of Settings > Appearance.
  * Pure: no drawing, no registers. Host-tested (sim/test_p2_help.py). */
@@ -20,23 +21,30 @@ typedef struct { const char *title; const hp_line_t *lines; uint8_t n; } hp_page
 static const hp_line_t hp_p1[] = {
     { HS_TEXT, "Tau Omega puts music on the card and" }, { HS_TEXT, "builds the library TAU needs." }, { HS_GAP, "" },
     { HS_TEXT, "1  Get it (Mac, Windows, Linux):" }, { HS_ACCENT, "   " HP_URL_OMEGA },
-    { HS_TEXT, "2  Put the SD card in your computer" }, { HS_TEXT, "3  Open Tau Omega, pick your music" }, { HS_TEXT, "   folder and press Sync" },
+    { HS_TEXT, "2  Put the SD card in your computer" }, { HS_TEXT, "3  Open Tau Omega, pick your music" }, { HS_TEXT, "   folder, press Start sync" },
     { HS_TEXT, "4  Eject the card and start TAU" }, { HS_GAP, "" },
     { HS_DIM, "Details: the Help tab of Tau Omega," }, { HS_DIM, "or docs/guide/MEDIA_AND_TOOLS.md" } };
 static const hp_line_t hp_p2[] = {
     { HS_TEXT, "On the card:" }, { HS_GAP, "" },
     { HS_ACCENT, "Assets/tau/common/" }, { HS_TEXT, "  music, covers, tau-library.tdb" },
-    { HS_ACCENT, "Settings/alfatreze.TAU/" }, { HS_TEXT, "  what TAU saves (delete to reset)" },
+    { HS_ACCENT, "Saves/tau/alfatreze.TAU/" }, { HS_TEXT, "  favorites, playlists, play counts" },
+    { HS_ACCENT, "Settings/alfatreze.TAU/" }, { HS_TEXT, "  settings (delete to reset)" },
     { HS_ACCENT, "Memories/Screenshots/" }, { HS_TEXT, "  Menu + Start screenshots" }, { HS_GAP, "" },
-    { HS_TEXT, "TAU Preview reads the same music." }, { HS_GAP, "" },
     { HS_DIM, "A library error shows its code; the" }, { HS_DIM, "Tau Omega help explains each one." } };
 static const hp_line_t hp_p3[] = {
     { HS_TEXT, "Python 3 and the project repo work:" }, { HS_ACCENT, HP_URL_REPO }, { HS_GAP, "" },
     { HS_TEXT, "python3 tools/sync_media.py" }, { HS_TEXT, "  \"My Music\" --core alfatreze.TAU" }, { HS_TEXT, "  --library" }, { HS_GAP, "" },
     { HS_TEXT, "It copies, converts, verifies and" }, { HS_TEXT, "writes the library." }, { HS_GAP, "" },
     { HS_DIM, "Tau Omega is the easy way. Details:" }, { HS_DIM, "docs/guide/MEDIA_AND_TOOLS.md" } };
+static const hp_line_t hp_p4[] = {
+    { HS_TEXT, "While a track plays:" }, { HS_ACCENT, "   SELECT + A  favorite, or undo it" }, { HS_GAP, "" },
+    { HS_TEXT, "In the library, on a track or album:" }, { HS_ACCENT, "   X  queue it, add to a playlist" }, { HS_GAP, "" },
+    { HS_TEXT, "Anywhere in the library:" }, { HS_ACCENT, "   L or R  what plays next" }, { HS_GAP, "" },
+    { HS_TEXT, "A new playlist starts empty: find a" }, { HS_TEXT, "track, press X, ADD TO PLAYLIST." }, { HS_GAP, "" },
+    { HS_DIM, "They are saved when you quit TAU." } };
 #define HP_N(a) ((uint8_t)(sizeof(a) / sizeof((a)[0])))
-static const hp_page_t hp_pages[] = { { "ADD MUSIC", hp_p1, HP_N(hp_p1) }, { "WHERE THINGS ARE", hp_p2, HP_N(hp_p2) }, { "WITHOUT TAU OMEGA", hp_p3, HP_N(hp_p3) } };
+static const hp_page_t hp_pages[] = { { "ADD MUSIC", hp_p1, HP_N(hp_p1) },
+                                      { "FAVORITES AND PLAYLISTS", hp_p4, HP_N(hp_p4) }, { "WHERE THINGS ARE", hp_p2, HP_N(hp_p2) }, { "WITHOUT TAU OMEGA", hp_p3, HP_N(hp_p3) } };
 #define HP_PAGES ((uint8_t)(sizeof(hp_pages) / sizeof(hp_pages[0])))
 
 typedef struct { uint8_t page; } hp_t;

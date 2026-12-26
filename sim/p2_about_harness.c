@@ -25,6 +25,8 @@ int main(int argc, char **argv)
     else if (!strcmp(s, "j")) { strcpy(in.version, "0.7.5"); in.settings_file = 1; }                                               /* a settings file of a newer version */
     else if (!strcmp(s, "k")) { strcpy(in.version, "0.7.5"); in.settings_file = 2; }                                               /* the Pocket did not load a whole file */
     else if (!strcmp(s, "l")) { strcpy(in.version, "0.7.5"); in.settings_file = 3; }                                               /* a bitstream without the save RAM */
+    else if (!strcmp(s, "m")) { strcpy(in.version, "0.9.0"); in.lib_state = 1; in.has_stats = 1; in.played = 41; in.listened_s = 3u * 3600u + 25u * 60u + 9u; }       /* play statistics */
+    else if (!strcmp(s, "n")) { strcpy(in.version, "0.9.0"); in.lib_state = 1; in.has_stats = 1; in.listened_s = 119; }
     const uint32_t n = about_count(&in);
     printf("count %u\n", n);
     about_row_t r;

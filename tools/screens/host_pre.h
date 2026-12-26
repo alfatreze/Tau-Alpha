@@ -14,4 +14,14 @@ void host_wr(uint32_t a, uint32_t v);
 /* the preset reader's PSRAM cache is a plain array here */
 extern volatile uint32_t host_mph_cache[1024];
 #define MPH_PSRAM host_mph_cache
+/* the fixed places in free PSRAM: plain arrays (tools/screens/app.c) */
+extern uint8_t host_lang[];
+extern uint32_t host_user_themes[], host_glyph_cache[], host_lyrics[], host_lyric_at[];
+#define TH_USER_AT host_user_themes
+#define CJK_CACHE_AT host_glyph_cache
+#define LY_BUF ((uint8_t *)host_lyrics)
+#define LY_AT ((uint16_t *)host_lyric_at)
+/* only the player's own literals are translated: here they lie in the module's data, whose ends the linker names */
+#define _rodata_start __global_base
+#define _rodata_end __data_end
 #endif

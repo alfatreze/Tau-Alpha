@@ -32,7 +32,7 @@ def role_indices():
     body = txt[txt.index("enum {"):txt.index("TR_COUNT")]
     names = re.findall(r"\bTR_[A-Z0-9_]+\b", re.sub(r"/\*.*?\*/", "", body, flags=re.S))
     idx = {n: i for i, n in enumerate(names)}
-    count = len(names)
+    count = idx["TR_ON_CHROME"]        # a file carries the roles up to here; the player derives the newer ones
     return {k: idx[c] for k, c in gt.ROLES}, count
 
 
@@ -59,7 +59,7 @@ def pack_themes(themes):
                 raise ValueError(f"{name} {pol}: missing {missing}")
             if not 20 <= int(t[pol]["bg_luma"]) <= 235:
                 raise ValueError(f"{name} {pol}: bg_luma must be 20..235")
-        bad = gt.check_theme(t)
+        bad = gt.check_theme(t) + check_09(t)
         if bad:
             raise ValueError("contrast rules failed:\n  " + "\n  ".join(bad))
         ent = name.encode().ljust(NAME_LEN, b"\0") + bytes([t["dark"]["bg_luma"], t["light"]["bg_luma"], 0, 0])
@@ -74,7 +74,34 @@ def pack_themes(themes):
 
 
 def _builtin():
-    return gt.load()
+    """the built-in themes whose names a card theme must not take: those of the players up to 0.8 (themes/*.json) and of 0.9 (themes/set/builtin.json)"""
+    return gt.load() + json.loads((ROOT / "themes/set/builtin.json").read_text())
+
+
+def card_accent(d):
+    """the accent TAU 0.9 gives a card theme, to within a step or two of 1/64 (the player counts in whole numbers; fw2/ui/theme.c apply, tg_fit in fw2/cores/theme_gen_core.h): splash_bar, moved towards white or black until it has a contrast of 4.5 on bg_bottom"""
+    c, bg = gt.snap(d["splash_bar"]), gt.snap(d["bg_bottom"])
+    end = 0xFFFF if gt.contrast(0xFFFF, bg) > gt.contrast(0, bg) else 0
+    ch = lambda v: (v >> 11, (v >> 5) & 63, v & 31)
+    for i in range(65):
+        r, g, b = ((x * (64 - i) + y * i + 32) // 64 for x, y in zip(ch(c), ch(end)))
+        if gt.contrast(r << 11 | g << 5 | b, bg) >= 4.5: return r << 11 | g << 5 | b
+    return end
+
+
+def check_09(t):
+    """what TAU 0.9 shows of a card theme (THEME_FILE_FORMAT.md): the flat background, the footer on surface, one accent. The rules for older players are gen_themes.check_theme."""
+    bad = []
+    for pol in gt.POLS:
+        d = t[pol]
+        acc = card_accent(d)
+        for what, fg, bg, need in (("text_primary on bg_bottom", d["text_primary"], d["bg_bottom"], 4.5), ("text_secondary on bg_bottom", d["text_secondary"], d["bg_bottom"], 2.6)):
+            r = gt.contrast(gt.snap(fg), gt.snap(bg))
+            if r < need: bad.append(f"{t['name']} {pol}: {what} = {r:.2f} < {need}")
+        for what, other, need in (("on_accent on the accent", d["on_accent"], 4.5), ("the accent on surface", d["surface"], 3.0)):
+            r = gt.contrast(gt.snap(other), acc)
+            if r < need: bad.append(f"{t['name']} {pol}: {what} (from splash_bar, 0x{acc:04X}) = {r:.2f} < {need}")
+    return bad
 
 
 def pack_container(sections):

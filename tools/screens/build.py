@@ -6,8 +6,9 @@
   python3 tools/screens/build.py              writes tools/screens/out/screens.wasm and screens.json (the SHA-256 of every source it was built from)
   python3 tools/screens/build.py --check      exit 1 when a source changed since the committed module was built; with the same compiler it also rebuilds and compares the bytes
 
+It is the picture of the Pocket's own screen (P2_WIDE=0, 400 x 360), not the docked one.
 The firmware sources are compiled unchanged, with one exception that is checked: the tag buffer is read through the uncached alias 0xC0000000, which only exists on the Pocket, so art.c and mpreset_host.c
-are compiled from a copy in which that constant is 0 (the build stops when it does not find it exactly once)."""
+are compiled from a copy in which that constant is 0, and lang.c keeps its file in an array instead of a fixed PSRAM address (the build stops when it does not find each exactly once)."""
 import hashlib, json, re, subprocess, sys, tempfile
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
@@ -16,11 +17,11 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 sys.path.insert(0, str(ROOT / "tools")); import toolchain
 OUT = HERE / "out"
-UI = "views nowplaying browser_view settings_view meterlist_view meterlist_thumb fullscreen_view halcyon_view controls_view help_view chapters_view configure_view theme theme_file helios xfade meter_winamp_bars"
-SOURCES = ["fw2/ui/%s.c" % n for n in UI.split()] + ["fw2/gfx/gfx.c", "fw2/gfx/font.c", "fw2/gfx/icon.c", "fw2/gfx/scroll.c", "fw2/generated/icon_data.c", "fw2/generated/font_data.c", "fw2/aout/halcyon.c",
+UI = "views nowplaying browser_view settings_view meterlist_view meterlist_thumb grid_view fullscreen_view halcyon_view controls_view help_view chapters_view configure_view theme theme_file themeedit_view lyrics_host lang appearance helios xfade meter_winamp_bars"
+SOURCES = ["fw2/ui/%s.c" % n for n in UI.split()] + ["fw2/gfx/gfx.c", "fw2/gfx/font.c", "fw2/gfx/icon.c", "fw2/gfx/cjk.c", "fw2/gfx/scroll.c", "fw2/generated/icon_data.c", "fw2/generated/font_data.c", "fw2/aout/halcyon.c",
            "fw2/diagnostics/about_page.c", "fw2/transport/browser.c", "fw2/art/art.c", "fw2/art/mpreset_host.c", "tools/screens/engine.c", "tools/screens/rv32.c", "tools/screens/packs.c", "tools/screens/app.c"]
-ALIASED = {"fw2/art/art.c", "fw2/art/mpreset_host.c"}
-FLAGS = ["--target=wasm32", "-O2", "-nostdlib", "-ffreestanding", "-fno-builtin", "-w", "-DP2_HOST=1", "-DP2_PACKS=1", "-DP2_DIAG=0", "-DP2_FLAC=1", "-DTAU_LPC_FW=1", "-DP2_SAVE_PROBE=0",
+ALIASED = {"fw2/art/art.c": ("0xC0000000u", "0u"), "fw2/art/mpreset_host.c": ("0xC0000000u", "0u"), "fw2/ui/lang.c": ("(uint8_t *)(uintptr_t)LANG_AT", "host_lang")}
+FLAGS = ["--target=wasm32", "-O2", "-nostdlib", "-ffreestanding", "-fno-builtin", "-w", "-DP2_HOST=1", "-DP2_PACKS=1", "-DP2_WIDE=0", "-DP2_DIAG=0", "-DP2_FLAC=1", "-DTAU_LPC_FW=1", "-DP2_SAVE_PROBE=0",
          "-I" + str(ROOT / "fw2/cores"), "-include", str(HERE / "host_pre.h")]
 
 
@@ -40,15 +41,18 @@ def run(cmd):
 
 
 def compile_all(td):
-    clang, ld = tools(); deps = set()
+    clang, ld = tools(); deps = {"src/fpga/core/font_ram.v"}
+    star = re.findall(r"mem\[\s*(\d+)\] = 32'h([0-9A-F]{8})", (ROOT / "src/fpga/core/font_ram.v").read_text()); star = [w for i, w in star if 6112 <= int(i) < 6144]
+    if len(star) != 32: sys.exit("font_ram.v: the favorites star is not where it was")
+    (Path(td) / "star.inc").write_text(", ".join("0x%su" % w for w in star) + "\n")
     def one(s):
         src, extra = ROOT / s, []
         if s in ALIASED:
             t = src.read_text()
-            if t.count("0xC0000000u") != 1: sys.exit("%s: the uncached alias is no longer there exactly once" % s)
-            src = Path(td) / Path(s).name; src.write_text(re.sub(r'#include "(?!/)([^"]+)"', lambda m: '#include "%s"' % (ROOT / s).parent.joinpath(m.group(1)).resolve(), t.replace("0xC0000000u", "0u")))
+            if t.count(ALIASED[s][0]) != 1: sys.exit("%s: %s is no longer there exactly once" % (s, ALIASED[s][0]))
+            src = Path(td) / Path(s).name; src.write_text(re.sub(r'#include "(?!/)([^"]+)"', lambda m: '#include "%s"' % (ROOT / s).parent.joinpath(m.group(1)).resolve(), t.replace(*ALIASED[s])))
         o = Path(td) / (s.replace("/", "_") + ".o")
-        run([clang] + FLAGS + extra + ["-MMD", "-MF", str(o) + ".d", "-c", "-o", str(o), str(src)])
+        run([clang] + FLAGS + extra + ["-I", td, "-MMD", "-MF", str(o) + ".d", "-c", "-o", str(o), str(src)])
         names = [x.replace("\\ ", " ") for x in re.split(r"(?<!\\)\s+", (Path(str(o) + ".d").read_text().replace("\\\n", " ").split(": ", 1)[1]).strip())]
         return o, {s} | {str(Path(n).resolve().relative_to(ROOT)) for n in names if n and Path(n).resolve().is_relative_to(ROOT)}
     with ThreadPoolExecutor(8) as ex: res = list(ex.map(one, SOURCES))

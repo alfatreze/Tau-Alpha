@@ -1,6 +1,6 @@
 # Track statistics and play metrics (0.9 goal 9.5): draft spec
 
-Status: **DRAFT, not built.** 2026-12-20. Scope: `RELEASE_0_9_SCOPE.md` section 3.5. Storage: section `STAT` of `tau-user.bin` (`../build-release/USER_STATE_FILE_SPEC.md`). Owner requirement (2026-12-20): **know every played track, even for large lists**, and consider a central location versus per-album storage.
+Status: **PARTLY BUILT** (branch `rtl-0.9`, B-1443): counting plays and listened time, the Home rows MOST PLAYED and RECENT (top 50), two rows on the About page. Not built: the Stats page, Reset statistics, Omega's side. Storage: section `STAT` of `tau-user.bin` (`../build-release/USER_STATE_FILE_SPEC.md`). Owner requirement (2026-12-20): **know every played track, even for large lists**, and consider a central location versus per-album storage.
 
 ## 1. Central or per album? Central (one file), with the Mac as the long-term store
 - **Per-album or per-track files are not possible on the device:** the CPU never writes SD files; the only persistence is the settings register file and one save-RAM file per data slot, written by the Pocket host. So the device keeps **one central table**.
@@ -27,3 +27,5 @@ The host writes the slot only at Quit or power-off. The wall clock may be missin
 
 ## 7. Decisions
 Defaults taken (adjust in testing): the 50% / 30 s rule; skips counted (1 byte, taken from the playlist budget if needed); central dense table; the Mac as long-term store. Open for the owner: whether skips matter enough to spend the byte; whether Omega's history should keep counts under the old path for a moved file (proposal: yes, by matching on title, album and duration when the path is new).
+
+**Owner decision, 2026-12-22: skips are dropped.** No skip count is stored (it does not fit, `USER_STATE_FILE_SPEC.md` section 9); this replaces the "skips counted" default above. A track left before the threshold is simply not counted.

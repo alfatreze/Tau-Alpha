@@ -11,7 +11,7 @@ METER_LIST(DECL)
 const meter_def_t meter_table[] = { METER_LIST(ROW) };              /* the built-in rows: Winamp Bars alone; every other meter is a row of the TOC and a pack */
 uint32_t meter_count = METER_N;                                     /* the rows in use: the TOC rows (at most 64), or the built-in one with no bin */
 _Static_assert(METER_N == 1u, "the built-in fallback meter is Winamp Bars alone: the window loader treats row fb_row as built-in and every other row as a pack");
-static uint32_t slot_of_hash(uint32_t h) { for (uint32_t i = 0; i < SHIPPED_METERS_N; i++) if (shipped_meter_hash[i] == h) return i; return 7u; }
+static uint32_t slot_of_hash(uint32_t h) { for (uint32_t i = 0; i < SHIPPED_METERS_N; i++) if (shipped_meter_hash[i] == h) return i; return SHIPPED_METERS_N; }  /* _N: not shipped */
 static uint32_t mid_of_slot(uint32_t s) { return s < SHIPPED_METERS_N ? shipped_meter_mid[s] : (uint32_t)MTR_NO_MID; }
 static uint32_t mid_of(uint32_t m) { (void)m; return act.mid; }
 static uint32_t cmd_limit_of(uint32_t m) { (void)m; return act.cmds; }

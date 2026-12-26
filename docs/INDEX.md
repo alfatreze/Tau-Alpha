@@ -113,7 +113,7 @@ Every Markdown document of the repository outside `third_party/`, `docs/interop/
 
 | File | Title | Status |
 |---|---|---|
-| [README.md](images/README.md) | Social preview and banner |  |
+| [README.md](images/README.md) | Pictures for the README, the guide and social media |  |
 
 ## docs/legal
 
@@ -261,6 +261,12 @@ Every Markdown document of the repository outside `third_party/`, `docs/interop/
 |---|---|---|
 | [STEP4_APF_CROSSCHECK_2026-12-12.md](research/STEP4_APF_CROSSCHECK_2026-12-12.md) | Step 4: cross-check against the Analogue Pocket development knowledge (2026-12-12) |  |
 
+## docs/research/lyrics
+
+| File | Title | Status |
+|---|---|---|
+| [README.md](research/lyrics/README.md) | Example files: lyrics |  |
+
 ## docs/research/meter_bin
 
 | File | Title | Status |
@@ -330,6 +336,12 @@ Every Markdown document of the repository outside `third_party/`, `docs/interop/
 | [TALOS_CONSUMERS_INVENTORY_2026-11-25.md](research/studies/TALOS_CONSUMERS_INVENTORY_2026-11-25.md) | Talos consumers: who issues which engine commands (2026-11-25) |  |
 | [TALOS_ENGINE_V2_CONSUMER_IMPORT_PLAN_2026-11-25.md](research/studies/TALOS_ENGINE_V2_CONSUMER_IMPORT_PLAN_2026-11-25.md) | Talos engine v2: import plan per consumer (2026-11-25) |  |
 | [TALOS_ENGINE_V2_GALLERY_FEATURES_SCOPING_2026-11-25.md](research/studies/TALOS_ENGINE_V2_GALLERY_FEATURES_SCOPING_2026-11-25.md) | Talos engine v2: Tau Gallery's features as build-parameter features (scoping, 2026-11-25) |  |
+
+## docs/research/user_state
+
+| File | Title | Status |
+|---|---|---|
+| [README.md](research/user_state/README.md) | Example files: the user state on a rebuilt library |  |
 
 ## docs/specs/features
 
@@ -512,6 +524,7 @@ Every Markdown document of the repository outside `third_party/`, `docs/interop/
 | [HOW_IT_WORKS.md](specs/reference/HOW_IT_WORKS.md) | How Tau works |  |
 | [IMAGE_FORMATS.md](specs/reference/IMAGE_FORMATS.md) | Tau image formats: study, tools and how to extend them |  |
 | [LAB_EMBED_CONTRACT.md](specs/reference/LAB_EMBED_CONTRACT.md) | Meter Lab embed contract, version 1 |  |
+| [LYRICS_FILE.md](specs/reference/LYRICS_FILE.md) | Lyrics file `tau-lyrics.bin` (version 1) |  |
 | [MMIO_ALLOCATION.md](specs/reference/MMIO_ALLOCATION.md) | MMIO allocation (mp3_soc, 0x8000_0000 page) |  |
 | [MP3_V2_CONTRACT.md](specs/reference/MP3_V2_CONTRACT.md) | MP3 decoder v2 ("Mera"): output contract and decoder API (WP-10, 2026-11-26) |  |
 | [PERFORMANCE.md](specs/reference/PERFORMANCE.md) | Performance: measured, not assumed |  |
@@ -523,6 +536,7 @@ Every Markdown document of the repository outside `third_party/`, `docs/interop/
 | [TAU_PACKS_FORMAT.md](specs/reference/TAU_PACKS_FORMAT.md) | `tau-packs.bin`: the meter bin a Player 2 core ships (v2 since P2.2; the v1 bundle below is history that the t |  |
 | [TECHNICAL_SPEC.md](specs/reference/TECHNICAL_SPEC.md) | Tau technical specification |  |
 | [THEME_FILE_FORMAT.md](specs/reference/THEME_FILE_FORMAT.md) | tau-assets.bin: the theme file (step 0d) and the meter preset file (M4), as built |  |
+| [TRACK_KEY.md](specs/reference/TRACK_KEY.md) | Track key, format 1 |  |
 
 ## Stubs (one-line pointers kept so old links keep working)
 

@@ -13,14 +13,14 @@
       "word": "SW_APPEARANCE",
       "meaning": 2,
       "since": "v0.7.0",
-      "what": "(Player 2) word 1: accent colour bits 4-0 (0-18), theme bits 10-5, polarity bit 11 (Dark 0, Light 1), font bits 14-12; before v0.7.0 this word was the accent colour alone. Bit 30 is the mark that this word is already in the new layout (a migration resumes from it); no field uses it"
+      "what": "(Player 2) word 1: accent colour bits 4-0 (0-18), theme bits 10-5, polarity bit 11 (Dark 0, Light 1), font bits 14-12; since 0.9 accent bits 18-15, theme bits 24-19 and the docked view bits 26-25; before v0.7.0 this word was the accent colour alone. Bit 30 is the mark that this word is already in the new layout (a migration resumes from it); no field uses it"
     },
     "12": {
       "name": "(internal) audio",
       "word": "SW_AUDIO",
       "meaning": 2,
       "since": "v0.7.0",
-      "what": "(Player 2) word 2: volume bits 6-0 (0-100, the dB taper), repeat bits 8-7 (0 off, 1 all, 2 one), ReplayGain mode bits 10-9 (0 off, 1 track, 2 album), Halcyon EQ preset bits 15-11 (0-30); before v0.7.0 this word was the repeat mode alone. Bit 30 is the mark that this word is already in the new layout (a migration resumes from it); no field uses it"
+      "what": "(Player 2) word 2: volume bits 6-0 (0-100, the dB taper), repeat bits 8-7 (0 off, 1 all, 2 one), ReplayGain mode bits 10-9 (0 off, 1 track, 2 album), Halcyon EQ preset bits 15-11 (0-30); before v0.7.0 this word was the repeat mode alone. Bit 30 is the mark that this word is already in the new layout (a migration resumes from it); no field uses it. From 0.9, bits 17-16 are the headphone crossfeed (0 off, 1 light, 2 medium, 3 strong); older firmware keeps the bits"
     },
     "15": {
       "name": "(internal) meters 1",

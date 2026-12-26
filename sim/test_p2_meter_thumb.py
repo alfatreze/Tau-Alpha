@@ -24,13 +24,13 @@ def run(mutant):
             a = "rc_ramp(th_role[a], th_role[b], t, n)"; assert a in src; src = src.replace(a, "rc_ramp(th_role[a], th_role[a], t, n)")
         (d / "ui/meterlist_thumb.c").write_text(src)
         (d / "cores").mkdir()
-        for f in ("ui/meterlist_thumb.h", "ui/meter.h", "ui/meters_toc.h", "cores/bytes_core.h", "cores/meter_desc_core.h", "cores/mpreset_core.h", "cores/mpreset_host.h", "ui/theme.h", "cores/ramp_core.h", "gfx/gfx.h", "generated/meter_registry.h", "generated/meter_thumbs.h"): (d / f).write_text((ROOT / "fw2" / f).read_text())
+        for f in ("ui/meterlist_thumb.h", "ui/meter.h", "ui/meters_toc.h", "cores/bytes_core.h", "cores/meter_desc_core.h", "cores/mpreset_core.h", "cores/mpreset_host.h", "ui/theme.h", "cores/ramp_core.h", "gfx/gfx.h", "cores/trstr_core.h", "generated/meter_registry.h", "generated/meter_thumbs.h"): (d / f).write_text((ROOT / "fw2" / f).read_text())
         (d / "sim/h.c").write_text((ROOT / "sim/p2_meter_thumb_harness.c").read_text().replace('"../fw2/ui/meterlist_thumb.c"', '"../ui/meterlist_thumb.c"').replace('"../fw2/cores/meter_desc_core.h"', '"../cores/meter_desc_core.h"'))
         sys.path.insert(0, str(ROOT / "tools/player2")); import meter_desc as _md
-        for k in ("winamp_scope", "chladni", "layered_wave", "vu_master", "waterfall_grid", "sound_map"): (d / ("%s.desc" % k)).write_bytes(_md.for_meter(k))
+        for k in ("winamp_scope", "chladni", "layered_wave", "vu_master", "waterfall_grid", "sound_map", "lyrics"): (d / ("%s.desc" % k)).write_bytes(_md.for_meter(k))
         r = subprocess.run(["cc", "-std=gnu11", "-O1", "-w", "-o", str(d / "h"), str(d / "sim/h.c")], capture_output=True, text=True)
         if r.returncode: print(r.stderr); sys.exit(1)
-        return subprocess.run([str(d / "h")] + [str(d / ("%s.desc" % k)) for k in ("winamp_scope", "chladni", "layered_wave", "vu_master", "waterfall_grid", "sound_map")], capture_output=True, text=True).stdout.splitlines()
+        return subprocess.run([str(d / "h")] + [str(d / ("%s.desc" % k)) for k in ("winamp_scope", "chladni", "layered_wave", "vu_master", "waterfall_grid", "sound_map", "lyrics")], capture_output=True, text=True).stdout.splitlines()
 ROLES = ["bg_top", "bg_bottom", "surface", "surface_track", "text_primary", "text_secondary", "accent", "on_accent", "accent2", "ok", "warn", "danger", "base", "chrome", "pill", "error", "faint", "splash_bg", "splash_bar", "fs_red", "fs_track"]
 def role(name): return (ROLES.index(name) * 0x0841 + 0x1234) & 0xFFFF                 # the harness's role colours
 def ramp(a, b, t, n):                                                                   # an independent twin of rc_ramp (RGB565 channels, truncating)
@@ -49,16 +49,18 @@ def decode(t):
     return "".join(str(v) for v in px)
 mans = sorted((mm.load(p) for p in (ROOT / "meters").glob("*/meter.json")), key=lambda m: m.get("p2", {}).get("slot", 99))
 mans = [m for m in mans if "p2" in m]
-out = run(False)
+allout = run(False); out = [l for l in allout if l[0] != "B"]; bigs = [l for l in allout if l[0] == "B"]
 ok_all = True
 for m, d in enumerate(mans):
     t = json.loads((ROOT / "meters" / d["key"] / "thumb.json").read_text())
     ln = out[m].split()
-    ok = ln[1] == decode(t) and [int(v) for v in ln[3:11]] == expected_palette(t) and ln[11:] == ["blit", str(m * 56), "740", str(20 + m), str(50 + m), "56", "32"]
+    ok = ln[1] == decode(t) and [int(v) for v in ln[3:11]] == expected_palette(t) and ln[11:] == ["blit", str((m % 7) * 56), str(740 + m // 7 * 32), str(20 + m), str(50 + m), "56", "32"]
     ok_all &= ok; check(f"{d['key']}: the plane equals the decoded preview, its own palette, the blit to its position", ok)
 check("every call stayed inside the plane and the palette starts at index 0", out[-1] == "calls %d bad 0" % (2 * 0 + len(mans) * 2), out[-1])
-bad = run(True)
+check("the grid's picture: the same plane in finished colours beside the tiny cover, then twice the size to its place", len(bigs) == len(mans) and
+      all(l.split()[1:] == [str(v) for v in ((m % 7) * 56, 740 + m // 7 * 32, 100, 810, 56, 32, 100, 810, 9, 11, 112, 64)] for m, l in enumerate(bigs)), bigs[:2])
+bad = [l for l in run(True) if l[0] != "B"]
 check("mutant (runs not wrapped at the row end) is caught", bad != out)
-check("mutant (a ramp ignores its second role) is caught", run("ramp") != out)
+check("mutant (a ramp ignores its second role) is caught", [l for l in run("ramp") if l[0] != "B"] != out)
 check("the previews really follow the theme: every meter has at least one role-driven colour", all(any(sp is not None for sp in json.loads((ROOT / "meters" / d["key"] / "thumb.json").read_text()).get("palette_roles", [])) for d in mans))
 print("PASSED" if not fails else "FAILED (%d)" % fails); sys.exit(1 if fails else 0)

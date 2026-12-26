@@ -17808,37 +17808,476 @@ Evidence: DOCS ONLY (a read-only survey of `src/fpga/core` by a subagent; nothin
 
 Evidence: DOCS ONLY, SECONDARY (a subagent read SpectrumDeck read-only; the knowledge-base entries KB-001, 003, 004, 005, 026, 032, 076, 254, 255 were read by me; nothing built or run). Owner: "let's do the slot externally; check if SpectrumDeck has any interesting approaches". Findings in `RTL_BUNDLE_0_9.md` section 1a: the host reads a nonvolatile slot through bridge reads that a core may serve from external memory (hardware-validated in other cores; K3V keeps 128 KiB in PSRAM); the read must stall until the memory answers (KB-026); a write fence is needed at `dataslot_allcomplete` (KB-076); SpectrumDeck's own save state serves 128 KiB from SDRAM through a 1 KiB M10K cache with a clock-crossing mailbox and prefetch; its nonvolatile slot is 16 KiB in M10K and under 64 KB because of KB-003 (a slot of 64 KB or more delivered only size mod 0x10000 bytes on one core, disputed). M10K cost of the plan is about 1 block for the cache. NOT proven on a Pocket: a 128 KiB nonvolatile slot, the tolerated bridge read latency, the arbiter window. NOT done: any RTL, the minimal test core.
 
-## B-1485 (2026-12-24): the player's own screens in the browser; the Tau website published with meters, themes, a theme editor and submissions
+## B-1410 (2026-12-20): crossfeed RTL (0.9 goal 9.1): block, SoC glue, benches (branch rtl-0.9)
 
-Evidence: **host** (tests and browser), live site checked over the network; NOTHING was run on a Pocket and no SD card was written. `tools/screens/` compiles the Player 2 screen code to WebAssembly over a software copy of the drawing layer, with a small RV32 interpreter for meter packs. `sim/test_screens_preview.py`: six real Pocket captures compared, 0 pixels different (live meter and cover masked); all seven shipped and three community meters run; an endless meter is cut and falls back to Winamp Bars; `tools/screens/build.py --check` fails when a firmware source changes. The website (`tau-web`, branch `web-0.8`, not merged) uses it for the previews, writes `tau-meters.bin`, `tau-presets/` and `tau-assets.bin` (byte-identical to the Python tools; 56 tests pass), and takes submissions through a Cloudflare Worker with an owner's review queue. Published: `alpha.` and `www.tau-six2eight.com`; the bare domain redirects. Live check: 70 links return 200, a 3.3 MB package passes the server check, test entries removed. Install tried on a pretend card in the browser only. Found, NOT changed: `tools/meter_package.py` crashes instead of refusing when `meter.json` is a JSON list. NOT done: a meter or theme installed from the site and seen on a Pocket (theme install is marked experimental on the site); the admin key (the owner sets it).
+Evidence: BENCH (iverilog) and SOC-IN-THE-LOOP (the real VexRiscv); NOT fitted, NOT run on a Pocket, no timing, DSP or ALM figure. New `src/fpga/core/tau_crossfeed.sv`: the difference-form crossfeed of `CROSSFEED_SPEC.md`, bit-exact with `tools/lab/cymo_crossfeed_model.py` `crossfeed_int` (D = 4, fc 700 Hz, Q30 low-pass, Q15 gain, saturating add): `sim/test_crossfeed_rtl.py` compares every output pair for the three presets on noise, a stereo sine mix, a mono segment (output equals input once the low-pass has settled), an anti-phase square (saturation) and an impulse, plus mode 0 pass-through and a state-clear-on-off test; 7 mutants (no low-pass rounding, delay D-1, R gets +c, wrong gain, no saturation, stale low-pass memory, off mode keeps the state) are all caught. SoC glue in `tau_soc.v` behind `CROSSFEED_ENABLE` (default 0, so today's bitstream is unchanged): the last stage before the I2S, so it covers the Halcyon, resampler-only and gain-stage-only sources (a deviation from the plan's "before Halcyon": the EQ is identical on both channels, so the order is mathematically equivalent apart from the final saturating add; the audible check is still owed); the preset is in `R_AUDIO_CFG` bits 3:2, loaded only when write bit 7 is set (the old audio16 writes cannot clobber it), read bit 4 = block built; the tick is the source's new-sample event delayed 24 clocks. `sim/tb_crossfeed_soc.v` with `sim/fw_crossfeed/main.c` (make `test-rtl-crossfeed`, `test-rtl-crossfeed-soc`): constant stereo input L 20000, R -4000 gives medium 12801/3199 (model 12800/3200, tolerance 2), light 15200/800, strong 9200/6800, a legacy write of 0 keeps the preset, mode 0 gives the input back; passes with the EQ engine off (HAL=0) and on with a unity bank (HAL=1). Regressions: `test-rtl-halcyon-soc` (both WIDE settings) and `test-rtl-audio-pair` (with its mutant) still pass. NOT done: mutants for the SoC glue, the other sources (resampler alone) in the SoC bench, `CORE_VERSION` and capability-probe bump (once for the bundle), the full `make test-rtl`, any fit. The test runs need `RV_BIN=/Users/abel.santos/tau-rv-bin` in a worktree (no `toolchain` link there; the Makefile does not quote a path with spaces).
 
-## B-1486 (2026-12-24): the browser-screen comparison runs in `make test-host`
+## B-1411 (2026-12-20): 128 KiB nonvolatile slot test core, built and benched (branch rtl-0.9)
 
-Evidence: **host**. `sim/test_screens_preview.py` is part of `test-host` (and so of `test-host-fast`); without Node only the freshness check runs. In a worktree it takes the release zip from the main checkout. Red cases shown: a changed `fw2/ui/nowplaying.c` is reported as STALE, one changed pixel in a reference capture fails. Consequence: after a change to any of the 145 player sources it uses, run `python3 tools/screens/build.py` and commit the result (then `tau-web/tools/sync-tau.py` for the website). Full `make test-host-fast`: **EXIT 2, 2 of 264 lines failed, neither from this change**: `tools/player2/baseline.py --check` fails the same way on main (`core.json` and `tau.json` changed with 0.8.0, the reference was not renewed), and `sim/test_mp3_landing.py` failed under the loaded pool and passes alone on this branch and on main (cause not looked for).
+Evidence: BENCH (iverilog) and HOST; NOT fitted yet, NOT run on a Pocket when this entry was written (the fit and the card test get their own entries). Purpose: settle risk KB-003 before the external user-state slot is built on it: does a 131,072-byte `nonvolatile` slot arrive in full at boot and leave in full at Quit? New `src/fpga/core/tau_slot_probe.sv` (macro `TAU_SLOT128`, bridge region 0x5xxxxxxx, no memory: the file is computed): at boot it counts and checks every word the Pocket loads (position in order, value against the pattern the previous Quit served); at Quit it serves a 16-word header (boots, received word count, last index, sequence errors, mismatches, writes past the end) and a fresh pattern for 32,768 words, one-word-late read semantics as in `tau_save_ram.sv`. `sim/tb_tau_slot_probe.v`: four boots against a model of the Pocket (zero file; complete file; a flipped and a missing word; only the first 16,384 words delivered = the KB-003 case) all report the expected tallies; 3 mutants (no sequence check, no value check, read answers for the live address) are killed; `sim/test_slot_probe.py` runs the bench and decodes the produced file with the new `tools/decode_slot_probe.py` (ok, damaged, zero, short). Wiring: `core_top.v` read mux, `core_game.vh` instance, `src/fpga/ap_core.qsf` source list (also adds `tau_crossfeed.sv`, which the crossfeed commit had not listed), `tools/tau_data_slots.py` `add_slot128_probe_slot` (data slot 12, `tau-slot-probe.bin`, parameters 0x2, size_exact 131072, address 0x50000000), `tools/package_dev_build.py --slot128-probe` (needs the fit manifest to list TAU_SLOT128; ships the zeroed 131,072-byte seed), `tools/slot128_probe_qsf_append.txt` (the shipped sleep bundle plus the one macro). NOT done: the fit, a package, the card install, the Pocket run. How to read the result: boot the core twice, quit, then `python3 tools/decode_slot_probe.py <card>/Saves/.../tau-slot-probe.bin` (boot 1 only reports the load of the zero file; boot 2 proves the round trip).
 
-## B-1487 (2026-12-24): website review: specifications completed, realistic Pocket previews, one menu
+## B-1412 (2026-12-20): 128 KiB slot test core fitted and installed as TAU DEV 264 (branch rtl-0.9)
 
-[HOST TEST] and browser checks only; nothing run on a Pocket, no card written, no firmware or RTL change. Work is in the `tau-web` repository, published on alpha. and www.
+Evidence: FIT (QUARTUS, `apdt quartus-fit start --local-src src/fpga --project ap_core.qpf --qsf-append tools/slot128_probe_qsf_append.txt --seed 1`, job `fit-1797802756-slot128-probe-s1`, tree `f3060196`, 21:39 to about 23:35) and CARD WRITE (owner's "install", dry run first, `tools/install_dev_core.py --card /Volumes/Pock`); NOT run on a Pocket yet. Result: ALMs 16,044, regs 20,301, M10K 284 (the release fit's figure, so the probe takes none), DSP 29 (release 23: the probe's three 32-bit constant multiplies), setup slack +0.197 ns, hold +0.075 ns, timing met. The RBF has SHA-256 `ba3ec9c1…811c` (`work/slot128/ap_core.rbf`, manifest lists TAU_SLOT128 and TAU_SLEEP). `tools/package_dev_build.py --number 264 --slot128-probe --build-flags PLAYER2=1,PACKS=1,MP3V2=1,DIAG=1` built the package (firmware accepts CORE_VERSION 4D50331B); `tau_compat.SAVE_FILES` gained `tau-slot-probe.bin` (commit `60691d34`) because the compat check refused an unlisted nonvolatile file. Installer: core `alfatreze.TAU DEV 264`, nothing removed, `Saves/tau_dev/alfatreze.TAU DEV 264/tau-slot-probe.bin` created zeroed (131,072 bytes), card check 0 errors, junk cleaned, ejected. NOT done: the Pocket run. To do: start TAU DEV 264, quit it, start it again, quit again, then `python3 tools/decode_slot_probe.py "/Volumes/Pock/Saves/tau_dev/alfatreze.TAU DEV 264/tau-slot-probe.bin"` (boot 1 shows the load of the zero file, boot 2 the full round trip). Fallback if the file shows fewer than 32,768 words received: two slots of 0xFE00 bytes (RTL_BUNDLE_0_9.md section 1a).
 
-- **Specifications** rewritten against 0.8.0: Mera, Cymo and Halcyon have their own sections beside Talos and Helios; formats, library, card files, controls and limits completed.
-- **Corrected claims:** the page said the player decodes embedded JPEG covers (it shows only the pre-made `cover_128` file) and listed earlier third-party code as still in use.
-- **Previews:** the Meters page and the theme editor show the live player inside a render of the MIT Pocket model (`tools/render-pocket.py`). The homepage's 3D Pocket runs the same player code (`screens.wasm`) instead of a drawn imitation; its meters follow the browser's audio, which only approximates the hardware taps.
-- **Navigation:** one header and footer source for every page; homepage shortened and reordered.
-- **Checked:** 56 of 56 site tests, build, 36 external links, internal links and anchors, every page at 375 px for overflow and broken images, main pages viewed at 1440 px, colour picking, one meter submission on a local server, live pages answer on both addresses.
-- **Not checked:** installing a meter or a theme on a real Pocket from the site.
-- **Correction to B-1486:** `sim/test_mp3_landing.py` failed in the parallel run because two tests linked the same file (`build/mp3seek/p2_mp3_seek_harness`) at once; it passes alone. Not fixed.
+## B-1413 (2026-12-20): 128 KiB nonvolatile slot works on a real Pocket (TAU DEV 264)
 
-## B-1490 (2026-12-24): website themes moved to the 0.9 model; white-background fault in the drawing code
+Evidence: HARDWARE (Pocket, owner ran TAU DEV 264 twice with a Quit each time, card back in the Mac) plus HOST (`tools/decode_slot_probe.py`). Result of `tau-slot-probe.bin` (131,072 bytes) after two boots: boots 2, previous magic ok, **32,768 words received at boot 2 (every word of the 128 KiB file), last index 32,767, 0 sequence errors, 0 mismatches, 0 writes past the end, and all 32,752 pattern words in the file written at Quit intact**: so the Pocket delivered the whole slot at boot and read the whole slot at Quit, past the 64 KB mark that KB-003 doubted (the "size mod 0x10000" case is not what this firmware does, with `size_exact` 131072, parameters 0x2, a seed file present, address 0x50000000). The first decoder run said "bad": the decoder read the words little-endian; the bridge delivers the first file byte in bits 31:24 (`bridge_endian_little` 0, as `tau_save_ram.sv` documents), so the decoder and `sim/test_slot_probe.py` now pack and unpack big-endian (the bench still passes; the file's magic bytes read "TS12"). Consequences: decision D-R05 stands (one 128 KiB slot, external memory); the fallback of two 0xFE00-byte slots is not needed; the user-state file spec keeps its single-slot layout. NOT tested: a slot with parameter bit 5 and no seed file (the Pocket creating a 128 KiB file itself), a file larger than 128 KiB, read latency from a slow external memory (the probe answers in 3 clocks), the write path at Quit with the real SDRAM bridge cache. The firmware version on the Pocket was the 0.8.0 dev build 264 (diagnostic).
 
-(B-1488 and B-1489 are used on rtl-0.9, which also has its own B-1485 to B-1487: resolve the double numbers when it merges.)
+## B-1414 (2026-12-21): R5 user-state slot in PSRAM: `tau_user_slot.sv`, wiring, benches (branch rtl-0.9)
 
-- **Why:** the owner saw that the site's themes (TAU, OCEAN, SUNSET, a free pick of 19 accents) do not match 0.9 and chose to replace them now.
-- **Site:** the gallery shows the 20 built-in 0.9 themes, each with its own accents (74 pairs), in dark and light. The editor edits what the player's own editor edits: background, text, footer, footer text, three meter colours, 1 to 11 paired accents, cover recolouring; its advice is the player's `tm_suggest`. Submissions take the new form only and refuse 0.8 files. The 0.8 themes and theme install are removed. Every page says 0.9 is not released.
-- **Preview:** a second build of `tools/screens` from rtl-0.9 (fe8f678f), on branch `web-themes-09`, with the meters of TAU DEV 278. The homepage and Meters page keep the 0.8.0 player. **SIMULATED:** the screens have not been compared with Pocket captures of 0.9; there are none yet.
-- **No way to install:** 0.9 has no file for sharing this kind of theme (the card's `THEM` section holds finished colours and one accent). One is needed before the site or Tau Omega can put themes on a card.
-- **Fault found in the player (HOST-TESTED, not on a Pocket):** `gfx.c` marked "colour unknown" with 0xFFFFFFFF, which is also white on white. On a pure white background (SUPREME light, or a listener's own theme) the first fill after a block copy kept the wrong colour. Fixed on `web-themes-09` (commit b26fddee), with a check that fails on the old code and passes on the new. The same code is in 0.8 and main, where it is not fixed.
-- **Tests:** site 56 of 56, including the JavaScript records against the player's own bytes; on `web-themes-09` the preview test passes. Browser: 1440 and 375 px, edit, submit, review and gallery run locally; the live pages checked after publishing.
-- **Site fault found while publishing, fixed:** built files were marked to be kept for a year, and that mark also went out with "not found" answers during the seconds of a deploy, so a visitor at that moment kept a broken page. Files are now checked again on every visit, from a new folder, with a test. After the second deploy all 31 files answer on both addresses.
+Evidence: BENCH (iverilog, the REAL `tau_psram_probe` + `tau_psram_async` controller and the strict `psram_chip_model`); NOT fitted, NOT run on a Pocket, no timing or resource figure. Design (decision D-R05, the slot is external memory, the 128 KiB size proved on a Pocket in B-1413): new `src/fpga/core/tau_user_slot.sv` (macro `TAU_USERSLOT`, bridge region 0x5xxxxxxx, mutually exclusive with `TAU_SLOT128` at compile time): at boot the bridge writes go through an 8-deep asynchronous FIFO into PSRAM (file word i -> PSRAM CPU word 0x280000 + i, firmware address 0xA4A00000 + 4i, byte-swapped to memcpy order like `tau_save_ram.sv`); while the CPU runs the firmware owns the words through its uncached window; at Quit (CPU in reset) a 4-bank x 16-word prefetch cache (one M10K) feeds the one-word-late bridge reads, the prefetch following the strobes; a read outside the cache answers 0xBADBAD01, is counted as a miss and restarts the prefetch only for a real jump (beyond the fetch frontier or backwards). `tau_psram_probe.sv` gained a third client (the slot, after the window and the mailbox), an `rst_ctl` that resets the controller and its owner lock only at power-up (the CPU reset no longer re-initialises the controller; every other reset is unchanged and tied to `rst` in the three benches), `ctl_idle`, and two read-only diagnostic registers R_SLOT1/R_SLOT2 (0xB0, 0xB4: words written / misses; non-sequential reads / FIFO overruns). Wiring: `core_top.v` read mux, `core_game.vh` (`psram_rst_ctl` is `cpu_reset` unless `TAU_USERSLOT`), `src/fpga/ap_core.qsf`. `sim/tb_tau_user_slot.v`: boot write of 32,768 random words at 75 cycles per word, firmware read-back through the window (memcpy order) and a rewrite of every 7th word, then the Quit read-out at 75 cycles per word (the real pace: the bridge sends 32 address bits and 32 data bits per read), 0 misses, 0 overruns, equals what the firmware left; then a jump from block 5 to block 100: counted, BADBAD01 at the jump, correct again from block 102 (stress pace 40 cycles per word: from block 106, the data is never wrong, only misses). Mutants killed: prefetch overwrites a needed bank (4), a miss reported as a hit (5), a restart at every miss (6). Regressions after the probe change: `test-rtl-psram-probe`, `test-rtl-psram-ifetch`, `test-rtl-pcm-ring-soc` pass. NOT done: any fit or Pocket run; the firmware side (a PSRAM map entry for 0xA4A00000, the reader and writer of the user-state file); R_SLOT1/R_SLOT2 readout in a diagnostic page; a bridge read-order check on the Pocket (the bridge reads sequentially is an assumption the 128 KiB probe could not show; a miss costs at most the newest generation of the file); the prefetch needs block 0 ready at the first read after Reset Enter (about 7 us after the CPU reset begins; the Pocket's first read is at least a command round trip later, not measured).
+
+## B-1415 (2026-12-21): hardware test of the PSRAM user-state slot prepared (branch rtl-0.9)
+
+Evidence: HOST; NOT fitted, NOT on a Pocket. Prepared so the R5 slot (B-1414) can be proven on hardware without any firmware change (the release firmware ignores the slot): `tools/userslot_qsf_append.txt` (the shipped sleep bundle plus `TAU_USERSLOT=1`; `fit_manifest.py check-bundles` finds no dead macro), `tools/package_dev_build.py --userslot-probe` (data slot 12, `tau-slot-probe.bin`, 131,072 bytes at 0x50000000, seeded with a fixed non-zero pattern, needs a fit manifest that lists TAU_USERSLOT), `tools/decode_userslot_probe.py` (`--make` writes the seed; the checker compares the file on the card with the pattern and reports differences, 0xBADBAD01 cache misses, and the runs; a shifted-by-one file is caught), `sim/test_userslot_probe.py` (in `make test-rtl-user-slot`). The test: install, start the core, Quit, read the file on the Mac: identical means the 128 KiB went into PSRAM at boot and came out at Quit through the prefetch cache in the order the Pocket reads; any BADBAD01 shows a read that missed (an out-of-order or too-early read, with its position). NOT done: the fit (about 1 h 50), the package, the card install, the Pocket run.
+
+## B-1416 (2026-12-21): fit of the PSRAM user-state slot test core, seed 1 (branch rtl-0.9)
+
+Evidence: FIT (Quartus via `apdt`, job `fit-1797817753-userslot-s1`, started 01:49, done about 03:30; a map-only run `fit-1797816872-userslot-map` took 14 min and was clean). Result: ALMs 16,056, registers 20,290, M10K 287 (shipped core 284; the slot costs 3), DSP 23, setup +0.419 ns (Slow 1100 mV 0 C), **hold -0.009 ns on one endpoint in the Fast 1100 mV 0 C model of the core clock (clk_sys PLL output 0), so timing is NOT met** (`timing_met: false`); the 125 unconstrained paths are as in earlier fits. RBF SHA-256 `9a7c7ec394ed5b87172acc86387ce8197b3d2532f551ca52ee72fa8535640f28` (`work/userslot/ap_core.rbf`). NOT done: a second seed, the package, the card install, the Pocket run. A hold miss of 9 ps is far inside the noise of a fit but is not a pass: the owner decides between installing this as a test core and fitting seed 2.
+
+## B-1417 (2026-12-21): fit of the PSRAM user-state slot test core, seed 2: hold again not met (branch rtl-0.9)
+
+Evidence: FIT (`apdt`, job `fit-1797846804-userslot-s2`, 09:53 to about 11:40). ALMs 16,033, registers 20,247, M10K 287, DSP 23, setup +0.405 ns, **hold -0.042 ns, two endpoints (TNS -0.083), again in the Fast 1100 mV 0 C model of the core clock (clk_sys PLL output 0)**; timing_met false. RBF SHA-256 `7f654995cd26cac8d978d9e928e5456083808e6bb30a0e129e38a9b372e8b190` (`work/userslot2/ap_core.rbf`). With B-1416 (seed 1: -0.009 ns, one endpoint) both seeds miss hold in the same domain, so this is probably not noise: the shipped core and the 128 KiB probe (+0.075 ns) met it. The path is not in the report the tools pull; finding it needs a timing run on the VM (report_timing -hold). Suspects, not checked: the new `rst_ctl` reset fan-out into `tau_psram_async`, the slot client mux in `tau_psram_probe`, the `cmem` read/write clock crossing. NOT done: path analysis, a fix, a package, a card install, a Pocket run.
+
+## B-1418 (2026-12-21): the hold misses of B-1416/B-1417 are in the CPU instruction cache, not in the user slot (branch rtl-0.9)
+
+Evidence: FIT ANALYSIS (`quartus_sta` on the finished seed-2 project on the VM, fast 1100 mV 0 C model, `report_timing -hold`, 58 s; the project was not changed). The worst hold paths (-0.042, -0.037, -0.004 ns) all run from the VexRiscv instruction cache line loader (`InstructionCache:IBusCachedPlugin_cache|lineLoader_address[..]`, `lineLoader_flushCounter[..]`) to the data-in register of its tag RAM (`ways_0_tags_rtl_0 ... ram_block1a0~porta_datain_reg*`), same clock (clk_sys), data delay about 0.34 ns against a clock skew of about 0.38 ns. None involves `tau_user_slot`, `tau_psram_probe` or the new reset. So the misses are a placement effect on an existing CPU path that the shipped fits passed by luck (+0.105 ns), not a defect of R5; only seed 1's single endpoint (-0.009 ns) was not analysed. NOT done: a fix or a seed that meets hold; the Pocket run. Any release fit (the pair, after all RTL) must meet timing as before.
+
+## B-1419 (2026-12-21): PSRAM user-state slot test core installed as TAU DEV 265 (branch rtl-0.9)
+
+Evidence: INSTALL (HOST; the Pocket run is NOT done). `package_dev_build.py --number 265 --userslot-probe` with the seed-1 bitstream of B-1416 (RBF SHA-256 `9a7c7ec394ed5b87172acc86387ce8197b3d2532f551ca52ee72fa8535640f28`; timing NOT met, hold -0.009 ns in the CPU instruction-cache tag path, see B-1418) and firmware CORE_VERSION 4D50331B; installed with `tools/install_dev_core.py --card /Volumes/Pock` after a dry run and the owner's "install" (card check 0 errors, ejected; TAU DEV 264 stays). The seed `Saves/tau_dev/alfatreze.TAU DEV 265/tau-slot-probe.bin` (131,072 bytes) is the non-zero pattern of `tools/decode_userslot_probe.py`. Test: start the core, Quit, read the file on the Mac with `python3 tools/decode_userslot_probe.py <file>`; ok = identical. NOT done: the run and its decode.
+
+## B-1420 (2026-12-21): PSRAM user-state slot ON HARDWARE: 128 KiB round trip identical (TAU DEV 265, branch rtl-0.9)
+
+Evidence: HARDWARE (owner ran TAU DEV 265 on a Pocket and quit it; the card file was decoded on the Mac). `decode_userslot_probe.py` on `Saves/tau_dev/alfatreze.TAU DEV 265/tau-slot-probe.bin`: 32,768 words, 0 different, 0 cache misses (no 0xBADBAD01), status ok. The file was rewritten by the Pocket: its modification time is 13:59 (the Pocket's clock) against the install at 12:59 (Mac clock; the Pocket's RTC is an hour ahead of the Mac), not the install time, so it is not the untouched seed. This shows, on the real bridge: the boot write of 128 KiB into PSRAM through the slot FIFO, and the Quit read-out through the prefetch cache with the Pocket's real read order, give back the exact file, with no read missing the cache. Bitstream of B-1416 (timing not met by 9 ps in the CPU cache, no effect seen). NOT tested: the firmware window access (the release firmware ignores the slot), a Quit after the firmware has changed words, the slot with no seed file, repeated runs or a power-off quit, the miss and non-sequential counters (R_SLOT1/R_SLOT2 were not read). R5 gives a working external-memory slot; what remains is the firmware side and a hold-clean fit.
+
+## B-1421 (2026-12-21): R7 scaffolding: macros and firmware-need names for crossfeed and the user slot (branch rtl-0.9)
+
+Evidence: HOST (fit manifest tests, `rtl-lint` run); NOT fitted, NOT on a Pocket. `core_game.vh`: macro `TAU_CROSSFEED` now sets `CROSSFEED_ENABLE` in both `tau_soc` instances (before, the crossfeed could only be switched on from a bench); `tools/fit_manifest.py` FEATURES gained `CROSSFEED` and `USERSLOT` (-> `TAU_CROSSFEED`, `TAU_USERSLOT`) so the firmware-bitstream pair check refuses a 0.9 firmware on a bitstream without them (`sim/test_fit_manifest.py` and `sim/test_diag_features.py` pass; `check-bundles` finds no dead macro in the sleep and user-slot bundles). `rtl-lint` gained `tau_crossfeed`, `tau_user_slot`, `tau_slot_probe` (exit 0; the warnings are width and style notes, the lint runs with -Wno-fatal like the rest). Decision: `CORE_VERSION` is NOT bumped (additive features, off in the shipped bundle; reasoning in RTL_BUNDLE_0_9.md "R7 as built"). NOT done: the firmware `TAUFWNEED` rows (no firmware uses the features yet), R2, R3, R4, R6.
+
+## B-1422 (2026-12-21): R6 checked: the SPDX headers on src/fpga are already complete (branch rtl-0.9)
+
+Evidence: HOST (`check_licence_headers.py --report`: 1,165 ok, 0 missing; a count of `src/fpga` files with and without SPDX). No source file changed. 61 owner-authored RTL files carry the header; the 14 without are third-party or generated (Analogue template, Intel IP, VexRiscv output) and are exempt in `docs/legal/licence_registry.json`. The two older held items (`eq_in_l` rename, I2S diagnostic widen) are closed as not found. NOT done: nothing else in R6; the full `make test-rtl` is still to run once R2 to R4 are in.
+
+## B-1423 (2026-12-21): R4 the favourites star glyph in the font RAM (branch rtl-0.9)
+
+Evidence: BENCH (iverilog) with the host reference renderer; NOT fitted, NOT on a Pocket. `font_ram.v` is now 6,144 words (generator `tools/gen_font_atlases.py`: `star_words()` renders a five-point star, 8x supersampled; the other generated files are byte-identical). `tau_talos.sv` decodes code 0x80 to glyph 191 (words 6112..6143); the other C1 codes stay blank. `tau_soc.v`: `R_FONT_IDX` accepts up to 6143, the sequential load still wraps at 6111 and counts a load as before, the star region wraps at 6143 without counting, `R_FONT_CTRL` read bit 28 = star region present (0x900017E0 now; old firmware reads only the word count and the load counter). Tests: `sim/test_font_ram.py` (the RTL scene equals `tools/host/blit_reference.py` exactly with the star drawn before and after a CPU patch of words 6112..6143; new mutant BUG_FONT_STAR caught; the four older mutants still caught), `make test-rtl-font-soc` (firmware on the real CPU: bit 28, the star window, no load counted, clamp at 6144; new mutant BUG_FONT_NO_STAR_WIN killed with the two older ones), `test_font_atlases`, `test_font_fit`, `test_p2_font`, `test_blit_reference` pass. NOT done: a fit (the M10K count should stay at 24 blocks for the font RAM; unconfirmed), the firmware that writes the star and draws code 0x80, a Pocket check of the picture; the CORE_VERSION is not bumped (reasoning in RTL_BUNDLE_0_9.md "R4 as built").
+
+## B-1424 (2026-12-21): docked 16:9 stage B: bandwidth and clock budget (branch rtl-0.9)
+
+Evidence: ANALYSIS (host script `tools/lab/docked_bandwidth_budget.py`, from the earlier simulation figures: a row write costs about w + 11 cycles, refresh about 1 %, and the PLL structure of `mf_pllbase`); NOT a new simulation of the real engine, NO RTL change, NOT on a Pocket or a Dock. Result: for 640 x 360 the scan-out takes about 15 % of the SDRAM (today about 10 %) and a worst redraw about 68 % of the free cycles of a frame (today 42 %): bandwidth is not the blocker. A pixel clock of 24 MHz (600 MHz VCO / 25) gives exactly 60.000 Hz at 800 x 500 total; the PLL has free output counters. The real risks are the new clock (a second pixel clock and its 90-degree twin, and a glitch-free switch at the 00B2 docked-state change, or a reload-only switch), the line buffer (+2 M10K), timing closure at 24 MHz, the scaled-blit cost under load (not modelled) and the 480 x 270 fallback's 20-pixel blanking against the Dock. Recorded in DOCKED_16_9_SPEC.md section 6. NOT done: the scanout timing generator, its bench, the 00B2 handler, any fit.
+
+## B-1425 (2026-12-21): docked 16:9 stage B: the 640 x 360 scanout block and its bench (branch rtl-0.9)
+
+Evidence: BENCH (iverilog); NOT wired into the core, NOT fitted, NOT on a Pocket or a Dock. New `src/fpga/core/tau_scanout_wide.sv` (800 x 500 total, 24 MHz, 640 x 360 active, line buffer 2 x 1,024 words; same protocol as `tau_scanout.sv`) and `sim/tb_tau_scanout_wide.v` / `make test-rtl-scanout-wide`: 400,000 clocks per frame, 360 lines of 640 pixels, pixel-exact against a line-and-column pattern written by an engine model, hsync and vsync position and width, vblank toggle position, 360 ordered fill requests per frame, black before the first cmd_push, underflow counter 0; with a 45 us late engine the counter counts (1,799); eight BUG_* mutants killed (two survived the first bench, the hsync position and the vblank line, and the bench got the two checks). `tau_scanout.sv` is untouched (its golden-trace test is unaffected). The aggregate `make test-rtl` now also lists `test-rtl-crossfeed`, `-crossfeed-soc`, `-slot-probe`, `-user-slot` and `-scanout-wide` (the user-slot bench takes about 25 minutes). `rtl-lint` gained `tau_scanout_wide` (0 errors). NOT done: the 24 MHz PLL output and clock switch, the 00B2 handler, the `video.json` mode, the engine's variable stride, the full `make test-rtl`, a fit.
+
+## B-1426 (2026-12-21): full `make test-rtl` on rtl-0.9 passes (branch rtl-0.9)
+
+Evidence: BENCH (the whole aggregate, 15:22 to 16:42, 80 minutes). `make test-rtl RV_BIN=/Users/abel.santos/tau-rv-bin` at commit 90bdc033 (R1 crossfeed, R4 star glyph, R5 user slot, R7 macros, the docked scanout block and the probe-port change) ended with EXIT 0: 108 PASSED lines, no FAILED, no surviving mutant, the new targets (`test-rtl-crossfeed`, `-crossfeed-soc`, `-slot-probe`, `-user-slot`, `-scanout-wide`) included. This is the pre-fit regression gate of the RTL bundle plan for everything built so far; it is not a fit and not a Pocket run. R2's clock switch and the 00B2 handler, and R3, are not built yet, so the gate is run again after them.
+
+## B-1427 (2026-12-21): docked 16:9 hardware trial prepared: test A, a 24 MHz clock with a test picture (branch rtl-0.9)
+
+Evidence: BENCH (`make test-rtl-dock-probe`); NOT fitted, NOT on a Pocket or a Dock. The owner chose to try the clock options on hardware, cheapest first (DOCKED_16_9_SPEC.md section 8). Built: `tau_dock_probe.sv` (the test picture, written into the line buffer like the draw engine's fill), the `TAU_VID24` branch of `mf_pllbase_0002.v` (the two video outputs at 24 MHz, the 90-degree twin at 10,417 ps), the `TAU_DOCKPROBE` block in `core_game.vh` (tau_scanout_wide plus the probe replace the video outputs; the player keeps running), `tools/dockprobe_qsf_append.txt` (the shipped sleep bundle plus the two macros; `check-bundles` finds no dead macro), `package_dev_build.py --dock-probe` (one 640 x 360 16:9 scaler mode; refuses a bitstream whose manifest lacks the macros), `sim/tb_tau_dock_probe.v` (the picture through the real wide scanout: 400,000 clocks per frame, no late line, 30 pixels checked at points taken from the picture's description; two of my first expectations were wrong, not the RTL: the grey is 808080 and the diagonals cross grid lines), `rtl-lint` and the aggregate `test-rtl` list the new block. NOT done: any Quartus run (the new PLL outputs and the macro wiring have never been compiled), the package, the card install, the Dock run, options 1 to 3 beyond the plan.
+
+## B-1428 (2026-12-21): test A: map-only clean, test-picture generator pipelined before the full fit (branch rtl-0.9)
+
+Evidence: MAP (Quartus `apdt` job `fit-1797885345-dockprobe-map`, 13 min, succeeded; both video PLL outputs accepted at 24.000000 MHz; `tau_scanout_wide` line buffer inferred as dual-clock RAM) and BENCH (`make test-rtl-dock-probe` passes after the change). The map run compiled the generator as first written, with a modulo and a divide on the 100 MHz SDRAM clock, a timing risk; `tau_dock_probe.sv` now counts x mod 40 and x / 80 with x, finds the grid lines by comparison, and composes the pixel in a second stage. NOT done: the full fit, the package, the card install, the Dock run.
+
+## B-1429 (2026-12-21): test A full fit, timing met (branch rtl-0.9, commit 02c7df47)
+
+Evidence: FIT (Quartus `apdt` job `fit-1797890637-dockprobe-s1`, `tools/dockprobe_qsf_append.txt`, seed 1): ALMs 15,905, M10K 286, DSP 23, setup +0.242 ns, hold +0.091 ns, timing met; RBF SHA-256 `83238eb7c88da4a476cbbf92880359a9b1d957a7e435a93e2be83b8d06cf1aa1`. The first attempt (`fit-1797886205-dockprobe-s1`) was lost when the VM restarted during map (cause not known). Differences from the sleep-bundle fits (the video PLL outputs are 24 MHz, the video pins come from the test-picture path) mean this core is a test core only. NOT done: the card install and the Dock run.
+
+## B-1430 (2026-12-22): TAU DEV 266 (test A test picture) installed on the card (branch rtl-0.9)
+
+Evidence: CARD CHECK. `tools/install_dev_core.py --card /Volumes/Pock --yes` after the owner approved: 4 files copied and verified identical (bitstream, ROM, cold image, packs), card check against v0.8.0-dev.266 with 0 errors and 0 warnings, 5 catalog caches cleared, nothing removed, card ejected. Backup `work/card-backups/20261222-102620`. NOT done: the Dock and handheld run.
+
+## B-1431 (2026-12-22): test A on the handheld, screenshot matches the generator pixel for pixel (branch rtl-0.9)
+
+Evidence: HARDWARE (owner ran TAU DEV 266 undocked; Pocket screenshot `20261222_112445.png`, 640x360, compared in full with a model of `tau_dock_probe.sv`: maximum difference 0 in all 230,400 pixels). So the 24 MHz raster, the SDRAM-clock line buffer path and the wide scanout deliver every pixel correctly on real hardware. Scope: a screenshot holds the core's video output, not what the panel or the Dock shows after scaling. Test-pattern quirks, not display faults: the green ramp restarts at x=256 and the blue ramp at x=512, the grey ramp stops at light grey, and the diagonals are dotted. NOT done: the Dock (TV) run.
+
+## B-1432 (2026-12-22): docked flag (host command 00B2) reaches the firmware (branch rtl-0.9)
+
+Evidence: BENCH. `core_bridge_cmd.v` handles 00B2 (parameter bit 0) instead of answering "unknown command"; the flag crosses to `clk_sys` with two flip-flops and reads as `R_INPUT` bit 17. Always built (two flip-flops, no macro); an older bitstream reads 0, so firmware needs no capability probe. New `make test-rtl-bridge-docked` (real `core_bridge_cmd.v`; mutant without the assignment fails); `test-rtl-sync-block` checks the new synchroniser; rtc-cdc, font-soc, sleep-soc, gfx-status-soc, crossfeed-soc, dock-probe and `rtl-lint` pass. NOT done: the full `test-rtl`, any fit, any Pocket run; no firmware reads the bit yet. Not known: whether the Pocket sends 00B2 to a core started while already docked (the documentation only says "as the user inserts and removes").
+
+## B-1433 (2026-12-22): user-state file v1, firmware core and Mac reference (branch rtl-0.9)
+
+Evidence: HOST. New `fw2/cores/ustate_file_core.h` (the two-generation `tau-user.bin`: favorites, statistics, overflow, playlists) and `tools/user_state.py`, checked by `sim/test_p2_ustate_file.py` (in `make test-host`): 120 random commits byte-identical between C and Python; power cut at sampled writes leaves old or new; damaged bytes fall back to the older generation; unknown sections kept; newer version never written; 7 mutants fail, each on a check of its own subject. NOT done: the full `test-host`; the firmware does not include the file yet (no heap or ROM change); no Pocket run; Omega has not been told. Open for the owner: skip counts do not fit (spec section 9).
+
+## B-1434 (2026-12-22): favorites connected to the player; user-state status registers fixed (branch rtl-0.9)
+
+Evidence: BENCH and HOST. **Bug found and fixed:** the slot status registers added in B-1414 at `R_SLOT1`/`R_SLOT2` (MMIO 0xB0/0xB4) could not be read: `tau_soc.v` serves the PSRAM instruction-fetch counters at those offsets, and the probe window it forwards ends at 0xAC. No bench read them through `tau_soc`. They are removed; `R_PS_CFG` bits 31:29 now say: whole file loaded, a cache miss, a FIFO overflow (all 0 on a bitstream without the slot). **Player:** `fw2/transport/ustate.c` (cold code) reads the slot at boot when bit 31 is set; Select+A on Now Playing toggles a favorite for the playing track and a FAV tag shows it; nothing is written without the slot, for another library build or for a newer file. **Package:** `package_dev_build.py --user-state` (data slot 12, `tau-user.bin`, zeroed seed; needs a `TAU_USERSLOT` bitstream); `tau_compat.py` lists the file. Checks: psram-probe (new bits), psram-ifetch, pcm-ring-soc, rtl-lint pass; heap gap DIAG=0 18,272 B (baseline 18,112), DIAG=1 15,296 B (15,168): no limit had to be ignored. `make test-host`: the one failure is `baseline.py --check` (`dist` core.json and tau.json differ from `BASELINE.json`), which `main` fails too; the other tests were run with `make -i`, and `test_p2_new_meter.py`, which that flag breaks, passes on its own. NOT done: a fit with the fixed registers, any Pocket run (on today's bitstream the firmware sees no slot); no host test of the `ustate.c` glue or of Select+A; the time and audio effect of a save (64 KiB written) are not measured; the FAV tag is text, not the star glyph. Skips dropped from statistics (owner, 2026-12-22).
+
+## B-1435 (2026-12-22): user-state fit with favorites status bits and docked flag meets timing; TAU DEV 268 packaged (branch rtl-0.9)
+
+Evidence: FIT. `apdt` job `fit-1797964777-userfav-s1` (userslot bundle, seed 1, sources of `0b1a863c`): ALMs 15,931, M10K 287, DSP 23, setup +0.386 ns, hold +0.116 ns, timing met. RBF sha256 `61597bba269c79e6c5e743c362faa785199f9b159fbbf6411c088d9a06578c8c`. TAU DEV 268 (DIAG=1 firmware, `--user-state`) is packaged and passes `check_tau_package.py`. NOT done: card install, any Pocket run.
+
+## B-1436 (2026-12-22): TAU DEV 268 installed on the card (branch rtl-0.9)
+
+Evidence: HOST. Owner approved. `install_dev_core.py ... --card /Volumes/Pock --yes`: core files verified identical, `Saves/tau_dev/alfatreze.TAU DEV 268/tau-user.bin` created (131,072 zero bytes), card check 0 errors, catalog caches cleared, card ejected. Backup `work/card-backups/20261222-203109`. NOT done: any Pocket run (favorite, save at Quit, reload, audio during the save).
+
+## B-1437 (2026-12-22): a favorite is written back to the card by the Pocket (branch rtl-0.9)
+
+Evidence: HARDWARE (TAU DEV 268) and the card file read afterwards. Owner: Select+A on Now Playing showed the FAV tag, "worked as expected". `Saves/tau_dev/alfatreze.TAU DEV 268/tau-user.bin` (was 131,072 zero bytes) now parses: sequence 17, library build d9aef032, 1 favorite, all sections valid. So the slot loads, the firmware writes PSRAM, and the Pocket reads the file back. NOT shown by this: the tag surviving a restart as seen by the owner, audio behaviour during a save, any docked run.
+
+## B-1438 (2026-12-22): favorites work across a restart on the Pocket (branch rtl-0.9)
+
+Evidence: HARDWARE (TAU DEV 268, owner's report and screenshot `20261222_214740.png`: MP3 and FAV tags on Now Playing). The owner quit the core and the tag was there again; the tag then went away, read as the Select+A toggle removing it. NOT reported: any gap or click while saving. NOT run: a favorite after a library rebuild, several favorites, power-off without Quit, docked.
+
+## B-1439 (2026-12-22): Home row FAVORITES and the star mark (branch rtl-0.9)
+
+Evidence: HOST. Home gets a FAVORITES row (last, only when the user-state file is present): the favorites in library order, played, shuffled and restored as queue kind `BK_FAVS` = 8; an empty list says NOTHING HERE YET. The font's star (code 0x80, B-1423) replaces the "FAV" text on Now Playing and marks favorites in track lists. Firmware only: the B-1435 bitstream. Tests: `test_p2_browse.py` (new Home > Favorites case), `test_p2_library_names.py` (rows, order, queue, ids beyond the library), heap gap DIAG=0 18,192 B (baseline 18,112), DIAG=1 15,216 B (15,168). `make test-host`: only `baseline.py --check` (also on main) and `test_p2_new_meter.py` under `make -i` (passes alone). NOT done: any Pocket run of the list or the star; resume of a favorites queue after sleep; Select+X in the library.
+
+## B-1440 (2026-12-22): TAU DEV 269 installed on the card (branch rtl-0.9)
+
+Evidence: HOST. Owner approved. Core files verified identical, a zeroed `tau-user.bin` seed created, card check 0 errors, card ejected. Backup `work/card-backups/20261222-220229`. NOT done: any Pocket run of the Favorites list or the star.
+
+## B-1441 (2026-12-22): the star mark seen on the Pocket (branch rtl-0.9)
+
+Evidence: HARDWARE (TAU DEV 269, owner's screenshots `20261222_230300.png` and `20261222_230335.png`) and the card file read afterwards. A track list shows the star on four tracks and Now Playing shows it beside MP3; `tau-user.bin` holds 4 favorites (sequence 6), matching the four stars. NOT shown: the Home FAVORITES list, playing from it, removal and the list after it, persistence of this core's favorites across a restart as seen by the owner.
+
+## B-1442 (2026-12-22): the Home FAVORITES list on the Pocket (branch rtl-0.9)
+
+Evidence: HARDWARE (TAU DEV 269, owner's report). The list shows the four favorites. NOT reported: playing from it and Next staying inside it, removal, restart, sleep resume.
+
+## B-1443 (2026-12-22): play statistics on the device (branch rtl-0.9)
+
+Evidence: HOST. A track counts after 30 s or half its length of real playback (`fw2/cores/stats_core.h`); the file is written once when a play counts (with the listened seconds so far) and at a pause when 10 s or more are unwritten. Home gets MOST PLAYED and RECENT (50 each, kinds 9 and 10), About gets TRACKS PLAYED and LISTENED. Firmware only: the B-1435 bitstream. `test_p2_stats.py` drives the real `transport/ustate.c` with a scripted player and reads the file with `tools/user_state.py` (3 mutants caught). Heap gap DIAG=0 18,144 B (baseline 18,112), DIAG=1 15,168 B (15,168). Known limits: listened time of the last track after its count is lost at Quit unless it was paused; a seek back to the start after a play counted starts a new play; RECENT has day resolution. NOT done: any Pocket run; the duration of a write and whether it can be heard (the output ring holds about 1.1 s); power-off without Quit; Stats page and Reset.
+
+## B-1444 (2026-12-22): TAU DEV 270 installed on the card (branch rtl-0.9)
+
+Evidence: HOST. Owner approved. Core files verified identical, a zeroed `tau-user.bin` seed created, card check 0 errors, card ejected. Backup `work/card-backups/20261222-224319`. NOT done: any Pocket run of the statistics.
+
+## B-1445 (2026-12-23): Up next queue, X menu and QUEUE page (branch rtl-0.9)
+
+Evidence: HOST. Up to 256 tracks played before the queue goes on (`fw2/cores/upnext_core.h`, hooked into `queue_next`, so the gapless hand-over sees it); library: X on a track, album or playlist opens Play next / Add to queue / Favorite, Select+X toggles a favorite, L1 or R1 shows the QUEUE page (A play now, X remove, Select+Up/Down move, Select+X clear). Lost at power-off; an Up next track playing at sleep wakes on the queue's own track. `test_p2_upnext.py` runs the real `transport/browser.c` and the queue with key presses (3 mutants caught). On-chip RAM: 244 B more than B-1443's build (heap gap DIAG=0 17,840 B, DIAG=1 14,928 B; within the 512 B tolerance of the recorded 18,112 / 15,168, which is not changed; the rarely used steps are in cold memory). NOT done: any Pocket run (in particular the gapless hand-over into and out of Up next), a JTAG release-suite gate, the Help page line.
+
+## B-1446 (2026-12-23): TAU DEV 271 installed on the card (branch rtl-0.9)
+
+Evidence: CARD INSTALL ONLY, as reported by the session that ran it (Dev 0.8, after the owner approved it there); not yet run on a Pocket. All copies verified identical, nothing removed, `tau-user.bin` seeded at 131,072 bytes, card ejected. Backup `work/card-backups/20261223-105355` (seen on disk). Build of commit `3523e2de`.
+
+## B-1447 (2026-12-23): Crossfeed setting in the menu; fit bundle with the stage (branch rtl-0.9)
+
+Evidence: HOST. Settings > Audio > Crossfeed (Off / Light / Medium / Strong), saved in register-file word 2 bits 17-16; `fw2/cores/xfeed_core.h`, `sim/test_p2_xfeed.py` (also reads the two R_AUDIO_CFG lines of `tau_soc.v`). Found while doing it: the current bitstream (`userfav-s1`) does NOT contain the crossfeed (`TAU_CROSSFEED` was never in its macro bundle), so on it the row reads N/A and cannot be opened. New `tools/userslot_xfeed_qsf_append.txt` = the user-slot bundle plus `TAU_CROSSFEED`. Heap gap DIAG=0 17,760 B, DIAG=1 14,848 B (baseline unchanged). NOT done: any fit, any Pocket run.
+
+## B-1448 (2026-12-23): Track key format 1, player and computer versions (branch rtl-0.9)
+
+Evidence: HOST. Owner decision: Tau Alpha defines the track key and the plugin and Omega follow; no library index change. CRC-32 of the path under the library root (NFC, code page 437, A-Z lowered), plus 0x00 and the start sample for a cue track: `docs/specs/reference/TRACK_KEY.md`, `fw2/cores/trackkey_core.h`, `tools/track_key.py`, example vectors in `docs/research/track_key/`. `test_p2_trackkey.py` builds real indexes with `tools/tau_library.py`: the player's keys equal the computer's from the on-disk names (decomposed accents included) and cue times, and do not move when the library is rebuilt with more files; 3 mutants caught. NOT done: not yet called by the player (so no on-chip memory cost yet), not timed on a Pocket, nothing changed in the plugin or Omega.
+
+## B-1449 (2026-12-23): Track key widened to 48 bits, with a clash check (branch rtl-0.9)
+
+Evidence: HOST. Owner decision (32 bits gave about a 3 % chance of one pair at 16,384 tracks; 48 bits about 1 in 2 million). Key = FNV-1a 64 folded to 48 bits, 6 bytes stored (`TRACK_KEY.md`, still format 1: nothing had used the 32-bit one). `tk_resolve` never picks between two tracks with one key (`TK_AMBIGUOUS`), tested by narrowing the key to force clashes. The `SOVF` overflow records of `tau-user.bin` now hold the same key (10 bytes, 409 records instead of 512); the player has never written one, so existing files read the same. Playlist room falls to about 1,600 entries in all. NOT done: not yet called by the player, not timed on a Pocket (a resolve computes a key for every track of the library), plugin and Omega not changed.
+
+## B-1450 (2026-12-23): On-chip room for playlists; typing rules of the two keyboards (branch rtl-0.9)
+
+Evidence: HOST. `views_init` (runs once) and `mp3play_act` (key presses) moved to the cold image: heap gap DIAG=0 19,216 B, DIAG=1 16,320 B (before: 17,760 / 14,848; recorded baseline 18,112 / 15,168, not changed). Not measured on a Pocket: whether a button action feels any different. `fw2/cores/keyboard_core.h` (owner request): QWERTY grid and T9 multi-tap over one 31-character name; `test_p2_keyboard.py`, 3 mutants caught. The keyboards have no screen yet.
+
+## B-1451 (2026-12-23): User playlists, the saved format and its edits (branch rtl-0.9)
+
+Evidence: HOST. `fw2/cores/uplist_core.h` (create, rename, delete, add, remove, move, validation) and the `PLST` reference in `tools/user_state.py`; `test_p2_uplist.py`: 600 random edits give the same bytes on both sides, limits held, 3 mutants caught. NOT done: the player does not use it yet.
+
+## B-1452 (2026-12-23): User playlists on the screens, with two keyboards (branch rtl-0.9)
+
+Evidence: HOST. PLAYLISTS lists, create, rename, delete, add, remove, reorder and play in the player; names typed on a grid or a T9 keypad (Select switches). Details and what differs from the draft: PLAYLISTS_EDIT_SPEC section 6. `test_p2_playlists.py` (real `library.c` + `browser.c` driven by key presses, a rebuilt index that renumbers every track included) PASSED; keyboard layouts checked from a computer drawing with stand-in colours. Heap diag0 19,120 B, diag1 16,208 B. NOT run on a Pocket; "Save the queue as a playlist" not built.
+
+## B-1453 (2026-12-23): Save the queue as a playlist (branch rtl-0.9)
+
+Evidence: HOST. Y on the Up next page names and saves the Up next list, or the play queue when nothing is queued up. `test_p2_playlists.py` PASSED. NOT run on a Pocket.
+
+## B-1454 (2026-12-23): Lyrics, the file and its reference writer and reader (branch rtl-0.9)
+
+Evidence: HOST. `tau-lyrics.bin` version 1 (`docs/specs/reference/LYRICS_FILE.md`), one file for the whole library keyed by track key; writer `tools/tau_lyrics.py` (.lrc, .txt, MP3 USLT, FLAC comments), reader `fw2/cores/lyrics_core.h`. `test_p2_lyrics.py` PASSED (3 mutants caught). NOT done: the player does not load or show it yet; not tried on a real music library.
+
+## B-1455 (2026-12-23): Fix, statistics, Up next and playlist buffers overlapped the meter presets in PSRAM (branch rtl-0.9)
+
+Evidence: SOURCE and HOST. The buffers added on this branch at 0xA4550000..0xA4555258 sat inside the METR region (`PSRAM_METR` 0x24550000, 64 KiB; the meter presets of `tau-assets.bin`), so using MOST PLAYED / RECENT, Up next or playlists could corrupt meter presets until restart, and the reverse. Moved to 0xA4570000..; new `sim/test_p2_psram_map.py` fails on any overlap or unlisted address. Affected DEV builds: 270 to 273 (271 was installed). Released 0.8.0 is not affected (main has none of these buffers). NOT run on a Pocket.
+
+## B-1456 (2026-12-23): LYRICS meter shows the words of the playing track (branch rtl-0.9)
+
+Evidence: host tests and firmware builds only; NOT run on a Pocket.
+
+- New meter LYRICS (slot 7, manifest index 19, tag LYR), one setting ALIGN. The line being sung is highlighted and centred; `.lrc` words follow the time, plain words move evenly with the track; with no words the title and artist show.
+- The words come from `tau-lyrics.bin` in the library folder (`tools/tau_lyrics.py`), read once per track and only while the meter is on screen (`fw2/ui/lyrics_host.c`, PSRAM 0xA4576000). Pack ABI 1.3 adds `lyric(row, maxw, out, cap)`.
+- Eight shipped meters is now the limit (the statistics rows). Found while testing: the firmware used slot 7 for "not a shipped meter", which would have given other meters the LYRICS preset folder; now SHIPPED_METERS_N, with the statistics row clamped.
+- Removed the scaffold's stale seven-meter refusal. Tests updated for eight meters; test_p2_lyrics covers wrapping and row numbering (4 mutants).
+- Heap: diag0 19088 B, diag1 16176 B (floors 18112, 15168).
+- Not run: a Pocket; card reads of the words while music plays (they pause the stream for the read, as the other sidecar reads do).
+
+## B-1457 (2026-12-23): DEV 274 installed on the card, with an empty lyrics file
+
+Evidence: card write verified by hash and by the release card check; NOT run on a Pocket.
+
+- `tools/install_dev_core.py` installed alfatreze.TAU DEV 274 (firmware, bitstream and packs verified identical; 0 errors, 0 warnings), removed nothing and ejected. A zeroed `tau-user.bin` seed was created.
+- `tools/tau_lyrics.py build` wrote `Assets/tau/common/tau-lyrics.bin`: 272 tracks, 0 with lyrics (no `.lrc`, `.txt` or tags found), 34 cue tracks skipped, 16 bytes. The LYRICS meter will show title and artist only.
+
+## B-1458 (2026-12-23): placeholder lyrics on the card for testing the LYRICS meter
+
+Evidence: card write; `tau_lyrics.py dump` lists both entries; NOT run on a Pocket.
+
+- Added two made-up `.lrc` files (48 lines, one every 5 s, with a long line, accented text and an empty line) next to Daft Punk, Random Access Memories tracks 01 and 02, and rebuilt `tau-lyrics.bin` (2 timed of 272 tracks, 4034 bytes). Card ejected. Delete the two `.lrc` files and rebuild to undo.
+
+## B-1459 (2026-12-23): LYRICS lost the last letter of a full-width row on DEV 274
+
+Evidence: the fault is PRODUCT-HARDWARE-OBSERVED (owner's DEV 274 screenshot: "line tha"); the fix is host tests and builds only, NOT run on a Pocket.
+
+- `gfx_text` draws no glyph that starts in the last 16 px; the meter wrapped to 8 px short of the box, so a centred 49-character row dropped its last letter. It now wraps to 16 px short; SDK copy regenerated; test_p2_lyrics holds it.
+- Same screenshots: timed highlighting at 0:15, 0:40 and 3:25, wrapping, accented letters and the LEFT setting all showed as expected on DEV 274. Scrolling smoothness, the track without words and audio hiccups are not shown by screenshots.
+
+## B-1460 (2026-12-23): theme style mocks for goal 9.8, for the owner to choose
+
+Evidence: design mocks only (computer renders, not the Pocket font); no code change.
+
+- Four candidate styles (TAU, OCEAN, EMBER, MONO LCD), dark and light, six accents each, in `docs/specs/features/settings-ui/img/theme_style_mocks_2026-12-23.png`. Every accent and text role shown is at least 4.5:1 against its background after RGB565 rounding.
+
+## B-1461 (2026-12-23): full theme set proposed from every Pocket edition (goal 9.8)
+
+Evidence: design mocks and computed colour checks only; no firmware change, nothing run on a Pocket.
+
+- 18 themes with a variable number of paired accents; rules and data in `tools/theme_set_mocks.py`, recorded in the theme spec section 7. Replaces the four-style proposal of B-1460.
+
+## B-1462 (2026-12-23): DMG theme added to the proposed set (owner request)
+
+Evidence: design mock and computed checks only.
+
+- A nineteenth theme inspired by the original Game Boy's four greens, with the console's magenta and blue as the other two accents.
+
+## B-1463 (2026-12-23): DMG reworked and CLASSIC GB added (owner request)
+
+Evidence: design mocks and computed checks only.
+
+- DMG uses a crisper four-shade palette with a clearer sung line; CLASSIC GB follows the original screen's muted olive and uses lower contrast floors (accents and dim 3:1, VU zones 2.4:1; monochrome, so no red).
+
+## B-1464 (2026-12-23): theme set reworked after an Opus review
+
+Evidence: design mocks and computed checks only; no firmware change, nothing run on a Pocket.
+
+- The review found the checks could not fail, a footer role the player does not draw, a sung lyric line indistinct from the dim lines, text-coloured default accents, near-duplicate themes and a GREY that was not low contrast.
+- The generator now exits 1 on a broken rule and checks those; data reworked (20 themes, 75 paired accents); mocks show the footer, a selected row, a fixed colour map and the new sung-line style. Firmware tasks recorded in the theme spec section 7.
+
+## B-1465 (2026-12-23): GREY is greys only; CLEAR redrawn as a clear shell over a circuit board (owner)
+
+Evidence: design mocks and computed checks only.
+
+- GREY accents, VU zones and clip cell are greys. CLEAR is a green circuit board in dark mode and frosted white with a board-green footer in light mode, so the two no longer look alike.
+
+## B-1466 (2026-12-23): theme decisions recorded (D-R06); YELLOW opens on black in light mode
+
+Evidence: design mocks and computed checks only.
+
+## B-1467 (2026-12-23): the 20 themes are built into the player (D-R06, D-T themes phase 1)
+
+Evidence: host tests and firmware builds only; nothing run on a Pocket, nothing written to the card.
+
+- Each theme is a few seed colours per mode plus its accents (`themes/set/builtin.json` -> `tools/theme_set.py` -> `fw2/cores/theme_seeds.h`); `fw2/cores/theme_gen_core.h` derives every drawn colour with contrast enforced, and the checks run that same code. All 20 themes, 74 accent pairs pass.
+- Settings > Appearance: THEME lists all themes, ACCENT lists the selected theme's own; L1/R1 steps the accents. Choosing a theme opens on its first accent. Both polarities keep the same accent position.
+- Saved settings: accent and theme moved to unused bits 15-24 of word 1, so a pre-0.9 colour or theme is not reread as something else (the old choice is dropped, D-R06). The staged migration captures for Omega were regenerated.
+- Card theme files (THEM) unchanged in size and meaning; `tools/gen_themes.py` now only covers them. `test_palette_source.py` removed with the 19-colour list.
+- Not yet: footer colour roles, lyrics sung line, dark window for fixed colour maps, clip colour in meters, on-device theme editor.
+
+## B-1468 (2026-12-23): themes phase 2, colour roles in the player and meters
+
+Evidence: host tests and firmware builds only (DIAG 0/1 heap gap 20144 / 17232 B, floors 18112 / 15168); nothing run on a Pocket.
+
+- Bottom bar uses the theme's footer roles. The sung lyric line is drawn in the text colour with an accent marker.
+- Fixed-colour waterfall and VU windows stay dark on light backgrounds; the sound map clip cell uses the theme's clip colour. Meter previews and the SDK copies rebuilt.
+- Still open: the on-device theme editor.
+
+## B-1469 (2026-12-23): on-device theme editor, goal 9.8 phase 3 (branch rtl-0.9)
+
+Evidence: host tests, computer renders and firmware builds only (DIAG 0/1 heap gap 19600 / 16688 B, floors 18112 / 15168); nothing run on a Pocket, nothing written to the card.
+
+- Settings > Appearance > MY THEMES: up to eight user themes, perceptual colour grid with REFINE, accents managed on a strip, colours used as picked with a readable version offered (owner's design choices). Stored as `UTHM` in `tau-user.bin`.
+- `helios_core.h` region limit raised from 16 to 20. The on-screen keyboard is shared with the library (`keyboard_draw_kb`). Meter previews and SDK copies rebuilt.
+- Not checked: how long a picker redraw takes from the cold code, the colours on the Pocket screen, saving across a restart, a core without the user-state slot.
+
+## B-1470 (2026-12-23): Japanese and Chinese, player side of the glyph drawing (branch rtl-0.9)
+
+Evidence: host tests over a simulated screen, and firmware builds; nothing run on a Pocket. No screen uses it yet.
+
+- `fw2/cores/glyphpack_core.h` reads the `TGLP` pack (CRC checked) and decodes UTF-8; `fw2/gfx/cjk.c` keeps drawn glyphs in 190 off-screen cells and colours them with the engine's palette blit, so no new hardware is needed for text (`gfx_cblit_stash` added).
+- Still to do: a pack in `tau-assets.bin` and its loader, the language setting, the UI string tables, a Pocket check of speed and legibility.
+
+## B-1471 (2026-12-23): fullscreen view shows where a seek starts and lands (owner)
+
+Evidence: owner-approved drawing, host tests and firmware builds; nothing run on a Pocket.
+
+- While seeking: a white, taller marker on the target, the stretch between the playing position and the target dimmed (as on Now Playing), and the times in place of the title line. The bar keeps its 2 px.
+
+## B-1472 (2026-12-24): TAU DEV 275 installed on the card; crossfeed fit queued (branch rtl-0.9)
+
+Evidence: card write verified by hash and by the card check; FIT queued, not finished; NOT run on a Pocket.
+
+- `tools/install_dev_core.py` installed alfatreze.TAU DEV 275 (themes and editor, fullscreen seek; bitstream `userfav-s1`, DIAG=1 firmware) after the owner approved it: 0 errors, 0 warnings, nothing removed, `tau-user.bin` seeded, ejected. Backup `work/card-backups/20261224-000117`.
+- `apdt` job `fit-1798068276-userslot-xfeed-s1` (`tools/userslot_xfeed_qsf_append.txt`, seed 1, sources of `7af13aa5`) queued behind another job.
+
+## B-1473 (2026-12-24): Japanese and Chinese menu text, language file format and reader (branch rtl-0.9)
+
+Evidence: HOST and a picture drawn on the Mac; nothing run on a Pocket, no screen uses it yet.
+
+- `strings/ja.tsv`, `strings/zh.tsv`: 52 menu strings each, keyed by the English text in the firmware. DRAFT: not reviewed by a native reader.
+- `tools/gen_strings.py` builds `tau-lang-XX.bin` (strings plus glyph pack); `fw2/cores/lang_core.h` reads it, English for anything missing or a damaged file; `sim/test_p2_lang.py`.
+- Differs from LOCALIZATION_SPEC: strings are keyed by a hash of the English text, not by numbered ids (no code renumbering; a reworded English string falls back to English and the test catches it).
+- The preview used the Simplified Chinese Noto file found inside an installed application, for Japanese too; nothing from it is in the repository. The shipped Japanese file needs the Japanese-region font.
+- NOT done: loading the file from the card, the language setting, drawing the menus with it, the other screens.
+
+## B-1474 (2026-12-24): covers in theme shades; CJK characters no longer cut off (owner, branch rtl-0.9)
+
+Evidence: host tests and firmware builds; nothing run on a Pocket.
+
+- A theme can redraw album covers in its own shades: only the cover's 256 palette entries change at load (`fw2/cores/artrecolor_core.h`, `sim/test_p2_artrecolor.py`). On by default for DMG and CLASSIC GB (four flat shades); elsewhere off; the theme editor has RECOLOR COVERS (smooth, or four shades in a copy of a handheld theme).
+- `tools/tau_glyphpack.py` placed glyphs too low in the 16 x 16 cell and cut the bottom off 162 of 163 menu characters; all glyphs now share one baseline (row 14).
+- Theme editor rows are 21 px (was 22) to fit the new row.
+
+## B-1475 (2026-12-24): menu language setting; the Settings menu drawn in Japanese or Chinese (branch rtl-0.9)
+
+Evidence: host tests and firmware builds; nothing run on a Pocket; no language file is on the card yet.
+
+- Settings > Appearance > LANGUAGE (English, Japanese, Chinese), saved in register-file word 2 bits 19-18.
+- `fw2/ui/lang.c` reads `tau-lang-ja.bin` / `tau-lang-zh.bin` from the library folder into PSRAM 0xA4580000 (128 KiB) when the menu is first drawn in that language; without the file the menu stays English.
+- Only the Settings menu is drawn translated. The METERS list, theme editor, browser, Now Playing, Help and About are still English.
+- Heap: diag0 19248 B, diag1 16288 B (floors 18112, 15168).
+- Not run: the card read on a Pocket, drawing on real hardware, the packaging of the two language files.
+
+## B-1476 (2026-12-24): theme editor in Japanese and Chinese; Noto licence recorded (branch rtl-0.9)
+
+Evidence: host tests and firmware builds; nothing run on a Pocket.
+
+- The theme editor's titles, rows, values and hints go through `ui/lang.c`; 29 more strings per language (DRAFT, not reviewed by a native reader). The name keyboard is still English.
+- Noto Sans CJK (OFL 1.1): `third_party/font/OFL-NotoSansCJK.txt` and an ATTRIBUTIONS row. Source: the notofonts/noto-cjk repository, `Sans/OTF/Japanese/NotoSansCJKjp-Regular.otf`, SHA-256 starts 68a3fc98800b2a27, downloaded with the owner's approval to the main checkout's ignored `work/fonts/`.
+- Language files built into `work/lang/` (not committed). Both use the Japanese-region font, so the Chinese file draws some characters the Japanese way; a Simplified-region font is still needed for release.
+- The licence text must also ship with any release that carries the language files (not yet in the packager).
+
+## B-1477 (2026-12-24): crossfeed bitstream meets timing; TAU DEV 276 packaged (branch rtl-0.9)
+
+Evidence: FIT and HOST; not installed, not run on a Pocket.
+
+- `apdt` job `fit-1798068276-userslot-xfeed-s1` (`tools/userslot_xfeed_qsf_append.txt`, seed 1, RTL of `7af13aa5`, unchanged since): ALMs 16,330 / 18,480 (88 %), M10K 287 / 308, DSP 32, lowest slack +0.114 ns, setup +0.327 ns, timing met. RBF SHA-256 `e38a51c397805b43c011e41fffe3d21dbc3408a20612a3213a92a3132e55ebab`, `work/userslot-xfeed-s1/`. The only macro added over `userfav-s1` is `TAU_CROSSFEED`.
+- TAU DEV 276 (firmware of `14de3d8b`, DIAG=1, user-state slot) packaged; `check_tau_package.py` passes; install dry run adds it and removes nothing.
+
+## B-1478 (2026-12-24): TAU DEV 276 installed with the Japanese and Chinese language files (branch rtl-0.9)
+
+Evidence: CARD (files written and SHA-256 verified); not run on a Pocket.
+
+- Owner approved. `install_dev_core.py` with `--stage`: DEV 276 added, nothing removed; `tau-lang-ja.bin` and `tau-lang-zh.bin` placed in `Assets/tau/common`.
+- Card check against v0.8.0-dev.276: 0 errors, 0 warnings. Catalog caches deleted (backed up first), card ejected. Backup `work/card-backups/20261224-083621`.
+
+## B-1479 (2026-12-24): crossfeed was silent in normal playback; fixed in RTL (branch rtl-0.9)
+
+Evidence: SOC-IN-THE-LOOP (real VexRiscv, iverilog), red before and green after; owner report on TAU DEV 276 (nothing heard with crossfeed on). NOT fitted, NOT run on a Pocket.
+
+- Cause: in live-resampler mode the tick came from `cymo_done`, a held flag nothing acknowledges; the delay reloaded every clock, the block never ran and every preset output zero.
+- Fix (`tau_soc.v`): tick on the fall of `cymo_busy`. `tb_crossfeed_soc` gained CYMO=1 (with and without Halcyon): 0,0 before, the model values after.
+- On DEV 276: keep Crossfeed OFF (a Halcyon preset or CYMO RESAMPLER off would also give it a tick; not tried on a Pocket).
+
+## B-1480 (2026-12-24): owner fixes from TAU DEV 276: seek marker, native language names, accent swatches, My Themes row (branch rtl-0.9)
+
+Evidence: HOST; not run on a Pocket.
+
+- Fullscreen seek: the marker stays 8 px (it grew to 14 px).
+- Language list: ENGLISH, 日本語, 中文. The five CJK glyphs are built in (`tools/gen_lang_names.py` -> `fw2/generated/lang_names.h`, 696 bytes, OFL-1.1), so they read before any language file loads; the three rows left `strings/ja.tsv`, `zh.tsv`.
+- ACCENT: a swatch of the colour on its Appearance row and on every row of its list (a ring when highlighted).
+- Appearance order: THEME, ACCENT, MY THEMES, then the rest (read from the owner: "my themes should be after themes and accent").
+
+## B-1481 (2026-12-24): localization complete: every screen, twelve languages (branch rtl-0.9)
+
+Evidence: HOST (tests, build); NOT run on a Pocket; translations are drafts by a model, not reviewed by native readers.
+
+- Built-in strings are translated inside `gfx_text` / `gfx_text_width` (`gfx_tr`, set by `ui/lang.c`; only literals in the image are looked up, so tags and file names never are). CJK travels as two-byte codes (`gfx_wide`, `gfx/cjk.c`); the UTF-8 text path left the firmware.
+- Languages: ja zh fr de es it pt nl sv da no fi (`strings/*.tsv`, complete against `strings/limits.txt`, the width of every place). Setting widened to 4 bits (word 2, bits 18-21).
+- Japanese/Chinese: the FONT row and About show NOTO SANS. Chinese uses Noto Sans CJK SC (owner approved the download; `work/fonts/noto-sc/`).
+- Release: `tools/build_lang.py`; `make_release.py` puts the files and the OFL text in `Assets/tau/common/`. Diagnostics pages (Info, Check, Report), accent and theme names stay English.
+
+## B-1482 (2026-12-24): fixes from a three-part Opus review of rtl-0.9
+
+Evidence: HOST and SIM; NOT run on a Pocket; the RTL fixes are not in any bitstream yet.
+
+- Slot RTL (data loss): a prefetch could outlive the start of the Quit read-out (whole file BADBAD01); the slot was only readable in CPU reset (sleep); a second read-out damaged bank A; the "loaded" flag wrapped. Fixed with benches that fail on the old code.
+- Saved data: a rebuilt index now writes favorites and plays to overflow records and says SYNC WITH TAU OMEGA; a theme saved with no library no longer binds build 0; playlists leave room for themes; unfavorite inside FAVORITES, A in MOST/RECENT, deleting the playing playlist and long-playlist reordering fixed; Up next comes first during cue albums.
+- Release: data slot 12 is in the release with no seed file (parameters 0x22; the firmware sets the size entry, as for slot 11, UNVERIFIED for 128 KiB on hardware); language files have a layout role.
+- Language: translations measured with the widest font (135 shortened by a model, not natively reviewed); retries bounded; fallback screens translated; LIGHT/MILD split.
+- Not covered by a new test: overflow records from the player, the playlist in-place edits, the language retry.
+
+## B-1483 (2026-12-24): FPGA fit with the B-1482 slot fixes
+
+Evidence: FIT-ONLY; NOT packaged, NOT run on a Pocket.
+
+- Job `fit-1798124178-userslot-xfeed3`, `tools/userslot_xfeed_qsf_append.txt`, seed 1, source of 88731521; succeeded, pulled to `work/userslot-xfeed3-s1/`.
+- Timing: 92 entries, none negative (worst setup +0.620 ns, worst hold +0.081 ns). ALMs 16,326 of 18,480 (88%), M10K 287 of 308.
+- Still open: package, card test of the slot fixes and crossfeed, a second seed before release.
+
+## B-1484 (2026-12-24): TAU DEV 277 packaged; install dry run only (branch rtl-0.9)
+
+Evidence: HOST; NOT installed, NOT run on a Pocket.
+
+- Bitstream of B-1483, DIAG=1 firmware of 3f2e609b, user-state slot with a zeroed seed; package and firmware/bitstream checks pass.
+- Dry run: adds the core, removes nothing, stages the twelve language files and their licence into `Assets/tau/common` (ja and zh replaced, old ones backed up).
+
+## B-1485 (2026-12-24): TAU DEV 277 installed on the card (branch rtl-0.9)
+
+Evidence: INSTALL (HOST); the Pocket run is NOT done.
+
+- Owner approved. `install_dev_core.py --card /Volumes/Pock --stage`: DEV 277 added, nothing removed, `tau-user.bin` seeded, 13 language files placed, 0 errors, 0 warnings, ejected. Backup `work/card-backups/20261224-171926`.
+- To check: crossfeed on headphones, favorites across Quit and sleep, languages for cut-off text.
+
+## B-1486 (2026-12-24): owner's first run of TAU DEV 277
+
+Evidence: PRODUCT-HARDWARE-OBSERVED (owner report on a Pocket).
+
+- Owner: "seems fine". Which of the favorites, sleep and language checks were run was not stated, so none of them is confirmed.
+- Crossfeed tried on headphones: a very small glitch when switching it, and no difference the owner could hear. Its effect is NOT confirmed; next, a tone in the left channel only (OFF must leave the right ear silent, STRONG must not).
+
+## B-1487 (2026-12-24): mocks for the library page and the theme and meter grids (branch rtl-0.9)
+
+Evidence: DESIGN ONLY; no firmware changed.
+
+- Owner asked for the playing album or playlist as the first library row (own look, tiny cover), a better organised library, and grid views for themes and meters.
+- `tools/library_grid_mocks.py` draws `docs/specs/features/library/img/library_mocks_2026-12-24.png` and `grid_mocks_2026-12-24.png`; the owner's choice is open.
+
+## B-1488 (2026-12-24): the library's new layout and picture grids for themes and meters (branch rtl-0.9)
+
+Evidence: HOST-ONLY (host tests, both firmware builds, and pictures of the player's own screen code in a software model of the drawing engine). NOT run on a Pocket; firmware only, no FPGA change.
+
+- Library home, the owner's layout A: a NOW PLAYING row (or PAUSED) on top with a small cover, the album or playlist and the track's place in it; A opens that list on the playing track. Below it three groups with icons and
+  counts: FAVORITES, PLAYLISTS, RECENT, MOST PLAYED; ARTISTS, ALBUMS, ALL TRACKS; SHUFFLE ALL. An opened album shows its artist, year, tracks and length; lists show lengths or counts and mark the playing track.
+- The "UP DOWN MOVE ... X MENU" line is gone; one hint line is left (the Up next page keeps two).
+- THEME and METERS open as a grid, three across, with one highlight for both; Y switches to the list (not kept across restarts), X on a theme picks it and opens its accents. In a grid Left and Right move the cursor, only B goes back.
+- The small cover is a 42 x 42 average made while the cover loads (`fw2/art/art.c`). Opening the library loads the playing track's cover when another one is held (about 150 ms, not while the player is short of time).
+- New pictures for VU MASTER, LAYERED WAVE and LYRICS. All 12 language files have the new texts (machine translation, no native review) and must be copied again.
+- Found by the new test before any build was installed: a cover whose height does not end on a group of three rows left a black line at the bottom of the small cover.
+- Pictures: `docs/specs/features/library/img/library_built_2026-12-24.png` and `grid_built_2026-12-24.png`. They come from the screen preview of main (`tools/screens`) with stand-ins for the 0.9 functions, kept in the git-ignored
+  `work/screens`; the committed preview needs the same additions when main and rtl-0.9 are merged.
+- To check on a Pocket: a glitch in the sound when the library loads a cover, the speed of the two grids, the star glyph.
+
+## B-1489 (2026-12-24): DEV 278 installed, with a left-ear-only track for the crossfeed (branch rtl-0.9)
+
+Evidence: HOST-ONLY (package, card copy verified by SHA-256). DEV 278 has NOT been run on a Pocket yet.
+
+- DEV 278 = firmware fe8f678f (B-1488) with the bitstream of DEV 277 (no new fit). Installed on the card Pock at the owner's request with the 12 language files; backup `work/card-backups/20261224-183002`.
+- Test track `ZZ Tau Test/01 Left Ear Only.flac`: two minutes, 300 and 600 Hz in the left channel, the right channel silent (checked after encoding). Expected: OFF leaves the right ear silent, STRONG puts the tone there more quietly.
+- The shared library index was rebuilt with `tools/tau_library.py` (first proven to reproduce the card's old index byte for byte): one track more, no existing track id moved. The index has a new build id, so favorites and
+  statistics kept by DEV 277 and older ask for a sync with Tau Omega; DEV 278 starts with its own empty file.
+
+## B-1490 (2026-12-24): DEV 278 on a Pocket: crossfeed confirmed, library approved (branch rtl-0.9)
+
+Evidence: PRODUCT-HARDWARE-OBSERVED (owner report on a Pocket, four screenshots, the save file read back from the card).
+
+- Crossfeed CONFIRMED by the owner with the left-ear-only track of B-1489. This closes the open effect check of B-1486.
+- Library: "perfect" (owner). The screenshots show the NOW PLAYING row with the small cover, the counts, a playlist opened on its playing track, and the favorites star. "Everything else working as expected" covers the list handed over
+  (cover load, grid speed, favorites after Quit and after sleep); the owner did not report on each one separately.
+- The save file on the card is sound after the session: 1 favorite, 319 s listened, 4 tracks played, bound to the new index.
+- Seen in the screenshots: a long playlist name is cut after 31 characters although the row has room for more.
+
+## B-1491 (2026-12-24): favorites and statistics follow a rebuilt library (branch rtl-0.9 and the Pocket Sync plugin)
+
+Evidence: HOST-ONLY. No moved file has been loaded by a Pocket, and the plugin has not been run in Pocket Sync itself.
+
+- Found while checking what the plugin needs for 0.9: every rebuild changes the build id, so the player sets the favorites and statistics aside; no tool could move them, and once the old index is gone they cannot be matched.
+- The rule: `USER_STATE_FILE_SPEC.md` section 11; reference `rebase` in `tools/user_state.py`; example files `docs/research/user_state/`; `sim/test_p2_ustate_rebase.py` (40 random libraries against a model, the firmware's
+  own reader on each result, refusals, the 300-record limit).
+- Plugin commit 7c90b0e (repository tau-alpha-pocket-sync, branch `claude/nostalgic-almeida-135dcb`, not merged, not released): Rebuild copies the files and the old index off the card, then moves every core's file; Check reports
+  `tau-user.bin`, missing menu languages and the lyrics file. 50 core tests, 5 key and 1 index comparison, 19 + 2 with the compiled plugin.
+- Copies of the owner's real files of DEV 274 to 277 came out the same from both programs (nothing written to the card).
+- Release order: the plugin (and a Tau Omega with the same rule) must be out before TAU 0.9. Tau Omega has not been told yet.
 
 ## B-1492 (2026-12-25): a white fill after a copy came out in the wrong colour: fixed on main and rtl-0.9
 
@@ -17851,7 +18290,316 @@ Evidence: **host**. `sim/test_screens_preview.py` is part of `test-host` (and so
 - **Host suites, both branches:** no failure caused by the fix. `tools/player2/baseline.py --check` fails on both, as before this change (dist JSON files). On main the preview test flagged the gear until it was told of the fault in the capture; the capture itself is unchanged and `screens.wasm` is rebuilt.
 - **Not run on a Pocket:** no build with the fix has been installed. To check: meter list in light mode, the gear of the selected row must be white; on 0.9 also SUPREME light.
 
-## B-1510 (2026-12-25): website: add music in the browser, and a live page for what 0.9 brings
+## B-1493 (2026-12-25): long playlist names (branch rtl-0.9)
+
+Evidence: host tests, both firmware builds, preview pictures. Not on a Pocket.
+
+- Corrects B-1490: the name was not cut by the NOW PLAYING row but by the index builder, which kept 31 characters of a playlist name (titles keep 63). `tools/tau_library.py` now keeps 63.
+- Player: the heading holds 43 characters (was 27), and a name that does not fit its place ends in ".." (`text_cut` in `fw2/ui/browser_view.c`). Names of playlists made on the Pocket stay at 31 (`PLST` format).
+- Heap gap 18,192 / 15,392 B (baseline 18,112 / 15,168). Needs a rebuilt index on the card to show.
+- Tau Omega's `tau-core` (also used by the Pocket Sync plugin) has the same 31; asked in interop message 039. Until then a rebuild by either cuts the names again and gives another build id than our tool.
+
+## B-1494 (2026-12-25): theme file document corrected for 0.9 (branch rtl-0.9)
+
+Evidence: SOURCE-ONLY (read from `fw2/ui/theme.c`, `theme_file.c`, `theme_gen_core.h`, `settings_core.h`); documents only, no code changed.
+
+- `docs/specs/reference/THEME_FILE_FORMAT.md` still said a card theme takes the user's accent and a gradient background. In 0.9 the accent is the theme's `splash_bar`, the background is flat, the footer uses `surface`, and 20 built-in names
+  are taken. The file's bytes did not change.
+- Sent to Tau Omega as message 040, with the moved theme and accent settings (same layout number 2 as 0.8, so the words alone do not tell the two apart).
+- Open here: `tools/tau_assets.py` still checks themes with the 0.8 rules.
+
+## B-1495 (2026-12-25): lyrics example files, theme checks for 0.9, and a trial 0.9.0 package through Tau Omega (branch rtl-0.9)
+
+Evidence: HOST-ONLY. Nothing here has run on a Pocket.
+
+- **Lyrics example files:** `docs/research/lyrics/` (20 tracks, lyrics in every form the writer reads) and the `tau-lyrics.bin` that must come out; made by `tools/make_lyrics_examples.py`, held by `sim/test_p2_lyrics.py`. The Pocket Sync plugin
+  now writes this file too and gives the same bytes; its playlist names keep 63 characters (B-1493) without waiting for Tau Omega. Plugin not released, not tried in Pocket Sync.
+- **`tools/tau_assets.py`** checks a card theme for 0.9 as well as 0.8 (closes the open point of B-1494). Its accent equals the player's `tg_fit` for 4,258 of 5,000 random pairs; the ones looked at were one step off (whole-number contrast in the player).
+- **Trial release package:** `make_release.py --player2 --release v0.9.0` in a scratch clone (bitstream of DEV 277, not a release, thrown away): both zips built and passed its checks, 88 files each.
+- **Tau Omega v0.6.8 and `main` (38db19a), command-line builds from copies of their source, on a folder that stands for a card:** 0.8.0 installed, updated to that 0.9.0: no refusal, 86 files byte-identical, `tau-user.bin` unchanged,
+  a present `tau-lyrics.bin` unchanged; library refresh leaves language and lyrics files; the removal plan names no `Saves/` file. This answers message 038 R-5. Not run: the app's own screens, a real card.
+- Asked of Tau Omega in message 041: write the lyrics file, edit favorites and playlists, know the LYRICS meter.
+
+## B-1496 (2026-12-25): Tau Omega's favorites move, checked with the trial 0.9.0 package (branch rtl-0.9)
+
+Evidence: HOST-ONLY (command-line builds of `release/v0.6.9` 6bd2563 and `main` eaf6e35 from copies of their source, a folder that stands for a card). Tau Omega's reply is its message 029; 0.6.9 is not published.
+
+- TAU 0.8.0 installed, updated to the trial 0.9.0, a 20-track library with a `tau-user.bin` holding favorites, plays, a playlist and a theme section; one track removed, one added, library refreshed: **the file comes out byte for byte as `tools/user_state.py rebase` writes it**
+  (16 moved, 1 set aside), a second refresh changes nothing, removing the core keeps the file. Same result in both channels.
+- 0.6.9 as built does not have message 039 (it still cuts playlist names at 31 characters) or 040. Message 041 asks for both, and the lyrics file, before 0.6.9 is published.
+- The trial packages are in `work/trial-0.9.0/` (not in git). `min_omega` stays as it is until Tau Omega says 0.6.9 is published.
+
+## B-1497 (2026-12-25): the rule and examples for editing favorites and playlists on a computer, and a lab drop with LYRICS (branch rtl-0.9)
+
+Evidence: HOST-ONLY. No edited file has been on a Pocket.
+
+- **Owner, 2026-12-25:** editing favorites and playlists and the LYRICS meter belong in Tau Omega 0.6.9, both channels, before TAU 0.9; the Pocket Sync plugin gets the edits too.
+- **`USER_STATE_FILE_SPEC.md` section 12** says how to edit; `docs/research/user_state/edits/` has thirteen edits in a row with the SHA-256 after each (`tools/make_user_edit_examples.py`). `sim/test_p2_ustate_rebase.py` replays them
+  through the player's own C writer (`ustate_file_core.h`): the same bytes for the twelve it can do (a restore is a computer's operation), and its reader takes the last file.
+- **Corrected:** section 10 gave 10,156 bytes as the playlist limit. That is what a reader accepts; an edit stops at 9,420, as the player and `tools/user_state.py` already do. Message 041 had the wrong number.
+- **Lab drop `docs/interop/lab-drop/0.9.0-77e7e9a7/`:** contract 1, one more meter (LYRICS, id 19) and its module, no other change in the data. Opened in a browser: LYRICS draws, no console error. It draws letters as blocks (the lab has no font) and still offers the two 0.8 themes.
+
+## B-1498 (2026-12-25): the Pocket Sync plugin edits favorites and playlists (plugin commit 4a7d4e5, not merged or released)
+
+Evidence: HOST-ONLY (native tests and the built `plugin.wasm` under Extism; not in the real Pocket Sync, no real card, no Pocket).
+
+- A "Favorites and playlists" menu: every operation of `USER_STATE_FILE_SPEC.md` section 12, a copy on the computer before each write, undo. The thirteen example edits come out byte for byte.
+- With 16,384 tracks a menu took at most 0.16 s on the Mac's own disk; a card reader was not measured.
+- Section 12 gained one rule found on the way: records in `SOVF` of tracks that are in the library are folded in before an edit. Sent to Tau Omega as message 043.
+
+## B-1499 (2026-12-25): DEV 279 installed with a rebuilt library and moved favorites (branch rtl-0.9)
+
+Evidence: HOST-ONLY (package, card copy verified by SHA-256 and read back). DEV 279 has NOT been run on a Pocket yet.
+
+- DEV 279 = firmware of 168e74dc (DIAG=1) with the bitstream of DEV 277 and 278 (no new fit). Installed on Pock at the owner's request, together with the removal of DEV 264 to 277 (11 cores, each backed up and verified). DEV 278 stays as the
+  last build the owner approved. All `Saves/` files stay. Backup: `work/card-backups/20261225-101214`.
+- **Library rebuilt:** the same 273 tracks with the same numbers, a new build id, and full playlist names ("000 NieR Gestalt & RepliCant Original Soundtrack"). Lyrics and the 13 language files were already current.
+- **The DEV 278 user file was moved to it** (1 favorite, 4 played tracks, 319 s) and given to DEV 279 and DEV 278. `tools/user_state.py` and the plugin's Rust code gave the same bytes. The track numbers did not change, so this
+  tests that the player accepts a moved file, not yet that values follow a track to another number.
+- **Found:** `tau_library.py build --out` into an empty folder loses the original names of renamed files, because it reads them from the `tau-names.json` next to the output. Copy the card's file there first (done here).
+
+## B-1500 (2026-12-25): the Pocket Sync plugin does not edit favorites or playlists (owner decision; plugin commit ae0969b, not merged or released)
+
+Evidence: OWNER-REPORTED (screenshots of the plugin in the real Pocket Sync, card Pock) and HOST-ONLY (plugin tests). No firmware change; no rebuild was made from Pocket Sync.
+
+- **Owner decision:** after trying the menus of B-1498 in Pocket Sync, the plugin should at most carry over what is there. The editor is removed; it stays in the history of the plugin branch (4a7d4e5, and the commit before ae0969b).
+  Editing on a computer is Tau Omega's job; `USER_STATE_FILE_SPEC.md` section 12 and its examples stay as they are. Lesson for any editor: show the music on the card and let the user pick; a search box alone is not enough.
+- **Kept:** Rebuild moves favorites, statistics and playlists to the new library with a backup. Check lists every TAU core (0.5.0 named only the released one), says what each keeps, and no longer asks for a rebuild for albums that have no picture.
+- **Seen in Pocket Sync:** the window is always 600 x 900 with a proportional font, and an empty text field sends the text typed before (read in its source).
+- The owner made an empty playlist "Go" with the plugin (0.6.0-dev.1) in DEV 279's file on Pock: the first playlist written by a computer that DEV 279 will read. Not yet seen on a Pocket.
+
+## B-1501 (2026-12-25): first library update from the real Pocket Sync, checked on the card (plugin 0.6.0-dev.3; now commit 7d34f2f, not merged or released)
+
+Evidence: OWNER-REPORTED (the owner ran it in Pocket Sync on card Pock, screenshots) and HOST-ONLY (the files read back from the card). Nothing was run on a Pocket.
+
+- The library written by the plugin is byte for byte what its native build predicted: 273 tracks with the same numbers, the same five playlists with full names. Its bytes differ from the index `tau_library.py` wrote in B-1499 (the text pool is laid out differently), so the build id changed.
+- **Favorites, play counts and the playlist "Go" of DEV 278 and DEV 279 were moved to it;** both files equal the output of `tools/user_state.py rebase` byte for byte. The track numbers did not change, so values following a track to another number is still not tested on the card.
+- Owner's requests done in 0.6.0-dev.4: the action is called **Update Library**, and long steps draw a wave that grows with the real progress. An update reads the music once instead of three times. Not yet run in Pocket Sync.
+
+## B-1502 (2026-12-25): Omega 0.6.9 checked against messages 039 to 043; the plugin presents Omega as of 0.6.9 (0.6.0-dev.5, `45de46c`)
+
+Evidence: HOST-ONLY for the checks, OWNER-REPORTED (screenshots) for the wave of 0.6.0-dev.4 growing in the real Pocket Sync. Nothing was run on a Pocket.
+
+- Omega's reply 030 says 039 to 043 are done in both channels and not published. Checked here on a copy of its Stable branch (`1cb895f`): update from 0.8.0 to the trial 0.9.0, then a library change that moves tracks: `tau-user.bin` equals `tools/user_state.py rebase` byte for byte, a second run changes nothing, and removing the core keeps the file. Its pinned edit and lyrics examples are ours byte for byte; its 68 matching unit tests pass. **Not checked: Experimental (`b6ac479`), its editing screens, its 383 random edits.**
+- Plugin (owner's request): the Omega text names what 0.6.9 does, shown once per window, and there is another cheerful line each time when nothing is to do. **It must therefore be released after Omega 0.6.9.** All its tests pass; dev.5 was put into the owner's Pocket Sync but not yet seen there.
+
+## B-1503 (2026-12-25): DEV 279 run on a Pocket: the moved favorites are used and saved; three small fixes from the screenshots (branch rtl-0.9)
+
+Evidence: PRODUCT for DEV 279 (17 screenshots of 2026-12-25 12:05 to 12:10 and the files read back from card Pock). HOST-ONLY for the fixes, not run on a Pocket.
+
+- **The player accepts the file the plugin moved.** After the session `tau-user.bin` holds the old favorite and play counts plus two new favorites and two new played tracks (generation 9 to 17). The playlist "Go" is kept and a new "Playlist 2" was saved. The user theme "MY THEME 1" was saved too.
+- Seen working: theme grid, a theme that recolors covers, theme editor with the colour grid and REFINE, LYRICS in the meter grid and its title screen for a track without lyrics, EQ, library with NOW PLAYING.
+- **Not shown by this run:** adding a track to a playlist (both are empty; no saved file on this card has ever held one with tracks; the path is covered by `sim/test_p2_playlists.py`), values following a track to another number, TAU 0.8.0 with the new index, the long NieR playlist name.
+- Fixed: an empty own playlist says how to fill it ("TO ADD: X ON A TRACK") instead of "NOTHING HERE YET"; the name keyboard's cursor covered the start of the automatic name ("_ aylist 3"); choice pages showed "B BACK" twice. All 12 languages updated (new strings by Claude, for the native review).
+- Checks: language, keyboard, settings, playlists and browse tests pass; heap gap 18,192 B (DIAG=0) and 15,392 B (DIAG=1), both above their baselines.
+
+## B-1504 (2026-12-25): CONTROLS, Help and the Pocket's button list brought up to date, in every language (branch rtl-0.9)
+
+Evidence: HOST-ONLY (tests, and the pages rendered with the player's own drawing code in English, German, French, Spanish, Finnish, Portuguese and Dutch in the widest font). Not run on a Pocket.
+
+- **CONTROLS** was missing Select+A (favorite) and the library's keys: X (queue / playlist), Select+X (favorite), L/R (Up next), Left/Right (page) and Select+Up/Down (sort a playlist). Select+B said INFO PAGE also in the normal build, where it opens ABOUT.
+- In the Grotesk fonts long key names ran into the action beside them, also in English; the action column moved 20 px and a row drops its icons when its text needs the room.
+- **Help** has a new page FAVORITES AND PLAYLISTS; WHERE THINGS ARE names the Saves folder that keeps them and no longer mentions TAU Preview; "press Start sync" is the button's name in Tau Omega.
+- **`input.json`** (the button list of the Pocket's own menu) called Start "Stop playback" and Select "Cover art and modifier", and three names were longer than the 19 characters APF allows. Fixed.
+- `docs/guide/USER_GUIDE.md`: the favorites, Up next, playlist and keyboard keys. The rest of the guide still describes 0.8.
+- **Translations cannot fall behind silently any more:** `sim/test_p2_lang.py` now also fails when the player draws a text that has no entry in `strings/limits.txt` (it only checked the other direction), with names and tags listed as exceptions; `sim/test_p2_controls.py` checks every row's width in every language and font, that the library keys listed are handled, and `input.json`. New strings by Claude, for the native review.
+
+## B-1505 (2026-12-25): DEV 280 installed on Pock (branch rtl-0.9)
+
+Evidence: HOST-ONLY (card copy verified by SHA-256, card check 0 errors). Not yet run on a Pocket.
+
+- DEV 280 = firmware of 3a81ff6e (DIAG=1, B-1503 and B-1504) with the bitstream of DEV 277 to 279 (no new fit). Installed at the owner's request with the DEV 279 user file (3 favorites, playlists "Go" and "Playlist 2", both empty) and the 12 rebuilt language files. Nothing removed. Backup: `work/card-backups/20261225-112514`.
+
+## B-1506 (2026-12-25): Omega 0.6.9 is published; `min_omega` of 0.9 is 0.6.9 (branch rtl-0.9)
+
+Evidence: HOST-ONLY. Omega's message 031 checked against GitHub: release v0.6.9 is public, not a draft, and its tag is commit `1cb895f`, the one tested end to end before (Omega's reply 030). The published installers were not downloaded or run.
+
+- `tools/omega_compat.json`: 0.6.8 to 0.6.9 (D-M33), for v0.9.0 only; the published v0.8.0 is unchanged.
+- Pocket Sync plugin (its own repository, not released): `tau-core` pinned to `1cb895f`; its copy of the 63-character playlist name rule removed; 88 tests and clippy pass.
+- Open: a moved or edited `tau-user.bin`, `tau-lyrics.bin` and presets written by Omega itself have not been on a Pocket.
+
+## B-1507 (2026-12-25): DEV 280 played on the Dock (handheld layout); the docked test picture DEV 266 installed (branch rtl-0.9)
+
+Evidence: HARDWARE for the first point (owner's photo of the TV, build named by the owner), CARD CHECK for the second.
+
+- TAU DEV 280 docked, playing an MP3 on Now Playing: cover, text, meter, progress and bottom bar are right; the picture is 10:9 in the middle of the TV, as built (`video.json` has only the 400 x 360 mode and no firmware reads the docked bit). Nothing about sound or duration was reported.
+- DEV 280 wrote its own user file on the card (sequence 17 to 21, all sections valid).
+- TAU DEV 266 (test picture, 640 x 360 at 24 MHz, B-1427 to B-1431) installed at the owner's request, files verified by SHA-256, 0 errors, nothing removed, card ejected. Its Dock run is NOT done yet. Go for the wide player only after the owner's photo.
+
+## B-1508 (2026-12-25): the docked 16:9 test picture is right on the TV; one raster for both screens built (branch rtl-0.9)
+
+Evidence: HARDWARE (owner's photo of the TV, TAU DEV 266 in the Dock) for the picture: 640 x 360 at 24 MHz fills the screen, border on four sides, 16 x 9 square cells, 1-pixel lines separate. Owner's report afterwards: undocked, the Pocket's own screen shows the 16:9 picture; docked again, the TV picture comes back; no flicker noticed. Not reported: sound, how long it ran. BENCH for the RTL below; no fit, not wired to the draw engine, not on a Pocket.
+
+- Design chosen (`DOCKED_16_9_SPEC.md` section 10): the pixel clock and the frame (24 MHz, 800 x 500) are the same for the handheld and the docked picture, only the lit width changes, so no clock mux.
+- `tau_scanout_wide.sv`: `wide_req` selects 400 or 640 columns; the scaler slot is asked for one frame before the width changes, in the word after DE. `make test-rtl-scanout-modes`: both directions, every frame of one width and 400,000 clocks, every pixel, slot one frame ahead; four mutants killed. The test-picture build is unchanged in behaviour (one mode, slot 0): `test-rtl-scanout-wide` and `test-rtl-dock-probe` pass.
+- Test B wired, not fitted yet: `tau_gfx.sv` parameters `WIDE_RASTER` / `WIDE_TEST` (macros `TAU_WIDE_RASTER`, `TAU_WIDE_TEST`; both 0 = today's raster), the docked flag (00B2) as the width request, bundle `tools/docktest_b_qsf_append.txt` (DEV 280's bundle plus three macros), `package_dev_build.py --wide-raster` (two scaler modes; a wide bitstream without the flag is refused), bench `make test-rtl-gfx-wide`.
+
+## B-1509 (2026-12-25): one layout that knows the width, and the docked Now Playing mock-ups (branch rtl-0.9)
+
+Evidence: BUILD (byte comparison) and HOST. Nothing here ran on a Pocket, and nothing changes on one.
+
+- The fixed 400-pixel positions of the player's screens are written from `GFX_W` (`fw2/ui/ui_consts.h`, `regions.h`, the fullscreen, configure, Halcyon, controls and meter list views). `tau.rom` and `tau-cold.bin` are byte-identical before and after, with `DIAG=0` and `DIAG=1` (`PACKS=1`); heap gap 18,192 B and 15,392 B, unchanged.
+- `P2_WIDE` (default 0) is a declaration only: a wide build does not link, and it needs the 1,024-word stride of the draw engine, not built.
+- New `sim/test_p2_layout.py` (in the Makefile's list): no new fixed 400-pixel position in `fw2/ui` or `fw2/gfx`, today's handheld values, the regions stay on a 640 screen.
+- `sim/test_p2_controls.py` reads a position written from `GFX_W` (it failed on the new form, a test fault). All 127 `sim/test_p2_*.py` and `sim/test_diag_features.py` pass.
+- Mock-ups A (256-pixel cover left), B (stretched) and, on the owner's request, C1 and C2 (cover and text left, meter right) in `docs/specs/features/graphics/img/`, `DOCKED_16_9_SPEC.md` section 11. The owner chose C1 as the default, with A and B as a setting (D-M34); not built. Not looked at in 640: the other meters, the packs, the tile grids, the language files.
+- Found: cover files are limited to 128 x 128 pixels (`TIMG_MAX_DIM`), so A is sharp only with a second, larger cover file from Omega and the plugin; otherwise each cover pixel is doubled.
+
+## B-1510 (2026-12-25): docked test B fitted and packaged as TAU DEV 281 (branch rtl-0.9)
+
+Evidence: BENCH, FIT and PACKAGE. Not installed, nothing here ran on a Pocket.
+
+- Before the fit, all simulations passed: gfx-wide (handheld equal to today's picture pixel for pixel, the docked test picture, and back; its mutant killed), scanout-wide, scanout-modes, scanout-trace, gfx-t3, gfx-fill, gfx-cblit, gfx-move, gfx-status-soc, helios-dbuf, font-ram, blit-reference, bridge-docked, dock-probe.
+- Fit `docktest-b-s1` (`tools/docktest_b_qsf_append.txt`, seed 1, commit 53ab39bd, clean RTL): timing met in every corner, no negative slack in 92 checks; worst setup +0.099 ns (slow 0C), worst hold +0.052 ns; ALMs 16,460 of 18,480 (89 %), M10K 289 of 308. The setup margin is thin (DEV 280's fit had +0.655 ns): enough for this test, but a wide bitstream for release needs a second seed and more margin.
+- TAU DEV 281: DEV 280's player with the shared layout (B-1509, no change on screen), two scaler modes (400 x 360 10:9, 640 x 360 16:9). In the Dock it shows the TEST PICTURE, not the player.
+- To check on a Pocket: the player's picture on the Pocket's own screen; docking and undocking while playing; starting the core already docked; sound throughout.
+
+## B-1511 (2026-12-25): TAU DEV 281 (docked test B) installed on Pock (branch rtl-0.9)
+
+Evidence: CARD WRITE. Not run on a Pocket yet. Owner: "yes, install DEV 281 on Pock". Dry run first, then `tools/install_dev_core.py work/diagnostics/tau-dev-281/pocket --card /Volumes/Pock --yes`: bitstream, ROM, cold image and packs verified by SHA-256, card check against v0.8.0-dev.281 with 0 errors and 0 warnings, a new zeroed `tau-user.bin` (DEV 281 starts with no favorites, plays or playlists; DEV 280's file untouched), nothing removed, no catalog caches on the card to delete, ejected. Backup `work/card-backups/20261225-184836`. The checks to do are listed in B-1510.
+
+## B-1512 (2026-12-25): docked test B passed on the owner's Pocket and Dock (branch rtl-0.9)
+
+Evidence: HARDWARE, owner's report ("all worked") on the four checks asked for with TAU DEV 281: the player's picture on the Pocket's own screen is normal; docking and undocking while playing switches between the player and the 640 x 360 test picture; starting the core already docked shows the test picture, so host command 00B2 (or its state) does arrive at start; no sound dropouts. No photo, no numbers, firmware version of the Pocket not noted.
+
+- So the 24 MHz, 800 x 500 raster is the one raster for both screens, the scaler slot can be switched while running, and the docked flag can be trusted at boot (closes the open point of `DOCKED_16_9_SPEC.md` section 9). Next: the draw engine at a 1,024-word stride (section 10 step 2).
+
+## B-1513 (2026-12-25): the 1,024-word, 640-column draw engine, simulated (branch rtl-0.9)
+
+Evidence: SIMULATION and lint only. No fit, no Pocket run, no firmware for it yet. Contract and register bits: `docs/specs/features/graphics/DOCKED_16_9_SPEC.md` section 12.
+
+- New macro `TAU_WIDE_DRAW` (bundle `tools/dockdraw_qsf_append.txt`): 1,024-word framebuffer rows, 20-bit offsets, 11-bit blit strides, 640-word scan-out reads while the wide frame is shown, the picture width asked for by the firmware in `R_DBUF_DISP`, CORE_VERSION rev 28 (`4D50331C`). Without the macro the parameters keep the old behaviour.
+- `test-rtl-gfx-draw640` (new): 1,500 random commands of all nine drawing opcodes in both engines, at three column offsets; every word of both 2-buffer memories compared. Pictures at 400, 640 and 400 again, both buffers, every pixel, no late line. Seven mutants killed. After these runs one line changed (the narrow engine ignores the new top stride bit); two shorter runs (300 commands, two new seeds) repeated the comparison on the final source.
+- `test-rtl-wide-regs-soc` (new): the real CPU writes and reads the width bits, the 20-bit address and the strides; the same firmware fails without the parameter.
+- Scheduler: 14 tests and 7 mutants pass, with new 640-word reads (one also crosses an SDRAM row) and the case that a limit of 512 fails them.
+- Drawing cost on the real scheduler and chip model with the CPU busy (`run_gfx_cost.sh 1 5 0` and `1 5 1`): a 400 x 360 rectangle takes 171,595 cycles instead of 166,555 (median, +3 %); no late line, no refused request.
+- Existing suites rerun and passed: fb and its mutants, gfx-t3, cblit, fill, move, wide, blit-reference, talos-v2-diff, helios-dbuf, scan-out (trace, wide, modes), dock-probe, font (ram, soc), clut-wr, and the tau_soc benches gfx-status, halcyon, crossfeed, wdog, stats, sleep, save, rtc, psram-ifetch, audio-pair, pcm-ring; rtl-lint (now also with the wide engine), test_tau_compat, bundle check.
+- talos-v2-diff failed at first: its bench held the engine's line-buffer address in 10 bits, the port has 11 now. Bench corrected, not the engine.
+- `test_tau_compat.py` now expects `TAU_WIDE_DRAW` among the macros that select CORE_VERSION.
+- Open: the fit (needs the owner's approval), then the firmware for 1,024-word rows. No firmware runs on this bitstream until then.
+
+## B-1514 (2026-12-26): the wide draw engine fits and meets timing (fit dockdraw-s1, branch rtl-0.9)
+
+Evidence: FIT. Not packaged, nothing here ran on a Pocket.
+
+- Fit `dockdraw-s1` (`tools/dockdraw_qsf_append.txt`, seed 1, commit 71af2322, clean RTL, owner approved): no negative slack in 92 checks; worst setup +0.321 ns (slow 0C), worst hold +0.076 ns; ALMs 16,392 of 18,480 (89 %), M10K 289 of 308, DSP 32 of 66. Docked test B had +0.099 ns setup and +0.052 ns hold. Run time 2 h 19 min (test B about 1 h 45 min).
+- Raw RBF SHA-256 `a17db510648e0de9834d80d5a15b7a5cb1978cef0aed657c8b53f850f1aef3d4`, kept in `work/dockdraw-s1/`; its manifest gives CORE_VERSION `4D50331C` (rev 28).
+- Today's firmware refuses this bitstream by design, so there is no package until the firmware for 1,024-word rows exists. A release still needs a second seed.
+
+## B-1515 (2026-12-26): the player for the docked 16:9 picture (`WIDE=1`), three layouts and a setting (branch rtl-0.9)
+
+Evidence: HOST and a software model of the draw engine. Nothing here ran on a Pocket; no package yet.
+
+- `fw2/build.sh WIDE=1` builds for bitstream rev 28 (`4D50331C`); `WIDE=0` stays the default. Design and limits: `docs/specs/features/graphics/DOCKED_16_9_SPEC.md` section 13.
+- Now Playing has three docked layouts (D-M34), chosen in Settings > Appearance > DOCKED VIEW (wide build only), saved in word 1 bits 25-26, translated in the twelve languages (drafts, no native review); guide updated.
+- Handheld picture of the wide build against the plain one in the model: 114 pictures, 106 equal, the 8 others are the About page, which shows the hardware number. The model lives in `work/screens` (not in git), so this comparison is not in the test suite.
+- Found and fixed on the way: Chladni's probe pixel at row 2, column 496 was visible at 640 (moved to row 1023, column 4; the pack changed); a pack's mailbox addresses assumed 512-word rows (translated by the host); a narrower meter left the wider one's picture beside it.
+- New test `sim/test_p2_dock_layout.py`; `sim/test_p2_layout.py` checks the four layouts (handheld row equal to the plain build, nothing overlaps or leaves the picture); `sim/test_sdram_map_fw2.py` knows the docked cover and that no hidden cell is in the 640-wide picture. `sim/test_lab_host.py` failed since the fullscreen width became `GFX_W` (B-1509) and is fixed.
+- Heap gap of `WIDE=1`, normal build: 10,112 B as `check_heap_gap.py --elf` prints it (the plain build prints 11,024 B the same way), floor 1,024 B.
+- Checks run: `make test-host-fast`, 283 lines, one failure: `tools/player2/baseline.py --check` (four files of `dist/` differ from the pinned baseline). `dist/` is not touched by this change, so it failed at the parent commit too; left as it is. In the model also 10,850 random key presses and dock changes with no trap.
+
+## B-1516 (2026-12-26): the second seed of the wide draw engine misses timing by 0.099 ns (fit dockdraw-s2, branch rtl-0.9)
+
+Evidence: FIT. Not packaged and not to be used.
+
+- Fit `dockdraw-s2` (`tools/dockdraw_qsf_append.txt`, seed 2, owner approved): worst setup **-0.099 ns** (slow 0C, PLL output 3, TNS -0.543 ns), the only negative one of 92 checks; worst hold +0.026 ns; ALMs 16,350, M10K 289, DSP 32. Run time 1 h 47 min.
+- Seed 1 (B-1514: setup +0.321, hold +0.076 ns) stays the bitstream in use; TAU DEV 282 is packaged with it. The two seeds differ by 0.42 ns, so the bundle has little margin: a release still needs a second seed that passes. The report lists no failing paths by name; which logic is critical is not known yet.
+
+## B-1517 (2026-12-26): TAU DEV 282, the docked 16:9 player, works on a Pocket and a Dock (branch rtl-0.9)
+
+Evidence: POCKET, owner report and one photo of the TV; not instrumented.
+
+- TAU DEV 282 (`WIDE=1`, `DIAG=1`, bitstream `dockdraw-s1`, rev 28, B-1514) installed on `Pock` with the install script, all files verified, owner approved.
+- Owner: "worked perfectly", "No issues detected", after a check list of: handheld as before, docking and undocking while playing, track changes docked, the three DOCKED VIEW choices and their saving, the library, menus and meters docked. The report does not go through the items one by one.
+- The photo shows SIDE BY SIDE on a 16:9 TV: 192-pixel cover with rounded corners, tag and three text lines, Layered Wave, seek bar, times and footer, nothing cut off. The enlarged 128-pixel cover shows its pixels at TV size, as expected (DOCKED_16_9_SPEC.md section 11).
+- Not measured: drawing time of the larger cover's fade, audio underruns while docking. Not run: a normal (`DIAG=0`) wide build on a Pocket.
+
+## B-1518 (2026-12-26): the wide player costs 16 bytes of on-chip RAM instead of about 900 (branch rtl-0.9)
+
+Evidence: HOST and the software model. Not run on a Pocket (TAU DEV 282 is the build before this).
+
+- Now Playing's row cache held the text it last drew (480 bytes, 768 with the docked layouts); it now holds a 32-bit FNV-1a hash per row (48 bytes). Two texts that differ in one character always differ in the hash; any other pair collides with a chance of 1 in 2^32, and then one row would keep its old text.
+- `views_dock`, `gfx_width_set`, `gfx_width_commit` and `gfx_sblit_abs` moved to the cold image: they run on docking or on a cover load.
+- Heap gap (192 KB link): `WIDE=0` 18,608 B normal and 15,808 B Diagnostic Build; `WIDE=1` 18,592 B and 15,808 B. The ratchet is raised to the `WIDE=0` numbers (from 18,112 and 15,168).
+- Model, before against after: 114 pictures on the handheld build and 114 docked, none differ.
+- `make test-host-fast`: 283 lines, one failure, the pinned `dist/` baseline of B-1515, not related.
+- The timing of the wide engine is accepted with seed 1 (D-T42).
+
+## B-1519 (2026-12-26): the shipped meters fill the docked picture, and Layered Wave is lower in fullscreen (branch rtl-0.9)
+**Evidence: host tests, the SDK's conformance suite and a software model of the player. NOT run on a Pocket.** Owner: "go head with wide", and "for layered wave we should adjust how much of the screen it draws at fullscreen ... the max height it reaches".
+- **Pack ABI 1.4.** It adds no call and no field: a pack that declares it takes a box wider than 400 columns. The firmware gives the docked width (608 or 640) to such a pack and keeps every other one 400 wide in the middle (`act_from_row`). The eight shipped packs declare it, so they need this firmware; the player ships them itself. A meter collection package built from this tree is refused by v0.8.0 and older ("needs another ABI").
+- Waterfall and Sound Map hold 107 and 106 columns of cells (67 and 66 before); on-chip scratch use 3.7 KB and 3.1 KB of the 4 KB. The waterfall's entering-row plane uses stash columns up to 640 (register updated). Lyrics rows hold 127 bytes. Layered Wave uses cells of an even width above 400 columns, so smoothing and blending work there without larger arrays.
+- **Layered Wave in fullscreen:** the wave reaches 96 rows each side of the middle (161 before), about 60% of the box, handheld and docked. Only those rows are cleared.
+- **Composed meters:** the copy to the shown buffer takes only the rows the tick wrote. By pixel count a fullscreen Layered Wave picture clears and copies about a quarter less; the time saved is not measured.
+- Model: 1,296 pictures over time, every meter and preset. Old firmware against new with the same packs: 0 differ. Handheld, old packs against new: only Layered Wave in fullscreen differs. Clearing the band against clearing the whole box: 0 differ, handheld and docked.
+- SDK: `TAU_METER_ABI_MINOR` 4, the suite runs 640 x 323 and 608 x 122 boxes for a meter that declares 1.4; no shipped meter draws outside its box in any preset. Estimated cost at 640 against 400: up to 1.6 times for Waterfall's still modes and Sound Map, about the same for the others. With very loud input Waterfall's FINE GRID goes over its command ceiling (it did at 400 too), and then draws with less detail.
+- The software model cut a pack's box sizes at 511 columns, so the wide waterfall stood still in it; the firmware never did. Fixed in the model (`work/screens`, not in the repository).
+
+## B-1520 (2026-12-26): the docked 16:9 player is the default 0.9 build (branch rtl-0.9)
+**Evidence: host tests. The Diagnostic Build of the wide player ran on a Pocket and a Dock (B-1517); the normal build (`DIAG=0`) has not run there yet.**
+- `fw2/build.sh` builds `WIDE=1` unless told otherwise.
+- `tools/package_dev_build.py`, and `tools/make_release.py` through it, take the firmware width and the two scaler modes from the bitstream's fit manifest, and refuse a `WIDE` that does not go with it. `sim/test_package_wide.py`.
+- `dist/` still holds the v0.8.0 bitstream; the release step replaces it. The 0.9 candidate is `work/dockdraw-s1` (D-T42).
+
+## B-1521 (2026-12-26): the wide meters and the normal wide build work on a Pocket (branch rtl-0.9)
+**Evidence: hardware, owner report.** TAU DEV 283 (`DIAG=0`, bitstream `dockdraw-s1` seed 1, firmware of e36cd8fd) was installed on the Pock card with `tools/install_dev_core.py` (card check: 0 errors, 0 warnings). Owner: "working perfectly".
+- It is the first run of the normal (non-Diagnostic) wide build on a Pocket.
+- The owner was asked to look at the eight meters in fullscreen and FULL WIDTH, Layered Wave's lower fullscreen height, docking while a meter runs, and dropouts in Waterfall's FINE GRID. The answer was general, not item by item.
+- Not measured: the time a picture takes at 640 columns, and the time Layered Wave saves.
+
+## B-1522 (2026-12-26): guide, README, changelog and pictures for 0.9.0; version set to 0.9.0 (branch rtl-0.9)
+**Evidence: documents checked against the source; host tests. Nothing built for release here, nothing published.** Owner: "yes" (update the guide), then "prepare the 0.9 release and make sure all the documentation and example images are up to date", and a deeper review of the README.
+- **User guide:** favorites, playlists, Up next, play counts, themes and MY THEMES, the TV, Lyrics, crossfeed, languages, what is saved where, coming from 0.8. Wrong until now: the theme and colour list (TAU, OCEAN, 19 colours), what is remembered, the METERS page. `MEDIA_AND_TOOLS.md`: lyrics, `tau-user.bin`, languages. `DIAGNOSTICS.md`, `NEW_METER.md` and the SDK pages: eight meters, small corrections.
+- **README:** rewritten around what the player does. Removed: Meter Sweep and QR reports (retired), "`tau.rom` must stay in the music folder" (it lives in the core's folder), and the performance table, whose figures are from 0.4 to 0.6 (they stay in `PERFORMANCE.md`).
+- **The text file on the card** (`dist/Cores/alfatreze.TAU/README.txt`) said that TAU decodes the picture inside a track and that names must be ASCII. Neither is true.
+- **Pictures:** `docs/images/player/` (11), drawn by the player's own screen code in the software model with a made-up library and cover, and labelled so. The banner and the social preview use four of them. The model has no star glyph and no lyrics, so no picture shows either.
+- **Version:** `core.json` 0.9.0, dated 2026-12-26, with the changelog heading; both dates must move together if the release day changes.
+
+## B-1523 (2026-12-26): the owner's 0.9 Pocket checks marked done; plugin 0.6.0 tagged; dist baseline renewed; trial release build (branch rtl-0.9)
+**Evidence: owner statement for the Pocket checks; host tests for the rest. The 0.9.0 packages were not run on a Pocket.** Owner: "MArk my checks as done and release the plugin".
+- **Pocket checks, marked done by the owner, without details or photos:** a track added to a playlist with X is there after Quit; Controls and Help in two languages; the Pocket's own button list; TAU 0.8.0 with the updated library; favorites edited in Tau Omega.
+- **Pocket Sync plugin 0.6.0:** `main` fast-forwarded and tag `v0.6.0` pushed; its own release workflow builds and publishes it. Before the push: 61 core tests and 19 plugin-host tests passed.
+- **Trial build of the release** at `0a6b6419`: both zips and `tau-compat.json` made, their checks passed. To be built again from the merge.
+- **Host suite** at that commit: 284 checks, one failure, `tools/player2/baseline.py --check`. It pins the files in `dist/` and was not renewed for 0.8.0 (it fails on `main` as well). The four differences are intended (`core.json` version, `input.json` button list, `interact.json` default theme, `Platforms/tau.json` name of B-1392), so those four entries, and no others, were renewed.
+
+## B-1524 (2026-12-24): the player's own screens in the browser; the Tau website published with meters, themes, a theme editor and submissions
+(Was B-1485 on `main`; renumbered in the merge of rtl-0.9, which used that number too.)
+
+Evidence: **host** (tests and browser), live site checked over the network; NOTHING was run on a Pocket and no SD card was written. `tools/screens/` compiles the Player 2 screen code to WebAssembly over a software copy of the drawing layer, with a small RV32 interpreter for meter packs. `sim/test_screens_preview.py`: six real Pocket captures compared, 0 pixels different (live meter and cover masked); all seven shipped and three community meters run; an endless meter is cut and falls back to Winamp Bars; `tools/screens/build.py --check` fails when a firmware source changes. The website (`tau-web`, branch `web-0.8`, not merged) uses it for the previews, writes `tau-meters.bin`, `tau-presets/` and `tau-assets.bin` (byte-identical to the Python tools; 56 tests pass), and takes submissions through a Cloudflare Worker with an owner's review queue. Published: `alpha.` and `www.tau-six2eight.com`; the bare domain redirects. Live check: 70 links return 200, a 3.3 MB package passes the server check, test entries removed. Install tried on a pretend card in the browser only. Found, NOT changed: `tools/meter_package.py` crashes instead of refusing when `meter.json` is a JSON list. NOT done: a meter or theme installed from the site and seen on a Pocket (theme install is marked experimental on the site); the admin key (the owner sets it).
+
+## B-1525 (2026-12-24): the browser-screen comparison runs in `make test-host`
+(Was B-1486 on `main`; renumbered in the merge of rtl-0.9, which used that number too.)
+
+Evidence: **host**. `sim/test_screens_preview.py` is part of `test-host` (and so of `test-host-fast`); without Node only the freshness check runs. In a worktree it takes the release zip from the main checkout. Red cases shown: a changed `fw2/ui/nowplaying.c` is reported as STALE, one changed pixel in a reference capture fails. Consequence: after a change to any of the 145 player sources it uses, run `python3 tools/screens/build.py` and commit the result (then `tau-web/tools/sync-tau.py` for the website). Full `make test-host-fast`: **EXIT 2, 2 of 264 lines failed, neither from this change**: `tools/player2/baseline.py --check` fails the same way on main (`core.json` and `tau.json` changed with 0.8.0, the reference was not renewed), and `sim/test_mp3_landing.py` failed under the loaded pool and passes alone on this branch and on main (cause not looked for).
+
+## B-1526 (2026-12-24): website review: specifications completed, realistic Pocket previews, one menu
+(Was B-1487 on `main`; renumbered in the merge of rtl-0.9, which used that number too.)
+
+[HOST TEST] and browser checks only; nothing run on a Pocket, no card written, no firmware or RTL change. Work is in the `tau-web` repository, published on alpha. and www.
+
+- **Specifications** rewritten against 0.8.0: Mera, Cymo and Halcyon have their own sections beside Talos and Helios; formats, library, card files, controls and limits completed.
+- **Corrected claims:** the page said the player decodes embedded JPEG covers (it shows only the pre-made `cover_128` file) and listed earlier third-party code as still in use.
+- **Previews:** the Meters page and the theme editor show the live player inside a render of the MIT Pocket model (`tools/render-pocket.py`). The homepage's 3D Pocket runs the same player code (`screens.wasm`) instead of a drawn imitation; its meters follow the browser's audio, which only approximates the hardware taps.
+- **Navigation:** one header and footer source for every page; homepage shortened and reordered.
+- **Checked:** 56 of 56 site tests, build, 36 external links, internal links and anchors, every page at 375 px for overflow and broken images, main pages viewed at 1440 px, colour picking, one meter submission on a local server, live pages answer on both addresses.
+- **Not checked:** installing a meter or a theme on a real Pocket from the site.
+- **Correction to B-1525:** `sim/test_mp3_landing.py` failed in the parallel run because two tests linked the same file (`build/mp3seek/p2_mp3_seek_harness`) at once; it passes alone. Not fixed.
+
+## B-1527 (2026-12-24): website themes moved to the 0.9 model; white-background fault in the drawing code
+(Was B-1490 on `main`; renumbered in the merge of rtl-0.9, which used that number too.)
+
+(B-1488 and B-1489 are used on rtl-0.9, which also has its own B-1485 to B-1487: resolve the double numbers when it merges.)
+
+- **Why:** the owner saw that the site's themes (TAU, OCEAN, SUNSET, a free pick of 19 accents) do not match 0.9 and chose to replace them now.
+- **Site:** the gallery shows the 20 built-in 0.9 themes, each with its own accents (74 pairs), in dark and light. The editor edits what the player's own editor edits: background, text, footer, footer text, three meter colours, 1 to 11 paired accents, cover recolouring; its advice is the player's `tm_suggest`. Submissions take the new form only and refuse 0.8 files. The 0.8 themes and theme install are removed. Every page says 0.9 is not released.
+- **Preview:** a second build of `tools/screens` from rtl-0.9 (fe8f678f), on branch `web-themes-09`, with the meters of TAU DEV 278. The homepage and Meters page keep the 0.8.0 player. **SIMULATED:** the screens have not been compared with Pocket captures of 0.9; there are none yet.
+- **No way to install:** 0.9 has no file for sharing this kind of theme (the card's `THEM` section holds finished colours and one accent). One is needed before the site or Tau Omega can put themes on a card.
+- **Fault found in the player (HOST-TESTED, not on a Pocket):** `gfx.c` marked "colour unknown" with 0xFFFFFFFF, which is also white on white. On a pure white background (SUPREME light, or a listener's own theme) the first fill after a block copy kept the wrong colour. Fixed on `web-themes-09` (commit b26fddee), with a check that fails on the old code and passes on the new. The same code is in 0.8 and main, where it is not fixed.
+- **Tests:** site 56 of 56, including the JavaScript records against the player's own bytes; on `web-themes-09` the preview test passes. Browser: 1440 and 375 px, edit, submit, review and gallery run locally; the live pages checked after publishing.
+- **Site fault found while publishing, fixed:** built files were marked to be kept for a year, and that mark also went out with "not found" answers during the seconds of a deploy, so a visitor at that moment kept a broken page. Files are now checked again on every visit, from a new folder, with a test. After the second deploy all 31 files answer on both addresses.
+
+## B-1528 (2026-12-25): website: add music in the browser, and a live page for what 0.9 brings
+(Was B-1510 on `main`; renumbered in the merge of rtl-0.9, which used that number too.)
 
 (B-1493 to B-1509 are used on rtl-0.9.)
 
@@ -17862,3 +18610,9 @@ Evidence: **host**. `sim/test_screens_preview.py` is part of `test-host` (and so
 - **HOST-TESTED:** site tests 65 of 65. Engine in the browser form against Tau Omega's code run natively on fresh 0.8 and 0.9 cards: the files are identical, except converted FLAC files (same decoded sound) and the index files that depend on them. A card in use kept its favorites and play counts with their songs.
 - **Browser:** add, convert, cover, write and a second check on a pretend card, locally and on the live site; 1440 and 375 px; all pages and files answer on alpha. and www.
 - **Not run:** a real SD card from the page, and a card filled by it in a Pocket.
+
+## B-1529 (2026-12-26): rtl-0.9 merged into main for the 0.9.0 release
+**Evidence: host tests (the full run is logged with the release build below this entry). Not a new build of the FPGA.** Owner: "yes" (merge into the local `main`, rebuild the packages, install TAU 0.9.0 on the card; no push and no publication).
+- **Player and FPGA sources are those of rtl-0.9, unchanged.** Three conflicts came from the white-fill fix B-1492, which is on both sides; the 0.9 side holds main's text plus its own.
+- **Audit numbers:** five website entries of `main` had numbers that rtl-0.9 also used. They are now B-1524 to B-1528, with a note in each (B-1485, B-1486, B-1487, B-1490 and B-1510 are the rtl-0.9 entries).
+- **Screen preview (`tools/screens`):** main's copy drew the 0.8 screens. It now is the 0.9 one of branch `web-themes-09` (star, lyrics, languages, 20 themes), rebuilt from the merged sources. It draws the Pocket's own 400 x 360 screen, not the docked one. **Lost for now:** the pixel comparison with real captures; the fixtures were of 0.7.5 and the menus changed. New captures of 0.9 would bring it back.

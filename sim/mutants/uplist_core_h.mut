@@ -1,0 +1,18 @@
+# Mutants of fw2/cores/uplist_core.h (red-then-green: a host test builds each one and must fail; sim/mutate.py applies them).
+# Each edit's find text must occur exactly once in the source (sim/test_mutants_integrity.py).
+file: fw2/cores/uplist_core.h
+macro: BUG
+=== mutant 1
+<<< find
+    if (i >= u->p[1] || ul_n(u, i) >= UL_TRACKS) return 0;
+>>> replace
+    if (i >= u->p[1]) return 0;
+=== mutant 2
+<<< find
+    u->p[1]--;
+>>> replace
+=== mutant 3
+<<< find
+    return at == u->len;
+>>> replace
+    return at <= u->len;

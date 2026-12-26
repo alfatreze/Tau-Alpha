@@ -25,6 +25,7 @@ module tb_font_ram;
     parameter BUG_IGNORE_TEXT_LIGHT = 0;
     parameter BUG_FONT_NO_HI = 0;
     parameter BUG_FONT_RANGE = 0;
+    parameter BUG_FONT_STAR = 0;
     parameter BUG_FONT_NO_WRITE = 0;
 
     reg clk_sdram = 0, clk_sys = 0, clk_vid = 0, reset = 1;
@@ -75,7 +76,7 @@ module tb_font_ram;
              .BUG_CBLIT_NO_LOOKUP(BUG_CBLIT_NO_LOOKUP),
              .BUG_IGNORE_REINDEX(BUG_IGNORE_REINDEX),
              .BUG_IGNORE_TEXT_LIGHT(BUG_IGNORE_TEXT_LIGHT),
-             .FONT_RAM_ENABLE(1), .BUG_FONT_NO_HI(BUG_FONT_NO_HI), .BUG_FONT_RANGE(BUG_FONT_RANGE), .BUG_FONT_NO_WRITE(BUG_FONT_NO_WRITE)) dut (
+             .FONT_RAM_ENABLE(1), .BUG_FONT_NO_HI(BUG_FONT_NO_HI), .BUG_FONT_RANGE(BUG_FONT_RANGE), .BUG_FONT_STAR(BUG_FONT_STAR), .BUG_FONT_NO_WRITE(BUG_FONT_NO_WRITE)) dut (
         .reset(reset), .clk_sys(clk_sys), .clk_sdram(clk_sdram), .clk_vid(clk_vid),
         .cmd_push(cmd_push), .cmd_op(cmd_op), .cmd_addr(cmd_addr),
         .cmd_w(cmd_w), .cmd_h(cmd_h), .cmd_fg(cmd_fg), .cmd_bg(cmd_bg),
@@ -250,6 +251,11 @@ module tb_font_ram;
         text_light <= 1'b1; repeat (8) @(posedge clk_sdram);
         push_char(19'd144, 8'h41); wait (out_n == 256*10); repeat (20) @(posedge clk_sdram);
         text_light <= 1'b0;
+        // the favourites star (code 0x80, glyph 191 = words 6112..6143): from the power-up image, then after the CPU patches its words
+        push_char(19'd160, 8'h80); wait (out_n == 256*11); repeat (20) @(posedge clk_sdram);
+        for (k = 0; k < 32; k = k + 1) font_write(13'd6112 + k, 32'h2468ACE0 ^ (k * 32'h00030507));
+        repeat (20) @(posedge clk_sdram);
+        push_char(19'd176, 8'h80); wait (out_n == 256*12); repeat (20) @(posedge clk_sdram);
 
         if (!$value$plusargs("DUMP=%s", dump_path)) dump_path = "/dev/null";
         dumpf = $fopen(dump_path, "w");

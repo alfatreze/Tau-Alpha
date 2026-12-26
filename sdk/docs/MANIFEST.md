@@ -20,7 +20,7 @@ A **package** is `<id>.tmeter`, a zip made by `tau-meter build`. The project fol
 | `version` | `major.minor.patch`, each 0 to 65535 |
 | `author`, `licence` | non-empty text; the licence is shown before an install |
 | `homepage`, `source` | optional links (a text); `source` marks the meter as not binary only |
-| `abi` | the host-table minor the meter **needs**: `"1.0"`, `"1.1"` (reads `mtr_in_t` statistics fields) or `"1.2"` (uses `scroll_left`). Declare the lowest that is true: the suite fails a meter that uses more than it declares |
+| `abi` | the host-table minor the meter **needs**: `"1.0"`, `"1.1"` (reads `mtr_in_t` statistics fields) `"1.2"` (uses `scroll_left`), `"1.3"` (uses `lyric`) or `"1.4"` (takes a box up to 640 wide, the docked picture). Declare the lowest that is true: the suite fails a meter that uses more than it declares |
 | `tau_min` | oldest Tau that can run it (`"0.7"`); the player greys a meter that needs a newer Tau |
 | `params_rev` | 0 to 65535; raise it whenever the parameter set changes |
 | `p2.cmds` | draw-command ceiling per picture (0 = none: the suite warns) |

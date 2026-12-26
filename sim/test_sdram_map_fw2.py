@@ -31,7 +31,7 @@ for b in bands:
         check(got == v == b["rows"][0], f"{b['name']}: {n} in {f} is {got}, the register says {v} and its rows start at {b['rows'][0]}")
 for i, a in enumerate(bands):
     check(m["visible_rows"] <= a["rows"][0] < a["rows"][1] <= m["total_rows"], f"{a['name']} rows {a['rows']} lie in the stash ({m['visible_rows']}..{m['total_rows']})")
-    check(0 <= a["cols"][0] < a["cols"][1] <= (512 if a.get("marker_cols_ok") else m["pixel_cols"]), f"{a['name']} columns {a['cols']} stay out of the marker columns (>= {m['pixel_cols']}) unless the register says they may enter them")
+    check(0 <= a["cols"][0] < a["cols"][1] <= (m["wide"]["stride"] if a.get("wide_only") else 512 if a.get("marker_cols_ok") else m["pixel_cols"]), f"{a['name']} columns {a['cols']} stay out of the marker columns (>= {m['pixel_cols']}) unless the register says they may enter them")
     for b in bands[i + 1:]:
         ov = a["rows"][0] < b["rows"][1] and b["rows"][0] < a["rows"][1] and a["cols"][0] < b["cols"][1] and b["cols"][0] < a["cols"][1]
         check(not ov, f"{a['name']} and {b['name']} do not overlap")
@@ -44,6 +44,9 @@ iconband = next(b for b in bands if b["name"] == "icon planes")
 check(iconband["cols"][1] == total, f"the icon planes are {total} columns wide (icon record), the register says {iconband['cols'][1]}")
 known = {frozenset((k["a"], k["b"])) for k in m["known_collisions"]}
 cells = m["cells"]
+big = next(b for b in bands if b["name"].startswith("docked cover"))
+check(define("fw2/art/art.c", "BIG_X") == big["cols"][0] and define("fw2/art/art.c", "ART_S_MAX") == big["cols"][1] - big["cols"][0] == big["rows"][1] - big["rows"][0], "the docked cover's columns are BIG_X and its side ART_S_MAX (fw2/art/art.c)")
+for a in cells: check(a["row"] >= m["visible_rows"] or a["col"] >= m["wide"]["visible_cols"], f"cell {a['name']} ({a['row']},{a['col']}) is in no visible picture, 400 or 640 wide")
 for i, a in enumerate(cells):
     for b in cells[i + 1:]:
         same = (a["row"], a["col"]) == (b["row"], b["col"])
@@ -64,6 +67,6 @@ c = (ROOT / "fw2/gfx/gfx.c").read_text()
 cw = int(re.search(r"DBUF_BASE1_W\s+(\d+)u", c).group(1))
 bc = int(re.search(r"#define BC_DBUF1\s+(\d+)u", (ROOT / "fw2/diagnostics/blit_check.c").read_text()).group(1))
 check(rtl == cw == bc == m["double_buffer"]["base_words"], f"DBUF_BASE1: RTL {rtl}, fw2 {cw}, blit_check {bc}, register {m['double_buffer']['base_words']}")
-check(m["double_buffer"]["base_words"] >= m["total_rows"] * m["stride"], "display buffer 1 starts above buffer 0 and its stash (1024 rows x 512)")
+check(m["double_buffer"]["base_words"] >= m["total_rows"] * m["wide"]["stride"], "display buffer 1 starts above buffer 0 and its stash (1024 rows x 512, or x 1024 in the wide engine)")
 print("PASSED" if not fails else f"{fails} FAILED")
 sys.exit(1 if fails else 0)

@@ -5,6 +5,8 @@
 #define P2_PLAYER_STATE_H
 #include <stdint.h>
 #include "../cores/stream_core.h"
+#include "../platform/platform.h"
+#define Q_COLD P2_COLD_TEXT static __attribute__((noinline, unused))     /* Up next is used rarely: not worth on-chip RAM */
 #include "../cores/queue_core.h"
 typedef struct {
     uint32_t state;               /* 0 idle, 1 playing */

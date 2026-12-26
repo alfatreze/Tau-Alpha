@@ -48,8 +48,15 @@ static void set_colors(uint16_t fg, uint16_t bg)
     if (v != color_shadow) { color_shadow = v; REG_WR(R_FB_COLOR, v); }
 }
 
+#if P2_WIDE
+uint16_t gfx_scr_w = 400u;
+#define CMD_W_MAX 511u                      /* the command's width field is 9 bits: the full 640 is two rectangles */
+#endif
 static void rect_raw(uint32_t x, uint32_t y, uint32_t w, uint32_t h, uint16_t color)
 {
+#if P2_WIDE
+    if (w > CMD_W_MAX) { rect_raw(x + CMD_W_MAX, y, w - CMD_W_MAX, h, color); w = CMD_W_MAX; }
+#endif
     gt_note(&gfx_touch, y, h);
     wait_fifo();
     REG_WR(R_FB_ADDR, y * GFX_STRIDE + x);
@@ -70,6 +77,9 @@ void gfx_bar(uint32_t x, uint32_t y, uint32_t w, uint32_t h, uint32_t lit, uint1
     if (x + w > GFX_W) w = GFX_W - x;
     if (y + h > GFX_H) h = GFX_H - y;
     if (lit > 511u) lit = 511u;
+#if P2_WIDE
+    if (w > CMD_W_MAX) { gfx_bar(x + CMD_W_MAX, y, w - CMD_W_MAX, h, lit, fg, bg); w = CMD_W_MAX; }
+#endif
     gt_note(&gfx_touch, y, h);
     wait_fifo();
     REG_WR(R_FB_ADDR, y * GFX_STRIDE + x);
@@ -81,14 +91,14 @@ void gfx_rect_stash(uint32_t x, uint32_t y, uint32_t w, uint32_t h, uint16_t col
 
 
 /* Text is Latin-1, one byte per character. The font memory holds U+0020..U+007E and U+00A0..U+00FF (191 glyphs; the engine takes the code as 8 bits, bit 7 on R_FB_GO bit 15);
- * every other code (controls, 0x7F..0x9F) draws as a space. The advance of each glyph is in font_adv_cur, which belongs to the font in the memory: the power-up font's table until fw2/gfx/font.c loads another. */
+ * 0x80 is the favorites star (font_ram.v, glyph 191); every other code (controls, 0x7F, 0x81..0x9F) draws as a space. The advance of each glyph is in font_adv_cur, which belongs to the font in the memory: the power-up font's table until fw2/gfx/font.c loads another. */
 uint8_t font_adv_cur[FONT_GLYPHS] = FONT_DEFAULT_ADV;
 static uint32_t glyph_of(char ch)
 {
     const uint32_t c = (unsigned char)ch;
-    return ((c >= 0x20u && c <= 0x7Eu) || c >= 0xA0u) ? c : (uint32_t)' ';
+    return ((c >= 0x20u && c <= 0x7Eu) || c == 0x80u || c >= 0xA0u) ? c : (uint32_t)' ';
 }
-static inline uint32_t adv_of(uint32_t g) { return font_adv_cur[g < 0x80u ? g - 0x20u : g - 0xA0u + 95u]; }
+static inline uint32_t adv_of(uint32_t g) { return g == 0x80u ? 12u : font_adv_cur[g < 0x80u ? g - 0x20u : g - 0xA0u + 95u]; }
 
 /* One glyph at (x, y) in the off-screen stash (rows 360 and below, where gfx_text refuses to draw): the font self-test of the Check page reads the pixels back through the mailbox. g is the Latin-1 code. */
 void gfx_char_stash(uint32_t x, uint32_t y, uint32_t g, uint16_t fg, uint16_t bg)
@@ -98,10 +108,16 @@ void gfx_char_stash(uint32_t x, uint32_t y, uint32_t g, uint16_t fg, uint16_t bg
     REG_WR(R_FB_ADDR, y * GFX_STRIDE + x);
     FB_GO(OP_CHAR | ((g & 0x7Fu) << 3) | ((g >> 7) << 15));
 }
+const char *(*gfx_tr)(const char *s);
+uint32_t (*gfx_wide)(uint32_t x, uint32_t y, const uint8_t **s, uint16_t fg, uint16_t bg);
+static inline int wide_at(const char *s) { return gfx_wide && (uint8_t)((uint8_t)s[0] - 1u) < 0x1Fu && (uint8_t)s[1] >= 0x80u; }
 uint32_t gfx_text_width(const char *s)
 {
     uint32_t w = 0;
-    for (; *s; s++) w += adv_of(glyph_of(*s));
+    for (s = gfx_str(s); *s; s++) {
+        if (wide_at(s)) { w += 16u; s++; }
+        else w += adv_of(glyph_of(*s));
+    }
     return w;
 }
 
@@ -110,9 +126,17 @@ uint32_t gfx_text(uint32_t x, uint32_t y, const char *s, uint16_t fg, uint16_t b
     if (y + GFX_CELL_H > GFX_H) return x;
     gt_note(&gfx_touch, y, GFX_CELL_H);
     set_colors(fg, bg);
-    for (; *s; s++) {
+    for (s = gfx_str(s); *s; s++) {
+        if (wide_at(s)) {
+            const uint8_t *p = (const uint8_t *)s;
+            x = gfx_wide(x, y, &p, fg, bg);
+            if (p == (const uint8_t *)s) break;                   /* no room left */
+            s = (const char *)p - 1;
+            set_colors(fg, bg);
+            continue;
+        }
         uint32_t g = glyph_of(*s);
-        if (x + 16u > GFX_W) break;      /* a cell past column 400 lands in the next scanline's memory: never draw one */
+        if (x + 16u > GFX_W) break;      /* a cell past the right edge lands in the next scanline's memory: never draw one */
         wait_fifo();
         REG_WR(R_FB_ADDR, y * GFX_STRIDE + x);
         FB_GO(OP_CHAR | ((g & 0x7Fu) << 3) | ((g >> 7) << 15));       /* scale 1x: sx = sy = 0; glyph bit 7 rides on bit 15 (cmd_glyph_hi) */
@@ -194,11 +218,12 @@ static void blit_op(uint32_t sx, uint32_t sy, uint32_t dx, uint32_t dy, uint32_t
     wait_fifo();
     REG_WR(R_FB_ADDR, dy * GFX_STRIDE + dx);
     REG_WR(R_FB_SIZE, (h << 9) | w);
-    color_shadow = ((src >> 16) & 0x7u) | ((src & 0xFFFFu) << 16);            /* the source address rides in the colour register: remember that, not a marker value (white on white is a colour too) */
+    color_shadow = ((src >> 16) & 0xFu) | ((src & 0xFFFFu) << 16);            /* the source address rides in the colour register: remember that, not a marker value (white on white is a colour too) */
     REG_WR(R_FB_COLOR, color_shadow);
     FB_GO(go);
 }
 void gfx_cblit(uint32_t sx, uint32_t sy, uint32_t dx, uint32_t dy, uint32_t w, uint32_t h) { blit_op(sx, sy, dx, dy, w, h, OP_CBLIT, 0u, buf_base(cpu_buf)); }
+void gfx_cblit_stash(uint32_t sx, uint32_t sy, uint32_t dx, uint32_t dy, uint32_t w, uint32_t h) { blit_op(sx, sy, dx, dy, w, h, OP_CBLIT, 0u, buf_base(cpu_buf)); }
 void gfx_cblit_abs(uint32_t sx, uint32_t sy, uint32_t dx, uint32_t dy, uint32_t w, uint32_t h) { blit_op(sx, sy, dx, dy, w, h, OP_CBLIT, 0u, 0u); }
 void gfx_blit(uint32_t sx, uint32_t sy, uint32_t dx, uint32_t dy, uint32_t w, uint32_t h) { blit_op(sx, sy, dx, dy, w, h, OP_BLIT, buf_base(cpu_buf), buf_base(cpu_buf)); }
 void gfx_blit_to_stash(uint32_t sx, uint32_t sy, uint32_t dx, uint32_t dy, uint32_t w, uint32_t h) { blit_op(sx, sy, dx, dy, w, h, OP_BLIT, buf_base(cpu_buf), 0u); }
@@ -207,8 +232,12 @@ void gfx_blit_abs(uint32_t sx, uint32_t sy, uint32_t dx, uint32_t dy, uint32_t w
 void gfx_sblit(uint32_t sx, uint32_t sy, uint32_t dx, uint32_t dy, uint32_t w, uint32_t h, uint32_t scale)
 {
     const uint32_t s = scale == 3u ? 3u : scale == 2u ? 2u : 0u;                                  /* the engine's scale field: 0 = 1x, 2 = 2x, 3 = 3x */
+    gt_note(&gfx_touch, dy, h * (s ? s : 1u));                                                    /* blit_op counts the source rows only */
     blit_op(sx, sy, dx, dy, w, h, OP_SBLIT | (s << 10) | (s << 12), 0u, buf_base(cpu_buf));
 }
+#if P2_WIDE
+P2_COLD_TEXT void gfx_sblit_abs(uint32_t sx, uint32_t sy, uint32_t dx, uint32_t dy, uint32_t w, uint32_t h, uint32_t f) { blit_op(sx, sy, dx, dy, w, h, OP_SBLIT | (f << 10) | (f << 12), 0u, 0u); }
+#endif
 uint32_t gfx_cur_buf(void) { return cpu_buf; }
 int gfx_mb_write_buf(uint32_t a, uint32_t d) { return gfx_mb_write(a + (cpu_buf && a < GFX_STRIDE * GFX_H ? DBUF_BASE1_W : 0u), d); }      /* the mailbox write that follows the drawing buffer (visible rows only: the stash is shared) */
 /* A frame's flip is requested at gfx_frame_end() and lands at the next vblank (0 to one frame later). The CPU does not spin for it there (that would cost about 10 ms per whole-screen frame): the wait is paid
@@ -245,6 +274,11 @@ P2_COLD_TEXT void gfx_recover(void)
     if (hw_fence > 0) hw_fence_issued = REG_RD(R_GFX_FENCE);
     if (caps_dbuf) REG_WR(R_DBUF_CPU, cpu_buf);
 }
+
+#if P2_WIDE
+P2_COLD_TEXT void gfx_width_set(uint32_t w) { gfx_scr_w = (uint16_t)w; }
+P2_COLD_TEXT void gfx_width_commit(void) { flip_settle(); wait_fifo(); REG_WR(R_DBUF_DISP, gfx_scr_w > 400u ? 6u : 2u); }      /* bit 1 = set the width, bit 2 = its value (1 = 640); no flip */
+#endif
 
 /* ---- a redraw into the idle buffer, shown at the next vblank --------------------------------------------------------------------------------------------
  * begin: the idle buffer is brought up to date with the displayed one (a copy) and becomes the CPU's target (returns 0 and touches nothing when the bitstream has no H2

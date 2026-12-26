@@ -1,0 +1,8 @@
+# Mutants of fw2/cores/theme_gen_core.h
+file: fw2/cores/theme_gen_core.h
+macro: BUG
+=== mutant 1: the fit stops one step short of passing
+<<< find
+    for (uint32_t i = 0; i <= 64u; i++) { const uint16_t x = tg_mix(c, end, i, 64u); if (tg_passes(x, bg, floor10)) return x; }
+>>> replace
+    for (uint32_t i = 0; i <= 64u; i++) { const uint16_t x = tg_mix(c, end, i, 64u); if (tg_passes(x, bg, floor10 - 8u)) return x; }

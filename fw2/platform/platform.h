@@ -13,8 +13,17 @@ typedef struct {
 
 extern caps_t caps;
 
-/* The CORE_VERSION values this image accepts (192 KB + CLK66 + writable font memory bitstream, rev 27). The same text is in the ROM as TAUFWPAIR (platform.c) for the package checks. */
+/* The CORE_VERSION this image accepts (192 KB + CLK66 + writable font memory bitstream, rev 27;
+ * WIDE=1: the 1,024-word draw engine, rev 28). The same text is in the ROM as TAUFWPAIR (platform.c) for the
+ * package checks. */
+#ifndef P2_WIDE
+#define P2_WIDE 0
+#endif
+#if P2_WIDE
+#define P2_CORE_VERSION 0x4D50331Cu
+#else
 #define P2_CORE_VERSION 0x4D50331Bu
+#endif
 
 void platform_probe(void);                       /* fills caps */
 int  platform_version_ok(void);

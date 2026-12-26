@@ -1,0 +1,22 @@
+# Mutants of fw2/cores/trackkey_core.h (red-then-green: a host test builds each one and must fail; sim/mutate.py applies them).
+# Each edit's find text must occur exactly once in the source (sim/test_mutants_integrity.py).
+file: fw2/cores/trackkey_core.h
+macro: BUG
+=== mutant 1
+<<< find
+        if (b >= 'A' && b <= 'Z') b = (uint8_t)(b + 32u);
+>>> replace
+=== mutant 2
+<<< find
+    if (n) h = tk_byte(h, '/');
+>>> replace
+=== mutant 3
+<<< find
+    if (lib_cue(l, id, &cue)) {
+>>> replace
+    if (lib_cue(l, id, &cue) && 0) {
+=== mutant 4
+<<< find
+            if (want[i] == k) ids[i] = (uint16_t)(ids[i] == TK_MISSING ? t : TK_AMBIGUOUS);
+>>> replace
+            if (want[i] == k) ids[i] = (uint16_t)t;

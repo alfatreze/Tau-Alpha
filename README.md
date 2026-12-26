@@ -1,110 +1,115 @@
 
 # TAUᵅ — Analogue Pocket Music Player
 
-<p align="center"><img src="docs/images/tau-alpha-0.8.0-banner.png" alt="Tau Alpha Music Player 0.8.0: a music player for the Analogue Pocket" width="100%"></p>
+<p align="center"><img src="docs/images/tau-alpha-0.9.0-banner.png" alt="Tau Alpha Music Player 0.9.0: a music player for the Analogue Pocket" width="100%"></p>
 
-A music player for the Analogue Pocket. It plays MP3 and FLAC straight off the SD card, with a browsable
-library, album art, tags, themes, an equalizer and a set of live meters.
+A music player for the Analogue Pocket. It plays MP3 and FLAC from the SD card, with a real library, album covers, favorites,
+playlists you can edit on the Pocket, an equalizer, themes and live meters, on the Pocket's own screen and in 16:9 on the TV.
 
-Decoding runs in software on a RISC-V CPU built into the Pocket's FPGA. Since v0.5.0 the largest single cost
-of MP3 decoding (the synthesis filterbank) runs in FPGA hardware instead, and since v0.6.0 the same is true
-for FLAC's LPC/FIXED reconstruction; the screen is drawn by a small 2D drawing engine ("Talos") rather than
-pixel by pixel from the CPU.
+It is an openFPGA core: the player, its MP3 decoder and its drawing engine were written for this project, and the heavy audio and
+graphics work runs in the FPGA.
 
-Current version **v0.8.0** (20 December 2026). See [CHANGELOG.md](CHANGELOG.md).
+Current version **v0.9.0** (26 December 2026). See [what is new](CHANGELOG.md).
 
-<img width="400" height="360" alt="20261017_125518" src="https://github.com/user-attachments/assets/a31940d5-2a70-4af5-9c25-884f2e197ff2" />
-<img width="400" height="360" alt="20261017_125559" src="https://github.com/user-attachments/assets/38fba9de-5f2e-4739-947a-53c656a5609f" />
-<img width="400" height="360" alt="20261017_125641" src="https://github.com/user-attachments/assets/5e8ca0a3-55b1-47b3-9055-8e440df7b410" />
-
-
-## Companion app
-
-**[Tau Omega](https://github.com/alfatreze/Tau-Omega/releases)** is th desktop companion (macOS and Windows) for building and syncing the
-Tau media library onto the Pocket's SD card and for managing Tau (and other openFPGA) cores and their media.
-It is a separate project and repository, built as the product version of `tools/tau_library.py` and
-`tools/sync_media.py`.
+<p align="center">
+<img src="docs/images/player/now-playing.png" alt="Now Playing in the theme INDIGO, with the Layered Wave meter" width="400">
+<img src="docs/images/player/library.png" alt="The library: now playing, favorites, playlists, recent, most played, artists, albums" width="400">
+</p>
 
 > [!IMPORTANT]
-> Tau Omega is **REQUIRED** to be able to sync media so it builds the required library.
+> TAU needs a library file on the card to show your music. **[Tau Omega](https://github.com/alfatreze/Tau-Omega/releases)**, the free
+> companion app for macOS, Windows and Linux, copies your music and makes it. TAU 0.9 needs Tau Omega **0.6.9 or newer**.
 
+## What it does
 
+**Your music**
+- **MP3 and FLAC.** MP3 at every standard bitrate, constant or variable, with gapless playback; FLAC up to 48 kHz and 24-bit (played
+  at 16 bits).
+- **Library.** Artists, albums, all tracks, shuffle all, recent and most played, for up to 16,384 tracks.
+- **Playlists you can edit on the Pocket.** Make one, name it with an on-screen keyboard, add tracks or whole albums, reorder,
+  remove, rename, delete. No computer needed. Playlists synced from your computer (`.m3u`) play next to them and are changed there.
+- **Favorites.** Star a track with two buttons; they have their own list.
+- **Up next.** Queue tracks or whole albums without losing your place in what is playing.
+- **Audiobooks and mixes.** Chapters in MP3 books, FLAC cue sheets as separate tracks, and a hold-to-scrub seek that crosses any
+  track in about ten seconds.
+- **Sleep.** The Pocket's sleep keeps the track, the position and the queue.
 
-## What Tau does
+**Sound**
+- **Halcyon EQ.** Eight presets and six simple controls (warmth, bass, vocal, punch, sibilance, air) with a live curve.
+- **Crossfeed** for headphones, in three strengths.
+- **ReplayGain** by track or album, and **speed** from 0.85x to 2x for MP3, with or without a change of pitch.
 
-- **MP3 and FLAC.** CBR and VBR MPEG-1 and MPEG-2 Layer III at every standard bitrate and sample rate, mono
-  or stereo; FLAC up to 48 kHz, 8/16/20/24-bit. Tags and embedded album art are read from the files.
-- **Media library.** Artists, Albums, Tracks and Shuffle All, built on the card by a sync tool, plus your own
-  `.m3u` playlists imported as Lists. The library is required: it is the only way to play more than one file.
-- **Themes.** Two built-in themes (TAU and OCEAN), each in Dark and Light, a 19-colour accent palette, and
-  optional extra themes from a `tau-assets.bin` file. Theme and Dark/Light mode are remembered across a
-  restart.
-- **Seven meters, up to 64.** The seven that ship are Winamp Bars (the fallback), Winamp Scope, Chladni, Layered Wave,
-  VU Master, Waterfall and Sound Map; add your own with the public meter SDK. Every meter has a Configure page with
-  presets and keeps its own tuned settings. Level and spectrum measurement run in hardware.
-- **Fast covers.** A pre-scaled cover file shows an album's art in about 90 ms instead of decoding the
-  embedded JPEG (2.6 to 15.8 s).
-- **Hardware decode assist.** MP3's synthesis filterbank and FLAC's LPC/FIXED reconstruction both run in the
-  FPGA, bit-exact with the software decoder and with automatic fallback to it. More CPU headroom, so
-  playback stays clean at speeds that used to stutter.
-- **Halcyon EQ.** Eight presets and six sliders (warmth, bass, vocal, punch, sibilance, air) with a live response curve, built as hardware (17 biquad stages per channel, 24-bit coefficients, auto preamp) and loudness-matched.
-- **Playback speed** 0.85x to 2.00x for MP3 (FLAC plays at 1.00x), for spoken word; the pitch rises with the speed.
-- **Diagnostics.** An Info page in every build, and a separate Diagnostic Build with one-button Check
-  profiles, a Meter Sweep and QR-code reports that can be decoded from a screenshot.
+**Looks**
+- **On the TV.** In the Dock, TAU draws a true 16:9 picture, with three layouts for Now Playing.
+- **20 themes** after the colours of the Pocket and older handhelds, each in dark and light, and an editor on the Pocket to make
+  your own.
+- **Eight meters:** Winamp Bars, Winamp Scope, Chladni, Layered Wave, VU Master, Waterfall, Sound Map and Lyrics. Each has presets and
+  its own settings, and goes fullscreen. You can add more, or [write one](sdk/README.md) with the public SDK.
+- **Lyrics** that follow the song, from the files or tags you already have.
+- **13 languages** for the menus: English, Japanese, Chinese, French, German, Spanish, Italian, Portuguese, Dutch, Swedish, Danish,
+  Norwegian and Finnish. The translations were made by a computer; corrections are welcome.
 
-<br clear="right">
-<img width="400" height="360" alt="20261017_125651" src="https://github.com/user-attachments/assets/a678281c-0b25-4f6f-bee8-0efecf7f0331" />
-<img width="400" height="360" alt="20261017_125703" src="https://github.com/user-attachments/assets/f5c1e955-bd98-4bee-9b51-1b996dda2a5a" />
-
-
-## Performance at a glance
-
-**TBD** means the measurement is planned but no real hardware number has come back yet. The full page, with
-sources and the honest limits, is [docs/specs/reference/PERFORMANCE.md](docs/specs/reference/PERFORMANCE.md).
-
-| What we checked | In plain terms | The numbers | Roughly speaking |
-|---|---|---|---|
-| MP3 decoding cost of the filterbank | Share of decode time spent in the stage that moved into hardware | 22% at 1.0x, was 55-59% (B-309) | **about 2.5x smaller share** |
-| Speed headroom | How fast playback can run before audio breaks up | Clean at 1.75x (was stuttering at 1.25x); clean through 2.0x in Diagnostic Build owner tests | **much more headroom** |
-| Album cover appearance | Time from track load to cover on screen | about 90 ms with a `.timg` file, vs 2.6-15.8 s decoding the JPEG | **roughly 30x to 175x faster** |
-| Room left for new features | Free heap on the chip's own memory (release build) | 49,712 bytes (v0.5.0); 30,528 before menus and library moved to PSRAM | **about 1.6x more than before cold code** |
-| Drawing the classic bar meter | Drawing steps per frame | 36, was 72 | **50% less work per frame** |
-| Music stability under the heaviest load | Does audio ever stutter with flat-out drawing for 30 s | 0 late underruns in every run so far; blit storm used 15.8% of SDRAM cycles | **no glitches found** |
-| Cost of running cold code from PSRAM | Extra time for code kept off-chip | worst case about 28,800 cycles per draw, about 1.7% of one audio frame | **a small, deliberate trade** |
-| New Winamp meters vs the classic bars | Draw cost, measured | Estimated 16-32 commands/frame; **measured (Meter Sweep): TBD** | **TBD** |
-| Battery life with the new visuals | Whether fancy meters drain faster | **TBD** | **TBD** |
-| Menu and library responsiveness | Snappiness after code moved to PSRAM | **TBD** | **TBD** |
-
+<p align="center">
+<img src="docs/images/player/docked-side-by-side.png" alt="Docked: cover and track on the left, the meter on the right" width="640">
+<br><em>In the Dock: SIDE BY SIDE, in the theme GRAPE</em>
+</p>
+<p align="center">
+<img src="docs/images/player/themes.png" alt="The theme page" width="400">
+<img src="docs/images/player/theme-classic-gb.png" alt="Now Playing in the theme CLASSIC GB, light, with the cover in its four shades" width="400">
+</p>
+<p align="center">
+<img src="docs/images/player/meters.png" alt="The meters page" width="400">
+<img src="docs/images/player/equalizer.png" alt="The Halcyon equalizer" width="400">
+</p>
+<p align="center"><em>These pictures are drawn by the player's own screen code on a computer, with a made-up library.</em></p>
 
 ## Install
 
-1. Copy the `Cores`, `Platforms` and `Assets` folders onto the root of the Pocket's SD card, merging with what is there.
-2. Put your `.mp3` / `.flac` files in `/Assets/tau/common/` (subfolders such as `Artist/Album` are fine). `tau.rom` must stay there.
-3. Build a library: `python3 tools/sync_media.py /path/to/music --all-tau --library`. This is required -- there is no other way to browse or queue more than one file.
-4. Start the core from the Pocket menu. Press **Select** for the library, **Start** for Settings.
+**With Tau Omega (easiest):** put the SD card in your computer, open Tau Omega, install TAU from it, choose your music folder and sync.
 
-**Updating by hand is safe for your settings.** The release zip contains no `Saves/` folder, so copying `Cores`, `Platforms` and `Assets` over the card never touches `Saves/tau/alfatreze.TAU/tau-meter-settings.bin`, where the Pocket keeps every meter's settings.
+**By hand:**
 
-**Updating with Pocket Sync.** Its install dialog ticks only the folders that changed (`Assets/tau/` and `Cores/alfatreze.TAU/`) and leaves `Platforms/` unticked when it is the same as the one on your card. That is fine: leave it unticked. Tick `Platforms/` only if the release notes say the platform name or icon changed. Your music, library index and covers in `Assets/tau/common/` are not in the release and are not touched. If "Remove duplicate existing files" worries you, untick it for the first update and check that `Assets/tau/common/` is intact.
+1. Download the **TAU** zip from [Releases](https://github.com/alfatreze/Tau-Alpha/releases) and unzip it onto the root of the SD card,
+   merging with what is there.
+2. Put your music on the card and make the library:
+   `python3 tools/sync_media.py /path/to/music --core alfatreze.TAU --library` (from a copy of this repository;
+   [details](docs/guide/MEDIA_AND_TOOLS.md)).
+3. Start TAU from the Pocket's menu. **Select** opens the library, **Start** the settings. Settings > CONTROLS lists every button.
 
-Full controls, playlists, settings and known limits: [docs/guide/USER_GUIDE.md](docs/guide/USER_GUIDE.md).
+The second zip, **TAU Diagnostics**, is the same player with test pages for finding problems. You don't need it to listen.
 
-<br clear="right">
+**Updating** never touches your music, library, covers or anything TAU saved: a release has no `Saves/` or `Settings/` folder. It adds the
+menu languages (`tau-lang-*.bin`), meter presets and a font licence to `Assets/tau/common/`. Coming from 0.8, pick your theme again: the
+themes are new, so the old choice does not carry over.
+
+**With Pocket Sync:** its install window may leave `Platforms/` unticked when nothing changed there; that is fine. If "Remove duplicate
+existing files" worries you, untick it the first time and check that your music is still in `Assets/tau/common/`. The
+[TAU Library](https://github.com/alfatreze/tau-alpha-pocket-sync) plugin can rebuild the library, covers and lyrics from inside Pocket Sync.
+
+**Quit TAU before you take the card out:** the Pocket writes your favorites, playlists and settings when you quit or switch it off.
+
+## Good to know
+
+- FLAC above 48 kHz is not played, and speed changes work on MP3 only.
+- Other formats (m4a, ogg, opus, wav) are not played; Tau Omega converts them.
+- Covers are shown from small files that the sync makes. The Pocket does not read the picture inside a track.
+- Lyrics can only show Latin letters. Song names in other alphabets are shown in Latin letters.
+- The full list is in the [user guide](docs/guide/USER_GUIDE.md#known-limitations).
 
 ## Documentation
 
 | Page | What is in it |
 |---|---|
-| [User guide](docs/guide/USER_GUIDE.md) | Controls, playlists, library, themes, meters, EQ, speed, FLAC, known limitations |
-| [Diagnostics](docs/guide/DIAGNOSTICS.md) | The Info page, the Diagnostic Build, Check profiles, Meter Sweep, QR reports, how to send results |
-| [Media and tools](docs/guide/MEDIA_AND_TOOLS.md) | Preparing media: `sync_media.py`, the library index, TIM1 covers, `tau-assets.bin`, the card installer, the Tau Omega companion app |
+| [User guide](docs/guide/USER_GUIDE.md) | Every button, the library, favorites and playlists, themes, the TV, meters, lyrics, EQ, speed, known limitations |
+| [Diagnostics](docs/guide/DIAGNOSTICS.md) | The Report, the Info page, the Check, and how to report a problem |
+| [Media and tools](docs/guide/MEDIA_AND_TOOLS.md) | What is on the card, and the scripts for music, covers, lyrics, themes and meters |
 | [Technical specification](docs/specs/reference/TECHNICAL_SPEC.md) | FPGA design, memory map, audio path, draw engine, firmware architecture, file formats, memory budgets, verification |
 | [Talos](docs/specs/reference/TALOS.md) | The 2D draw engine: opcodes, the MMIO register model, what's hardware-confirmed vs shelved, roadmap |
 | [Helios](docs/specs/reference/HELIOS.md) | The UI controller built on Talos: dirty-region tracking, beam-aware drawing, double buffering, roadmap |
-| [Performance](docs/specs/reference/PERFORMANCE.md) | Every measured number with its source, tradeoffs and honest limits, how we measure |
+| [Performance](docs/specs/reference/PERFORMANCE.md) | Measured numbers with their sources, mostly from versions 0.4 to 0.6 |
 | [For core developers](docs/guide/DEVELOPERS.md) | Issues faced and fixes, useful techniques, building, testing, Quartus fits, repository map, contributing |
-| [Attributions and licences](docs/legal/ATTRIBUTIONS.md) | Everything Tau builds on, what is MIT and what keeps its own licence |
-| Roadmap and status (removed) | What is done and what is next |
+| [Attributions and licences](docs/legal/ATTRIBUTIONS.md) | Everything Tau builds on and the licence of each part |
+| [Roadmap](docs/project/ROADMAP.md) | What is next |
 | [How it works](docs/specs/reference/HOW_IT_WORKS.md) | The interesting parts of the build, told as a story |
 | [Documentation map](docs/README.md) | Index of every document in `docs/` (specs, plans, handoffs, test scripts, issues) |
 
@@ -113,8 +118,7 @@ Full controls, playlists, settings and known limits: [docs/guide/USER_GUIDE.md](
 Tau started as a fork of an earlier Analogue Pocket MP3 player. None of that code remains in the tree: the player, the decoder (Mera), the graphics engine (Talos) and the SoC are Tau's own, under Apache-2.0. Third-party components keep their own licences (see [NOTICE.md](NOTICE.md)).
 Release history in [CHANGELOG.md](CHANGELOG.md). 
 
-See [NOTICE.md](NOTICE.md) for third-party licensing boundaries, [docs/legal/ATTRIBUTIONS.md](docs/legal/ATTRIBUTIONS.md) for the full credits, and
-[PROJECT.md](PROJECT.md) for the current milestone ledger and plan.
+See [NOTICE.md](NOTICE.md) for third-party licensing boundaries, [docs/legal/ATTRIBUTIONS.md](docs/legal/ATTRIBUTIONS.md) for the full credits.
 
 ## License
 
@@ -125,7 +129,7 @@ Releases up to v0.7.5 were published under the MIT licence and stay so. Details,
 studied but never copied in, are in [docs/legal/ATTRIBUTIONS.md](docs/legal/ATTRIBUTIONS.md).
 
 ## Donations
-Use and abuse Tau, if you want to contribute I'd mostly love to get detailed reports on issues, improvement suggestions and feature ideas.
-If you don't want to be bothered but still wan't to show your appreciation, then hit buy me a coffee to fuel my caffeine addition for all the late nights around this project.
+Use and abuse Tau. If you want to contribute, I'd mostly love detailed reports on issues, suggestions and feature ideas.
+If you don't want to be bothered but still want to show your appreciation, buy me a coffee to fuel my caffeine addiction for all the late nights around this project.
 
 ☕️ **[Buy Alfatreze a Coffee or help out with my redbulls 😇](https://buymeacoffee.com/alfatreze)**

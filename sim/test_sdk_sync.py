@@ -43,18 +43,18 @@ import meter_desc as md
 theme = (ROOT / "fw2/ui/theme.h").read_text()
 fw_roles = [r.lower() for r in re.findall(r"TR_([A-Z0-9_]+)", re.search(r"enum \{(.*?)TR_COUNT", theme, re.S).group(1))]
 sdk_roles = [r.lower() for r in re.findall(r"MTR_ROLE_([A-Z0-9_]+)", re.search(r"enum \{(.*?)MTR_ROLE_COUNT", sdk_h, re.S).group(1))]
-check("the theme roles are the firmware's, in order, and the descriptor tool's", fw_roles == sdk_roles == md.ROLES, (fw_roles, sdk_roles))
+check("the meter theme roles are the firmware's first ones, in order, and the descriptor tool's", fw_roles[:len(sdk_roles)] == sdk_roles == md.ROLES, (fw_roles, sdk_roles))     # the roles after them are the player's own
 from tau_meter import toolchain
 try: tc = toolchain.find()
 except toolchain.ToolchainError as e: tc = None; print("SKIP the layout compile: no LLVM")
 if tc:
     src = '#include <tau_meter.h>\n' + "".join('_Static_assert(offsetof(mtr_in_t, %s) == %d, "%s");\n' % (f, o, f) for f, o in (("spec", 0), ("frame", 4), ("dt_ms", 8), ("x", 10), ("y", 12), ("w", 14), ("h", 16), ("bg", 18), ("force", 20), ("paused", 21), ("peak_l", 24), ("peak_r", 28), ("degrade", 32), ("wave", 36), ("rms_l", 40), ("rms_r", 42), ("corr", 44), ("centroid", 46), ("crest", 47), ("flux", 48), ("onset", 49), ("stats_ok", 50)))
-    src += "".join('_Static_assert(offsetof(mtr_host_api_t, %s) == %d, "%s");\n' % (f, 4 * i, f) for i, f in enumerate("abi rect role params stats text rect_stash blend_ready blend_on blend_blit blend_off mb_write mb_read fence blit blit_abs sblit bar scroll_down clut_load cblit scroll_left".split()))
-    src += '_Static_assert(sizeof(mtr_in_t) == 52, "size");\n_Static_assert(sizeof(mtr_host_api_t) == 88, "size");\n'
+    src += "".join('_Static_assert(offsetof(mtr_host_api_t, %s) == %d, "%s");\n' % (f, 4 * i, f) for i, f in enumerate("abi rect role params stats text rect_stash blend_ready blend_on blend_blit blend_off mb_write mb_read fence blit blit_abs sblit bar scroll_down clut_load cblit scroll_left lyric".split()))
+    src += '_Static_assert(sizeof(mtr_in_t) == 52, "size");\n_Static_assert(sizeof(mtr_host_api_t) == 92, "size");\n'
     with tempfile.TemporaryDirectory() as td:
         (Path(td) / "t.c").write_text(src)
         r = subprocess.run([tc["clang"]] + toolchain.CFLAGS + ["-I", str(SDK / "include"), "-fsyntax-only", str(Path(td) / "t.c")], capture_output=True, text=True)
-        check("the rv32 struct layout equals the offsets the host runner hard-codes (mtr_in_t 52 bytes, host table 22 words)", r.returncode == 0, r.stderr)
+        check("the rv32 struct layout equals the offsets the host runner hard-codes (mtr_in_t 52 bytes, host table 23 words)", r.returncode == 0, r.stderr)
     run_c = (SDK / "runner/rv32run.c").read_text()
     names = re.findall(r'"(\w+)"', re.search(r"NAMES\[N_API\] = \{(.*?)\};", run_c, re.S).group(1))
     hs = [re.sub(r"\(\*(\w+)\).*", r"\1", f.split("(*", 1)[1]) if "(*" in f else f.rstrip(";").split()[-1].lstrip("*") for f in fields(sdk_h, "mtr_host_api_t")]

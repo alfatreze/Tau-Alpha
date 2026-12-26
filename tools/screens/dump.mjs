@@ -16,3 +16,6 @@ for (const f of [packs, ...extra]) {
   for (let r = 0; r < m.state.meters; r++) { m.view(VIEW.nowplaying); m.meter(r); m.run(1500); m.view(VIEW.fullscreen); m.run(1500); const st = m.state; rows.push({ name: m.meterName(r), shown: st.meter === r, fault: st.fault, struck: st.struck }); if (f !== packs) save(m, 'extra_' + r); }
   console.log(JSON.stringify({ file: f, rows }));
 }
+{ const s = await start(), n = s.x.scr_theme_count(), broken = [];
+  for (let t = 0; t < n; t++) for (const m of [0, 1]) { s.theme(t, m, 0); s.run(700); const r = s.raw(), bg = s.x.scr_role(1); for (let y = 140; y < 320; y++) if (r[y * 400 + 4] !== bg || r[y * 400 + 395] !== bg) { broken.push(`${t}/${m}`); break; } }
+  console.log(JSON.stringify({ themes: n, broken })); }

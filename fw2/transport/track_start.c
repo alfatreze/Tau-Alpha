@@ -24,7 +24,7 @@ SMALL static int begin_track_impl(void)
 SMALL static int begin_track(void)
 {
 #endif
-    lp.cur_id = queue_cur(&q); lp.expect = library_size(lp.cur_id); rg_for_track(lp.cur_id); last_note(lp.cur_id);
+    lp.cur_id = queue_cur(&q); lp.expect = library_size(lp.cur_id); rg_for_track(lp.cur_id); if (!q.over1) last_note(lp.cur_id);
     if (!cue_open(lp.cur_id)) { lp.skipped++; return 0; }               /* the segment of a cue track, the lead seek; a cue track this build cannot play is skipped */
     char path[LIBP_MAX_PATH]; uint32_t n = library_path(lp.cur_id, path, sizeof path);
     stream_close(&lp_stream);

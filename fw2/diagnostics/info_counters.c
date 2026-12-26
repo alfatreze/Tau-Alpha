@@ -289,7 +289,7 @@ const cnt_t counters_table[] = {
     { "ASSETS ERR",      CK_U32, CU_NONE,  &assets_err },
     { "THEME",           CK_U8,  CU_NONE,  &th_theme },            /* the selected theme: built-in ones first, then the file themes */
     { "MODE",            CK_U8,  CU_NONE,  &th_pol },              /* 0 dark, 1 light */
-    { "COLOUR",          CK_U8,  CU_NONE,  &th_pal },              /* the accent colour index (0..18) */
+    { "COLOUR",          CK_U8,  CU_NONE,  &th_pal },              /* the accent's position in the theme's list */
     { "THEME FILES",     CK_U8,  CU_NONE,  &th_file_n },           /* themes read from tau-assets.bin */
     { "THEME ERR",       CK_U8,  CU_NONE,  &th_file_err },         /* 0 none, else an AS_E_* code */
 #if P2_DIAG                                                    /* raw counters: the Diagnostic Build only; the normal build keeps the support set */

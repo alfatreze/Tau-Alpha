@@ -3,6 +3,7 @@
 /* Host check of fw2/ui/configure_view.c: the strings it draws (a recording gfx) after enter and after key presses, for a two-parameter fake meter. Prints one line per call of "draw": rows as "label=value" joined by '|'. */
 #include <stdio.h>
 #include <string.h>
+const char *(*gfx_tr)(const char *s);                    /* cores/trstr_core.h; gfx/gfx.c owns it in the firmware */
 #include "../fw2/ui/configure_view.c"
 uint16_t th_role[TR_COUNT]; hl_t helios_dummy;
 static const char *const ch[] = { "AA", "BB", "CC" };

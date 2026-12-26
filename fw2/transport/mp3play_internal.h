@@ -26,6 +26,7 @@
 #include "../cores/nowplaying_core.h"
 #include "../cores/scrub_core.h"
 #include "../cores/cue_seg_core.h"
+#include "../cores/browse_core.h"
 #include "../cores/lastplayed_core.h"
 #include "../stream/skiplist.h"
 #include "../decode/mp3v2/mera_stages.h"                  /* the stage counters (Diagnostic Build only; empty otherwise) */

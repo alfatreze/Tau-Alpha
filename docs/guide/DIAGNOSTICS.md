@@ -1,7 +1,7 @@
 # Diagnostics
 
 How Tau reports what it is doing inside, so that a problem can be described with numbers. Checked against Player 2
-(`fw2/`, `fw2/diag_features.json`) in B-1316.
+(`fw2/`, `fw2/diag_features.json`) for TAU 0.9 in B-1522.
 
 Contents: [Two builds](#two-builds) · [The Report](#the-report-both-builds) · [About](#about-both-builds) ·
 [Info](#info-diagnostic-build) · [Check](#check-diagnostic-build) · [Other switches](#other-diagnostics-switches) ·
@@ -34,7 +34,7 @@ Use the original PNG from `Memories/Screenshots/`, not a resized or recompressed
 
 ## About (both builds)
 
-**Settings > ABOUT** (**Select + B** in TAU): version and build, what is on the card (library, meters, EQ presets), health
+**Settings > ABOUT** (**Select + B** in TAU): version and build, what is on the card (library, meters, themes, EQ presets), tracks played and time listened, health
 (dropouts, errors), the state of the settings file (`ON: SAVED WHEN YOU QUIT`, or why it is not used), credits and licences.
 Up/Down scroll, B goes back.
 

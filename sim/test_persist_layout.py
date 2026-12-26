@@ -40,7 +40,7 @@ def words_v0(r):
     w[16] = r.randint(0, 31); w[17] = r.randint(0, 1) | (r.randint(0, 2) << 4); w[18] = r.getrandbits(27); w[19] = r.getrandbits(31); w[20] = r.getrandbits(31)
     for k in (8, 9, 10, 11): w[k] = r.choice([0, r.getrandbits(31)])
     return w
-FIX = "".join("M %d %d %s\n" % (i, len(pl.fixture_max(i)), " ".join(map(str, pl.fixture_max(i)))) for i in range(len(pl.SHIPPED)))
+FIX = "".join("M %d %d %s\n" % (i, len(pl.fixture_max(i)), " ".join(map(str, pl.fixture_max(i)))) for i in range(pl.V1_METERS))
 def agree(ref):
     exe = ref["exe"]; r = random.Random(7); cases = [words(r) for _ in range(500)]; bad = []
     table = [tuple(map(int, l.split())) for l in run(exe, "T\n")]
@@ -126,14 +126,14 @@ man = {}
 for mp in (ROOT / "meters").glob("*/meter.json"):
     d = mm.load(mp)
     if "p2" in d and d["p2"].get("slot") is not None: man[d["p2"]["slot"]] = d["id"]
-check("fw2/cores/shipped_meter_ids.h holds the first 32 bits of each shipped meter's id, in manifest slot order", [h for _, h, _ in pl.SHIPPED] == [int(man[i][:8], 16) for i in sorted(man)] and sorted(man) == list(range(7)))
+check("fw2/cores/shipped_meter_ids.h holds the first 32 bits of each shipped meter's id, in manifest slot order", [h for _, h, _ in pl.SHIPPED] == [int(man[i][:8], 16) for i in sorted(man)] and sorted(man) == list(range(8)))
 g = pl.golden()
 check("the committed golden vectors equal a fresh run", json.loads((ROOT / "docs/research/persist_layout/golden_vectors.json").read_text()) == json.loads(json.dumps(g)))
 check("the golden resumed migrations (layout 0 and layout 1) all end at the full migration, except that a cut inside a tuning slot loses that slot", all(c["equals_full_migration"] or c["lost_tuning_slots"] for c in g["resume"] + g["resume_v1"]) and not any(c["lost_tuning_slots"] for c in g["resume"]) and any(c["lost_tuning_slots"] for c in g["resume_v1"]) and len(g["resume"]) >= 30 and len(g["resume_v1"]) >= 45)
 check("the golden layout-1 cases keep tunings of shipped meters (some slot kept) and drop those of an index that is not one", any(any(c["tuning_slots_kept"]) for c in g["cases_v1"]) and not any(c["tuning_slots_kept"][0] for c in g["cases_v1"] if "not a shipped meter" in c["name"]))
 cap = lambda n: json.loads((ROOT / f"docs/research/persist_layout/captures/dev{n}_interact_persist.json").read_text())
 d181 = pl.describe(cap(181)); d184 = pl.describe(cap(184))
-check("the real capture of TAU DEV 181 decodes as the legacy layout and migrates to a layout-2 register file with the same settings", d181["layout"] == "legacy" and pl.unpack(pl.migrate(pl.words_from_persist(cap(181))))["VOLUME"] == d181["values"]["VOLUME"] == 73 and d181["values"]["COLOUR"] == 7)
+check("the real capture of TAU DEV 181 decodes as the legacy layout and migrates to a layout-2 register file with the same settings", d181["layout"] == "legacy" and pl.unpack(pl.migrate(pl.words_from_persist(cap(181))))["VOLUME"] == d181["values"]["VOLUME"] == 73 and pl.unpack(pl.migrate(pl.words_from_persist(cap(181))))["COLOUR"] == 0)     # the pre-0.9 colour is not carried over (D-R06)
 check("the real captures of TAU DEV 182, 183 and 184 decode as layout 1 (version 1, 16 variables)", all(pl.describe(cap(n))["layout"] == "v1" and len(cap(n)["interact_persist"]["variables"]) == 16 for n in (182, 183, 184)))
 w185 = pl.words_from_persist(json.loads((ROOT / "docs/research/persist_layout/captures/dev185_after_migration_interact_persist.json").read_text()))
 m185 = pl.migrate(w185, pl.fixture_max)

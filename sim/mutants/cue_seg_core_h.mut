@@ -54,9 +54,9 @@ static inline uint32_t cseg_abs(const cseg_t *c, uint32_t rel) { const uint32_t 
     return lk(ctx, nx, &s, &e) && s >= c->end && same(ctx, cur, nx);
 === mutant 11: repeat-one counts as a continuation
 <<< find
-    if (!c->cue || !c->end || c->lim != c->end || !q->n || q->repeat == RPT_ONE || q->pos + 1u >= q->n) return 0;
+    if (!c->cue || !c->end || c->lim != c->end || !q->n || q->repeat == RPT_ONE || q->pos + 1u >= q->n || q->over1 || (q->up && q->up->n)) return 0;
 >>> replace
-    if (!c->cue || !c->end || c->lim != c->end || !q->n || q->pos + 1u >= q->n) return 0;
+    if (!c->cue || !c->end || c->lim != c->end || !q->n || q->pos + 1u >= q->n || q->over1 || (q->up && q->up->n)) return 0;
 === mutant 12: a cue end past the file's end is not held
 <<< find
     c->lim = (c->end && (!total || c->end <= total)) ? c->end : total;

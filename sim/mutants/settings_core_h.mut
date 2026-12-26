@@ -33,11 +33,11 @@ macro: BUG
 >>> replace
 === mutant 7: the hash loses a bit
 <<< find
-    return i < SHIPPED_METERS_N ? (shipped_meter_hash[i] & 0x7FFFFFFFu) : 0u;
+    return i < SF_METERS_MAX ? (shipped_meter_hash[i] & 0x7FFFFFFFu) : 0u;
 >>> replace
-    return i < SHIPPED_METERS_N ? (shipped_meter_hash[i] & 0x7FFFFFFFu) >> 1 : 0u;           /* mutant: the hash loses a bit */
+    return i < SF_METERS_MAX ? (shipped_meter_hash[i] & 0x7FFFFFFFu) >> 1 : 0u;           /* mutant: the hash loses a bit */
 === mutant 8: the key forgets params_rev
 <<< find
-    return i < SHIPPED_METERS_N ? tune_key(shipped_meter_hash[i], shipped_meter_rev[i]) : TUNE_KEY_NONE;
+    return i < SF_METERS_MAX ? tune_key(shipped_meter_hash[i], shipped_meter_rev[i]) : TUNE_KEY_NONE;
 >>> replace
-    return i < SHIPPED_METERS_N ? (shipped_meter_hash[i] & 0xFFFFu) : TUNE_KEY_NONE;         /* mutant: the key forgets params_rev */
+    return i < SF_METERS_MAX ? (shipped_meter_hash[i] & 0xFFFFu) : TUNE_KEY_NONE;         /* mutant: the key forgets params_rev */

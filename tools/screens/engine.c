@@ -12,7 +12,10 @@
 #define WORDS  (BUF1 + STRIDE * 1024u)
 uint32_t host_now;
 static uint16_t mem[WORDS], clut[256];
-static uint32_t glyph[191u * 32u];
+static uint32_t glyph[192u * 32u] = {
+    [191u * 32u] =
+#include "star.inc"                        /* the favorites star, from src/fpga/core/font_ram.v (build.py) */
+};
 static uint32_t fb_addr, fb_size, fb_color, blt_idx, src_base, dst_base, blend, cpu_buf, disp_buf, fences, clut_idx, font_idx, font_loads, font_n, sdr_addr, sdr_data, sdr_rd, text_light;
 host_audio_t host_audio;
 static uint32_t spec_idx, wave_idx, stats_idx, win_ctr, pk_clear;
@@ -37,10 +40,10 @@ static uint16_t blend16(uint16_t f, uint16_t b, uint32_t a)
 }
 static void op_char(uint32_t code)
 {
-    const uint32_t g = code < 0x80u ? code - 0x20u : code - 0xA0u + 95u;
+    const uint32_t g = code < 0x80u ? code - 0x20u : code == 0x80u ? 191u : code - 0xA0u + 95u;
     const uint16_t fg = (uint16_t)fb_color, bg = (uint16_t)(fb_color >> 16);
     const uint8_t *wt = text_light ? wt_light : wt_dark;
-    if (g >= 191u) return;
+    if (g >= 192u) return;
     for (uint32_t y = 0; y < 16u; y++)
         for (uint32_t x = 0; x < 16u; x++) {
             const uint32_t cov = (glyph[g * 32u + y * 2u + (x >> 3)] >> (4u * (x & 7u))) & 15u;
@@ -91,7 +94,7 @@ uint32_t host_rd(uint32_t a)
     case R_DBUF_CPU: return 0x80000000u | cpu_buf;
     case 0x80000080u: return sdr_rd;                                   /* the mailbox's read word */
     case 0x80000114u: return 0x80000000u | text_light;
-    case R_FONT_CTRL: return 0x80000000u | (font_loads & 0xFFFu) << 16 | 191u * 32u;
+    case R_FONT_CTRL: return 0x90000000u | (font_loads & 0xFFFu) << 16 | 191u * 32u;
     case R_PS_ID: return 0x50535231u;
     case R_PS_CFG: return 0x10000u;
     case R_HAL_CTRL: return 0x80000000u;

@@ -179,6 +179,29 @@ static void sc_composeseq(void)
     gfx_fence();
     chk("the last tick is on screen, outside the box nothing changed, the idle buffer was not left dirty outside the box", em_px(0, 50, 130) == 0x7002 && em_px(0, 30, 110) == 0x6002 && em_px(0, 10, 10) == 0x1111 && em_px(0, 20, 99) == 0x1111 && em_px(1, 10, 10) == 0 && em_torn == 0);
 }
+static uint32_t wide_calls, wide_pairs, wide_x;
+static uint32_t stub_wide(uint32_t x, uint32_t y, const uint8_t **s, uint16_t fg, uint16_t bg)
+{
+    (void)y; (void)fg; (void)bg; wide_calls++; wide_x = x;
+    const uint8_t *p = *s;
+    for (; (uint8_t)(p[0] - 1u) < 0x1Fu && p[1] >= 0x80u && x + 16u <= GFX_W; p += 2, x += 16u) wide_pairs++;
+    *s = p; return x;
+}
+static const char *stub_tr(const char *s) { return strcmp(s, "MENU") ? s : "A\x01\x80\x01\x81" "B"; }
+static void sc_lang(void)
+{
+    em_reset();
+    const uint32_t a = gfx_text_width("A"), b = gfx_text_width("B");
+    chk("with no hooks a built-in string is drawn as written", gfx_str("MENU")[0] == 'M' && gfx_text(0, 0, "A", 1, 0) == a);
+    gfx_tr = stub_tr; gfx_wide = stub_wide;
+    chk("width: the translation is measured, a wide character is 16 px", gfx_text_width("MENU") == a + 32u + b);
+    chk("drawing: the run of wide characters goes to the hook once, after the Latin ones, and Latin goes on after it", gfx_text(10, 0, "MENU", 1, 0) == 10u + a + 32u + b && wide_calls == 1u && wide_pairs == 2u && wide_x == 10u + a);
+    chk("an untranslated string is not touched", gfx_text_width("AB") == a + b);
+    wide_pairs = 0;
+    chk("no room: it stops at the edge instead of looping", gfx_text(GFX_W - 20u, 0, "\x01\x80\x01\x81\x01\x82", 1, 0) == GFX_W - 4u && wide_pairs == 1u);
+    chk("a lead byte cut off from its pair is harmless", gfx_text_width("\x01") <= 16u);
+    gfx_tr = 0; gfx_wide = 0;
+}
 static void sc_white(void)
 {
     em_reset(); caps.dbuf = 1; fill_front(0x1111);
@@ -193,6 +216,6 @@ int main(int argc, char **argv)
 {
     const char *s = argc > 1 ? argv[1] : "bracket";
     if (!strcmp(s, "bracket")) sc_bracket(); else if (!strcmp(s, "blitmode")) sc_blitmode(); else if (!strcmp(s, "stash")) sc_stash();
-    else if (!strcmp(s, "compose")) sc_compose(); else if (!strcmp(s, "blend")) sc_blend(); else if (!strcmp(s, "noblend")) sc_noblend(); else if (!strcmp(s, "nodbuf")) sc_nodbuf(); else if (!strcmp(s, "wide")) sc_wide(); else if (!strcmp(s, "bar")) sc_bar(); else if (!strcmp(s, "mbbuf")) sc_mbbuf(); else if (!strcmp(s, "lazyflip")) sc_lazyflip(); else if (!strcmp(s, "composeseq")) sc_composeseq(); else if (!strcmp(s, "white")) sc_white();
+    else if (!strcmp(s, "compose")) sc_compose(); else if (!strcmp(s, "blend")) sc_blend(); else if (!strcmp(s, "noblend")) sc_noblend(); else if (!strcmp(s, "nodbuf")) sc_nodbuf(); else if (!strcmp(s, "wide")) sc_wide(); else if (!strcmp(s, "bar")) sc_bar(); else if (!strcmp(s, "mbbuf")) sc_mbbuf(); else if (!strcmp(s, "lazyflip")) sc_lazyflip(); else if (!strcmp(s, "composeseq")) sc_composeseq(); else if (!strcmp(s, "white")) sc_white(); else if (!strcmp(s, "lang")) sc_lang();
     return fails ? 1 : 0;
 }

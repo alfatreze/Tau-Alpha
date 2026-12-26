@@ -76,17 +76,17 @@ check("the template finds the SDK above it when built in place (sdk/template/), 
 
 # ---- 4. the collection and the pocket-test bin -----------------------------------------------------------------------------------------------------------
 dist = sorted((col / "dist").glob("*.tmeter"))
-check("the collection has 7 packages in dist/", len(dist) == 7, len(dist))
+check("the collection has 8 packages in dist/", len(dist) == 8, len(dist))
 r = run(sdk / "tau-meter", "verify", *dist)
 check("every package in dist/ verifies", r.returncode == 0, r.stdout)
 sums = dict(reversed(l.split("  ")) for l in (col / "SHA256SUMS.txt").read_text().split("\n") if l)
-check("SHA256SUMS.txt matches the packages", all(hashlib.sha256((col / n).read_bytes()).hexdigest() == h for n, h in ((k.strip(), v) for k, v in sums.items())) and len(sums) == 7)
+check("SHA256SUMS.txt matches the packages", all(hashlib.sha256((col / n).read_bytes()).hexdigest() == h for n, h in ((k.strip(), v) for k, v in sums.items())) and len(sums) == 8)
 idx = json.loads((col / "index.draft.json").read_text())
-check("index.draft.json is marked a draft, unsigned, and lists the seven", idx["DRAFT"] and idx["key_id"] is None and len(idx["meters"]) == 7)
+check("index.draft.json is marked a draft, unsigned, and lists the eight", idx["DRAFT"] and idx["key_id"] is None and len(idx["meters"]) == 8)
 r = run(sdk / "tau_meter" / "_vendor" / "meter_bin.py", "check", pt / "tau-meters.bin")
 check("the pocket-test bin passes the bin checker", r.returncode == 0, r.stdout + r.stderr)
 info = json.loads(run(sdk / "tau_meter" / "_vendor" / "meter_bin.py", "info", pt / "tau-meters.bin").stdout)
-check("the pocket-test bin has 8 rows, Winamp Bars first", len(info.get("rows", info.get("meters", []))) == 8 or info.get("count") == 8, str(info)[:300])
+check("the pocket-test bin has 9 rows, Winamp Bars first", len(info.get("rows", info.get("meters", []))) == 9 or info.get("count") == 9, str(info)[:300])
 
 # ---- 5. hygiene ------------------------------------------------------------------------------------------------------------------------------------------
 bad = []

@@ -1,0 +1,59 @@
+{
+ "format": 1,
+ "vectors": [
+  {
+   "path": "song.mp3",
+   "cue_start": null,
+   "bytes_hex": "736f6e672e6d7033",
+   "key": "7c3122028711"
+  },
+  {
+   "path": "Artist/Album/01 Intro.flac",
+   "cue_start": null,
+   "bytes_hex": "4172746973742f416c62756d2f303120496e74726f2e666c6163",
+   "key": "af6f39a0ef76"
+  },
+  {
+   "path": "ARTIST/album/01 INTRO.FLAC",
+   "cue_start": null,
+   "bytes_hex": "4152544953542f616c62756d2f303120494e54524f2e464c4143",
+   "key": "af6f39a0ef76"
+  },
+  {
+   "path": "Beyoncé/Lemonade/03 Don't Hurt Yourself.mp3",
+   "cue_start": null,
+   "bytes_hex": "4265796f6e63822f4c656d6f6e6164652f303320446f6e2774204875727420596f757273656c662e6d7033",
+   "key": "4642df266bfc"
+  },
+  {
+   "path": "Beyoncé/Lemonade/03 Don't Hurt Yourself.mp3",
+   "cue_start": null,
+   "bytes_hex": "4265796f6e63822f4c656d6f6e6164652f303320446f6e2774204875727420596f757273656c662e6d7033",
+   "key": "4642df266bfc"
+  },
+  {
+   "path": "Björk/Ärzte/Ö.mp3",
+   "cue_start": null,
+   "bytes_hex": "426a94726b2f8e727a74652f992e6d7033",
+   "key": "9df50d01a40d"
+  },
+  {
+   "path": "mixes/set.mp3",
+   "cue_start": 0,
+   "bytes_hex": "6d697865732f7365742e6d7033",
+   "key": "f80ed7d10174"
+  },
+  {
+   "path": "mixes/set.mp3",
+   "cue_start": 882000,
+   "bytes_hex": "6d697865732f7365742e6d7033",
+   "key": "c29e2ef6b5fd"
+  },
+  {
+   "path": "a/b/c/deep.mp3",
+   "cue_start": null,
+   "bytes_hex": "612f622f632f646565702e6d7033",
+   "key": "660a280f6e46"
+  }
+ ]
+}

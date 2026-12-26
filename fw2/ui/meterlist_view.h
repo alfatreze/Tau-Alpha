@@ -14,6 +14,7 @@ void     meterlist_draw(const char *title, uint32_t top, uint32_t sel, uint32_t 
  * comes back when the page is left; a pack that cannot be opened is refused, msg 4, and the set meter is still there) and the answer is MLG_CONFIGURE. */
 uint32_t meterlist_guard(uint32_t i, uint32_t what);
 uint32_t meterlist_msg(void);                                    /* 1 to 4 while a refusal line is shown (see above) */
+const char *meterlist_msg_text(void);                           /* that line, 0 when none */
 void     meterlist_msg_clear(void);                              /* any key */
 const char *meterlist_cur_name(char *o, uint32_t n);             /* the Appearance row's value: the meter on screen by its TOC name, cut to fit (n >= 24) */
 #endif

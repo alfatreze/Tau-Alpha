@@ -56,7 +56,7 @@ def build(rows=MAX_ROWS, hang=False, collide=False, workdir=None, real=None, han
     if hang and hang_row in (unavailable, hidden): raise ValueError("the hang row cannot be the unavailable or the hidden row")
     with tempfile.TemporaryDirectory() as td:
         wd = Path(workdir) if workdir else Path(td)
-        real = list(real) if real else bp.build_entries(wd)
+        real = list(real) if real else bp.build_entries(wd)[:7]      # the stress rows are built on the first seven meters
         src = [e for e in real if not (e.flags & mb.FLAG_FALLBACK)]            # the six real packs to reuse (the fallback's pack is never run)
         out = list(real)
         used = {e.id for e in real}

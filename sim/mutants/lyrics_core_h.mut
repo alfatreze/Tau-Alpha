@@ -1,0 +1,24 @@
+# Mutants of fw2/cores/lyrics_core.h (red-then-green: a host test builds each one and must fail; sim/mutate.py applies them).
+# Each edit's find text must occur exactly once in the source (sim/test_mutants_integrity.py).
+file: fw2/cores/lyrics_core.h
+macro: BUG
+=== mutant 1: a shorter key is compared
+<<< find
+        const uint64_t k = (uint64_t)ly_le32(b) | ((uint64_t)((uint32_t)b[4] | ((uint32_t)b[5] << 8)) << 32);
+>>> replace
+        const uint64_t k = (uint64_t)ly_le32(b);
+=== mutant 2: the version is not checked
+<<< find
+    if (!key || !rd(ctx, 0, b, LY_HDR) || b[0] != 'T' || b[1] != 'L' || b[2] != 'Y' || b[3] != 'R' || b[4] != LY_VERSION) return 0;
+>>> replace
+    if (!key || !rd(ctx, 0, b, LY_HDR) || b[0] != 'T' || b[1] != 'L' || b[2] != 'Y' || b[3] != 'R') return 0;
+=== mutant 3: a line that starts at the moment is not yet current
+<<< find
+    while (lo < hi) { const uint32_t mid = (lo + hi) / 2u; if (ly_ms(p, at, mid) <= ms) lo = mid + 1u; else hi = mid; }
+>>> replace
+    while (lo < hi) { const uint32_t mid = (lo + hi) / 2u; if (ly_ms(p, at, mid) < ms) lo = mid + 1u; else hi = mid; }
+=== mutant 4: the rows before the current line start one row too high
+<<< find
+        if (-row <= k) { (void)ly_part(s, width, maxw, k + row, out, cap); return i; }
+>>> replace
+        if (-row <= k) { (void)ly_part(s, width, maxw, k + row - 1, out, cap); return i; }

@@ -75,7 +75,7 @@ def tamper(good, kind, dest):
         with zipfile.ZipFile(dest, "a", zipfile.ZIP_STORED) as z: z.writestr("source/padding.bin", bytes(5 * 1024 * 1024))
     elif kind == "bad_id": _rezip(dest, lambda f: f.update({"meter.json": f["meter.json"].replace(json.loads(f["meter.json"])["id"].encode(), json.loads(f["meter.json"])["id"].upper().encode())}))
     elif kind == "bad_abi_major": _rezip(dest, lambda f: _abi(f, 0x0200, "2.0"), repin=True)
-    elif kind == "bad_abi_minor": _rezip(dest, lambda f: _abi(f, 0x0103, "1.3"), repin=True)
+    elif kind == "bad_abi_minor": _rezip(dest, lambda f: _abi(f, 0x0105, "1.5"), repin=True)
     elif kind == "bad_origin": _rezip(dest, lambda f: _patch_pack(f, origin=0x24900000), repin=True)
     elif kind == "bad_crc_repinned": _rezip(dest, lambda f: _patch_pack(f, flip=16), repin=True)
     else: raise ValueError(kind)
