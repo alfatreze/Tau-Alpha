@@ -88,6 +88,7 @@ Every Markdown document of the repository outside `third_party/`, `docs/interop/
 | [SDRAM_CONTRACT_V01_REVIEW.md](archive/superseded/SDRAM_CONTRACT_V01_REVIEW.md) | Review of SDRAM_CONTROLLER_CONTRACT.md v0.1 (a fresh memory-controller expert, read-only, 2026-10-28) | HISTORICAL-REFERENCE |
 | [SDRAM_CONTROLLER_PLAN.md](archive/superseded/SDRAM_CONTROLLER_PLAN.md) | The shared SDRAM controller: review of Tau V's requirements and the plan (2026-10-28) | HISTORICAL-REFERENCE |
 | [TALOS2_EXPERT_REVIEW_2026-10-26.md](archive/superseded/TALOS2_EXPERT_REVIEW_2026-10-26.md) | Talos 2: expert review of the plan and features, and the naming of `mp3_fb.sv` (2026-10-26) | HISTORICAL-REFERENCE |
+| [TALOS_BUILD_HISTORY_2026-10.md](archive/superseded/TALOS_BUILD_HISTORY_2026-10.md) | Talos — the 2D draw engine | HISTORICAL-REFERENCE |
 | [V0_7_0_REVIEW.md](archive/superseded/V0_7_0_REVIEW.md) | v0.7.0 review: candidates, recommended cut, everything else pending or parked | HISTORICAL-REFERENCE |
 | [architectural-diagrams_2026-09-28.md](archive/superseded/architectural-diagrams_2026-09-28.md) | Tau-Alpha Architectural Diagrams Reference | HISTORICAL-REFERENCE |
 
@@ -519,12 +520,15 @@ Every Markdown document of the repository outside `third_party/`, `docs/interop/
 | File | Title | Status |
 |---|---|---|
 | [CARD_NAME_RULES.md](specs/reference/CARD_NAME_RULES.md) | Card name rules (shared by `tools/sync_media.py` and Tau Omega) |  |
+| [CYMO.md](specs/reference/CYMO.md) | Cymo: the audio output engine |  |
+| [HALCYON.md](specs/reference/HALCYON.md) | Halcyon: the equalizer |  |
 | [HALCYON_DATA_FORMAT.md](specs/reference/HALCYON_DATA_FORMAT.md) | Halcyon preset data: the PRST section and the APO/AutoEQ import (B-626, parallel plan A5) |  |
 | [HELIOS.md](specs/reference/HELIOS.md) | Helios: when and where the UI draws |  |
 | [HOW_IT_WORKS.md](specs/reference/HOW_IT_WORKS.md) | How Tau works |  |
 | [IMAGE_FORMATS.md](specs/reference/IMAGE_FORMATS.md) | Tau image formats: study, tools and how to extend them |  |
 | [LAB_EMBED_CONTRACT.md](specs/reference/LAB_EMBED_CONTRACT.md) | Meter Lab embed contract, version 1 |  |
 | [LYRICS_FILE.md](specs/reference/LYRICS_FILE.md) | Lyrics file `tau-lyrics.bin` (version 1) |  |
+| [MERA.md](specs/reference/MERA.md) | Mera: the MP3 decoder |  |
 | [MMIO_ALLOCATION.md](specs/reference/MMIO_ALLOCATION.md) | MMIO allocation (mp3_soc, 0x8000_0000 page) |  |
 | [MP3_V2_CONTRACT.md](specs/reference/MP3_V2_CONTRACT.md) | MP3 decoder v2 ("Mera"): output contract and decoder API (WP-10, 2026-11-26) |  |
 | [PERFORMANCE.md](specs/reference/PERFORMANCE.md) | Performance: measured, not assumed |  |

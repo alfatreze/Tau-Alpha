@@ -18627,7 +18627,7 @@ Evidence: **host**. `sim/test_screens_preview.py` is part of `test-host` (and so
 
 ## B-1531 (2026-12-26): README rewritten, pages for Mera, Cymo and Halcyon, every player picture redrawn for 0.9.0
 **Evidence: documents and pictures only; HOST. Nothing in `dist/`, `fw2/` or `src/` changed, so the release zips of B-1530 stand.** Owner: "yes publish 0.9. Make sure to do a thorough rewrite of the readme ...".
-- **README:** what TAU does today, without history or speed comparison; the website, the public meter SDK and the meters repository with their addresses; a picture of each of the eight meters; a table of the engines.
+- **README:** what TAU does today, without history or speed comparison; the website, the public meter SDK and the meters repository with their addresses; a picture of each of the eight meters; a table of the engines. It points to the website's meters page, where new meters are published (owner's request).
 - **New pages:** `docs/specs/reference/MERA.md`, `CYMO.md`, `HALCYON.md`, written from the source; measured figures are those of B-713 and B-718. `TALOS.md` is rewritten for the 0.9 engine; the old text is in `docs/archive/superseded/TALOS_BUILD_HISTORY_2026-10.md`. `TECHNICAL_SPEC.md` and `HOW_IT_WORKS.md` are brought to 0.9 (bitstream, picture sizes, audio order, crossfeed, slot 12, memory figures).
 - **Pictures:** 22 of the Pocket's screen are new, drawn by `tools/screens` from `main` with the meter packs of the release zip. The four docked ones were drawn by the 0.9 docked build and are unchanged. Banner and social preview are remade from the new pictures.
 - **Seen while drawing:** VU Master in fullscreen uses only the top of the screen. It is drawn so by the player; not changed.

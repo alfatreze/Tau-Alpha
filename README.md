@@ -77,6 +77,9 @@ Current version **v0.9.0** (26 December 2026) · [Download](https://github.com/a
 
 Eight meters come with TAU. Each has presets and its own settings, and can go fullscreen.
 
+**New meters are published on the website's [meters page](https://alpha.tau-six2eight.com/meters.html).** There you
+can try them in the browser, download them or install them on your card, and submit your own for others to use.
+
 | | | | |
 |---|---|---|---|
 | <img src="docs/images/player/meter-winamp-bars.png" alt="Winamp Bars" width="200"><br>Winamp Bars | <img src="docs/images/player/meter-winamp-scope.png" alt="Winamp Scope" width="200"><br>Winamp Scope | <img src="docs/images/player/meter-chladni.png" alt="Chladni" width="200"><br>Chladni | <img src="docs/images/player/meter-layered-wave.png" alt="Layered Wave" width="200"><br>Layered Wave |
@@ -146,6 +149,7 @@ watchdog stops one that hangs, so it cannot take the music down.
 | [User guide](docs/guide/USER_GUIDE.md) | Every button and page, and the known limitations |
 | [Media and tools](docs/guide/MEDIA_AND_TOOLS.md) | What is on the card, and the scripts for music, covers, lyrics, themes and meters |
 | [Diagnostics](docs/guide/DIAGNOSTICS.md) | How to report a problem |
+| [Meters page](https://alpha.tau-six2eight.com/meters.html) | Every meter, and where new ones are published |
 | [Meter SDK](https://github.com/alfatreze/tau-alpha-meter-sdk) | Make your own meter |
 | [How it works](docs/specs/reference/HOW_IT_WORKS.md) | A short tour of the whole design |
 | [Technical specification](docs/specs/reference/TECHNICAL_SPEC.md) | FPGA design, memory map, audio path, file formats, budgets, verification |
