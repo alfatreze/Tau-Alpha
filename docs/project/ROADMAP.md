@@ -43,7 +43,7 @@ Goals listed by the owner. Nothing here is started, and none is promised for 0.8
 | 9.6 | **Localization** | String tables, font coverage beyond Latin-1 (the font RAM is Latin-1 today), layout for longer text |
 | 9.7 | **Lyrics meter** | Show lyrics (embedded tags or a sidecar such as `.lrc`) as a meter view; needs a tag reader and timing |
 | 9.8 | **Rework themes and accent into one cohesive whole** | Replaces today's separate theme roles and accent; see `docs/specs/features/settings-ui/THEME_SPEC.md` and `THEME_FILE_FORMAT.md`; touches Tau Omega's theme files |
-| 9.9 | **Docked mode with a 16:9 layout** (owner, 2026-12-18) | A second Now Playing / browse layout for the dock's HDMI output at 16:9; needs `video.json` scaler/resolution entries, a layout switch on dock detection, and the Pocket's own screen unchanged; the core already declares `dock.supported` |
+| 9.9 | **Docked mode with a 16:9 layout** (owner, 2026-12-18) | A second Now Playing / browse layout for the dock's HDMI output at 16:9; needs `video.json` scaler/resolution entries, a layout switch on dock detection, and the Pocket's own screen unchanged; the core already declares `dock.supported`. **Built and working on a Pocket and a Dock (TAU DEV 282 and 283, B-1517, B-1521), the default build on branch `rtl-0.9`; not released** |
 
 ## 2a. Re-architecture close-out (Player 2): the acceptance list used for 0.8 (rows not done stay open) *(owner sets the order)*
 

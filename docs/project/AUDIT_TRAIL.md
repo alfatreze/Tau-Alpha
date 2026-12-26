@@ -18540,3 +18540,9 @@ Evidence: HOST and the software model. Not run on a Pocket (TAU DEV 282 is the b
 - `fw2/build.sh` builds `WIDE=1` unless told otherwise.
 - `tools/package_dev_build.py`, and `tools/make_release.py` through it, take the firmware width and the two scaler modes from the bitstream's fit manifest, and refuse a `WIDE` that does not go with it. `sim/test_package_wide.py`.
 - `dist/` still holds the v0.8.0 bitstream; the release step replaces it. The 0.9 candidate is `work/dockdraw-s1` (D-T42).
+
+## B-1521 (2026-12-26): the wide meters and the normal wide build work on a Pocket (branch rtl-0.9)
+**Evidence: hardware, owner report.** TAU DEV 283 (`DIAG=0`, bitstream `dockdraw-s1` seed 1, firmware of e36cd8fd) was installed on the Pock card with `tools/install_dev_core.py` (card check: 0 errors, 0 warnings). Owner: "working perfectly".
+- It is the first run of the normal (non-Diagnostic) wide build on a Pocket.
+- The owner was asked to look at the eight meters in fullscreen and FULL WIDTH, Layered Wave's lower fullscreen height, docking while a meter runs, and dropouts in Waterfall's FINE GRID. The answer was general, not item by item.
+- Not measured: the time a picture takes at 640 columns, and the time Layered Wave saves.
