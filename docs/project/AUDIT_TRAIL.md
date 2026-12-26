@@ -18640,3 +18640,12 @@ Evidence: **host**. `sim/test_screens_preview.py` is part of `test-host` (and so
 - **Tests before the push:** host suite 285 checks, 1 failed: `docs/INDEX.md` was made before the new pages were in git. It was remade, and that check then passed on `cbb236df`; the suite was not run again as a whole. Two README commits were made while it ran.
 - **Not run:** a recorded Pocket run of the published package; TAU Diagnostics 0.9.0 on a card.
 - **Open:** the public SDK and meters repositories (ABI 1.4), the social preview in the GitHub settings (owner), the website still says 0.9 is not released.
+
+## B-1533 (2026-12-26): the website is on 0.9; it installs TAU and edits My Themes on the card, checked against Tau Omega
+**Evidence: HOST-TESTED and tried in a browser with practice cards, PUBLISHED. No real SD card, no Pocket.** Owner: "add the ability to install and update tau alpha directly to the card ... Allow adding and editing the themes on the card too", then "recheck your editing of the card from tau omega's ... for cross check".
+- **Published** on alpha. and www. (repository `tau-web`, `a888bdc`). The site no longer says 0.9 is not released (open point of B-1532).
+- **Install and update:** from the release zip kept with the site, SHA-256 checked in the browser and equal to the GitHub asset. `core.json` is written last, the Pocket's five core lists are removed, music, library, saves and settings stay. Another release zip can be chosen; the site then says it does not know its checksum.
+- **My Themes:** written into `Saves/tau/alfatreze.TAU/tau-user.bin`, section `UTHM`, in the older half. The bytes equal those of `us_commit_blob` on 12 edits. TAU must have been started once, so that the file exists.
+- **Compared with Tau Omega's code. Four differences found and fixed:** presets a meter already has on the card were overwritten by an update; a preset list could be written before its presets; the saved file was changed without a copy on the computer; a library update could change it with no place for copies. The first was live for a short time on 26 December.
+- **Cross test** (`test/cross.test.mjs`): the site writes themes, Omega's code moves a favorite to a new library, the site writes again: favorite, themes and an unknown section all stay. Site tests 90 of 90.
+- **Not run:** a real card or a Pocket; pulling a real card during a write; Windows.
