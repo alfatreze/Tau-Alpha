@@ -70,7 +70,7 @@ Host command 00B2 sets `R_INPUT` bit 17 (1 = in the Dock); an older bitstream re
 Known open points: the cover files on the card hold 128 x 128 pixels, so the cover is enlarged; a sharp larger one would need a second file from the library builder (not planned); `layered_wave.inc` holds at most 400 columns; the packs and the grid's tiles were not looked at in 640.
 
 ## 12. The 1,024-word draw engine (B-1513, 2026-12-25)
-Built behind one macro, `TAU_WIDE_DRAW` (needs `TAU_WIDE_RASTER`, `TAU_VID24`, `TAU_FONT_RAM`, `TAU_DBUF`; excludes the test picture of test B). Without the macro the engine works as before. Fit bundle: `tools/dockdraw_qsf_append.txt` (the crossfeed bundle plus these macros). **Simulated only: no fit and no Pocket run yet.**
+Built behind one macro, `TAU_WIDE_DRAW` (needs `TAU_WIDE_RASTER`, `TAU_VID24`, `TAU_FONT_RAM`, `TAU_DBUF`; excludes the test picture of test B). Without the macro the engine works as before. Fit bundle: `tools/dockdraw_qsf_append.txt` (the crossfeed bundle plus these macros). **Simulated, and fitted with timing met (B-1514); no Pocket run yet.**
 
 What the firmware must know (CORE_VERSION is rev 28, `4D50331C`; rev 27 firmware refuses this bitstream and the other way round):
 - **Framebuffer row = 1,024 words**, exactly one SDRAM row, for the handheld picture too. Offset = y * 1024 + x, 20 bits: `R_FB_ADDR` takes 20 bits, and the source offset of COPY and the blits is `{fg[3:0], bg}`. 1,024 rows (picture and stash) end where the second buffer starts (word 1,048,576), so no base moves.

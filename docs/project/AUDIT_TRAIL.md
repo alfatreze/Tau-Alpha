@@ -18477,3 +18477,11 @@ Evidence: SIMULATION and lint only. No fit, no Pocket run, no firmware for it ye
 - talos-v2-diff failed at first: its bench held the engine's line-buffer address in 10 bits, the port has 11 now. Bench corrected, not the engine.
 - `test_tau_compat.py` now expects `TAU_WIDE_DRAW` among the macros that select CORE_VERSION.
 - Open: the fit (needs the owner's approval), then the firmware for 1,024-word rows. No firmware runs on this bitstream until then.
+
+## B-1514 (2026-12-26): the wide draw engine fits and meets timing (fit dockdraw-s1, branch rtl-0.9)
+
+Evidence: FIT. Not packaged, nothing here ran on a Pocket.
+
+- Fit `dockdraw-s1` (`tools/dockdraw_qsf_append.txt`, seed 1, commit 71af2322, clean RTL, owner approved): no negative slack in 92 checks; worst setup +0.321 ns (slow 0C), worst hold +0.076 ns; ALMs 16,392 of 18,480 (89 %), M10K 289 of 308, DSP 32 of 66. Docked test B had +0.099 ns setup and +0.052 ns hold. Run time 2 h 19 min (test B about 1 h 45 min).
+- Raw RBF SHA-256 `a17db510648e0de9834d80d5a15b7a5cb1978cef0aed657c8b53f850f1aef3d4`, kept in `work/dockdraw-s1/`; its manifest gives CORE_VERSION `4D50331C` (rev 28).
+- Today's firmware refuses this bitstream by design, so there is no package until the firmware for 1,024-word rows exists. A release still needs a second seed.
