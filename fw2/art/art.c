@@ -154,46 +154,56 @@ void art_draw(uint32_t dx, uint32_t dy)
 #define STG_X 136u                         /* the staged copy: the plane's rows, the columns right of the plane (128 wide) */
 #define BGPX_Y 528u
 static uint32_t isqrt32(uint32_t v) { uint32_t r = 0, b = 1u << 30; while (b > v) b >>= 2; while (b) { if (v >= r + b) { v -= r + b; r = (r >> 1) + b; } else r >>= 1; b >>= 2; } return r; }
-static uint32_t corner_bg(uint32_t px, uint32_t py)             /* 0..256: the screen colour's weight at pixel (px, py) of the top-left corner square */
+#if P2_WIDE
+#define ART_S_MAX 256u
+#define BIG_X 640u                         /* the staged copy of a larger cover: columns no handheld picture and no older stash user has */
+#else
+#define ART_S_MAX 128u
+#endif
+#define ART_RMAX (ART_R * ART_S_MAX / 128u)
+static uint32_t corner_bg(uint32_t px, uint32_t py, uint32_t rad)             /* 0..256: the screen colour's weight at pixel (px, py) of the top-left corner square */
 {
-    const int32_t u = (int32_t)(2u * ART_R - 2u * px - 1u), v = (int32_t)(2u * ART_R - 2u * py - 1u);
+    const int32_t u = (int32_t)(2u * rad - 2u * px - 1u), v = (int32_t)(2u * rad - 2u * py - 1u);
     const int32_t s = (int32_t)isqrt32((uint32_t)(u * u + v * v) << 12);     /* 64 * sqrt(d2), d2 in half-pixels squared */
-    const int32_t w = 2 * s - (int32_t)(256u * ART_R) + 128;
+    const int32_t w = 2 * s - (int32_t)(256u * rad) + 128;
     return w < 0 ? 0u : w > 256 ? 256u : (uint32_t)w;
 }
-static void round_box(uint32_t ox, uint32_t oy, uint16_t bg, int stash)
+static void round_box(uint32_t ox, uint32_t oy, uint32_t sz, uint16_t bg, int stash)
 {
+    const uint32_t rad = ART_R * sz / 128u, e = sz - 1u;
     const int aa = gfx_blend_ready();
     const uint32_t full = aa ? 256u : 128u;                      /* without a blend, a pixel is cut when more than half of it is outside */
-    uint32_t xo[ART_R];
-    for (uint32_t py = 0; py < ART_R; py++) {
-        uint32_t n = 0; while (n < ART_R && corner_bg(n, py) >= full) n++;
-        xo[py] = n;
+    uint8_t xo[ART_RMAX];
+    for (uint32_t py = 0; py < rad; py++) {
+        uint32_t n = 0; while (n < rad && corner_bg(n, py, rad) >= full) n++;
+        xo[py] = (uint8_t)n;
         if (!n) continue;
-        gfx_rect_stash(ox, oy + py, n, 1, bg); gfx_rect_stash(ox + 128u - n, oy + py, n, 1, bg);
-        gfx_rect_stash(ox, oy + 127u - py, n, 1, bg); gfx_rect_stash(ox + 128u - n, oy + 127u - py, n, 1, bg);
+        gfx_rect_stash(ox, oy + py, n, 1, bg); gfx_rect_stash(ox + sz - n, oy + py, n, 1, bg);
+        gfx_rect_stash(ox, oy + e - py, n, 1, bg); gfx_rect_stash(ox + sz - n, oy + e - py, n, 1, bg);
     }
     if (!aa) return;
     gfx_rect_stash(0u, BGPX_Y, 4u, 1u, bg);
     for (uint32_t lvl = 0; lvl < 8u; lvl++) {
         int any = 0;
-        for (uint32_t py = 0; py < ART_R; py++)
-            for (uint32_t px = xo[py]; px < ART_R; px++) {
-                const uint32_t w = corner_bg(px, py);
+        for (uint32_t py = 0; py < rad; py++)
+            for (uint32_t px = xo[py]; px < rad; px++) {
+                const uint32_t w = corner_bg(px, py, rad);
                 if (!w) break;
                 if (w >= 256u || (w >> 5) != lvl) continue;
                 if (!any) { any = 1; gfx_blend_on(16u + 32u * lvl); }
-                const uint32_t x0 = ox + px, x1 = ox + 127u - px, y0 = oy + py, y1 = oy + 127u - py;
+                const uint32_t x0 = ox + px, x1 = ox + e - px, y0 = oy + py, y1 = oy + e - py;
                 if (stash) { gfx_blend_blit_stash(0u, BGPX_Y, x0, y0, 1u, 1u); gfx_blend_blit_stash(0u, BGPX_Y, x1, y0, 1u, 1u); gfx_blend_blit_stash(0u, BGPX_Y, x0, y1, 1u, 1u); gfx_blend_blit_stash(0u, BGPX_Y, x1, y1, 1u, 1u); }
                 else { gfx_blend_blit(0u, BGPX_Y, x0, y0, 1u, 1u); gfx_blend_blit(0u, BGPX_Y, x1, y0, 1u, 1u); gfx_blend_blit(0u, BGPX_Y, x0, y1, 1u, 1u); gfx_blend_blit(0u, BGPX_Y, x1, y1, 1u, 1u); }
             }
         if (any) gfx_blend_off();
     }
 }
-void art_round(uint32_t dx, uint32_t dy, uint16_t bg) { round_box(dx, dy, bg, 0); }
-int art_stage(uint16_t fill, uint16_t bg)
+static uint16_t stg_s = 128u;              /* the side of the staged picture */
+void art_round(uint32_t dx, uint32_t dy, uint32_t s, uint16_t bg) { round_box(dx, dy, s, bg, 0); }
+int art_stage(uint32_t s, uint16_t fill, uint16_t bg)
 {
     if (!gfx_blend_ready()) return 0;
+    stg_s = (uint16_t)s;
     const uint32_t cw = img_w < 128u ? img_w : 128u, ch = img_h < 128u ? img_h : 128u;
     const uint32_t ox = (128u - cw) / 2u, oy = (128u - ch) / 2u;
     gfx_rect_stash(STG_X, PLANE_Y, 128u, 128u, fill);
@@ -201,13 +211,28 @@ int art_stage(uint16_t fill, uint16_t bg)
         const uint32_t w = cw - x < 120u ? cw - x : 120u;
         gfx_cblit_abs(x, PLANE_Y, STG_X + ox + x, PLANE_Y + oy, w, ch);
     }
-    round_box(STG_X, PLANE_Y, bg, 1);
+#if P2_WIDE
+    if (s != 128u) {                                       /* scaled piece by piece (an output row of the engine is at most 127 pixels), then rounded at its own size */
+        const uint32_t n = s == 192u ? 64u : 32u, m = s == 192u ? 96u : 64u;
+        for (uint32_t y = 0; y < 128u / n; y++) for (uint32_t x = 0; x < 128u / n; x++)
+            gfx_sblit_abs(STG_X + x * n, PLANE_Y + y * n, BIG_X + x * m, PLANE_Y + y * m, n, n, s == 192u ? 1u : 2u);
+        round_box(BIG_X, PLANE_Y, s, bg, 1);
+        return 1;
+    }
+#endif
+    round_box(STG_X, PLANE_Y, 128u, bg, 1);
     return 1;
 }
 void art_fade_step(uint32_t dx, uint32_t dy, uint32_t a)
 {
-    if (a >= 256u) { gfx_blit_stash(STG_X, PLANE_Y, dx, dy, 128u, 128u); return; }
+#if P2_WIDE
+    const uint32_t sx = stg_s == 128u ? STG_X : BIG_X;
+#else
+    const uint32_t sx = STG_X;
+#endif
+    if (a >= 256u) { gfx_blit_stash(sx, PLANE_Y, dx, dy, stg_s, stg_s); return; }
     gfx_blend_on(a);
-    gfx_blend_blit(STG_X, PLANE_Y, dx, dy, 112u, 128u); gfx_blend_blit(STG_X + 112u, PLANE_Y, dx + 112u, dy, 16u, 128u);      /* gfx_blend_blit repeats its source past 112 columns (a strip blended across a wide box): the cover is two pieces */
+    for (uint32_t x = 0; x < stg_s; x += 112u)             /* gfx_blend_blit repeats its source past 112 columns (a strip blended across a wide box): the cover is two pieces or three */
+        gfx_blend_blit(sx + x, PLANE_Y, dx + x, dy, stg_s - x < 112u ? stg_s - x : 112u, stg_s);
     gfx_blend_off();
 }

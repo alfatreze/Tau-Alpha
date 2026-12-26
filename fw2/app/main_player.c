@@ -114,13 +114,17 @@ int main(void)
     uint32_t prev = 0, t_prev = cycles(), loops = 0, loop_max = 0;
     for (;;) {
         uint32_t t0 = cycles();
-        uint32_t keys = REG(R_INPUT) & 0xFFFFu, edge = keys & ~prev, rel = prev & ~keys; prev = keys;
+        const uint32_t inp = REG(R_INPUT);
+        uint32_t keys = inp & 0xFFFFu, edge = keys & ~prev, rel = prev & ~keys; prev = keys;
         uint32_t now = cycles();
         blank.sel = blank_sel;
         { const int bs = bl_step(&blank, now, CLK_HZ, edge | rel);
           if (bs == BL_SLEEP) gfx_rect(0, 0, GFX_W, GFX_H, 0);                              /* black: playback goes on, nothing is drawn */
           if (bs == BL_WAKE) views_refresh();                                               /* the first press wakes the screen and is swallowed */
           if (bs == BL_WAKE || blank.blanked) { edge = 0; rel = 0; keys = 0; } }
+#if P2_WIDE
+        views_dock((inp >> 17) & 1u, !blank.blanked);
+#endif
         const uint32_t cur = views_cur(), np_like = (cur == V_NOWPLAYING || cur == V_FULLSCREEN);
         { uint32_t rep = 0;
           if (cur == V_LIBRARY || cur == V_CHAPTERS || cur == V_SETTINGS || cur == V_INFO ||

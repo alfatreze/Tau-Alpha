@@ -111,6 +111,9 @@ TAU Diagnostics adds **DIAGNOSTICS** and **INFO** ([Diagnostics](DIAGNOSTICS.md)
   for up to +6 dB when the file also has a peak tag.
 - **Screen blank** blacks the picture after that long without a key press; music keeps playing and the first key
   only wakes the screen. It cannot switch the backlight off, so it does not save battery.
+- **Docked view** (Appearance, 0.9) is how Now Playing looks on the TV in the Dock, where the picture is 640 x 360:
+  SIDE BY SIDE (cover and track on the left, the meter on the right), BIG COVER or FULL WIDTH. It changes nothing on
+  the Pocket's own screen.
 - **Skip silence** takes effect from the next track.
 - **Seek step** (10, 30, 60, 120 s) is the size of the jump of a short Left/Right hold; a longer hold scrubs
   above.

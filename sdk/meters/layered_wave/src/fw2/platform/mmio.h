@@ -71,7 +71,8 @@
 #define R_SDA_SEL    0x800001D4u
 #define R_SDA_VAL    0x800001D8u        /* read: the snapshot of the selected counter, stable until the next select; valid once R_SDA_SEL bit 8 is 0 */
 #define R_DBUF_CPU   0x80000118u        /* Helios H2: bit 0 = the buffer plain RECT/CHAR/COPY commands target (rows of the visible frame only; the off-screen stash rows are shared); read bit 31 = built in */
-#define R_DBUF_DISP  0x8000011Cu        /* write bit 0 = 1: flip at the next vblank; read: bit 31 built in, bit 1 flip pending, bit 0 the displayed buffer */
+#define R_DBUF_DISP  0x8000011Cu        /* write bit 0 = 1: flip at the next vblank, bit 1 = 1: set the picture width to bit 2 (1 = 640, WIDE only);
+                                         * read: bit 31 built in, bit 4 the wide engine, bit 3 640 on screen, bit 2 asked for, bit 1 flip pending, bit 0 the displayed buffer */
 #define R_BLT_IDX    0x800000C0u        /* sticky blit state: field select (0 SRC_BASE, 2 DST_BASE, 5 BLEND: bit 0 on, [15:8] source weight 0..255) */
 #define R_BLT_DATA   0x800000C4u
 #define R_LPC_STATUS 0x8000013Cu

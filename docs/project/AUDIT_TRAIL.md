@@ -18485,3 +18485,15 @@ Evidence: FIT. Not packaged, nothing here ran on a Pocket.
 - Fit `dockdraw-s1` (`tools/dockdraw_qsf_append.txt`, seed 1, commit 71af2322, clean RTL, owner approved): no negative slack in 92 checks; worst setup +0.321 ns (slow 0C), worst hold +0.076 ns; ALMs 16,392 of 18,480 (89 %), M10K 289 of 308, DSP 32 of 66. Docked test B had +0.099 ns setup and +0.052 ns hold. Run time 2 h 19 min (test B about 1 h 45 min).
 - Raw RBF SHA-256 `a17db510648e0de9834d80d5a15b7a5cb1978cef0aed657c8b53f850f1aef3d4`, kept in `work/dockdraw-s1/`; its manifest gives CORE_VERSION `4D50331C` (rev 28).
 - Today's firmware refuses this bitstream by design, so there is no package until the firmware for 1,024-word rows exists. A release still needs a second seed.
+
+## B-1515 (2026-12-26): the player for the docked 16:9 picture (`WIDE=1`), three layouts and a setting (branch rtl-0.9)
+
+Evidence: HOST and a software model of the draw engine. Nothing here ran on a Pocket; no package yet.
+
+- `fw2/build.sh WIDE=1` builds for bitstream rev 28 (`4D50331C`); `WIDE=0` stays the default. Design and limits: `docs/specs/features/graphics/DOCKED_16_9_SPEC.md` section 13.
+- Now Playing has three docked layouts (D-M34), chosen in Settings > Appearance > DOCKED VIEW (wide build only), saved in word 1 bits 25-26, translated in the twelve languages (drafts, no native review); guide updated.
+- Handheld picture of the wide build against the plain one in the model: 114 pictures, 106 equal, the 8 others are the About page, which shows the hardware number. The model lives in `work/screens` (not in git), so this comparison is not in the test suite.
+- Found and fixed on the way: Chladni's probe pixel at row 2, column 496 was visible at 640 (moved to row 1023, column 4; the pack changed); a pack's mailbox addresses assumed 512-word rows (translated by the host); a narrower meter left the wider one's picture beside it.
+- New test `sim/test_p2_dock_layout.py`; `sim/test_p2_layout.py` checks the four layouts (handheld row equal to the plain build, nothing overlaps or leaves the picture); `sim/test_sdram_map_fw2.py` knows the docked cover and that no hidden cell is in the 640-wide picture. `sim/test_lab_host.py` failed since the fullscreen width became `GFX_W` (B-1509) and is fixed.
+- Heap gap of `WIDE=1`, normal build: 10,112 B as `check_heap_gap.py --elf` prints it (the plain build prints 11,024 B the same way), floor 1,024 B.
+- Checks run: `make test-host-fast`, 283 lines, one failure: `tools/player2/baseline.py --check` (four files of `dist/` differ from the pinned baseline). `dist/` is not touched by this change, so it failed at the parent commit too; left as it is. In the model also 10,850 random key presses and dock changes with no trap.

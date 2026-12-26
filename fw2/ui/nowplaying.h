@@ -5,6 +5,7 @@
 #ifndef P2_NOWPLAYING_H
 #define P2_NOWPLAYING_H
 #include <stdint.h>
+#include "../gfx/gfx.h"             /* P2_WIDE */
 void nowplaying_enter(void);     /* clear the screen and forget what was drawn */
 void nowplaying_draw_head(void);    /* rows 0..210: the heard track's text, clock, bar and cover; cheap when nothing changed */
 void nowplaying_draw_meter(void);   /* rows 212..292 */
@@ -16,5 +17,8 @@ uint32_t nowplaying_lr(uint32_t keys, uint32_t edge, uint32_t rel, uint32_t now,
  * A hold of 0.4 s steps by SEEK STEP, a longer one scrubs; ONE seek goes out at the release. */
 void nowplaying_mark(void);         /* once per loop pass: marks the three regions (their ids are views.h NP_REGIONS) */
 int  nowplaying_cover_small(int *loaded);   /* the library: 1 = art_tiny_draw shows the playing track's cover (loads it when needed; *loaded = a load was tried) */
+#if P2_WIDE
+extern uint8_t np_dock_view;        /* the docked layout (Settings > Appearance > DOCKED VIEW, saved): 0 side by side, 1 big cover, 2 full width */
+#endif
 extern uint8_t np_art_on;           /* Album art on/off (Settings > Appearance) */
 #endif

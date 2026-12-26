@@ -16,7 +16,7 @@ static const char *def_pre_name(uint32_t p) { return meter_table[0].pre_name(p);
 static void def_apply(void) { meter_table[0].apply(); }
 static void act_builtin(void)
 {
-    act.hash = shipped_meter_hash[0]; act.rev = shipped_meter_rev[0]; act.cmds = meter_cmd_budget[0]; act.cyc = meter_cyc_limit[0]; act.off = act.len = 0u; act.mid = meter_manifest_id[0]; act.np = meter_table[0].np;
+    act.wide = 1u; act.hash = shipped_meter_hash[0]; act.rev = shipped_meter_rev[0]; act.cmds = meter_cmd_budget[0]; act.cyc = meter_cyc_limit[0]; act.off = act.len = 0u; act.mid = meter_manifest_id[0]; act.np = meter_table[0].np;
     act.slot = 0u; act.pre = act.custom = act.user_n = act.want_id = act.ext = 0u; mb_reset(&act.budget); act.name[0] = 0;
 }
 static uint32_t row_key(uint32_t m) { (void)m; return tune_key(act.hash, act.rev); }

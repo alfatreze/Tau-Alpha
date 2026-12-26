@@ -19,9 +19,9 @@ const tg_theme_t *theme_seed(uint32_t i);          /* theme.c */
 #define BG   UI_BG_SCREEN
 #define DIM  UI_DIM
 #define ACC  UI_ACCENT
-#define TILE_X 14u
+#define TILE_X (MG_COLS == 3u ? 14u : 15u)
 #define TILE_Y 36u
-#define STEP_X 128u
+#define STEP_X (MG_COLS == 3u ? 128u : 124u)
 #define PIC_W 114u                                  /* a picture and its one-pixel frame */
 #define TH_H 46u
 #define TH_STEP 71u

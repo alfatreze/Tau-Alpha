@@ -16,7 +16,7 @@
 typedef struct { uint8_t word, shift, width; uint32_t min, max, def; } sf_field_t;
 /* THE LAYOUT: one register-file word per area, the persist ids unchanged (tools/persist_registry.json records what each id means by version):
  *   word 0  Playback + layout version  (layout version 4 bits: 0 = the legacy layout, 1 = the layout by area (v0.7.x), 2 = this one; which tuning slot is newer; room for shuffle, stretch, speed)
- *   word 1  Appearance                 (accent colour, theme, polarity, font)
+ *   word 1  Appearance                 (accent colour, theme, polarity, font, docked view)
  *   word 2  Audio                      (volume, repeat, ReplayGain, Halcyon preset)
  *   word 5  The selected meter         (its id_hash, 31 bits: the identity of an external meter, EXTERNAL_METERS_SPEC.md section 5; 0 = none = Winamp Bars)
  *   word 6  Its preset                 (the position in the pack's own list 4 bits, the preset file's id + 1 7 bits; scratch bits 16..11 for a resumed migration; bit 29 marks the word converted)
@@ -27,7 +27,7 @@ typedef struct { uint8_t word, shift, width; uint32_t min, max, def; } sf_field_
 #define SF_METERS_MAX 7u               /* the shipped meters of layout 0 and 1 (cores/shipped_meter_ids.h): the table indexes a migration maps to an id_hash; the migration only */
 enum { SF_VOLUME = 0, SF_REPEAT, SF_RGMODE, SF_HALCYON, SF_COLOUR, SF_THEME, SF_POLARITY, SF_METER_HASH, SF_FONT, SF_LAYOUT, SF_TUNE_NEW, SF_METER_PRE_POS, SF_METER_PRE_ID,
        SF_TUNE0, SF_TUNE1, SF_TUNE2, SF_TUNE3, SF_TUNE4, SF_TUNE5, SF_TUNE6, SF_TUNE7,
-       SF_XFEED, SF_LANG,
+       SF_XFEED, SF_LANG, SF_DOCK,
        SF_LAST0, SF_LAST1, SF_COUNT };
 #define SF_LAYOUT_VERSION 2u
 #define SF_WORDS 32u                   /* the register file: 32 words (the wide file; an older 16-word bitstream cannot hold word 16 and up) */
@@ -50,6 +50,7 @@ static const sf_field_t sf_table[SF_COUNT] = {
     SF_T31(8u), SF_T31(9u), SF_T31(10u), SF_T31(11u), SF_T31(16u), SF_T31(17u), SF_T31(18u), SF_T31(21u),
     { 2u, 16u, 2u,  0u, 3u,   0u  },   /* headphone crossfeed: 0 off, 1 light, 2 medium, 3 strong (cores/xfeed_core.h) */
     { 2u, 18u, 4u,  0u, 12u,  0u  },   /* menu language: 0 English, then ja zh fr de es it pt nl sv da no fi (ui/lang.h) */
+    { 1u, 25u, 2u,  0u, 2u,   0u  },   /* the docked Now Playing: 0 side by side, 1 big cover, 2 full width (ui/nowplaying.c np_lays) */
     /* the last played track (cores/lastplayed_core.h): words 19 and 20 = persist ids 31 and 32 (a record that fails its check is ignored) */
     SF_T31(19u), SF_T31(20u),
 };

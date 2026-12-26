@@ -1,9 +1,10 @@
 {
-  "about": "The off-screen SDRAM rows Player 2 uses (T0 of the Talos plan, D-T05). Engine word addresses are row * 512 + column; rows 0..359 are the visible framebuffer (columns 400..511 of every row are the engine's own markers, never pixels), rows 360..1023 are the stash, shared by both display buffers. A new user of the stash adds its rows here and in fw2/gfx/gfx.h; sim/test_sdram_map_fw2.py reads the C constants named below and refuses an overlap or a constant that drifted from this file. (The scroll temporary, rows 780..979, was freed by the one-pass scroll, B-901.)",
+  "about": "The off-screen SDRAM rows Player 2 uses (T0 of the Talos plan, D-T05). Engine word addresses are row * 512 + column; rows 0..359 are the visible framebuffer (columns 400..511 of every row are the engine's own markers, never pixels), rows 360..1023 are the stash, shared by both display buffers. A new user of the stash adds its rows here and in fw2/gfx/gfx.h; sim/test_sdram_map_fw2.py reads the C constants named below and refuses an overlap or a constant that drifted from this file. The wide engine (P2_WIDE) has rows of 1,024 words at the same rows and columns, with columns 0..639 of rows 0..359 visible in the Dock: a band marked wide_only uses the columns only it has. (The scroll temporary, rows 780..979, was freed by the one-pass scroll, B-901.)",
   "stride": 512,
   "visible_rows": 360,
   "total_rows": 1024,
   "pixel_cols": 400,
+  "wide": { "stride": 1024, "visible_cols": 640 },
   "double_buffer": {
     "base_words": 1048576,
     "rtl": "src/fpga/core/mp3_fb.sv DBUF_BASE1",
@@ -11,6 +12,23 @@
     "note": "2 MiB, inside the CPU's uncached window (starts at 1 MiB); fw2 never touches SDRAM through that window, so nothing writes it but the engine and the mailbox"
   },
   "bands": [
+    {
+      "name": "docked cover (1.5 x or 2 x)",
+      "rows": [
+        400,
+        656
+      ],
+      "cols": [
+        640,
+        896
+      ],
+      "const": [
+        "fw2/art/art.c",
+        "PLANE_Y",
+        400
+      ],
+      "wide_only": true
+    },
     {
       "name": "album art plane",
       "rows": [
@@ -219,8 +237,8 @@
     },
     {
       "name": "chladni probe destination",
-      "row": 2,
-      "col": 496,
+      "row": 1023,
+      "col": 4,
       "file": "fw2/ui/meter_chladni.c",
       "users": "chladni probe"
     }

@@ -48,8 +48,15 @@ static void set_colors(uint16_t fg, uint16_t bg)
     if (v != color_shadow) { color_shadow = v; REG_WR(R_FB_COLOR, v); }
 }
 
+#if P2_WIDE
+uint16_t gfx_scr_w = 400u;
+#define CMD_W_MAX 511u                      /* the command's width field is 9 bits: the full 640 is two rectangles */
+#endif
 static void rect_raw(uint32_t x, uint32_t y, uint32_t w, uint32_t h, uint16_t color)
 {
+#if P2_WIDE
+    if (w > CMD_W_MAX) { rect_raw(x + CMD_W_MAX, y, w - CMD_W_MAX, h, color); w = CMD_W_MAX; }
+#endif
     gt_note(&gfx_touch, y, h);
     wait_fifo();
     REG_WR(R_FB_ADDR, y * GFX_STRIDE + x);
@@ -70,6 +77,9 @@ void gfx_bar(uint32_t x, uint32_t y, uint32_t w, uint32_t h, uint32_t lit, uint1
     if (x + w > GFX_W) w = GFX_W - x;
     if (y + h > GFX_H) h = GFX_H - y;
     if (lit > 511u) lit = 511u;
+#if P2_WIDE
+    if (w > CMD_W_MAX) { gfx_bar(x + CMD_W_MAX, y, w - CMD_W_MAX, h, lit, fg, bg); w = CMD_W_MAX; }
+#endif
     gt_note(&gfx_touch, y, h);
     wait_fifo();
     REG_WR(R_FB_ADDR, y * GFX_STRIDE + x);
@@ -126,7 +136,7 @@ uint32_t gfx_text(uint32_t x, uint32_t y, const char *s, uint16_t fg, uint16_t b
             continue;
         }
         uint32_t g = glyph_of(*s);
-        if (x + 16u > GFX_W) break;      /* a cell past column 400 lands in the next scanline's memory: never draw one */
+        if (x + 16u > GFX_W) break;      /* a cell past the right edge lands in the next scanline's memory: never draw one */
         wait_fifo();
         REG_WR(R_FB_ADDR, y * GFX_STRIDE + x);
         FB_GO(OP_CHAR | ((g & 0x7Fu) << 3) | ((g >> 7) << 15));       /* scale 1x: sx = sy = 0; glyph bit 7 rides on bit 15 (cmd_glyph_hi) */
@@ -208,7 +218,7 @@ static void blit_op(uint32_t sx, uint32_t sy, uint32_t dx, uint32_t dy, uint32_t
     wait_fifo();
     REG_WR(R_FB_ADDR, dy * GFX_STRIDE + dx);
     REG_WR(R_FB_SIZE, (h << 9) | w);
-    color_shadow = ((src >> 16) & 0x7u) | ((src & 0xFFFFu) << 16);            /* the source address rides in the colour register: remember that, not a marker value (white on white is a colour too) */
+    color_shadow = ((src >> 16) & 0xFu) | ((src & 0xFFFFu) << 16);            /* the source address rides in the colour register: remember that, not a marker value (white on white is a colour too) */
     REG_WR(R_FB_COLOR, color_shadow);
     FB_GO(go);
 }
@@ -225,6 +235,9 @@ void gfx_sblit(uint32_t sx, uint32_t sy, uint32_t dx, uint32_t dy, uint32_t w, u
     gt_note(&gfx_touch, dy, h * (s ? s : 1u));                                                    /* blit_op counts the source rows only */
     blit_op(sx, sy, dx, dy, w, h, OP_SBLIT | (s << 10) | (s << 12), 0u, buf_base(cpu_buf));
 }
+#if P2_WIDE
+void gfx_sblit_abs(uint32_t sx, uint32_t sy, uint32_t dx, uint32_t dy, uint32_t w, uint32_t h, uint32_t f) { blit_op(sx, sy, dx, dy, w, h, OP_SBLIT | (f << 10) | (f << 12), 0u, 0u); }
+#endif
 uint32_t gfx_cur_buf(void) { return cpu_buf; }
 int gfx_mb_write_buf(uint32_t a, uint32_t d) { return gfx_mb_write(a + (cpu_buf && a < GFX_STRIDE * GFX_H ? DBUF_BASE1_W : 0u), d); }      /* the mailbox write that follows the drawing buffer (visible rows only: the stash is shared) */
 /* A frame's flip is requested at gfx_frame_end() and lands at the next vblank (0 to one frame later). The CPU does not spin for it there (that would cost about 10 ms per whole-screen frame): the wait is paid
@@ -261,6 +274,11 @@ P2_COLD_TEXT void gfx_recover(void)
     if (hw_fence > 0) hw_fence_issued = REG_RD(R_GFX_FENCE);
     if (caps_dbuf) REG_WR(R_DBUF_CPU, cpu_buf);
 }
+
+#if P2_WIDE
+void gfx_width_set(uint32_t w) { gfx_scr_w = (uint16_t)w; }
+void gfx_width_commit(void) { flip_settle(); wait_fifo(); REG_WR(R_DBUF_DISP, gfx_scr_w > 400u ? 6u : 2u); }      /* bit 1 = set the width, bit 2 = its value (1 = 640); no flip */
+#endif
 
 /* ---- a redraw into the idle buffer, shown at the next vblank --------------------------------------------------------------------------------------------
  * begin: the idle buffer is brought up to date with the displayed one (a copy) and becomes the CPU's target (returns 0 and touches nothing when the bitstream has no H2

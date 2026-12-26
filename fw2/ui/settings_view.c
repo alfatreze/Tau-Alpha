@@ -63,6 +63,9 @@ static void pull(void)
     { const uint32_t cy = aout_cymo_user_is_off() ? 0u : 1u, a16 = mp3play_a16_get(); if (vals[V_CYMO] != cy) { vals[V_CYMO] = cy; dirty = 1; } if (vals[V_A16] != a16) { vals[V_A16] = a16; dirty = 1; } }
     if (vals[V_BLANK] != blank_sel) { vals[V_BLANK] = blank_sel; dirty = 1; }
     { const uint32_t xf = mp3play_xfeed_get(); if (vals[V_XFEED] != xf) { vals[V_XFEED] = xf; dirty = 1; } }
+#if P2_WIDE
+    if (vals[V_DOCK] != np_dock_view) { vals[V_DOCK] = np_dock_view; dirty = 1; }
+#endif
     if (vals[V_FONT] != font_cur) { vals[V_FONT] = font_cur; dirty = 1; }
     if (vals[V_LANG] != ui_lang()) { vals[V_LANG] = ui_lang(); dirty = 1; }
     /* Japanese and Chinese are drawn with their own font whatever is chosen: the FONT row says so and does not open */
@@ -143,6 +146,9 @@ int settings_view_input(uint32_t edge)
         else if (e.id == V_A16) mp3play_a16_set(e.value);
         else if (e.id == V_XFEED) mp3play_xfeed_set(e.value);
         else if (e.id == V_LANG) ui_lang_set(e.value);
+#if P2_WIDE
+        else if (e.id == V_DOCK) np_dock_view = (uint8_t)e.value;
+#endif
         pull();
         break;
     case EF_ACTION: resume = 1; return e.id == ACT_INFO ? V_INFO : e.id == ACT_HALCYON ? V_HALCYON : e.id == ACT_CHECK ? V_CHECK : e.id == ACT_CONTROLS ? V_CONTROLS : e.id == ACT_HELP ? V_HELP : e.id == ACT_ABOUT ? V_ABOUT : e.id == ACT_THEMES ? V_THEMEEDIT : V_REPORT;
@@ -206,4 +212,5 @@ void settings_view_init_choices(void)
     mg_set_choice(V_METER, 0, meters_ui_count());                      /* the list draws each name from the TOC (meterlist_view.c): only the count is kept here, up to 64 */
 }
 void settings_view_keep(void) { resume = 1u; }
-void settings_view_redraw(void) { xfade_finish(); gfx_rect(0, 0, GFX_W, GFX_H, BG); dirty = 1; pull(); }
+void settings_view_redraw(void) { xfade_finish(); mg_fix(&menu);      /* the picture grids have other columns in the Dock */
+    gfx_rect(0, 0, GFX_W, GFX_H, BG); dirty = 1; pull(); }

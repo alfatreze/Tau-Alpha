@@ -13,7 +13,7 @@
       "word": "SW_APPEARANCE",
       "meaning": 2,
       "since": "v0.7.0",
-      "what": "(Player 2) word 1: accent colour bits 4-0 (0-18), theme bits 10-5, polarity bit 11 (Dark 0, Light 1), font bits 14-12; before v0.7.0 this word was the accent colour alone. Bit 30 is the mark that this word is already in the new layout (a migration resumes from it); no field uses it"
+      "what": "(Player 2) word 1: accent colour bits 4-0 (0-18), theme bits 10-5, polarity bit 11 (Dark 0, Light 1), font bits 14-12; since 0.9 accent bits 18-15, theme bits 24-19 and the docked view bits 26-25; before v0.7.0 this word was the accent colour alone. Bit 30 is the mark that this word is already in the new layout (a migration resumes from it); no field uses it"
     },
     "12": {
       "name": "(internal) audio",

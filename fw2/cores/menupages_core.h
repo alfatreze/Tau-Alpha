@@ -15,7 +15,7 @@
  * (A sets the meter, X configures the highlighted one); Appearance has no METER or METER: CONFIGURE rows. */
 /* Value ids: 0..6 mirror PREF_* (cores/settings_core.h, asserted in ui/settings_view.c); 7 and up are view-level flags that are not persisted. */
 enum { V_VOLUME = 0, V_RG, V_STRETCH, V_REPEAT, V_SHUFFLE, V_SEEKSTEP, V_SKIPSIL, V_SPEED, V_ART, V_ACCEPT_ALL, V_COLOUR, V_THEME,
-       V_MODE, V_METER, V_BLANK, V_CYMO, V_A16, V_FONT, V_XFEED, V_LANG, V_COUNT };
+       V_MODE, V_METER, V_BLANK, V_CYMO, V_A16, V_FONT, V_XFEED, V_LANG, V_DOCK, V_COUNT };
 enum { RK_GROUP = 0, RK_CHOICE, RK_TOGGLE, RK_VOL, RK_ACTION, RK_SOON };
 enum { PG_HOME = 0, PG_APPEAR, PG_AUDIO, PG_PLAY, PG_DIAG, PG_CHOICE, PG_COUNT };   /* PG_CHOICE is the option list of the choice row that opened it */
 #ifndef P2_DIAG
@@ -39,6 +39,9 @@ static const mg_row_t mg_home_rows[] = { { "APPEARANCE", RK_GROUP, PG_APPEAR }, 
 static const mg_row_t mg_appear_rows[] = { { "THEME", RK_CHOICE, V_THEME }, { "ACCENT", RK_CHOICE, V_COLOUR }, { "MY THEMES", RK_ACTION, ACT_THEMES },
                                            { "MODE", RK_CHOICE, V_MODE },
                                            { "ALBUM ART", RK_TOGGLE, V_ART }, { "SCREEN BLANK", RK_CHOICE, V_BLANK }, { "FONT", RK_CHOICE, V_FONT },
+#if P2_WIDE
+                                           { "DOCKED VIEW", RK_CHOICE, V_DOCK },
+#endif
                                            { "LANGUAGE", RK_CHOICE, V_LANG } };
 static const mg_row_t mg_audio_rows[] = { { "VOLUME", RK_VOL, V_VOLUME }, { "REPLAYGAIN", RK_CHOICE, V_RG }, { "HALCYON EQ", RK_ACTION, ACT_HALCYON },
                                           { "CROSSFEED", RK_CHOICE, V_XFEED } };
@@ -60,10 +63,17 @@ static const char *const mg_rg_opt[] = { "OFF", "TRACK", "ALBUM" }, *const mg_rp
 /* each language in its own name; the 0x1F codes are built in (gfx/cjk.h): Japanese, Chinese */
                          *const mg_lg_opt[] = { "ENGLISH", "\x1F\x82\x1F\x83\x1F\x84", "\x1F\x80\x1F\x81",
                          "FRAN\xC7" "AIS", "DEUTSCH", "ESPA\xD1" "OL", "ITALIANO", "PORTUGU\xCA" "S", "NEDERLANDS", "SVENSKA", "DANSK", "NORSK", "SUOMI" };
-static const char *const mg_mode_opt[] = { "DARK", "LIGHT" }, *const mg_bl_opt[] = { "OFF", "1 MIN", "5 MIN", "10 MIN", "30 MIN" };
+static const char *const mg_mode_opt[] = { "DARK", "LIGHT" },
+#if P2_WIDE
+                         *const mg_dk_opt[] = { "SIDE BY SIDE", "BIG COVER", "FULL WIDTH" },       /* np_dock_view (ui/nowplaying.c np_lays) */
+#endif
+                         *const mg_bl_opt[] = { "OFF", "1 MIN", "5 MIN", "10 MIN", "30 MIN" };
 /* The option lists of THEME, COLOUR and METER depend on the build and the files on the card: the firmware sets them (mg_set_choice) before the first draw. */
 static mg_choice_t mg_choices[V_COUNT] = { [V_RG] = { mg_rg_opt, 3 }, [V_REPEAT] = { mg_rp_opt, 3 }, [V_STRETCH] = { mg_st_opt, 3 }, [V_FONT] = { mg_ft_opt, 4 }, [V_XFEED] = { mg_xf_opt, 4 },
                                            [V_LANG] = { mg_lg_opt, 13 },
+#if P2_WIDE
+                                           [V_DOCK] = { mg_dk_opt, 3 },
+#endif
                                            [V_SPEED] = { mg_sp_normal, 1 }, [V_SEEKSTEP] = { mg_sk_opt, 4 }, [V_MODE] = { mg_mode_opt, 2 }, [V_BLANK] = { mg_bl_opt, 5 } };
 /* The speed list follows the Time Stretch mode (0 Normal, 1 Pitch, 2 Stretch). */
 static inline void mg_speed_for_mode(uint32_t mode)

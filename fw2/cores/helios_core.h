@@ -49,6 +49,8 @@ static inline uint8_t hl_add(hl_t *h, hl_redraw_fn fn, uint16_t y0, uint16_t y1)
     h->r[id].redraw = fn; h->r[id].y0 = y0; h->r[id].y1 = y1; h->r[id].dirty = 0;
     return id;
 }
+/* A region that moved (another layout): its new rows. */
+static inline void hl_rows(hl_t *h, uint8_t id, uint16_t y0, uint16_t y1) { if (id < h->n) { h->r[id].y0 = y0; h->r[id].y1 = y1; } }
 static inline void hl_dirty(hl_t *h, uint8_t id) { if (id < h->n) h->r[id].dirty = 1u; }
 /* Forgets every pending redraw (a view change: what the old view still wanted drawn must not land on the new view). */
 static inline void hl_clear(hl_t *h) { for (uint32_t i = 0; i < h->n; i++) h->r[i].dirty = 0u; }

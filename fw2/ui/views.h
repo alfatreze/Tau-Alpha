@@ -5,6 +5,7 @@
 #ifndef P2_VIEWS_H
 #define P2_VIEWS_H
 #include <stdint.h>
+#include "../gfx/gfx.h"                     /* P2_WIDE */
 enum { V_NOWPLAYING = 0, V_LIBRARY, V_SETTINGS, V_INFO, V_REPORT, V_HALCYON, V_FULLSCREEN, V_CONFIGURE, V_CHECK, V_CONTROLS, V_HELP, V_ABOUT, V_CHAPTERS, V_THEMEEDIT, VIEW_COUNT };
 typedef struct { void (*info_init)(void); void (*info_key)(uint32_t keys); void (*info_draw)(void); void (*report_draw)(void); void (*check_enter)(void);
                  int (*check_key)(uint32_t); void (*check_tick)(void); void (*check_draw)(void); uint32_t (*check_dirty)(void); void (*check_exit)(void); void (*check_repaint)(void);
@@ -12,6 +13,10 @@ typedef struct { void (*info_init)(void); void (*info_key)(uint32_t keys); void 
 void     views_set_diag(const views_diag_t *d);   /* before views_init: the Info and Report pages (diagnostics) */
 void     views_init(void);                  /* registers the regions, enters Now Playing */
 void     views_refresh(void);              /* the colours changed: the current view repaints itself in place */
+#if P2_WIDE
+/* once per loop pass: R_INPUT's docked bit; a change repaints the view for the other width, then widens or narrows the picture (shown = 0: the screen is blanked, black) */
+void     views_dock(uint32_t docked, int shown);
+#endif
 void     views_switch(int to);              /* a view id, or VW_BACK */
 void     views_input(uint32_t edge);        /* a key edge to the current view */
 void     views_mark(void);                  /* once per loop pass: the current view marks what needs a redraw */

@@ -18,6 +18,7 @@
 #include "themeedit_view.h"
 #include "help_view.h"
 #include "meter.h"
+#include "xfade.h"
 
 static vw_t vw;
 /* A view change draws inside one frame: begin (the idle buffer, a copy of what is shown), the new view's enter(), its regions marked, all drawn at once, then the flip. The nesting count keeps a switch asked from inside a
@@ -109,6 +110,17 @@ P2_COLD_TEXT void views_init(void)              /* once, after cold_boot: no on-
     vw_start(&vw, &helios);
 }
 void views_refresh(void) { vw_refresh(&vw, &helios); }
+#if P2_WIDE
+void views_dock(uint32_t docked, int shown)
+{
+    const uint32_t w = docked ? 640u : 400u;
+    if (w == GFX_W) return;
+    xfade_finish();
+    gfx_width_set(w);
+    if (shown) views_refresh(); else gfx_rect(0, 0, GFX_W, GFX_H, 0);
+    gfx_width_commit();
+}
+#endif
 void views_switch(int to) { vw_switch(&vw, &helios, to); }
 void views_input(uint32_t edge) { vw_input(&vw, &helios, edge); }
 void views_mark(void) { vw_draw(&vw); }

@@ -17,8 +17,8 @@
  * meter says so on its own face instead of drawing garbage. Player 2 draws with the default blit bases (no double buffer), so the bases are never touched. */
 #define CHL_PLANE_Y    984u             /* off-screen rows 984..1023: the tile plane (Ry <= 37) and the probe word */
 #define CHL_PROBE_ROW  (CHL_PLANE_Y + 39u)
-#define CHL_PROBE_DX   496u
-#define CHL_PROBE_DY   2u
+#define CHL_PROBE_DX   4u              /* beside the probe word, off screen (row 2, column 496 until 0.9: visible in the docked picture, 640 wide) */
+#define CHL_PROBE_DY   (CHL_PLANE_Y + 39u)
 #define CHL_PERIOD_MS  66u              /* about 15 figures a second */
 
 static chl_state_t         st;

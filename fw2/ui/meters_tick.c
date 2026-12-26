@@ -72,7 +72,17 @@ void meters_tick(int allowed)
     const uint32_t t = cycles(), dt = (t - last_t) / (CLK_HZ / 1000u); last_t = t;
     uint32_t pl = 0, pr = 0;
     if (caps.wave) { const uint32_t pk = REG_RD(R_WAVE_PK); pl = ((pk & 0xFFFFu) * 3u) / 4u; pr = ((pk >> 16) * 3u) / 4u; REG_WR(R_WAVE_CTL, 1u); }      /* peaks since the last tick, then cleared */
-    mtr_in_t in = { lvl, frame++, (uint16_t)(dt > TICK_DT_MAX_MS ? TICK_DT_MAX_MS : dt), (uint16_t)bx, (uint16_t)by, (uint16_t)bw, (uint16_t)bh, th_role[TR_BG_BOTTOM], (uint8_t)force_next, (uint8_t)mp3play_paused_now(), pl, pr, (uint8_t)dg };
+#if P2_WIDE
+    const uint32_t mw = !act.wide && bw > MTR_BOX_MAX ? MTR_BOX_MAX : bw, mx = bx + (bw - mw) / 2u;
+    /* a pack: centred in the box the page gave. Here, not in meters_enter: a pack may become the meter after the page was entered (boot) */
+    if (force_next && mw < bw) {                        /* what a wider meter left beside it */
+        gfx_rect(bx, by, mx - bx, bh, th_role[TR_BG_BOTTOM]);
+        gfx_rect(mx + mw, by, bx + bw - mx - mw, bh, th_role[TR_BG_BOTTOM]);
+    }
+#else
+    const uint32_t mw = bw, mx = bx;
+#endif
+    mtr_in_t in = { lvl, frame++, (uint16_t)(dt > TICK_DT_MAX_MS ? TICK_DT_MAX_MS : dt), (uint16_t)mx, (uint16_t)by, (uint16_t)mw, (uint16_t)bh, th_role[TR_BG_BOTTOM], (uint8_t)force_next, (uint8_t)mp3play_paused_now(), pl, pr, (uint8_t)dg };
     /* ABI 1.1 statistics. Nothing is accumulated while paused (the block is still drained so a resume starts a fresh window). */
     if (caps.stats && stats_take(&in.rms_l, &in.rms_r, &in.corr)) in.stats_ok = 1u; else in.rms_l = in.rms_r = 0u, in.corr = 0;
     if (in.paused) { in.rms_l = in.rms_r = 0u; in.corr = 0; }

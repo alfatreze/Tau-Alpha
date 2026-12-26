@@ -48,6 +48,9 @@ else DEFS+=(-DP2_DIAG=1); fi
 # SAVE_PROBE=1 (default 0): the S1 spike's boot self-test of the save slot (fw2/diagnostics/save_probe.c). It overwrites the whole save RAM, so it must NEVER run in a package whose slot 11 is the real settings file (W2 S2).
 SAVE_PROBE="${SAVE_PROBE:-0}"; DEFS+=(-DP2_SAVE_PROBE="$SAVE_PROBE")
 # Every source is compiled to its own object (OUT/obj/<name>.o): fw2/platform/link.ld puts the cold objects (UI, diagnostics, art, library, settings) in the PSRAM cold image BY FILE NAME.
+# WIDE=1 (default 0 until it has run on a Pocket): the docked 16:9 player: 1,024-word framebuffer rows, 640 columns in the Dock; needs a bitstream with TAU_WIDE_DRAW (CORE_VERSION rev 28; the two refuse each other).
+WIDE="${WIDE:-0}"; case "$WIDE" in 0|1) ;; *) echo "*** WIDE is 0 or 1 ***" >&2; exit 2 ;; esac
+DEFS+=(-DP2_WIDE="$WIDE")
 OBJ="$OUT/obj"; rm -rf "$OBJ"; mkdir -p "$OBJ"; : > "$OUT/build.log"; OBJS=()
 # -Werror=undef: every #if macro is defined (build.sh defines P2_DIAG, P2_PACKS, P2_FLAC, TAU_LPC_FW, P2_SAVE_PROBE in every configuration), so a typo fails the build
 CFLAGS=(-march=rv32im -mabi=ilp32 -mno-relax -O2 -ffreestanding -nostartfiles -nostdlib -ffunction-sections -fdata-sections -Wall -Wextra -Wno-unused-parameter -Werror=undef)

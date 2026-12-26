@@ -6,19 +6,23 @@
 #include <stdint.h>
 #include "../cores/trstr_core.h"
 /* The picture's width. Every horizontal position in fw2/ui is written from GFX_W (the right edge) or from the left edge, never as a number that only fits 400 columns
- * (sim/test_p2_layout.py). P2_WIDE=0, every build so far: 400, a constant, so it costs nothing. P2_WIDE=1 (docked 16:9, DOCKED_16_9_SPEC.md section 11; needs a draw engine
- * with a 1,024-word stride, not built yet): 400 on the Pocket, 640 in the Dock. The height is 360 in both. */
+ * (sim/test_p2_layout.py). P2_WIDE=0: 400, a constant, so it costs nothing. P2_WIDE=1 (fw2/build.sh WIDE=1; docked 16:9, DOCKED_16_9_SPEC.md section 12; needs the
+ * 1,024-word draw engine, CORE_VERSION rev 28): 400 on the Pocket, 640 in the Dock. The height is 360 in both. */
 #ifndef P2_WIDE
 #define P2_WIDE 0
 #endif
 #if P2_WIDE
 extern uint16_t gfx_scr_w;
+void gfx_width_set(uint32_t w);                   /* the width the next drawing is made for: 400 or 640; the caller repaints everything ... */
+void gfx_width_commit(void);                      /* ... then this shows it (waits for the repaint's flip first, so the new columns are never seen unpainted) */
 #define GFX_W ((uint32_t)gfx_scr_w)
 #define GFX_STRIDE 1024u
 #else
 #define GFX_W 400u
 #define GFX_STRIDE 512u
 #endif
+/* a meter pack's mailbox address is row * 512 + column whatever the framebuffer's own row length (the pack ABI's word: a pack built before the wide engine keeps working) */
+static inline uint32_t gfx_abi_addr(uint32_t a) { return (a >> 9) * GFX_STRIDE + (a & 511u); }
 #define GFX_H 360u
 #define GFX_CELL_H 16u
 #define RGB565(r, g, b) ((uint16_t)((((r) & 0xF8u) << 8) | (((g) & 0xFCu) << 3) | ((b) >> 3)))
@@ -52,6 +56,10 @@ void gfx_blit_stash(uint32_t sx, uint32_t sy, uint32_t dx, uint32_t dy, uint32_t
 void gfx_blit_to_stash(uint32_t sx, uint32_t sy, uint32_t dx, uint32_t dy, uint32_t w, uint32_t h);   /* from the buffer being drawn into to the shared stash rows (the mirror of gfx_blit_stash) */
 void gfx_blit_abs(uint32_t sx, uint32_t sy, uint32_t dx, uint32_t dy, uint32_t w, uint32_t h);    /* stash to stash (self-tests): buffer 0 addresses, independent of the drawing target */
 void gfx_sblit(uint32_t sx, uint32_t sy, uint32_t dx, uint32_t dy, uint32_t w, uint32_t h, uint32_t scale);   /* copy w x h SOURCE pixels (from the stash) scaled by 1, 2 or 3 into the drawing target (the engine clamps the output at 127) */
+#if P2_WIDE
+/* stash to stash, buffer 0 addresses; `field` is the engine's scale: 1 = 1.5 x, 2 = 2 x, 3 = 3 x; the caller keeps the output within 127 x 127 */
+void gfx_sblit_abs(uint32_t sx, uint32_t sy, uint32_t dx, uint32_t dy, uint32_t w, uint32_t h, uint32_t field);
+#endif
 /* Helios H2 double buffering: which buffer is drawn into, a full redraw into the idle one flipped in at vblank, and an off-screen compose copied onto the displayed buffer. */
 uint32_t gfx_cur_buf(void);
 uint32_t gfx_front_buf(void);

@@ -36,12 +36,34 @@
 #define BOFF UI_ON_CHROME_DIM
 #define BON  UI_CHROME_ACTIVE
 
+#if P2_WIDE
+typedef struct { char s[64]; } field_t;         /* the docked layouts' text boxes are up to 480 px wide */
+#else
 typedef struct { char s[40]; } field_t;
+#endif
 /* A string wider than its box scrolls (cores/marquee_core.h): the same text, dropping characters from the left, drawn through put() like any other change. Slots 1..3 = title, artist, album. */
 static mq_t mq[4];
 static void put_scroll(uint32_t slot, uint32_t x, uint32_t y, const char *s, uint16_t fg, uint32_t max_w, uint16_t bg);
 uint8_t np_art_on = 1;                       /* Settings > Appearance > Album art (not persisted) */
 static field_t cache[12];
+#if P2_WIDE
+/* The layouts, in this order: the handheld one (the values of ui_consts.h and regions.h without P2_WIDE; sim/test_p2_layout.py compares them), then np_dock_view's three. */
+static const np_lay_t np_lays[4] = {
+    /*  cover          meta      pill title artist album fault   progress       time centre   meter              head      foot */
+    {  8u,  8u, 128u, 152u, 240u,  22u,  58u,  84u, 106u, 130u,  18u, 364u, 297u, 307u, 200u,  16u, 368u, 154u, 276u,   0u, 154u, 276u },
+    { 20u, 20u, 192u,  20u, 232u, 224u, 250u, 272u, 294u, 312u, 276u, 344u, 286u, 296u, 448u, 276u, 344u,  20u, 274u,  20u, 330u, 276u },      /* SIDE BY SIDE */
+    { 20u, 42u, 256u, 300u, 320u,  42u,  70u,  92u, 114u, 134u, 300u, 320u, 276u, 286u, 460u, 300u, 320u, 154u, 264u,  42u, 298u, 266u },      /* BIG COVER */
+    {  8u,  8u, 128u, 152u, 480u,  22u,  58u,  84u, 106u, 130u,  18u, 604u, 297u, 307u, 320u,  16u, 608u, 154u, 276u,   0u, 154u, 276u } };    /* FULL WIDTH: the handheld layout, stretched */
+const np_lay_t *np_lay = &np_lays[0];
+uint8_t np_dock_view;
+static void layout_pick(uint32_t fallback)          /* the fallback screens have one layout for the Dock, the stretched one: their text needs the width */
+{
+    np_lay = &np_lays[GFX_W <= 400u ? 0u : fallback || np_dock_view > 2u ? 3u : 1u + np_dock_view];
+    hl_rows(&helios, R_NP_HEAD, NP_HEAD_Y0, NP_HEAD_Y1); hl_rows(&helios, R_NP_METER, NP_METER_Y0, NP_METER_Y1); hl_rows(&helios, R_NP_FOOT, NP_FOOT_Y0, NP_FOOT_Y1);
+}
+#else
+#define layout_pick(f) ((void)0)
+#endif
 static uint32_t bar_px = UI_NONE32, last_gen = UI_NONE32, art_gen = UI_NONE32, art_state = UI_NONE8, pill_sig = UI_NONE32, bar_sig = UI_NONE32, st_sig = UI_NONE32, bar_scrub = UI_NONE32;
 static uint32_t bar_sx = UI_NONE32;                   /* the seek bar's drawn width */
 
@@ -49,7 +71,7 @@ static uint32_t bar_sx = UI_NONE32;                   /* the seek bar's drawn wi
  * to x, 2 centred on x. */
 static void put(uint32_t slot, uint32_t x, uint32_t y, const char *s, uint16_t fg, uint32_t max_w, int mode, uint16_t bg)
 {
-    char buf[40]; uint32_t n = 0;
+    char buf[sizeof ((field_t *)0)->s]; uint32_t n = 0;
     s = gfx_str(s);
     for (; s[n] && n + 1u < sizeof buf; n++) buf[n] = s[n];
     buf[n] = 0;
@@ -112,7 +134,7 @@ static void cover_placeholder(void)                          /* no cover, or no 
     cov_key = 0;
     gfx_rect(NP_COV_X, NP_COV_Y, NP_COV_S, NP_COV_S, TRK);
     icon_draw(ICON_NOTE, NP_COV_X + (NP_COV_S - icon_width(ICON_NOTE)) / 2u, NP_COV_Y + (NP_COV_S - ICON_H) / 2u, DIM, TRK);
-    art_round(NP_COV_X, NP_COV_Y, BG);
+    art_round(NP_COV_X, NP_COV_Y, NP_COV_S, BG);
 }
 /* A new cover is staged off screen (rounded) and faded in over the old one, five steps 20 ms apart like the Settings pages; only the cover box is touched, so the meter below keeps running. */
 #define CF_N 5u
@@ -188,10 +210,10 @@ static void fb_static(uint32_t kind)
 
 void nowplaying_enter(void)
 {
+    fb_shown = fb_cur(); layout_pick(fb_shown);
     gfx_rect(0, 0, GFX_W, GFX_H, BG); cf_step = 0; cov_key = 0;
     for (uint32_t i = 0; i < 12u; i++) cache[i].s[0] = 0;
     bar_px = UI_NONE32; last_gen = UI_NONE32; art_gen = UI_NONE32; art_state = UI_NONE8; pill_sig = UI_NONE32; bar_sig = UI_NONE32; st_sig = UI_NONE32; bar_scrub = UI_NONE32; bar_sx = UI_NONE32;
-    fb_shown = fb_cur();
     if (fb_shown) { fb_static(fb_shown); return; }
     meters_enter(NP_METER_X, NP_METER_Y0, NP_METER_W, NP_METER_Y1 - NP_METER_Y0);
     bottom_bar_static();
@@ -233,8 +255,12 @@ void nowplaying_draw_head(void)
         if (key && np_art_on && key == cov_key) { /* the next track of the same album: the cover on screen is already this file, so no load and no fade */ }
         else if (p->cover[0] && np_art_on) {
             if (!cover_load(p->cover, key)) cover_placeholder();
-            else if (art_stage(TRK, BG)) { cf_step = 1u; cf_t = cycles(); cov_key = key; }                 /* the old cover stays until the first step blends the new one over it */
-            else { gfx_rect(NP_COV_X, NP_COV_Y, NP_COV_S, NP_COV_S, TRK); art_draw(NP_COV_X, NP_COV_Y); art_round(NP_COV_X, NP_COV_Y, BG); cov_key = key; }
+            else if (art_stage(NP_COV_S, TRK, BG)) { cf_step = 1u; cf_t = cycles(); cov_key = key; }                 /* the old cover stays until the first step blends the new one over it */
+            else {
+                gfx_rect(NP_COV_X, NP_COV_Y, NP_COV_S, NP_COV_S, TRK);
+                art_draw(NP_COV_X + (NP_COV_S - 128u) / 2u, NP_COV_Y + (NP_COV_S - 128u) / 2u); 
+                art_round(NP_COV_X, NP_COV_Y, NP_COV_S, BG); cov_key = key;
+            }
         } else cover_placeholder();
     }
     put_scroll(1, NP_META_X, NP_TITLE_Y, p->title, FG, NP_META_W, BG);

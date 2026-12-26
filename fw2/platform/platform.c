@@ -9,7 +9,11 @@ caps_t caps;
 
 /* The package tools read these out of the ROM: the CORE_VERSION list this image accepts, the bitstream features it needs (none yet), and the version field
  * the packagers stamp after the build (tools/tau_version.py). Their exact text is a contract with tools/check_fw_bitstream_pair.py and tools/tau_version.py. */
+#if P2_WIDE
+static const char p2_pair_marker[] __attribute__((used, retain)) = "TAUFWPAIR:4D50331C;";
+#else
 static const char p2_pair_marker[] __attribute__((used, retain)) = "TAUFWPAIR:4D50331B;";
+#endif
 static const char p2_need_marker[] __attribute__((used, retain)) = "TAUFWNEED:FONT;";
 const char p2_ver_field[48] __attribute__((used, retain)) = "TAUVER:0.6.0";
 

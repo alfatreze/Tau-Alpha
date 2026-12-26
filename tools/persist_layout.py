@@ -71,6 +71,7 @@ def _fields():
         t.append(("TUNE%d" % k, w, 0, 31, 0, 0x7FFFFFFF, 0))
     t.append(("XFEED", 2, 16, 2, 0, 3, 0))                                                        # headphone crossfeed (0.9)
     t.append(("LANG", 2, 18, 4, 0, 12, 0))                                                         # menu language (0.9)
+    t.append(("DOCK", 1, 25, 2, 0, 2, 0))                                                         # the docked Now Playing (0.9)
     t += [("LAST0", 19, 0, 31, 0, 0x7FFFFFFF, 0), ("LAST1", 20, 0, 31, 0, 0x7FFFFFFF, 0)]       # the last played track (ids 31, 32: the same in every layout)
     return t
 

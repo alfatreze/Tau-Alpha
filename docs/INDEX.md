@@ -261,6 +261,12 @@ Every Markdown document of the repository outside `third_party/`, `docs/interop/
 |---|---|---|
 | [STEP4_APF_CROSSCHECK_2026-12-12.md](research/STEP4_APF_CROSSCHECK_2026-12-12.md) | Step 4: cross-check against the Analogue Pocket development knowledge (2026-12-12) |  |
 
+## docs/research/lyrics
+
+| File | Title | Status |
+|---|---|---|
+| [README.md](research/lyrics/README.md) | Example files: lyrics |  |
+
 ## docs/research/meter_bin
 
 | File | Title | Status |
@@ -330,6 +336,12 @@ Every Markdown document of the repository outside `third_party/`, `docs/interop/
 | [TALOS_CONSUMERS_INVENTORY_2026-11-25.md](research/studies/TALOS_CONSUMERS_INVENTORY_2026-11-25.md) | Talos consumers: who issues which engine commands (2026-11-25) |  |
 | [TALOS_ENGINE_V2_CONSUMER_IMPORT_PLAN_2026-11-25.md](research/studies/TALOS_ENGINE_V2_CONSUMER_IMPORT_PLAN_2026-11-25.md) | Talos engine v2: import plan per consumer (2026-11-25) |  |
 | [TALOS_ENGINE_V2_GALLERY_FEATURES_SCOPING_2026-11-25.md](research/studies/TALOS_ENGINE_V2_GALLERY_FEATURES_SCOPING_2026-11-25.md) | Talos engine v2: Tau Gallery's features as build-parameter features (scoping, 2026-11-25) |  |
+
+## docs/research/user_state
+
+| File | Title | Status |
+|---|---|---|
+| [README.md](research/user_state/README.md) | Example files: the user state on a rebuilt library |  |
 
 ## docs/specs/features
 
