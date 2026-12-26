@@ -111,7 +111,7 @@ P2_COLD_TEXT void views_init(void)              /* once, after cold_boot: no on-
 }
 void views_refresh(void) { vw_refresh(&vw, &helios); }
 #if P2_WIDE
-void views_dock(uint32_t docked, int shown)
+P2_COLD_TEXT void views_dock(uint32_t docked, int shown)
 {
     const uint32_t w = docked ? 640u : 400u;
     if (w == GFX_W) return;

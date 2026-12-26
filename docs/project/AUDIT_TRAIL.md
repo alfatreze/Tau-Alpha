@@ -18513,3 +18513,14 @@ Evidence: POCKET, owner report and one photo of the TV; not instrumented.
 - Owner: "worked perfectly", "No issues detected", after a check list of: handheld as before, docking and undocking while playing, track changes docked, the three DOCKED VIEW choices and their saving, the library, menus and meters docked. The report does not go through the items one by one.
 - The photo shows SIDE BY SIDE on a 16:9 TV: 192-pixel cover with rounded corners, tag and three text lines, Layered Wave, seek bar, times and footer, nothing cut off. The enlarged 128-pixel cover shows its pixels at TV size, as expected (DOCKED_16_9_SPEC.md section 11).
 - Not measured: drawing time of the larger cover's fade, audio underruns while docking. Not run: a normal (`DIAG=0`) wide build on a Pocket.
+
+## B-1518 (2026-12-26): the wide player costs 16 bytes of on-chip RAM instead of about 900 (branch rtl-0.9)
+
+Evidence: HOST and the software model. Not run on a Pocket (TAU DEV 282 is the build before this).
+
+- Now Playing's row cache held the text it last drew (480 bytes, 768 with the docked layouts); it now holds a 32-bit FNV-1a hash per row (48 bytes). Two texts that differ in one character always differ in the hash; any other pair collides with a chance of 1 in 2^32, and then one row would keep its old text.
+- `views_dock`, `gfx_width_set`, `gfx_width_commit` and `gfx_sblit_abs` moved to the cold image: they run on docking or on a cover load.
+- Heap gap (192 KB link): `WIDE=0` 18,608 B normal and 15,808 B Diagnostic Build; `WIDE=1` 18,592 B and 15,808 B. The ratchet is raised to the `WIDE=0` numbers (from 18,112 and 15,168).
+- Model, before against after: 114 pictures on the handheld build and 114 docked, none differ.
+- `make test-host-fast`: 283 lines, one failure, the pinned `dist/` baseline of B-1515, not related.
+- The timing of the wide engine is accepted with seed 1 (D-T42).

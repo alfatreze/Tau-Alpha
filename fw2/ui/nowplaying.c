@@ -37,15 +37,15 @@
 #define BON  UI_CHROME_ACTIVE
 
 #if P2_WIDE
-typedef struct { char s[64]; } field_t;         /* the docked layouts' text boxes are up to 480 px wide */
+#define FIELD_MAX 64u         /* the docked layouts' text boxes are up to 480 px wide */
 #else
-typedef struct { char s[40]; } field_t;
+#define FIELD_MAX 40u
 #endif
 /* A string wider than its box scrolls (cores/marquee_core.h): the same text, dropping characters from the left, drawn through put() like any other change. Slots 1..3 = title, artist, album. */
 static mq_t mq[4];
 static void put_scroll(uint32_t slot, uint32_t x, uint32_t y, const char *s, uint16_t fg, uint32_t max_w, uint16_t bg);
 uint8_t np_art_on = 1;                       /* Settings > Appearance > Album art (not persisted) */
-static field_t cache[12];
+static uint32_t cache[12];             /* per text row: a hash of the text it shows, 0 = nothing (the text itself was 480 bytes of on-chip RAM, 768 with the docked layouts) */
 #if P2_WIDE
 /* The layouts, in this order: the handheld one (the values of ui_consts.h and regions.h without P2_WIDE; sim/test_p2_layout.py compares them), then np_dock_view's three. */
 static const np_lay_t np_lays[4] = {
@@ -71,14 +71,16 @@ static uint32_t bar_sx = UI_NONE32;                   /* the seek bar's drawn wi
  * to x, 2 centred on x. */
 static void put(uint32_t slot, uint32_t x, uint32_t y, const char *s, uint16_t fg, uint32_t max_w, int mode, uint16_t bg)
 {
-    char buf[sizeof ((field_t *)0)->s]; uint32_t n = 0;
+    char buf[FIELD_MAX]; uint32_t n = 0;
     s = gfx_str(s);
     for (; s[n] && n + 1u < sizeof buf; n++) buf[n] = s[n];
     buf[n] = 0;
     while (n && gfx_text_width(buf) > max_w) buf[--n] = 0;               /* cut to fit; a proportional font, so by measuring */
-    uint32_t i = 0; while (buf[i] && buf[i] == cache[slot].s[i]) i++;
-    if (!buf[i] && !cache[slot].s[i]) return;                           /* unchanged */
-    for (i = 0; i < sizeof cache[slot].s; i++) cache[slot].s[i] = i < n + 1u ? buf[i] : 0;
+    uint32_t h = 2166136261u;                                           /* FNV-1a: two texts that differ in one character never have the same hash */
+    for (uint32_t i = 0; buf[i]; i++) h = (h ^ (uint8_t)buf[i]) * 16777619u;
+    h = !buf[0] ? 0u : h ? h : 1u;
+    if (h == cache[slot]) return;                                       /* unchanged */
+    cache[slot] = h;
     const uint32_t w = gfx_text_width(buf), rx = mode == 1 ? x - max_w : mode == 2 ? x - max_w / 2u : x;
     gfx_rect(rx, y, max_w, GFX_CELL_H, bg);
     gfx_text(mode == 1 ? x - w : mode == 2 ? x - w / 2u : x, y, buf, fg, bg);
@@ -212,7 +214,7 @@ void nowplaying_enter(void)
 {
     fb_shown = fb_cur(); layout_pick(fb_shown);
     gfx_rect(0, 0, GFX_W, GFX_H, BG); cf_step = 0; cov_key = 0;
-    for (uint32_t i = 0; i < 12u; i++) cache[i].s[0] = 0;
+    for (uint32_t i = 0; i < 12u; i++) cache[i] = 0;
     bar_px = UI_NONE32; last_gen = UI_NONE32; art_gen = UI_NONE32; art_state = UI_NONE8; pill_sig = UI_NONE32; bar_sig = UI_NONE32; st_sig = UI_NONE32; bar_scrub = UI_NONE32; bar_sx = UI_NONE32;
     if (fb_shown) { fb_static(fb_shown); return; }
     meters_enter(NP_METER_X, NP_METER_Y0, NP_METER_W, NP_METER_Y1 - NP_METER_Y0);
@@ -243,7 +245,7 @@ void nowplaying_draw_head(void)
         if (fav) pill(x, "\x80");   /* the star: a favorite (Select+A) */
     }
     if (!p->valid) {
-        if (art_state != 1u) { art_state = 1u; art_gen = UI_NONE32; cover_placeholder(); for (uint32_t i = 1; i < 4u; i++) cache[i].s[0] = 0; }
+        if (art_state != 1u) { art_state = 1u; art_gen = UI_NONE32; cover_placeholder(); for (uint32_t i = 1; i < 4u; i++) cache[i] = 0; }
         put(1, NP_META_X, NP_TITLE_Y, "SELECT A TRACK", FG, NP_META_W, 0, BG);
         put(2, NP_META_X, NP_ARTIST_Y, "PRESS SELECT", ACC, NP_META_W, 0, BG);
         put(3, NP_META_X, NP_ALBUM_Y, "", DIM, NP_META_W, 0, BG);

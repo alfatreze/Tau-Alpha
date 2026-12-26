@@ -236,7 +236,7 @@ void gfx_sblit(uint32_t sx, uint32_t sy, uint32_t dx, uint32_t dy, uint32_t w, u
     blit_op(sx, sy, dx, dy, w, h, OP_SBLIT | (s << 10) | (s << 12), 0u, buf_base(cpu_buf));
 }
 #if P2_WIDE
-void gfx_sblit_abs(uint32_t sx, uint32_t sy, uint32_t dx, uint32_t dy, uint32_t w, uint32_t h, uint32_t f) { blit_op(sx, sy, dx, dy, w, h, OP_SBLIT | (f << 10) | (f << 12), 0u, 0u); }
+P2_COLD_TEXT void gfx_sblit_abs(uint32_t sx, uint32_t sy, uint32_t dx, uint32_t dy, uint32_t w, uint32_t h, uint32_t f) { blit_op(sx, sy, dx, dy, w, h, OP_SBLIT | (f << 10) | (f << 12), 0u, 0u); }
 #endif
 uint32_t gfx_cur_buf(void) { return cpu_buf; }
 int gfx_mb_write_buf(uint32_t a, uint32_t d) { return gfx_mb_write(a + (cpu_buf && a < GFX_STRIDE * GFX_H ? DBUF_BASE1_W : 0u), d); }      /* the mailbox write that follows the drawing buffer (visible rows only: the stash is shared) */
@@ -276,8 +276,8 @@ P2_COLD_TEXT void gfx_recover(void)
 }
 
 #if P2_WIDE
-void gfx_width_set(uint32_t w) { gfx_scr_w = (uint16_t)w; }
-void gfx_width_commit(void) { flip_settle(); wait_fifo(); REG_WR(R_DBUF_DISP, gfx_scr_w > 400u ? 6u : 2u); }      /* bit 1 = set the width, bit 2 = its value (1 = 640); no flip */
+P2_COLD_TEXT void gfx_width_set(uint32_t w) { gfx_scr_w = (uint16_t)w; }
+P2_COLD_TEXT void gfx_width_commit(void) { flip_settle(); wait_fifo(); REG_WR(R_DBUF_DISP, gfx_scr_w > 400u ? 6u : 2u); }      /* bit 1 = set the width, bit 2 = its value (1 = 640); no flip */
 #endif
 
 /* ---- a redraw into the idle buffer, shown at the next vblank --------------------------------------------------------------------------------------------

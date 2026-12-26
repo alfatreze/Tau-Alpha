@@ -92,4 +92,4 @@ Tests: `make test-rtl-gfx-draw640`, `make test-rtl-wide-regs-soc`, the 640-word 
 - **Meters:** a loadable meter gets a box of at most 400 columns, centred (`MTR_BOX_MAX`): its arrays were sized for the handheld screen. It matters in FULL WIDTH and in the fullscreen view only. A mailbox address of a pack stays row * 512 + column; the host translates it, so existing packs run.
 - **Grids:** five columns at 640, three at 400.
 
-Not done: meters wider than 400 columns (a new minor of the pack ABI), a second fit seed that meets timing (B-1516), the cost of the larger cover's fade on hardware.
+Not done: meters wider than 400 columns (a new minor of the pack ABI), the cost of the larger cover's fade on hardware.
