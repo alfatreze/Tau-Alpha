@@ -9,10 +9,10 @@ It is an openFPGA core. Its decoders, audio path, equalizer and drawing engine w
 
 **Website: [alpha.tau-six2eight.com](https://alpha.tau-six2eight.com)**. No app to install:
 
+- **[Install TAU](https://alpha.tau-six2eight.com/#releases):** put it on the card, or update it, from the browser.
 - **[Sync your music](https://alpha.tau-six2eight.com/library.html):** add songs to the card and update the library. Nothing is uploaded.
 - **[Add meters](https://alpha.tau-six2eight.com/meters.html):** try new ones on a live player and put them on your card.
-- **[Design themes](https://alpha.tau-six2eight.com/theme-editor.html):** edit one on the player's real screens and share it.
-- **[Download TAU](https://alpha.tau-six2eight.com/#releases)** and try the player before you do.
+- **[Make themes](https://alpha.tau-six2eight.com/theme-editor.html):** edit one on the player's real screens, put it on your card, or share it.
 
 Writing to the card needs Chrome or Edge on a computer.
 
@@ -59,8 +59,8 @@ Current version **v0.9.0** (26 December 2026) · [Download](https://github.com/a
 
 - **20 themes** after the colours of the Pocket and older handhelds, each in dark and light with its own accents. CLASSIC GB and DMG
   redraw your album covers in four shades.
-- **My Themes.** Make up to eight of your own on the Pocket. The website has a [theme editor](https://alpha.tau-six2eight.com/theme-editor.html)
-  for trying out and sharing ideas; it cannot put a theme on the card yet.
+- **My Themes.** Make up to eight of your own, on the Pocket or in the website's
+  [theme editor](https://alpha.tau-six2eight.com/theme-editor.html), which puts them on your card.
 - **On the TV.** A true 16:9 picture in the Dock, with three layouts for Now Playing.
 - **Lyrics** that follow the song, from the files or tags you already have.
 - **13 languages** for the menus: English, Japanese, Chinese, French, German, Spanish, Italian, Portuguese, Dutch, Swedish, Danish,
@@ -103,17 +103,18 @@ Pocket. Then you add it to the card, with no need to rebuild TAU. Start with its
 
 ## Install
 
-**With Tau Omega (easiest):** put the SD card in your computer, open [Tau Omega](https://github.com/alfatreze/Tau-Omega/releases), install
-TAU from it, choose your music folder and sync.
+**In your browser (easiest):**
 
-**With the website:**
-
-1. Download the **TAU** zip from the [website](https://alpha.tau-six2eight.com/#releases) or from
-   [Releases](https://github.com/alfatreze/Tau-Alpha/releases/latest) and unzip it onto the root of the SD card, merging with what is there.
+1. Put the SD card in your computer, open [the website](https://alpha.tau-six2eight.com/#releases) in Chrome or Edge and choose
+   **Install or update on your card**.
 2. Open the [library page](https://alpha.tau-six2eight.com/library.html), choose the card and add your music.
 3. Start TAU from the Pocket's menu. **Select** opens the library, **Start** the settings. Settings > CONTROLS lists every button.
 
-**With the command line:** unzip TAU as above, then, from a copy of this repository,
+**With Tau Omega:** put the SD card in your computer, open [Tau Omega](https://github.com/alfatreze/Tau-Omega/releases), install
+TAU from it, choose your music folder and sync.
+
+**By hand:** download the **TAU** zip from [Releases](https://github.com/alfatreze/Tau-Alpha/releases/latest) and unzip it onto the root of the SD
+card, merging with what is there. Then make the library, from a copy of this repository:
 `python3 tools/sync_media.py /path/to/music --core alfatreze.TAU --library` ([details](docs/guide/MEDIA_AND_TOOLS.md)).
 
 **With Pocket Sync:** it can install TAU too, and the [TAU Library](https://github.com/alfatreze/tau-alpha-pocket-sync) plugin makes the
@@ -154,7 +155,7 @@ watchdog stops one that hangs, so it cannot take the music down.
 
 | Page | What is in it |
 |---|---|
-| [Website](https://alpha.tau-six2eight.com) | Music sync, meters, themes, the player in your browser, and a [technical page](https://alpha.tau-six2eight.com/technical.html) |
+| [Website](https://alpha.tau-six2eight.com) | Install TAU, sync music, add meters and themes, try the player, and a [technical page](https://alpha.tau-six2eight.com/technical.html) |
 | [User guide](docs/guide/USER_GUIDE.md) | Every button and page, and the known limitations |
 | [Media and tools](docs/guide/MEDIA_AND_TOOLS.md) | What is on the card, and the scripts for music, covers, lyrics, themes and meters |
 | [Diagnostics](docs/guide/DIAGNOSTICS.md) | How to report a problem |
