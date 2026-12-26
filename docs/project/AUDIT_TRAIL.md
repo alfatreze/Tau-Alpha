@@ -18632,3 +18632,11 @@ Evidence: **host**. `sim/test_screens_preview.py` is part of `test-host` (and so
 - **Pictures:** 22 of the Pocket's screen are new, drawn by `tools/screens` from `main` with the meter packs of the release zip. The four docked ones were drawn by the 0.9 docked build and are unchanged. Banner and social preview are remade from the new pictures.
 - **Seen while drawing:** VU Master in fullscreen uses only the top of the screen. It is drawn so by the player; not changed.
 - **Not run:** a Pocket. The README was looked at as GitHub's own renderer draws it.
+
+## B-1532 (2026-12-26): TAU v0.9.0 published on GitHub
+**Evidence: PUBLISHED, assets read back (rule 8).** Owner: "yes publish 0.9".
+- `main` pushed first (`9574b5f1..cbb236df`, 126 commits, all by Abel Santos, 0 AI trailers). Release https://github.com/alfatreze/Tau-Alpha/releases/tag/v0.9.0: not a draft, not a prerelease, the latest; tag at `cbb236df`. The zips are those of B-1530, built from `ec75df3e`; only documents changed between the two.
+- Four assets, downloaded again: byte-identical to `release/`, `SHA256SUMS.txt` OK, no stray file. The README on GitHub is the committed one and its 21 pictures load.
+- **Tests before the push:** host suite 285 checks, 1 failed: `docs/INDEX.md` was made before the new pages were in git. It was remade, and that check then passed on `cbb236df`; the suite was not run again as a whole. Two README commits were made while it ran.
+- **Not run:** a recorded Pocket run of the published package; TAU Diagnostics 0.9.0 on a card.
+- **Open:** the public SDK and meters repositories (ABI 1.4), the social preview in the GitHub settings (owner), the website still says 0.9 is not released.

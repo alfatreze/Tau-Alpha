@@ -1,9 +1,9 @@
-**Update 2026-12-26 (the newest; the sections below are history): TAU 0.9.0 is merged into the local `main`, built, and on the Pock card; not pushed, not published (B-1529, B-1530).** The order of work is `docs/project/ROADMAP.md`.
+**Update 2026-12-26 (the newest; the sections below are history): TAU v0.9.0 is PUBLISHED** (https://github.com/alfatreze/Tau-Alpha/releases/tag/v0.9.0, tag `cbb236df`, built from `ec75df3e`, assets checked, B-1532) and is on the Pock card. The order of work is `docs/project/ROADMAP.md`.
 - **In 0.9.0:** all nine goals of ROADMAP section 2b (crossfeed, favorites, playlists on the Pocket, Up next, statistics, languages, Lyrics, themes, docked 16:9). The user-facing list is `CHANGELOG.md`, the guide is `docs/guide/USER_GUIDE.md` (B-1522).
 - **Bitstream:** `dockdraw-s1`, seed 1, `CORE_VERSION` 4D50331C; its timing is accepted by the owner (D-T42; seed 2 missed timing, B-1516).
 - **On a Pocket and a Dock (owner reports):** TAU DEV 283, the normal build with this bitstream, "working perfectly" (B-1521).
 - **The owner's Pocket checks are marked done by the owner** (2026-12-26, no details given, B-1523): a track added to a playlist with X is there after Quit; Controls and Help in two languages; the Pocket's own button list; TAU 0.8.0 with the updated library; favorites edited in Tau Omega.
-- **Waiting for the owner:** a look at the installed TAU 0.9.0 package on the Pocket, then push and publish. TAU Diagnostics 0.9.0 was not installed.
+- **Open:** no Pocket run of the 0.9.0 package itself is recorded. TAU Diagnostics 0.9.0 was not installed.
 - **Release order:** Tau Omega 0.6.9 (published), then the Pocket Sync plugin 0.6.0 (released 2026-12-26), then TAU 0.9.0, then the public SDK and meters repositories (pack ABI 1.4, the Lyrics meter).
 - **Not done:** a native review of the twelve translations (the guide, README and changelog say so).
 

@@ -3,6 +3,7 @@
 | id | what | who answers | status |
 |---|---|---|---|
 | O032 | Omega 0.6.10 is published (star ratings; Tau Gallery is its own core). `min_omega` for TAU 0.9 stays 0.6.9. Before we publish a core with a new channel word, tell Omega: it takes `alfatreze.TAU` alone or followed by DEV, Preview, Diagnostic(s), Experimental or a number | closed | **NOTED 2026-12-25** (release checked on GitHub) |
+| A044/C-1..C-4 | Information: TAU v0.9.0 published; pack ABI 1.4; the docked view setting; the public SDK is not updated yet | Omega (information) | **SENT 2026-12-26** (message 044, committed = sent) |
 | A041/R-1..R-3 | TAU 0.9, before 0.6.9 is published: playlist names 63 (= A039), theme editor and settings view (= A040), write `tau-lyrics.bin` | closed | **PUBLISHED 2026-12-25 in Omega 0.6.9** (Omega 030); sent (message 041) |
 | A041/R-4, R-5 (= A042) | Edit favorites and playlists in `tau-user.bin`; the LYRICS meter. **Both channels, in 0.6.9** (owner, 2026-12-25) | closed | **PUBLISHED 2026-12-25 in Omega 0.6.9** (Omega 030); sent (messages 041, 042, 043) |
 | O030 (A039 to A043) | everything for TAU 0.9, in both channels | Tau-Alpha | **CHECKED 2026-12-25** on the Stable branch, host only: end-to-end with the trial 0.9.0 package equals `tools/user_state.py`, pinned examples are ours byte for byte. Experimental and the app's screens not checked. **0.6.9 is published (Omega 031).** Open, ours: a moved or edited file on a Pocket |
