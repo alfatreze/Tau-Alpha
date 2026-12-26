@@ -18546,3 +18546,11 @@ Evidence: HOST and the software model. Not run on a Pocket (TAU DEV 282 is the b
 - It is the first run of the normal (non-Diagnostic) wide build on a Pocket.
 - The owner was asked to look at the eight meters in fullscreen and FULL WIDTH, Layered Wave's lower fullscreen height, docking while a meter runs, and dropouts in Waterfall's FINE GRID. The answer was general, not item by item.
 - Not measured: the time a picture takes at 640 columns, and the time Layered Wave saves.
+
+## B-1522 (2026-12-26): guide, README, changelog and pictures for 0.9.0; version set to 0.9.0 (branch rtl-0.9)
+**Evidence: documents checked against the source; host tests. Nothing built for release here, nothing published.** Owner: "yes" (update the guide), then "prepare the 0.9 release and make sure all the documentation and example images are up to date", and a deeper review of the README.
+- **User guide:** favorites, playlists, Up next, play counts, themes and MY THEMES, the TV, Lyrics, crossfeed, languages, what is saved where, coming from 0.8. Wrong until now: the theme and colour list (TAU, OCEAN, 19 colours), what is remembered, the METERS page. `MEDIA_AND_TOOLS.md`: lyrics, `tau-user.bin`, languages. `DIAGNOSTICS.md`, `NEW_METER.md` and the SDK pages: eight meters, small corrections.
+- **README:** rewritten around what the player does. Removed: Meter Sweep and QR reports (retired), "`tau.rom` must stay in the music folder" (it lives in the core's folder), and the performance table, whose figures are from 0.4 to 0.6 (they stay in `PERFORMANCE.md`).
+- **The text file on the card** (`dist/Cores/alfatreze.TAU/README.txt`) said that TAU decodes the picture inside a track and that names must be ASCII. Neither is true.
+- **Pictures:** `docs/images/player/` (12), drawn by the player's own screen code in the software model with a made-up library and cover, and labelled so. The banner and the social preview use four of them. The model has no star glyph and no lyrics, so no picture shows either.
+- **Version:** `core.json` 0.9.0, dated 2026-12-26, with the changelog heading; both dates must move together if the release day changes.

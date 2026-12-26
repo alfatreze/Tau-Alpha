@@ -24,4 +24,4 @@ Read in this order the first time, **[GETTING_STARTED.md](GETTING_STARTED.md)** 
 | [FAQ.md](FAQ.md) | short answers |
 | [COLD_START_REVIEW.md](COLD_START_REVIEW.md) | the review that made these documents work for a stranger |
 
-What exists today and what does not: the SDK, the template, the test suite and the collection of the seven shipped meters exist. **Tau Omega** (the companion app) is the planned composer of the user bin; its meter library is Omega's own work and is not described here as done. A **verified catalogue** with a signed index and signing of single meters are future work (see [SHARING.md](SHARING.md)).
+What exists today and what does not: the SDK, the template, the test suite and the collection of the eight shipped meters exist. **Tau Omega** (the companion app) is the planned composer of the user bin; its meter library is Omega's own work and is not described here as done. A **verified catalogue** with a signed index and signing of single meters are future work (see [SHARING.md](SHARING.md)).

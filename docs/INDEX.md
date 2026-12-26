@@ -113,7 +113,7 @@ Every Markdown document of the repository outside `third_party/`, `docs/interop/
 
 | File | Title | Status |
 |---|---|---|
-| [README.md](images/README.md) | Social preview and banner |  |
+| [README.md](images/README.md) | Pictures for the README, the guide and social media |  |
 
 ## docs/legal
 

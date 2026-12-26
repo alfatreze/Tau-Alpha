@@ -4,6 +4,17 @@
 
 Where things stand: `docs/project/CURRENT_STATUS.md`. Evidence and history: `docs/project/AUDIT_TRAIL.md` (B-NNN). Decisions: `docs/project/DECISIONS.md`. Open defects: `docs/project/issues/`.
 
+## 0a. Release 0.9.0 (2026-12-26): what is left
+
+| # | Item | Who |
+|---|---|---|
+| 1 | The Pocket checks listed in `CURRENT_STATUS.md` | owner |
+| 2 | Pocket Sync plugin 0.6.0: merge and release | owner's word, then Claude |
+| 3 | Merge `rtl-0.9` into `main`, build the release from the merge, install it on the card, a last look | owner's word, then Claude |
+| 4 | Publish v0.9.0, compare the assets with `SHA256SUMS.txt` (rule 8); tell Tau Omega (pack ABI 1.4) | owner's word, then Claude |
+| 5 | Publish the SDK and the meters repositories for pack ABI 1.4 | owner's word, then Claude |
+| 6 | Upload `docs/images/social-preview-1280x640.png` in the GitHub settings | owner |
+
 ## 0. What is true today (2026-12-20)
 
 - **Released: TAU v0.8.0 (stable, 2026-12-20, Apache-2.0)**, https://github.com/alfatreze/Tau-Alpha/releases/tag/v0.8.0, tag at `1c70cd44`; four assets checked against `SHA256SUMS.txt` (B-1397, B-1399). It holds Mera (the only MP3 decoder), scrub seek, cue sheets and chapters, the VBR seek table (`TSEK`), sleep with exact resume, the Talos v2 engine and the rewritten SoC, the platform name "Tau Alpha - Music Player" (the shortname stays `TAU`). Bitstream: the sleep-bundle fit, seed 1, setup +0.051 ns, hold +0.105 ns (B-1380); a second seed was waived by the owner (B-1381). `min_omega` is 0.6.8 (D-M32).

@@ -16,7 +16,7 @@
 
 **My meter needs the SDRAM / the audio samples.** The host table gives you what the player offers: the spectrum, peaks, RMS and statistics, and the mailbox and engine calls. Anything more is a firmware change (the ABI grows by appending: ask the Tau Alpha project).
 
-**What is the difference between the template and `tau-alpha-meters`?** The template is the starting point for a new meter (it uses `tau_meter.h`). `tau-alpha-meters` is the collection of the seven meters that ship with Tau, built from the player's own source with its internal headers; read them for ideas, do not start from them.
+**What is the difference between the template and `tau-alpha-meters`?** The template is the starting point for a new meter (it uses `tau_meter.h`). `tau-alpha-meters` is the collection of the eight meters that ship with Tau, built from the player's own source with its internal headers; read them for ideas, do not start from them.
 
 **What is `compose`?** It makes the user bin `tau-meters.bin` from packages. Tau Omega is the planned tool for this; `tau-meter compose` does it by hand today.
 

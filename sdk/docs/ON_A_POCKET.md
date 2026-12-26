@@ -9,7 +9,7 @@
    tau-meter compose tau-meters.bin dist/<yourid>.tmeter ../tau-alpha-meters/dist/*.tmeter
    ```
    The shipped Winamp Bars is the player's fallback and must be in every bin; `tau-meter compose` adds it for you from the SDK's `share/` folder if you did not list it. Rows keep the order you give (Winamp Bars first). `compose` refuses what the player would refuse, in plain words: more than 64 meters, two ids with the same id hash, a package that fails `verify`, a bin over 4,456,448 bytes. It warns when two ids share their low 16 bits (those two never save tuning).
-3. **Copy it to the SD card** as `Assets/tau/common/tau-meters.bin` (data slot 10; every Tau core on the card shares it). Keep a copy of the card's files first. **Deleting this file brings back the core's own seven meters.**
+3. **Copy it to the SD card** as `Assets/tau/common/tau-meters.bin` (data slot 10; every Tau core on the card shares it). Keep a copy of the card's files first. **Deleting this file brings back the core's own eight meters.**
 3b. **Put the factory presets on the card (a step `compose` does NOT do).** The bin holds the meters only. A meter's factory presets live inside its `.tmeter` (the `presets/` folder of the zip) and the player reads them from `Assets/tau/common/tau-presets/<the first 8 hex digits of the meter's id>/`. Tau Omega does this copy when it composes; by hand:
    ```
    mkdir -p "<card>/Assets/tau/common/tau-presets/<first 8 hex digits of yourid>"
