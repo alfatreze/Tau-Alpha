@@ -18497,3 +18497,10 @@ Evidence: HOST and a software model of the draw engine. Nothing here ran on a Po
 - New test `sim/test_p2_dock_layout.py`; `sim/test_p2_layout.py` checks the four layouts (handheld row equal to the plain build, nothing overlaps or leaves the picture); `sim/test_sdram_map_fw2.py` knows the docked cover and that no hidden cell is in the 640-wide picture. `sim/test_lab_host.py` failed since the fullscreen width became `GFX_W` (B-1509) and is fixed.
 - Heap gap of `WIDE=1`, normal build: 10,112 B as `check_heap_gap.py --elf` prints it (the plain build prints 11,024 B the same way), floor 1,024 B.
 - Checks run: `make test-host-fast`, 283 lines, one failure: `tools/player2/baseline.py --check` (four files of `dist/` differ from the pinned baseline). `dist/` is not touched by this change, so it failed at the parent commit too; left as it is. In the model also 10,850 random key presses and dock changes with no trap.
+
+## B-1516 (2026-12-26): the second seed of the wide draw engine misses timing by 0.099 ns (fit dockdraw-s2, branch rtl-0.9)
+
+Evidence: FIT. Not packaged and not to be used.
+
+- Fit `dockdraw-s2` (`tools/dockdraw_qsf_append.txt`, seed 2, owner approved): worst setup **-0.099 ns** (slow 0C, PLL output 3, TNS -0.543 ns), the only negative one of 92 checks; worst hold +0.026 ns; ALMs 16,350, M10K 289, DSP 32. Run time 1 h 47 min.
+- Seed 1 (B-1514: setup +0.321, hold +0.076 ns) stays the bitstream in use; TAU DEV 282 is packaged with it. The two seeds differ by 0.42 ns, so the bundle has little margin: a release still needs a second seed that passes. The report lists no failing paths by name; which logic is critical is not known yet.
