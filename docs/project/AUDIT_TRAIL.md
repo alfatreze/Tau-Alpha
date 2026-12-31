@@ -18649,3 +18649,8 @@ Evidence: **host**. `sim/test_screens_preview.py` is part of `test-host` (and so
 - **Compared with Tau Omega's code. Four differences found and fixed:** presets a meter already has on the card were overwritten by an update; a preset list could be written before its presets; the saved file was changed without a copy on the computer; a library update could change it with no place for copies. The first was live for a short time on 26 December.
 - **Cross test** (`test/cross.test.mjs`): the site writes themes, Omega's code moves a favorite to a new library, the site writes again: favorite, themes and an unknown section all stay. Site tests 90 of 90.
 - **Not run:** a real card or a Pocket; pulling a real card during a write; Windows.
+
+## B-1534 (2026-12-31): README: TAU installs, and themes go on the card, from the website
+**Evidence: documents only; the live pages were read.** Owner: "push the readme" (the text was ready since 2026-12-26 and waited for the website).
+- The README now offers installing in the browser first, then Tau Omega, then by hand. The live home page has **Install or update on your card** and the live theme editor puts a theme on the card (Chrome or Edge on a computer).
+- **Not run:** an install from the live site onto a card; the code tests, since no code changed.
